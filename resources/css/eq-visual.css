@@ -3611,3 +3611,19 @@ html:has(.jual-lugas){scroll-behavior:smooth;scroll-padding-top:5.5rem}
 @media (prefers-reduced-motion:reduce){
   .jual-apung,.jual-masalah-kartu,.jual-tanya-isi,.jual-tanya-kepala i{transition:none}
 }
+
+/* ── Membership EQOHSEE Cloud ──────────────────────────────────────
+   Gembok modul di luar paket, lencana di avatar, dan chip status paket
+   di bilah atas. Hanya muncul di mode cloud (prop `hak`). */
+.eq-modul-butir .eq-modul-gembok{position:absolute;right:9px;width:13px;height:13px;opacity:.6;flex:none}
+.eq-akun-lencana{position:absolute;right:-3px;bottom:-3px;line-height:0;border-radius:50%}
+.eq-chip-hak{display:inline-flex;align-items:center;white-space:nowrap;border-radius:999px;
+  padding:6px 11px;font-size:11.5px;font-weight:700;line-height:1;border:1px solid transparent;
+  transition:background-color .15s ease,border-color .15s ease}
+.eq-chip-hak-upgrade{background:#13806B;color:#fff}
+.eq-chip-hak-upgrade:hover{background:#0F6B59}
+.eq-chip-hak-uji{background:#E3F1EC;color:#0F5C52;border-color:#13806B33}
+.eq-chip-hak-peringatan{background:#FFF7E6;color:#8A4B00;border-color:#F5C26B}
+.eq-chip-hak:focus-visible{outline:3px solid #A9CF5E;outline-offset:2px}
+@media (max-width:639px){.eq-chip-hak{display:none}}
+:root[data-tema="gelap"] .eq-chip-hak-uji{background:#123A34;color:#A9CF5E}

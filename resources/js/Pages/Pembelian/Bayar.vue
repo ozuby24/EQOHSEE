@@ -26,7 +26,7 @@
  * dapat dipakai memastikan siapa yang membuka tautannya — jadi yang
  * ditampilkan hanya tagihan itu sendiri.
  */
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { onMounted, ref } from 'vue';
 import QRCode from 'qrcode';
 import { propHalaman } from '../../halaman';
@@ -41,6 +41,14 @@ defineOptions({ layout: PublicLayout });
 const props = propHalaman();
 
 const kanvas = ref<HTMLCanvasElement | null>(null);
+
+/* Gateway: server membuat transaksi lalu mengalihkan ke halaman bayarnya. */
+const kirimGerbang = ref(false);
+function bayarGerbang() {
+  if (!props.gerbang) return;
+  kirimGerbang.value = true;
+  router.post(props.gerbang, {}, { onFinish: () => { kirimGerbang.value = false; } });
+}
 const gagalQr = ref<string | null>(null);
 
 function rupiah(n: number) {
@@ -113,6 +121,11 @@ async function salin(teks: string) {
         </li>
       </ul>
 
+      <div v-if="props.pajak" class="px-5 py-2 border-t border-stone-100 text-[12px] text-stone-600 space-y-1">
+        <div class="flex justify-between"><span>DPP</span><span class="num">{{ rupiah(props.pajak.dpp) }}</span></div>
+        <div class="flex justify-between"><span>PPN</span><span class="num">{{ rupiah(props.pajak.ppn) }}</span></div>
+      </div>
+
       <div class="px-5 py-3.5 flex items-baseline justify-between border-t border-stone-100"
            style="background:#FBF5EA">
         <span class="text-[12.5px] font-semibold text-stone-600">Total tagihan</span>
@@ -130,7 +143,11 @@ async function salin(teks: string) {
         {{ props.pesanan?.statusLabel }}
       </p>
       <p v-if="props.pesanan?.status === 'lunas'" class="text-[12.5px] text-stone-600 mt-1">
-        Pembayaran sudah diterima dan diperiksa. Lisensinya sudah diterbitkan.
+        <template v-if="props.membership">
+          Pembayaran sudah diterima. Langganan workspace Anda sudah aktif —
+          <a href="/langganan" class="font-semibold text-cam-orange hover:underline">buka halaman Langganan</a>.
+        </template>
+        <template v-else>Pembayaran sudah diterima dan diperiksa. Lisensinya sudah diterbitkan.</template>
       </p>
       <p v-else-if="props.pesanan?.status === 'menunggu_verifikasi'" class="text-[12.5px] text-stone-600 mt-1">
         Bukti pembayaran sudah kami terima dan sedang diperiksa. Halaman ini akan
@@ -148,6 +165,20 @@ async function salin(teks: string) {
         <p class="text-[13px] font-bold text-red-700">Bukti sebelumnya belum dapat diterima</p>
         <p class="text-[12.5px] text-stone-700 mt-1">{{ props.pesanan.alasanTolak }}</p>
         <p class="text-[11.5px] text-stone-500 mt-1">Silakan kirim ulang lewat formulir di bawah.</p>
+      </section>
+
+      <!-- ══════════ Gateway (Midtrans) ══════════
+           Konfirmasi otomatis lewat webhook bertanda tangan; QRIS dan
+           transfer manual di bawahnya tetap tersedia. -->
+      <section v-if="props.gerbang" class="rounded-2xl bg-white border border-cam-lime/40 shadow-card px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="min-w-0 flex-1">
+          <h3 class="text-[13.5px] font-bold text-cam-ink">Bayar otomatis</h3>
+          <p class="text-[11.5px] text-stone-500 mt-0.5">QRIS, virtual account, e-wallet, atau kartu — lunas terkonfirmasi tanpa unggah bukti.</p>
+        </div>
+        <button type="button" class="rounded-xl bg-cam-lime px-4 py-2.5 text-[13px] font-bold text-white hover:bg-cam-lime-dark disabled:opacity-50"
+                :disabled="kirimGerbang" @click="bayarGerbang">
+          {{ kirimGerbang ? 'Membuka…' : 'Bayar sekarang' }}
+        </button>
       </section>
 
       <!-- ══════════ QRIS ══════════ -->

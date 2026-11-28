@@ -45,6 +45,14 @@ class Pesanan extends Model
     public const BATAL               = 'batal';
     public const KEDALUWARSA         = 'kedaluwarsa';
 
+    /* Jenis tagihan (FSD §3.9). 'beli' = perilaku lama: lunas
+       menerbitkan lisensi. Selain itu mengaktifkan langganan Cloud. */
+    public const BELI           = 'beli';
+    public const LANGGANAN_BARU = 'langganan_baru';
+    public const PERPANJANGAN   = 'perpanjangan';
+    public const UPGRADE        = 'upgrade';
+    public const TAMBAHAN       = 'tambahan';
+
     public const LABEL = [
         self::DRAF                => 'Draf',
         self::MENUNGGU_BAYAR      => 'Menunggu pembayaran',
@@ -65,10 +73,25 @@ class Pesanan extends Model
     {
         return [
             'total' => 'integer',
+            'subtotal' => 'integer',
+            'diskon' => 'integer',
+            'dpp' => 'integer',
+            'ppn' => 'integer',
+            'rencana' => 'array',
+            'periode_mulai' => 'date',
+            'periode_akhir' => 'date',
             'kedaluwarsa_pada'  => 'datetime',
             'diverifikasi_pada' => 'datetime',
         ];
     }
+
+    /** Tagihan membership Cloud (bukan pembelian lisensi dedicated). */
+    public function tagihanLangganan(): bool
+    {
+        return ($this->jenis_tagihan ?? self::BELI) !== self::BELI;
+    }
+
+    public function langganan() { return $this->belongsTo(\App\Models\Anggota\Langganan::class, 'langganan_id'); }
 
     protected static function booted(): void
     {
@@ -97,8 +120,25 @@ class Pesanan extends Model
      */
     public function hitungUlang(): void
     {
+        $subtotal = (int) $this->items()->sum('subtotal');
+
+        /* Tagihan lama ('beli') tetap seperti semula: total = jumlah baris. */
+        if (! $this->tagihanLangganan()) {
+            $this->forceFill(['total' => $subtotal])->save();
+
+            return;
+        }
+
+        /* Membership (FSD §8.1): subtotal − diskon = DPP; PPN hanya bila
+           PKP (ANGGOTA_PPN_AKTIF), dibulatkan ke rupiah terdekat. */
+        $diskon = min($subtotal, max(0, (int) $this->diskon));
+        $dpp = $subtotal - $diskon;
+        $ppn = config('anggota.ppn_aktif')
+            ? (int) round($dpp * max(0, (float) config('anggota.ppn_persen', 11)) / 100) : 0;
+
         $this->forceFill([
-            'total' => (int) $this->items()->sum('subtotal'),
+            'subtotal' => $subtotal, 'diskon' => $diskon, 'dpp' => $dpp, 'ppn' => $ppn,
+            'total' => $dpp + $ppn,
         ])->save();
     }
 

@@ -41,6 +41,10 @@ return Application::configure(basePath: dirname(__DIR__))
            jadi tidak terenkripsi; isinya hanya "id" atau "en". */
         $middleware->encryptCookies(except: [\App\Http\Middleware\BahasaTamu::KUKI]);
 
+        /* Webhook gateway pembayaran tidak membawa token CSRF; yang
+           menjaganya tanda tangan gateway (WebhookBayarController). */
+        $middleware->validateCsrfTokens(except: ['bayar/webhook/*', 'iklan/pembuka/*']);
+
         $middleware->web(append: [
             /* Akun nonaktif dikeluarkan pada permintaan berikutnya,
                termasuk sesi terbuka dan cookie "Ingat saya" (Aurorasys). */
@@ -50,6 +54,11 @@ return Application::configure(basePath: dirname(__DIR__))
                ikut bahasa yang dipilih di pil bahasa. */
             \App\Http\Middleware\BahasaTamu::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
+
+            /* Hak akses modul membership Cloud (paket workspace). SESUDAH
+               HandleInertiaRequests supaya layar Terkunci membawa props
+               bersama kerangka; tidak melakukan apa pun di mode dedicated. */
+            \App\Http\Middleware\PastikanHak::class,
 
             /* Ditaruh SESUDAH HandleInertiaRequests supaya ia melihat
                tanggapan yang sudah jadi — termasuk yang berasal dari
@@ -79,6 +88,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*')
                 || ($request->is('lapangan', 'lapangan/*') && $request->expectsJson())
-                || ($request->is('asisten/*', 'smkp/*') && $request->expectsJson()),
+                || ($request->is('asisten/*', 'smkp/*') && $request->expectsJson())
+                /* Formulir "Minta penawaran" di iklan pembuka dikirim fetch
+                   (Accept: application/json) dan membaca galat 422 sebagai JSON. */
+                || ($request->is('iklan/*') && $request->expectsJson()),
         );
     })->create();

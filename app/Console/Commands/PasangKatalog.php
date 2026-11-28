@@ -195,7 +195,12 @@ class PasangKatalog extends Command
            dan menghapusnya membuat tagihan yang sudah terbit kehilangan
            nama barangnya. Cukup dinonaktifkan: tidak muncul di katalog,
            tidak dapat dipesan, riwayatnya utuh. */
-        $usang = Produk::whereNotIn('kode', $hidup)->get();
+        /* Paket membership Cloud dan tambahannya diterbitkan perintah
+           lain (anggota:paket) dan bukan turunan menu — tidak pernah
+           dianggap usang di sini. */
+        $usang = Produk::whereNotIn('kode', $hidup)
+            ->whereNotIn('jenis', [Produk::PAKET_ANGGOTA, Produk::TAMBAHAN])
+            ->get();
 
         $dibuang = [];
         $dimatikan = [];

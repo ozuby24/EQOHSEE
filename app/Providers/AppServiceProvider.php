@@ -90,6 +90,10 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         Gate::define('admin',   fn (User $u) => $u->isAdmin());
+
+        /* Hak membership Cloud: @can('hak', 'audit.smkp') / Gate::allows('hak', 'ekspor.excel').
+           Selalu boleh di mode dedicated — lihat App\Support\Anggota\Hak. */
+        Gate::define('hak', fn (User $u, string $kunci) => \App\Support\Anggota\Hak::boleh($u, $kunci));
         Gate::define('trainer', fn (User $u) => $u->isAdmin() || $u->isTrainer());
 
         // Audit SMKP (porting Aurorasys): administrator & auditor mengisi

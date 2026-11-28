@@ -44,6 +44,19 @@ class Company extends Model {
     }
 
     public function users(): HasMany       { return $this->hasMany(User::class); }
+
+    /** Pemilik workspace Cloud — yang membuatnya dan mengurus langganannya. */
+    public function pemilik(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'pemilik_user_id');
+    }
+
+    /** Langganan Cloud yang masih memberi hak (bukan 'berhenti'). */
+    public function langgananHidup(): HasMany
+    {
+        return $this->hasMany(\App\Models\Anggota\Langganan::class)
+            ->whereIn('status', \App\Models\Anggota\Langganan::HIDUP);
+    }
     public function owner()                { return $this->belongsTo(Company::class, 'parent_id'); }
     public function subsidiaries(): HasMany{ return $this->hasMany(Company::class, 'parent_id'); }
 

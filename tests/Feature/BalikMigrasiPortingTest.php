@@ -44,6 +44,9 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_11_26_200003_harga_server_dapat_diatur', '2026_11_26_200004_website_permanen_dan_pemeliharaan',
         // Update 23: rata-rata nasional FR/SR/ASR/MFR Surat Edaran (SMKP).
         '2026_11_27_000001_smkp_rata_nasional', '2026_11_27_000002_kunjungan_harian',
+        // Update 28: Membership EQOHSEE Cloud — paket & langganan, tagihan berjenis & webhook, iklan & sponsor.
+        '2026_11_28_100001_anggota_membership', '2026_11_28_100002_pembelian_langganan_dan_gerbang',
+        '2026_11_28_100003_iklan_pembuka_modul',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -79,5 +82,10 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasColumn('beli_produk', 'modul_per_blok'));
         $this->assertTrue(Schema::hasTable('smkp_rata_nasional'));
         $this->assertTrue(Schema::hasTable('kunjungan_harian'));
+        $this->assertTrue(Schema::hasTable('anggota_langganan'));
+        $this->assertTrue(Schema::hasColumn('companies', 'pemilik_user_id'));
+        $this->assertTrue(Schema::hasColumn('beli_pesanan', 'jenis_tagihan'));
+        $this->assertTrue(Schema::hasTable('beli_webhook'));
+        $this->assertTrue(Schema::hasTable('iklan_prospek'));
     }
 }

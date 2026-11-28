@@ -17,6 +17,9 @@ import KopHalaman from '../Components/KopHalaman.vue';
 import KutipanKaki from '../Components/KutipanKaki.vue';
 import TurSelamatDatang from '../Components/TurSelamatDatang.vue';
 import MuatBerjalan from '../Components/MuatBerjalan.vue';
+import LencanaAnggota from '../Components/LencanaAnggota.vue';
+import IklanPembuka from '../Components/IklanPembuka.vue';
+import type { RingkasHak } from '../anggota';
 
 /*
   `<Link>` HANYA untuk tujuan yang benar-benar dirender Inertia.
@@ -109,6 +112,24 @@ const judul = computed(() => (halaman.props as Record<string, unknown>).judul as
   || 'EQOHSEE');
 const subjudul   = computed(() => (halaman.props as Record<string, unknown>).subjudul as string | undefined);
 const pengguna   = computed(() => halaman.props.pengguna);
+
+/* Membership Cloud (null di mode dedicated): lencana di avatar, chip
+   status di bilah atas, dan butir Langganan di menu akun. */
+const hak = computed(() => ((halaman.props as Record<string, unknown>).hak as RingkasHak | null | undefined) ?? null);
+const chipHak = computed<{ teks: string; url: string; nada: string } | null>(() => {
+  const h = hak.value;
+  if (!h || pengguna.value?.admin) return null;
+  if (h.status === 'uji_coba') return { teks: `Uji coba Gold · ${h.sisaHari ?? 0} hari`, url: '/langganan', nada: 'eq-chip-hak-uji' };
+  if (h.status === 'tenggang') return { teks: 'Masa tenggang — perpanjang', url: '/langganan', nada: 'eq-chip-hak-peringatan' };
+  if (h.status === 'terbatas') return { teks: 'Masa terbatas — hanya baca', url: '/langganan', nada: 'eq-chip-hak-peringatan' };
+  if (h.paket === 'BRONZE') {
+    return h.pernahUjiCoba || h.workspace
+      ? { teks: 'Upgrade', url: '/harga', nada: 'eq-chip-hak-upgrade' }
+      : { teks: 'Coba Gold gratis', url: '/workspace/baru', nada: 'eq-chip-hak-upgrade' };
+  }
+
+  return null;
+});
 const kilat      = computed(() => halaman.props.kilat);
 const pengumuman = computed(() => halaman.props.pengumuman ?? 0);
 
@@ -686,6 +707,11 @@ async function keluar() {
               </svg>
               <span>{{ m.label }}</span>
               <span v-if="m.lencana" class="eq-modul-titik"></span>
+              <svg v-if="m.terkunci" class="eq-modul-gembok" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img"
+                   aria-label="Tidak termasuk paket — buka untuk melihat paket yang membukanya">
+                <rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>
+              </svg>
             </component>
           </div>
         </Teleport>
@@ -981,6 +1007,8 @@ async function keluar() {
                membungkus menjadi dua baris menaikkan tinggi seluruh
                bilah atas, dan yang tersisa cuma lingkarannya — persis
                bentuk lama. -->
+          <a v-if="chipHak" :href="chipHak.url" class="eq-chip-hak" :class="chipHak.nada">{{ chipHak.teks }}</a>
+
           <div v-if="pengguna" class="eq-akun" :class="{ 'eq-akun-buka': akunTerbuka }">
             <button type="button" class="eq-akun-tombol" :aria-expanded="akunTerbuka"
                     aria-haspopup="menu"
@@ -990,7 +1018,10 @@ async function keluar() {
                 <img v-if="pengguna.avatar" class="eq-akun-avatar eq-akun-foto"
                      :src="pengguna.avatar" alt="" width="38" height="38">
                 <span v-else class="eq-akun-avatar">{{ inisial }}</span>
-                <span class="eq-akun-titik" aria-hidden="true" />
+                <span v-if="hak?.lencana" class="eq-akun-lencana">
+                  <LencanaAnggota :lencana="hak.lencana" :status="hak.status" :sisa-hari="hak.sisaHari" :ukuran="17" />
+                </span>
+                <span v-else class="eq-akun-titik" aria-hidden="true" />
               </span>
 
               <!-- `aria-hidden` sebab nama dan jabatan yang sama sudah
@@ -1023,6 +1054,14 @@ async function keluar() {
                   <small>{{ pengguna.peran }}</small>
                 </span>
               </div>
+
+              <a v-if="hak" href="/langganan" class="eq-akun-butir" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m12 3 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.3 6.8 19l1-5.8L3.6 9.1l5.8-.8Z"/>
+                </svg>
+                Langganan · {{ hak.namaPaket.split(' — ')[0] }}
+              </a>
 
               <a href="/personalia" class="eq-akun-butir" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
@@ -1186,5 +1225,9 @@ async function keluar() {
     <TurSelamatDatang :terbuka="turTerbuka" :bawaan="turBawaan"
                       :sampul="sampulHalaman"
                       @tutup="turTerbuka = false" />
+
+    <!-- Iklan pembuka modul untuk Bronze (Cloud). Dipasang sekali di sini;
+         server yang memutuskan kapan ia tampil (prop `iklanPembuka`). -->
+    <IklanPembuka />
   </div>
 </template>
