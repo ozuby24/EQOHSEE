@@ -322,6 +322,8 @@ final class RuteInertia
         'smkp.tindak-lanjut',
         'smkp.dasbor',
         'admin.akses-audit',
+        'admin.monetisasi',
+        'admin.iklan',
         'smkp.grup',
 
         /* Keselamatan Operasi */

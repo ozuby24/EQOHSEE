@@ -20,7 +20,11 @@ class Pembayaran extends Model
 
     protected function casts(): array
     {
-        return ['jumlah' => 'integer', 'tanggal_bayar' => 'date'];
+        return [
+            'jumlah' => 'integer', 'tanggal_bayar' => 'date',
+            // Pembayaran lewat gateway (FSD §8): waktu bayar dan isi mentah notifikasinya.
+            'dibayar_pada' => 'datetime', 'mentah' => 'array', 'biaya_gerbang' => 'integer',
+        ];
     }
 
     public function pesanan() { return $this->belongsTo(Pesanan::class, 'pesanan_id'); }

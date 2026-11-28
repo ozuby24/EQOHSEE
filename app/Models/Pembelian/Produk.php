@@ -38,9 +38,15 @@ class Produk extends Model
      */
     public const PEMELIHARAAN = 'pemeliharaan';
 
+    /* Membership Cloud (FSD §3.9): paket per siklus dan tambahan. Tidak
+       menerbitkan lisensi dan tidak tampil di etalase dedicated. */
+    public const PAKET_ANGGOTA = 'paket_anggota';
+    public const TAMBAHAN      = 'tambahan';
+
     protected $fillable = [
         'kode', 'nama', 'jenis', 'modul_kunci', 'keterangan',
         'harga', 'harga_tambahan', 'harga_cpu', 'harga_ram', 'modul_per_blok', 'masa_bulan', 'aktif', 'urutan',
+        'paket_kode', 'siklus', 'kode_tambahan',
     ];
 
     /* ── Server yang dapat diatur ──

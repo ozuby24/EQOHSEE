@@ -1,3 +1,143 @@
+# Update 28 — Membership EQOHSEE Cloud Tahap 1: paket Bronze–VVIP, uji coba Gold, tagihan berulang, Midtrans, iklan & sponsor
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # migrasi baru + php artisan anggota:paket (otomatis)
+```
+
+**Tidak ada yang berubah sampai `ANGGOTA_MODE=cloud` dinyalakan.** Bawaannya
+`dedicated`: semua modul terbuka persis seperti sebelumnya, tanpa paket, iklan,
+atau halaman harga Cloud (`/harga` dialihkan ke `/katalog`). Server pelanggan
+dedicated cukup deploy seperti biasa.
+
+Migrasi baru (semuanya menambah, tidak mengubah data lama):
+`anggota_paket`, `anggota_fitur`, `anggota_langganan`, `anggota_langganan_modul`,
+`anggota_tambahan`, `anggota_riwayat`, `anggota_mitra`, `companies.pemilik_user_id`,
+kolom tagihan berjenis di `beli_produk`/`beli_pesanan`/`beli_pembayaran`,
+`beli_webhook`, `iklan_pengiklan`, `iklan_kampanye`, `iklan_statistik_harian`,
+`iklan_prospek`. Tagihan lama tetap berjenis `beli` (menerbitkan lisensi seperti dulu).
+
+## Isi update
+
+- **Lima paket** (sesuai rangkuman monetisasi, harga belum PPN):
+  Bronze gratis · Silver Rp149.000/bln · Gold Rp399.000/bln · Diamond Rp799.000/bln ·
+  VVIP kontrak. Tahunan = 10 × bulanan. Matriksnya di `App\Support\Anggota\Katalog`.
+  - Bronze: dasbor, Learning Center, contoh enam modul audit di perusahaan demo
+    (hanya baca), ekspor PDF bertanda air, iklan saat membuka modul.
+  - Silver: 1 modul audit pilihan + Hazard Report, 3 pengguna, tanpa iklan.
+  - Gold: 1 IUP + 3 IUJP, 1 modul audit pilihan, ekspor Excel, 10 pengguna,
+    uji coba gratis 14 hari, add-on Paket Safety / Paket ESG (Rp999.000/bln).
+  - Diamond: keenam modul audit, konsolidasi penuh, 30 pengguna.
+- **Hak akses** di satu tempat (`PastikanHak`): modul di luar paket tampil
+  bergembok di daftar modul dan membuka layar *Tidak termasuk paket Anda*
+  (paket termurah yang membukanya + tombol upgrade/uji coba). Masa terbatas dan
+  contoh audit Bronze hanya baca. Admin platform melewati semuanya.
+- **Workspace & uji coba** — `/workspace/baru`: pengguna Bronze membuat
+  perusahaannya sendiri, menjadi pemilik, dan langsung mendapat uji coba Gold
+  14 hari (sekali per akun, tanpa kartu).
+- **Langganan** — `/langganan`: paket, status, periode, modul audit pilihan
+  (dapat diganti setelah 30 hari), add-on, tagihan, riwayat, perpanjang otomatis.
+- **Harga & checkout** — `/harga` (publik) dan `/harga/checkout/{paket}`.
+  Total selalu dihitung server dari Daftar Harga (butir `ANG-*`, `ADD-*`).
+  Upgrade di tengah periode ditagih **prorata** (contoh Gold→Diamond sisa 12/30 hari
+  = Rp160.000); turun paket dijadwalkan ke periode berikutnya.
+- **Siklus otomatis** `anggota:siklus` (00:10 WIB): tagihan perpanjangan 14 hari
+  sebelum berakhir → masa tenggang 7 hari (akses penuh) → masa terbatas 30 hari
+  (hanya baca & ekspor) → kembali Bronze. **Data tidak pernah dihapus.**
+- **Pembayaran**: jalur manual tetap (QRIS/transfer + verifikasi admin di
+  Pembelian → Tagihan — verifikasi tagihan membership kini MENGAKTIFKAN
+  langganan, bukan menerbitkan lisensi). Bila Midtrans diisi, halaman bayar
+  punya tombol **Bayar otomatis** (QRIS, VA, e-wallet, kartu) dan lunas
+  dikonfirmasi webhook bertanda tangan; `bayar:rekonsiliasi` (tiap jam)
+  menutup webhook yang tidak sampai.
+- **Lencana** perunggu/perak/emas/berlian/VVIP di avatar; chip status paket di
+  bilah atas (Upgrade · Uji coba · Masa tenggang); menu akun → *Langganan*.
+- **Iklan pembuka modul untuk Bronze**: setiap pindah ke modul lain, satu iklan
+  layar penuh (Lewati setelah 5 detik) dengan tombol *Hilangkan iklan — Silver*
+  dan *Coba Gold gratis 14 hari*. Tidak pernah untuk pelanggan berbayar/uji coba,
+  admin, halaman harga/bayar/langganan/workspace, cetak/ekspor, atau layar terkunci.
+- **Iklan & Sponsor** (Administrasi → Iklan & Sponsor) — iklan yang MENGHASILKAN UANG:
+  - **Sponsor eksklusif per modul** (acuan Rp1,5–3 jt/bln): sponsornya menguasai
+    seluruh tayangan modul targetnya (mis. vendor perancah di Perancah, rental
+    crane/PJK3 di Pengangkatan, vendor APD di Hazard Report, lab lingkungan di
+    Lingkungan). Dua sponsor eksklusif tidak bisa bentrok di modul & tanggal sama.
+  - **eCPM** (acuan Rp60.000 per 1.000 tayangan) dengan batas tayang sesuai pesanan.
+  - **Per prospek / CPL** (acuan Rp150.000 per prospek): tombol *Minta penawaran*
+    di iklan sponsor; kontak diketik sendiri oleh pengguna DENGAN persetujuan,
+    diunduh admin sebagai CSV untuk diteruskan ke sponsor.
+  - Gambar sponsor (≤ 400 KB), laporan CSV harian per modul (tayang, selesai,
+    klik, prospek, CTR) untuk dikirim ke sponsor, perkiraan nilai 30 hari.
+  - Bila belum ada sponsor, promosi EQOHSEE sendiri (Silver, Gold, ESG) mengisi.
+  - **Google AdSense sengaja TIDAK dipasang di iklan pembuka**: kebijakan AdSense
+    melarang iklannya di layar penuh buatan sendiri (akun bisa diblokir), RPM-nya
+    jauh di bawah sponsor langsung, dan dapat menampilkan iklan pesaing. AdSense
+    menyusul hanya di halaman publik berisi konten (Tahap 4, keputusan K-15).
+- **Monetization Center** (Administrasi → Monetisasi): MRR, ARR, ARPU, workspace
+  berbayar, uji coba, tagihan terbuka, uang masuk bulan ini, sponsor 30 hari,
+  sebaran paket, tagihan & webhook terbaru, dan **Berikan paket tanpa tagihan**.
+
+## Sebelum menyalakan Cloud di eqohsee.id — WAJIB, urut
+
+1. Deploy update ini (paket & matriks hak terbit otomatis lewat `php artisan anggota:paket`).
+2. **Perusahaan sungguhan yang sudah ada akan menjadi Bronze** begitu Cloud
+   menyala (modulnya terkunci/hanya baca). Berikan dulu paketnya:
+   ```bash
+   # semua perusahaan non-demo yang belum berlangganan, misalnya Diamond 12 bulan
+   php artisan anggota:berikan DIAMOND --semua-perusahaan --bulan=12 --alasan="Pelanggan sebelum Cloud"
+   # atau per perusahaan (kode perusahaan), atau lewat Administrasi → Monetisasi
+   php artisan anggota:berikan VVIP KODEPT --sampai=2027-12-31 --siklus=kontrak --alasan="Kontrak no. ..."
+   ```
+3. Tambahkan ke `.env`:
+   ```dotenv
+   ANGGOTA_MODE=cloud
+   IKLAN_HMAC_KUNCI=            # isi acak: php -r "echo bin2hex(random_bytes(32));"
+   ANGGOTA_KONTAK=              # surel penjualan untuk VVIP (kosong = HUKUM_SUREL)
+   # opsional:
+   # ANGGOTA_UJI_COBA_HARI=14  ANGGOTA_TENGGANG_HARI=7  ANGGOTA_TERBATAS_HARI=30
+   # ANGGOTA_PPN_AKTIF=false   ANGGOTA_PPN_PERSEN=11     (nyalakan bila sudah PKP)
+   # IKLAN_PEMBUKA_MODUL=true  IKLAN_PEMBUKA_JEDA_MENIT=0 (naikkan bila konversi turun)
+   ```
+   lalu `php artisan config:cache` **dan `php artisan anggota:paket` sekali lagi** —
+   butir jual Cloud (ANG-*/ADD-*) hanya diterbitkan saat mode Cloud menyala, supaya
+   Daftar Harga server dedicated pelanggan tidak berisi paket Cloud.
+4. Pastikan penjadwal berjalan (cron `* * * * * php artisan schedule:run`) —
+   `anggota:siklus` 00:10 dan `bayar:rekonsiliasi` tiap jam.
+5. Periksa: buka `/harga` (tanpa login), masuk sebagai akun demo → modul berbayar
+   bergembok + iklan pembuka tampil; Administrasi → Monetisasi menampilkan "Mode: Cloud".
+
+## Midtrans (opsional — tanpa ini pembayaran tetap manual)
+
+1. Daftar di dasbor Midtrans, mulai dari **Sandbox**.
+2. Settings → Payment → **Notification URL**:
+   `https://eqohsee.id/bayar/webhook/midtrans`
+3. `.env`:
+   ```dotenv
+   ANGGOTA_GERBANG=midtrans
+   MIDTRANS_SERVER_KEY=SB-Mid-server-xxxx     # rahasia — jangan dibagikan/di-commit
+   MIDTRANS_CLIENT_KEY=SB-Mid-client-xxxx
+   MIDTRANS_PRODUKSI=false                     # true setelah akun produksi disetujui
+   ```
+   lalu `php artisan config:cache`.
+4. Uji: checkout Silver → *Bayar otomatis* → bayar dengan simulator sandbox →
+   halaman *Menunggu konfirmasi* berubah lunas sendiri dan langganan aktif.
+   Webhook yang ditolak/galat terlihat di Administrasi → Monetisasi.
+
+## Menjual sponsor
+
+Administrasi → **Iklan & Sponsor** → *+ Kampanye sponsor*: pilih model
+(eksklusif per modul / eCPM / per prospek), nama pengiklan, harga, modul target,
+tanggal, gambar, dan tautan. Tagih sponsornya lewat Pembelian seperti biasa.
+Setiap akhir bulan unduh **Laporan** (CSV) untuk sponsor dan **Prospek** (CSV)
+untuk diteruskan; prospek yang sudah diunduh ditandai *diteruskan*.
+
+## Yang menyusul (Tahap 2+)
+
+Undangan & penghubungan IUJP–IUP (`anggota_mitra`), penegakan kuota pengguna/IUJP/
+penyimpanan, kredit AI, ERP People/Operations (meteran karyawan & site), toko
+produk digital, rewarded, AdSense di halaman publik, Xendit, surel pengingat
+tagihan/uji coba, faktur PDF, kupon & komisi mitra, serta pembatasan hak di
+API aplikasi seluler.
+
 # Update 27 — Tampilan tajam di PC, sidebar terlipat, halaman masuk muat satu layar, daftar dengan Google & Microsoft
 
 ```bash

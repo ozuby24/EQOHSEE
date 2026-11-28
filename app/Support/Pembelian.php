@@ -31,7 +31,9 @@ final class Pembelian
     /** @return array<string, list<Produk>> katalog per jenis */
     public static function katalog(): array
     {
-        return Produk::aktif()->orderBy('urutan')->orderBy('nama')->get()
+        return Produk::aktif()
+            ->whereNotIn('jenis', [Produk::PAKET_ANGGOTA, Produk::TAMBAHAN])
+            ->orderBy('urutan')->orderBy('nama')->get()
             ->groupBy('jenis')->map->values()->all();
     }
 
@@ -72,6 +74,11 @@ final class Pembelian
                Diterima dari layar, satu angka yang disunting cukup untuk
                memelihara tiga puluh modul seharga satu kelipatan. */
             if ($produk->jenis === Produk::PEMELIHARAAN) continue;
+
+            /* Paket membership Cloud dan tambahannya hanya ditagih lewat
+               Anggota\Tagihan — yang menulis rencana aktivasinya. Masuk
+               lewat sini, ia terbayar tanpa langganan yang menyala. */
+            if (in_array($produk->jenis, [Produk::PAKET_ANGGOTA, Produk::TAMBAHAN], true)) continue;
 
             /* Spesifikasi hanya bermakna bagi server yang dapat diatur.
                Untuk butir lain diabaikan, bukan ditolak — sama seperti
@@ -317,14 +324,23 @@ final class Pembelian
      * membuat salah satunya tertinggal saat aturannya berubah, dan yang
      * tertinggal biasanya yang tidak pernah dibaca lagi.
      */
-    public static function tandaiLunas(Pesanan $pesanan, User $oleh): void
+    public static function tandaiLunas(Pesanan $pesanan, ?User $oleh): void
     {
+        /* $oleh null = dikonfirmasi gateway pembayaran lewat webhook
+           (tanda tangan dan jumlahnya sudah diperiksa pemanggilnya). */
         $pesanan->forceFill([
             'status' => Pesanan::LUNAS,
-            'diverifikasi_oleh' => $oleh->getKey(),
+            'diverifikasi_oleh' => $oleh?->getKey(),
             'diverifikasi_pada' => now(),
             'alasan_tolak' => null,
         ])->save();
+
+        /* Tagihan membership mengaktifkan langganan, bukan lisensi. */
+        if ($pesanan->tagihanLangganan()) {
+            \App\Support\Anggota\Siklus::aktifkan($pesanan, $oleh);
+
+            return;
+        }
 
         self::terbitkanLisensi($pesanan);
     }
@@ -352,6 +368,9 @@ final class Pembelian
         foreach ($pesanan->items()->with('produk')->get() as $item) {
             if ($item->produk_id === null) continue;
             if (in_array($item->produk_id, $sudah, true)) continue;
+
+            // Membership Cloud tidak pernah menjadi lisensi dedicated.
+            if (in_array($item->produk?->jenis, [Produk::PAKET_ANGGOTA, Produk::TAMBAHAN], true)) continue;
 
             $mulai = Carbon::today();
 

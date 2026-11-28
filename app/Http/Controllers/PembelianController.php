@@ -532,6 +532,15 @@ class PembelianController extends Controller
             'tujuan' => Pembelian::tujuanBayar($pesanan),
             'token'  => $pesanan->token,
 
+            /* Membership Cloud: rincian pajak, dan tombol gateway bila
+               Midtrans aktif (QRIS, VA, e-wallet, kartu — konfirmasi
+               otomatis lewat webhook bertanda tangan). */
+            'membership' => $pesanan->tagihanLangganan(),
+            'pajak' => $pesanan->tagihanLangganan() && (int) $pesanan->ppn > 0
+                ? ['dpp' => (int) $pesanan->dpp, 'ppn' => (int) $pesanan->ppn] : null,
+            'gerbang' => $pesanan->bolehDibayar() && \App\Support\Gerbang\Midtrans::aktif() && (int) $pesanan->total > 0
+                ? route('bayar.gerbang', $pesanan->token) : null,
+
             /* Menggantikan kalimat bawaan kerangka publik, yang menyebut
                jawaban anonim untuk penilaian PTPKKP — keliru di halaman
                tagihan, dan cukup keliru untuk membuat pembacanya menduga

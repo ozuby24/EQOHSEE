@@ -105,6 +105,18 @@ Route::get('uji/{token}/selesai',    [PengujianController::class,'selesai'])->na
    Tidak memakai id pesanan. Id berurutan berarti mengganti angkanya
    menampilkan tagihan orang lain lengkap dengan nama, telepon, dan
    nilainya, pada halaman yang memang tidak meminta login. */
+/* Webhook gateway (Midtrans). Tanpa sesi dan tanpa CSRF — yang menjaganya
+   tanda tangan gateway dan pencocokan nominal (App\Support\Gerbang\ProsesBayar).
+   Didaftarkan SEBELUM bayar/{token}: 'webhook' tidak boleh terbaca sebagai token. */
+Route::post('bayar/webhook/{gerbang}', [\App\Http\Controllers\Anggota\BayarController::class, 'webhook'])
+    ->middleware('throttle:120,1')->name('bayar.webhook');
+Route::get('bayar/{token}/menunggu', [\App\Http\Controllers\Anggota\BayarController::class, 'menunggu'])->name('bayar.menunggu');
+Route::post('bayar/{token}/gerbang', [\App\Http\Controllers\Anggota\BayarController::class, 'gerbang'])
+    ->middleware('throttle:10,1')->name('bayar.gerbang');
+
+/* Harga EQOHSEE Cloud — publik. Di server dedicated dialihkan ke katalog lisensi. */
+Route::get('harga', [\App\Http\Controllers\Anggota\HargaController::class, 'index'])->name('harga');
+
 Route::get('bayar/{token}',        [PembelianController::class, 'bayar'])->name('pembelian.bayar');
 Route::post('bayar/{token}/bukti', [PembelianController::class, 'unggahBukti'])->name('pembelian.bukti');
 
@@ -858,6 +870,34 @@ Route::middleware(['auth', 'verified'])->group(function () {
      * investigasi hanya dapat ditemukan lewat halaman seorang pekerja —
      * padahal yang dicari selalu kejadiannya, bukan orangnya.
      */
+    /* ================= Membership EQOHSEE Cloud =================
+       Seluruhnya 404 di mode dedicated (bawaan). */
+    Route::get('harga/checkout/{paket}', [\App\Http\Controllers\Anggota\HargaController::class, 'checkout'])
+        ->where('paket', '[A-Za-z]+')->name('harga.checkout');
+    Route::post('harga/checkout', [\App\Http\Controllers\Anggota\HargaController::class, 'bayar'])
+        ->middleware('throttle:10,1')->name('harga.bayar');
+
+    Route::get('workspace/baru',  [\App\Http\Controllers\Anggota\WorkspaceController::class, 'baru'])->name('workspace.baru');
+    Route::post('workspace/baru', [\App\Http\Controllers\Anggota\WorkspaceController::class, 'simpan'])
+        ->middleware('throttle:5,10')->name('workspace.simpan');
+
+    Route::prefix('langganan')->name('langganan')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Anggota\LanggananController::class, 'index'])->name('');
+        Route::post('tambahan', [\App\Http\Controllers\Anggota\LanggananController::class, 'tambahan'])->name('.tambahan');
+        Route::post('modul', [\App\Http\Controllers\Anggota\LanggananController::class, 'modul'])->name('.modul');
+        Route::post('perpanjang-otomatis', [\App\Http\Controllers\Anggota\LanggananController::class, 'otomatis'])->name('.otomatis');
+        Route::post('perpanjang', [\App\Http\Controllers\Anggota\LanggananController::class, 'perpanjang'])->name('.perpanjang');
+        Route::post('batal-turun', [\App\Http\Controllers\Anggota\LanggananController::class, 'batalTurun'])->name('.batal-turun');
+    });
+
+    /* Beacon iklan pembuka modul (Bronze). Bertoken HMAC terikat akun;
+       dikecualikan dari CSRF karena navigator.sendBeacon tidak membawa tajuk. */
+    Route::post('iklan/pembuka/{token}/{peristiwa}', [\App\Http\Controllers\Anggota\IklanPembukaController::class, 'beacon'])
+        ->where('peristiwa', 'tampil|selesai|lewati|klik|klik_upgrade')
+        ->middleware('throttle:120,1')->name('iklan.pembuka.beacon');
+    Route::post('iklan/pembuka/{token}/prospek', [\App\Http\Controllers\Anggota\IklanPembukaController::class, 'prospek'])
+        ->middleware('throttle:10,10')->name('iklan.pembuka.prospek');
+
     /* ================= Pembelian & lisensi ================= */
     Route::prefix('pembelian')->name('pembelian.')->group(function () {
         Route::get('/',        [PembelianController::class, 'katalog'])->name('katalog');
@@ -2071,6 +2111,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         /* Pengingat batas waktu tindak lanjut temuan audit SMKP (porting
            Aurorasys). Server emailnya tetap MAIL_* di .env. */
         /* Aturan Akses Audit per perusahaan (port DBEST): auditor & pengunggah data. */
+        Route::get('monetisasi',          [\App\Http\Controllers\Admin\MonetisasiController::class, 'index'])->name('monetisasi');
+        Route::post('monetisasi/berikan', [\App\Http\Controllers\Admin\MonetisasiController::class, 'berikan'])->name('monetisasi.berikan');
+
+        /* Iklan & Sponsor — kampanye iklan pembuka modul, laporan untuk sponsor, prospek. */
+        Route::get('iklan',                       [\App\Http\Controllers\Admin\IklanController::class, 'index'])->name('iklan');
+        Route::post('iklan',                      [\App\Http\Controllers\Admin\IklanController::class, 'simpan'])->name('iklan.simpan');
+        Route::post('iklan/{kampanye}',           [\App\Http\Controllers\Admin\IklanController::class, 'ubah'])->whereNumber('kampanye')->name('iklan.ubah');
+        Route::post('iklan/{kampanye}/aktif',     [\App\Http\Controllers\Admin\IklanController::class, 'aktif'])->whereNumber('kampanye')->name('iklan.aktif');
+        Route::get('iklan/{kampanye}/laporan.csv', [\App\Http\Controllers\Admin\IklanController::class, 'laporan'])->whereNumber('kampanye')->name('iklan.laporan');
+        Route::get('iklan/{kampanye}/prospek.csv', [\App\Http\Controllers\Admin\IklanController::class, 'prospek'])->whereNumber('kampanye')->name('iklan.prospek');
+
         Route::get('akses-audit',             [\App\Http\Controllers\Admin\AksesAuditController::class, 'index'])->name('akses-audit');
         Route::post('akses-audit',            [\App\Http\Controllers\Admin\AksesAuditController::class, 'simpan'])->name('akses-audit.simpan');
         Route::delete('akses-audit/{akses}',  [\App\Http\Controllers\Admin\AksesAuditController::class, 'hapus'])->whereNumber('akses')->name('akses-audit.hapus');

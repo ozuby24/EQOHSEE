@@ -60,6 +60,8 @@ export interface Modul {
   inertia: boolean;
   /** Jumlah penanda seluruh butir modul ini. */
   lencana: number | null;
+  /** Modul di luar paket workspace (EQOHSEE Cloud) — tetap tampil dengan gembok. */
+  terkunci?: boolean;
 }
 
 export interface KerangkaMenu {

@@ -84,6 +84,16 @@ class HandleInertiaRequests extends Middleware
 
             'menu' => fn () => $this->menu($u, $ambilLencana()),
 
+            /* Membership Cloud: paket, status, lencana, iklan. null di mode
+               dedicated. Hanya untuk tampilan — keputusan di PastikanHak. */
+            'hak' => fn () => \App\Support\Anggota\Hak::ringkas($u),
+
+            /* Iklan pembuka modul untuk Bronze (FSD §11.4). Closure: hanya
+               dihitung saat halaman disusun, sehingga kunjungan sebagian
+               (partial reload) tidak pernah memicu iklan. Pembuka sendiri
+               menolak prefetch dan mencatat modul terakhir di sesi. */
+            'iklanPembuka' => fn () => \App\Support\Iklan\Pembuka::untuk($request),
+
             /* Ditutup dalam closure supaya dibaca saat halaman disusun,
                bukan saat middleware dipasang — pesan kilat baru ada
                setelah pengalihan terjadi. */
@@ -261,13 +271,18 @@ class HandleInertiaRequests extends Middleware
         foreach (Menu::untuk($u) as $k => $m) {
             $rute = Menu::ruteAwal($m);
 
+            /* Modul di luar paket tetap TAMPIL (dengan gembok): yang
+               terkunci adalah ajakan upgrade, bukan menu yang hilang. */
+            $terkunci = $u && \App\Support\Anggota\Hak::aktif() && ! \App\Support\Anggota\Hak::bolehModul($u, $k);
+
             $modul[] = [
                 'kunci'   => $k,
                 'label'   => $m['label'],
                 'ikon'    => $m['icon'],
                 'url'     => $rute ? route($rute) : '#',
                 'aktif'   => $k === $kunci,
-                'lencana' => Lencana::modul($m, $lencana),
+                'lencana' => $terkunci ? null : Lencana::modul($m, $lencana),
+                'terkunci' => $terkunci,
 
                 /* Menentukan <Link> atau <a> di sisi Vue. Salah menandai
                    di sini bukan sekadar membuat perpindahan lebih lambat —

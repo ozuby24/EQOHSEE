@@ -977,6 +977,8 @@ final class Menu
           ['Pusat Kendali',   'admin.system',          'admin/system*'],
           ['Kelola Perusahaan','admin.companies.index','admin/companies*'],
           ['Kelola Pengguna', 'admin.users.index',     'admin/users*'],
+          ['Monetisasi',      'admin.monetisasi',      'admin/monetisasi*'],
+          ['Iklan & Sponsor', 'admin.iklan',           'admin/iklan*'],
           ['Aturan Akses Audit','admin.akses-audit',   'admin/akses-audit*'],
           ['Penanda Tangan',  'signatories.index',     'signatories*'],
         ],

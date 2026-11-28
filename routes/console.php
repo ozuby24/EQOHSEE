@@ -73,3 +73,20 @@ Schedule::command('miners:pengingat')
    merah tiap jam: perancah yang kedaluwarsa pagi hari tidak boleh tetap
    berlabel hijau sampai tengah malam. */
 Schedule::command('perancah:kedaluwarsa')->hourlyAt(7)->withoutOverlapping();
+
+/*
+ * Membership EQOHSEE Cloud (FSD §6.2, §8.5). Keduanya tidak melakukan apa
+ * pun di mode dedicated (bawaan).
+ *
+ * anggota:siklus — tagihan perpanjangan H-14, tenggang, terbatas, berhenti,
+ * uji coba yang habis. Aman diulang; menyusul hari yang terlewat.
+ *
+ * bayar:rekonsiliasi — tanyakan status tagihan Midtrans yang belum lunas,
+ * menutup webhook yang tidak sampai.
+ */
+Schedule::command('anggota:siklus')
+    ->dailyAt('00:10')
+    ->timezone(\App\Support\Waktu::zona())
+    ->withoutOverlapping();
+
+Schedule::command('bayar:rekonsiliasi')->hourlyAt(17)->withoutOverlapping();

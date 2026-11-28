@@ -189,6 +189,25 @@ class CakupanDataContohTest extends TestCase
         'pay_ter'   => 'tabel tarif efektif PMK 168/2023, dipasang roster:pasang',
 
         'beli_produk'              => 'katalog jual, master milik penjual',
+
+        /* Membership EQOHSEE Cloud (Update 28). Paket, matriks hak, dan
+           promosi iklan bawaan diterbitkan `anggota:paket`, bukan data
+           contoh; langganan, riwayat, add-on, mitra, webhook, statistik
+           iklan, dan prospek terisi dari transaksi & lalu lintas nyata.
+           Perusahaan demo sengaja tidak dapat berlangganan — ia rumah
+           bersama pengguna Bronze. */
+        'anggota_paket'           => 'paket membership, diterbitkan anggota:paket',
+        'anggota_fitur'           => 'matriks hak paket, diterbitkan anggota:paket',
+        'anggota_langganan'       => 'langganan workspace nyata; perusahaan demo tidak berlangganan',
+        'anggota_langganan_modul' => 'modul audit pilihan langganan nyata',
+        'anggota_tambahan'        => 'add-on langganan nyata',
+        'anggota_riwayat'         => 'riwayat langganan; terisi sendiri saat langganan berubah',
+        'anggota_mitra'           => 'undangan IUJP–IUP nyata (Tahap 2)',
+        'beli_webhook'            => 'catatan webhook gateway; terisi sendiri dari pembayaran nyata',
+        'iklan_pengiklan'         => 'sponsor nyata, dikelola admin',
+        'iklan_kampanye'          => 'kampanye iklan; promosi bawaan diterbitkan anggota:paket',
+        'iklan_statistik_harian'  => 'statistik iklan agregat dari tayangan nyata — data contoh tidak boleh mengarang angka iklan',
+        'iklan_prospek'           => 'kontak yang dikirim pengguna sendiri dengan persetujuan',
         'inv_wawancara_pertanyaan' => 'bank soal wawancara, master bersama',
 
         /* Daftar periksa prakualifikasi SMKP modul PJP. Alasannya sama

@@ -190,7 +190,7 @@ final class IkonNav
         'ambang' => 'bahaya', 'perintah kerja' => 'alat',
 
         // Uang: biaya dan pembelian.
-        'realisasi' => 'uang', 'anggaran' => 'uang', 'tagihan' => 'uang',
+        'realisasi' => 'uang', 'anggaran' => 'uang', 'tagihan' => 'uang', 'monetisasi' => 'uang', 'iklan' => 'grafik', 'sponsor' => 'grafik',
         'harga' => 'tag', 'katalog' => 'kotak',
     ];
 
