@@ -59,10 +59,14 @@ final class Pembuka
         $sesi = $r->session();
 
         /* Langkah 4–9 FSD: modul dicatat walau iklan tidak tampil, supaya
-           "kembali ke modul sebelumnya" tetap dihitung membuka modul. */
+           "kembali ke modul sebelumnya" tetap dihitung membuka modul.
+           Selama pengenalan (tur sambutan) pengguna baru belum selesai,
+           iklan ditunda — dua lapisan layar penuh sekaligus menutupi
+           sambutan yang justru mengajarkan cara memakai aplikasinya. */
         if (in_array($modul, (array) config('anggota.iklan.kecuali_modul', []), true)
             || $r->is(...self::ALAMAT_KECUALI)
-            || $r->attributes->get(self::PENANDA_TERKUNCI)) {
+            || $r->attributes->get(self::PENANDA_TERKUNCI)
+            || \App\Support\Tur::perlu($u)) {
             $sesi->put(self::SESI_MODUL, $modul);
 
             return null;

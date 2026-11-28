@@ -20,9 +20,13 @@ trait BantuAnggota
         Hak::lupakan();
     }
 
-    protected function bronze(): User
+    /** Pengguna Bronze di perusahaan demo yang sudah menyelesaikan tur sambutan. */
+    protected function bronze(bool $turSelesai = true): User
     {
-        return User::factory()->create(['company_id' => $this->demo->id, 'email_verified_at' => now()]);
+        $u = User::factory()->create(['company_id' => $this->demo->id, 'email_verified_at' => now()]);
+        $u->forceFill(['tur_selesai_pada' => $turSelesai ? now() : null])->save();
+
+        return $u;
     }
 
     protected function admin(): User

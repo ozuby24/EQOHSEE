@@ -65,7 +65,11 @@ class AnggotaPaket extends Command
                     }
                 }
 
-                if (! $def['dapat_dibeli_sendiri']) continue;
+                /* Butir jual hanya di server Cloud: server dedicated pelanggan
+                   tidak menjual membership, dan Daftar Harga-nya tidak boleh
+                   tiba-tiba berisi paket Cloud. Saat Cloud dinyalakan, jalankan
+                   ulang perintah ini (PASANG Update 28). */
+                if (! $def['dapat_dibeli_sendiri'] || ! Hak::cloud()) continue;
 
                 foreach (['bulanan' => 1, 'tahunan' => 12] as $siklus => $bulan) {
                     $harga = $siklus === 'tahunan' ? $def['harga_tahunan'] : $def['harga_bulanan'];
@@ -85,7 +89,7 @@ class AnggotaPaket extends Command
             }
 
             $urut = 200;
-            foreach (self::TAMBAHAN_DIJUAL as $kode) {
+            foreach (Hak::cloud() ? self::TAMBAHAN_DIJUAL : [] as $kode) {
                 $def = Katalog::PAKET_TAMBAHAN[$kode];
                 $baruProduk += $this->produk("ADD-{$kode}", [
                     'nama' => $def['nama'], 'jenis' => Produk::TAMBAHAN, 'kode_tambahan' => $kode,
@@ -99,8 +103,9 @@ class AnggotaPaket extends Command
         Hak::lupakan();
 
         $this->info("Paket membership: {$baruPaket} paket baru, {$baruFitur} fitur baru, {$ubahFitur} fitur diperbarui, {$baruProduk} butir jual baru.");
-        if (config('anggota.mode') !== 'cloud') {
-            $this->line('Mode saat ini: dedicated — paket belum membatasi apa pun. Nyalakan dengan ANGGOTA_MODE=cloud.');
+        if (! Hak::cloud()) {
+            $this->line('Mode dedicated: paket & matriks hak diterbitkan, butir jual Cloud tidak. '
+                .'Setelah ANGGOTA_MODE=cloud, jalankan ulang php artisan anggota:paket.');
         }
 
         return self::SUCCESS;

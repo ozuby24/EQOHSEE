@@ -654,10 +654,10 @@ php artisan lca:pasang
 php artisan pembelian:katalog
 
 echo "==> Publishing EQOHSEE Cloud membership plans"
-# Paket Bronze–VVIP, matriks hak, butir jual ANG-*/ADD-*, dan promosi
-# iklan bawaan. Aman diulang: harga yang sudah diubah pemilik dan fitur
-# yang diubah admin tidak ditimpa. Di mode dedicated (bawaan) paketnya
-# terbit tetapi tidak membatasi apa pun.
+# Paket Bronze–VVIP, matriks hak, dan promosi iklan bawaan; butir jual
+# ANG-*/ADD-* hanya di mode Cloud. Aman diulang: harga yang sudah diubah
+# pemilik dan fitur yang diubah admin tidak ditimpa. Di mode dedicated
+# (bawaan) paketnya terbit tetapi tidak membatasi apa pun.
 php artisan anggota:paket
 
 echo "==> Linking public storage"

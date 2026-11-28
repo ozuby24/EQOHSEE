@@ -138,6 +138,17 @@ class IklanPembukaTest extends TestCase
     }
 
     #[Test]
+    public function iklan_ditunda_selama_tur_sambutan_belum_selesai(): void
+    {
+        $u = $this->bronze(turSelesai: false);
+
+        $this->assertNull($this->iklan($u, '/dashboard'));
+
+        $u->forceFill(['tur_selesai_pada' => now()])->save();
+        $this->assertNotNull($this->iklan($u, '/smkp'));
+    }
+
+    #[Test]
     public function kampanye_yang_dimatikan_tidak_pernah_tampil(): void
     {
         Kampanye::query()->update(['aktif' => false]);

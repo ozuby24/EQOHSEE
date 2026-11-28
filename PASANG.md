@@ -78,7 +78,7 @@ kolom tagihan berjenis di `beli_produk`/`beli_pesanan`/`beli_pembayaran`,
 
 ## Sebelum menyalakan Cloud di eqohsee.id — WAJIB, urut
 
-1. Deploy update ini (paket terbit otomatis lewat `php artisan anggota:paket`).
+1. Deploy update ini (paket & matriks hak terbit otomatis lewat `php artisan anggota:paket`).
 2. **Perusahaan sungguhan yang sudah ada akan menjadi Bronze** begitu Cloud
    menyala (modulnya terkunci/hanya baca). Berikan dulu paketnya:
    ```bash
@@ -97,7 +97,9 @@ kolom tagihan berjenis di `beli_produk`/`beli_pesanan`/`beli_pembayaran`,
    # ANGGOTA_PPN_AKTIF=false   ANGGOTA_PPN_PERSEN=11     (nyalakan bila sudah PKP)
    # IKLAN_PEMBUKA_MODUL=true  IKLAN_PEMBUKA_JEDA_MENIT=0 (naikkan bila konversi turun)
    ```
-   lalu `php artisan config:cache`.
+   lalu `php artisan config:cache` **dan `php artisan anggota:paket` sekali lagi** —
+   butir jual Cloud (ANG-*/ADD-*) hanya diterbitkan saat mode Cloud menyala, supaya
+   Daftar Harga server dedicated pelanggan tidak berisi paket Cloud.
 4. Pastikan penjadwal berjalan (cron `* * * * * php artisan schedule:run`) —
    `anggota:siklus` 00:10 dan `bayar:rekonsiliasi` tiap jam.
 5. Periksa: buka `/harga` (tanpa login), masuk sebagai akun demo → modul berbayar

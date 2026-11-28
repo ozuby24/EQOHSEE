@@ -41,10 +41,10 @@ function berikan() {
       <span v-if="!props.mode.paketTerbit" class="font-bold">Paket belum diterbitkan — jalankan php artisan anggota:paket</span>
     </section>
 
-    <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+    <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <div v-for="k in kartu" :key="k.label" class="rounded-2xl bg-white border border-stone-100 shadow-card px-4 py-3.5">
         <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500">{{ k.label }}</p>
-        <p class="num text-[19px] font-extrabold text-cam-ink mt-1">{{ k.nilai }}</p>
+        <p class="num text-[19px] font-extrabold text-cam-ink mt-1 whitespace-nowrap">{{ k.nilai }}</p>
         <p class="text-[11px] text-stone-500 mt-0.5">{{ k.ket }}</p>
       </div>
     </section>

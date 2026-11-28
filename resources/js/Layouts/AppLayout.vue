@@ -1055,7 +1055,7 @@ async function keluar() {
                 </span>
               </div>
 
-              <a v-if="hak" href="/langganan" class="eq-akun-butir" role="menuitem">
+              <a v-if="hak && !pengguna.admin" href="/langganan" class="eq-akun-butir" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="m12 3 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.3 6.8 19l1-5.8L3.6 9.1l5.8-.8Z"/>

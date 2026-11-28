@@ -197,7 +197,7 @@ onBeforeUnmount(berhenti);
             <label>Surel<input v-model="prospek.surel" type="email" maxlength="150" autocomplete="email"></label>
             <label>Telepon/WA<input v-model="prospek.telepon" type="tel" maxlength="40" autocomplete="tel"></label>
           </div>
-          <label>Kebutuhan <span class="iklan-opsional">(opsional)</span>
+          <label><span>Kebutuhan <span class="iklan-opsional">(opsional)</span></span>
             <textarea v-model="prospek.pesan" rows="2" maxlength="1000" placeholder="mis. 40 set APD untuk site Morowali"></textarea>
           </label>
           <label class="iklan-setuju">

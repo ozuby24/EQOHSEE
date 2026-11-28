@@ -37,6 +37,17 @@ class HakAksesTest extends TestCase
     }
 
     #[Test]
+    public function anggota_paket_di_dedicated_tidak_menjual_paket_cloud(): void
+    {
+        $this->artisan('anggota:paket')->assertSuccessful();
+
+        $this->assertSame(5, \App\Models\Anggota\Paket::query()->count());
+        $this->assertFalse(\App\Models\Pembelian\Produk::query()
+            ->whereIn('jenis', [\App\Models\Pembelian\Produk::PAKET_ANGGOTA, \App\Models\Pembelian\Produk::TAMBAHAN])->exists(),
+            'Daftar Harga server dedicated tidak boleh berisi paket Cloud.');
+    }
+
+    #[Test]
     public function bronze_membaca_contoh_audit_tetapi_modul_berbayar_terkunci(): void
     {
         $this->siapkanCloud();
