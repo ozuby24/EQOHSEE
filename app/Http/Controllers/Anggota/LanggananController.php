@@ -82,6 +82,7 @@ class LanggananController extends Controller
                     'tanggal' => $p->created_at?->toDateString(),
                     'periode' => $p->periode_mulai ? $p->periode_mulai->toDateString().' – '.$p->periode_akhir?->toDateString() : null,
                     'bayar' => $p->bolehDibayar() ? route('pembelian.bayar', $p->token) : null,
+                    'faktur' => route('bayar.faktur', $p->token),
                 ])->values() : [],
             'riwayat' => $workspace ? Riwayat::query()->where('company_id', $c->id)->latest('id')->limit(15)->get()
                 ->map(fn (Riwayat $r) => [

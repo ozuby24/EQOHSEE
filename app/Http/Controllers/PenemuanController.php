@@ -30,8 +30,21 @@ class PenemuanController extends Controller
             '# sama dengan bilah samping. Modul baru tertutup dengan',
             '# sendirinya, tanpa perlu diingat siapa pun.',
             '',
-            'User-agent: *',
         ];
+
+        /* Perayap AdSense (Mediapartners-Google) dibuka bila AdSense
+           menyala di situs ini. Ia bukan perayap penelusuran — tidak ada
+           yang diindeksnya — melainkan pembaca halaman tempat iklan
+           diminta, supaya iklannya sesuai isi. Tertutup oleh "Disallow"
+           modul di bawah, iklan di halaman modul tetap tayang tetapi
+           asal-asalan, dan dasbor AdSense melaporkan "perayap ditolak". */
+        if (\App\Support\Iklan\Jaringan::adsenseSiap()) {
+            $baris[] = 'User-agent: Mediapartners-Google';
+            $baris[] = 'Disallow:';
+            $baris[] = '';
+        }
+
+        $baris[] = 'User-agent: *';
 
         /* Berkas gambar, gaya, dan skrip TIDAK ditutup. Google menggambar
            halaman sebelum menilainya; halaman yang tidak dapat mengambil

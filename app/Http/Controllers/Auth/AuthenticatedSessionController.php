@@ -43,7 +43,7 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request): Response
     {
         /* Akun berdua faktor mengambil jalan memutar SEBELUM Auth::attempt.
          *
@@ -86,7 +86,8 @@ class AuthenticatedSessionController extends Controller
          */
         $request->session()->regenerate(true);
 
-        return redirect()->intended(\App\Support\Lapangan::berandaUntuk($request));
+        /* Navigasi penuh: lihat App\Support\MuatPenuh. */
+        return \App\Support\MuatPenuh::dari(redirect()->intended(\App\Support\Lapangan::berandaUntuk($request)));
     }
 
     /**

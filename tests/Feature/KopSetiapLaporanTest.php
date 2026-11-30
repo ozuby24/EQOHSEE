@@ -57,6 +57,12 @@ class KopSetiapLaporanTest extends TestCase
            kartunya, dan tabel kop terkendali tidak muat pada kartu. */
         'KartuCetak'  => 'kartu identitas CR80, kepala kartu = identitas IUP penerbit',
         'KartuLembar' => 'lembar potong kartu CR80, tiap petak kartu identitas',
+
+        /* Faktur/kwitansi EQOHSEE kepada pelanggannya (Update 29): dokumen
+           penjual, bukan formulir terkendali perusahaan pemakai. Kop
+           perusahaan pelanggan di atasnya justru salah — yang menagih
+           adalah EQOHSEE, dan identitasnya sudah menjadi kepala faktur. */
+        'Faktur' => 'faktur penjual EQOHSEE, kepala dokumen = identitas penjual, bukan kop perusahaan pemakai',
     ];
 
     /* ═══════════ sisi tampilan ═══════════ */

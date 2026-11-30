@@ -46,6 +46,7 @@ import Cincin from '../../Grafik/Cincin.vue';
 import TabelAngka from '../../Grafik/TabelAngka.vue';
 import Legenda from './Legenda.vue';
 import IkonPadat from '../../Components/IkonPadat.vue';
+import KartuSponsor from '../../Components/KartuSponsor.vue';
 import { AKSEN, KATEGORI, KEADAAN, warnaDeret } from '../../Grafik/warna';
 
 const props = propHalaman();
@@ -893,6 +894,10 @@ const teksNada = (nada: string) => (nada in STATUS ? STATUS[nada as Nada].teks :
         </div>
       </section>
     </template>
+
+    <!-- Item bersponsor Monetag untuk akun paket gratis (Update 29) — di
+         antara grafik dan tabel modul, tidak pernah di atas "Situasi hari ini". -->
+    <KartuSponsor tempat="dasbor" />
 
     <!-- ═══ 5 · keadaan tiap modul ═══ -->
     <section v-if="(props.ringkasanModul ?? []).length" class="eq-panel" aria-labelledby="das-modul-judul">

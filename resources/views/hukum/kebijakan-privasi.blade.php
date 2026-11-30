@@ -1,7 +1,7 @@
 @extends('hukum.tata', [
   'lang'    => 'id',
   'judul'   => 'Kebijakan Privasi',
-  'tanggal' => 'Berlaku sejak 27 September 2026',
+  'tanggal' => 'Berlaku sejak 30 November 2026',
   'ringkas' => 'Bagaimana EQOHSEE mengumpulkan, memakai, dan melindungi data pada aplikasi HSE dan K3 pertambangan.',
   'alih'    => 'English version: <a href="/privacy-policy">Privacy Policy</a>',
   'kaki'    => 'Aplikasi pengelolaan HSE dan K3 pertambangan',
@@ -131,8 +131,9 @@ kunjungan dan kedaluwarsa dalam dua hari.</p>
   <li>Memperbaiki gangguan teknis</li>
 </ul>
 
-<p><strong>Kami tidak menjual data pribadi, dan tidak memakainya untuk iklan
-atau pemasaran pihak mana pun.</strong></p>
+<p><strong>Kami tidak menjual data pribadi, dan tidak memakai data yang Anda
+masukkan ke modul untuk iklan atau pemasaran pihak mana pun.</strong> Iklan yang
+tampil pada akun paket gratis dijelaskan di bagian 6a.</p>
 
 <h2>3. Dasar pemrosesan</h2>
 
@@ -222,6 +223,35 @@ sepenuhnya.</p>
 </ul>
 
 <p>Kami tidak membagikan data kepada pihak lain untuk kepentingan komersial.</p>
+
+<h2>6a. Iklan dan kuki pihak ketiga</h2>
+
+<p>Akun paket gratis — workspace Bronze di EQOHSEE Cloud dan akun di perusahaan
+demo — serta halaman depan bagi pengunjung yang belum masuk dapat menampilkan
+iklan. <strong>Paket berbayar, masa uji coba, dan akun perusahaan pelanggan tidak
+pernah menampilkan iklan.</strong> Iklan tidak pernah tampil di halaman masuk,
+pembayaran, cetak, maupun formulir isian.</p>
+
+<ul>
+  <li><strong>Google AdSense.</strong> Pihak ketiga, termasuk Google, memakai kuki
+      untuk menayangkan iklan berdasarkan kunjungan Anda sebelumnya ke situs ini atau
+      situs lain. Kuki iklan memungkinkan Google dan mitranya menayangkan iklan
+      berdasarkan kunjungan tersebut. Anda dapat menonaktifkan iklan yang
+      dipersonalisasi melalui <a href="https://adssettings.google.com" rel="noopener">Setelan Iklan Google</a>,
+      atau menonaktifkan kuki vendor pihak ketiga melalui
+      <a href="https://www.aboutads.info/choices" rel="noopener">aboutads.info</a>.
+      Cara Google memakai data dijelaskan di
+      <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">policies.google.com/technologies/partner-sites</a>.</li>
+  <li><strong>Item bersponsor.</strong> Kartu berlabel "Sponsor" membuka situs
+      pengiklan di tab baru hanya bila Anda mengkliknya; sejak itu kebijakan privasi
+      situs tersebut yang berlaku. Kami hanya menghitung jumlah klik per hari, tanpa
+      mencatat siapa yang mengklik.</li>
+</ul>
+
+<p>Yang diterima jaringan iklan adalah data teknis kunjungan — alamat halaman, jenis
+peramban, dan kuki iklan — bukan isi data yang Anda masukkan ke modul. Halaman
+hasil pencarian tidak menampilkan iklan, supaya nama orang yang dicari tidak ikut
+terkirim bersama alamat halamannya.</p>
 
 <h2>7. Berapa lama disimpan</h2>
 

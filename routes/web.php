@@ -63,6 +63,9 @@ use Illuminate\Support\Facades\Route;
    tahu siapa pun. Lihat PenemuanController. */
 Route::get('robots.txt', [\App\Http\Controllers\PenemuanController::class, 'robots']);
 Route::get('sitemap.xml', [\App\Http\Controllers\PenemuanController::class, 'sitemap']);
+/* Penjual resmi inventaris iklan (Google AdSense, PASANG Update 29),
+   dibangkitkan dari kode penerbit di Monetisasi → Pengaturan. */
+Route::get('ads.txt', [\App\Http\Controllers\IklanJaringanController::class, 'adsTxt']);
 
 /* ============ VERIFIKASI SERTIFIKAT (publik) ============ */
 Route::get('verifikasi/{kode}', [\App\Http\Controllers\CertificateController::class,'verify'])->name('certificates.verify');
@@ -111,6 +114,9 @@ Route::get('uji/{token}/selesai',    [PengujianController::class,'selesai'])->na
 Route::post('bayar/webhook/{gerbang}', [\App\Http\Controllers\Anggota\BayarController::class, 'webhook'])
     ->middleware('throttle:120,1')->name('bayar.webhook');
 Route::get('bayar/{token}/menunggu', [\App\Http\Controllers\Anggota\BayarController::class, 'menunggu'])->name('bayar.menunggu');
+/* Faktur / kwitansi yang dapat dicetak (Update 29) — token yang sama dengan halaman bayar. */
+Route::get('bayar/{token}/faktur', [\App\Http\Controllers\Anggota\BayarController::class, 'faktur'])
+    ->middleware('throttle:30,1')->name('bayar.faktur');
 Route::post('bayar/{token}/gerbang', [\App\Http\Controllers\Anggota\BayarController::class, 'gerbang'])
     ->middleware('throttle:10,1')->name('bayar.gerbang');
 
@@ -889,6 +895,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('perpanjang', [\App\Http\Controllers\Anggota\LanggananController::class, 'perpanjang'])->name('.perpanjang');
         Route::post('batal-turun', [\App\Http\Controllers\Anggota\LanggananController::class, 'batalTurun'])->name('.batal-turun');
     });
+
+    /* Item bersponsor Monetag (Update 29): dihitung lalu dialihkan ke Direct
+       Link dari pengaturan — tujuan tidak pernah dibaca dari permintaan. */
+    Route::get('sponsor/{tempat}', [\App\Http\Controllers\IklanJaringanController::class, 'klik'])
+        ->where('tempat', '[a-z]+')->middleware('throttle:30,1')->name('sponsor.klik');
 
     /* Beacon iklan pembuka modul (Bronze). Bertoken HMAC terikat akun;
        dikecualikan dari CSRF karena navigator.sendBeacon tidak membawa tajuk. */
@@ -2113,6 +2124,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         /* Aturan Akses Audit per perusahaan (port DBEST): auditor & pengunggah data. */
         Route::get('monetisasi',          [\App\Http\Controllers\Admin\MonetisasiController::class, 'index'])->name('monetisasi');
         Route::post('monetisasi/berikan', [\App\Http\Controllers\Admin\MonetisasiController::class, 'berikan'])->name('monetisasi.berikan');
+        /* Pengaturan pembayaran & iklan (Update 29): gateway beserta kuncinya,
+           Google AdSense, Monetag — dari layar, bukan dari .env. */
+        Route::get('monetisasi/pengaturan',        [\App\Http\Controllers\Admin\MonetisasiPengaturanController::class, 'index'])->name('monetisasi.pengaturan');
+        Route::post('monetisasi/pengaturan/bayar', [\App\Http\Controllers\Admin\MonetisasiPengaturanController::class, 'bayar'])->name('monetisasi.pengaturan.bayar');
+        Route::post('monetisasi/pengaturan/iklan', [\App\Http\Controllers\Admin\MonetisasiPengaturanController::class, 'iklan'])->name('monetisasi.pengaturan.iklan');
 
         /* Iklan & Sponsor — kampanye iklan pembuka modul, laporan untuk sponsor, prospek. */
         Route::get('iklan',                       [\App\Http\Controllers\Admin\IklanController::class, 'index'])->name('iklan');

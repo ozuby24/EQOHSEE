@@ -7,7 +7,8 @@ use App\Models\Anggota\{Langganan, Paket, Riwayat};
 use App\Models\Company;
 use App\Models\Pembelian\{Pesanan, Webhook};
 use App\Support\Anggota\{Hak, Metrik, Siklus};
-use App\Support\Gerbang\Midtrans;
+use App\Support\Gerbang\{Gerbang, Midtrans};
+use App\Support\Iklan\Jaringan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -25,9 +26,14 @@ class MonetisasiController extends Controller
             'subjudul' => 'Pendapatan berulang, langganan, tagihan, dan iklan EQOHSEE Cloud',
             'mode'     => [
                 'cloud' => Hak::cloud(),
-                'gerbang' => config('anggota.gerbang'),
-                'midtrans' => Midtrans::aktif(),
-                'produksi' => (bool) config('anggota.midtrans.produksi'),
+                /* Gateway yang dipilih, dan yang benar-benar dipakai checkout:
+                   pilihan otomatis yang belum lengkap kuncinya jatuh ke manual. */
+                'gerbang' => Gerbang::kode(),
+                'gerbangAktif' => Gerbang::aktif()?->kode() ?? Gerbang::MANUAL,
+                'gerbangLabel' => Gerbang::LABEL[Gerbang::aktif()?->kode() ?? Gerbang::MANUAL],
+                'produksi' => Midtrans::produksi(),
+                'adsense' => Jaringan::adsenseSiap(),
+                'monetag' => Jaringan::monetagSiap(),
                 'iklan' => (bool) config('anggota.iklan.pembuka_modul'),
                 'paketTerbit' => Paket::query()->count() > 0,
             ],
@@ -67,7 +73,8 @@ class MonetisasiController extends Controller
                     ->map(fn ($p) => ['nilai' => $p->kode, 'label' => $p->nama])->values(),
             ],
             'tautan' => ['berikan' => route('admin.monetisasi.berikan'), 'tagihan' => route('pembelian.daftar'),
-                'produk' => route('pembelian.produk'), 'iklan' => route('admin.iklan')],
+                'produk' => route('pembelian.produk'), 'iklan' => route('admin.iklan'),
+                'pengaturan' => route('admin.monetisasi.pengaturan')],
         ]);
     }
 

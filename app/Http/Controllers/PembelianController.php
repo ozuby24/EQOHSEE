@@ -538,7 +538,7 @@ class PembelianController extends Controller
             'membership' => $pesanan->tagihanLangganan(),
             'pajak' => $pesanan->tagihanLangganan() && (int) $pesanan->ppn > 0
                 ? ['dpp' => (int) $pesanan->dpp, 'ppn' => (int) $pesanan->ppn] : null,
-            'gerbang' => $pesanan->bolehDibayar() && \App\Support\Gerbang\Midtrans::aktif() && (int) $pesanan->total > 0
+            'gerbang' => $pesanan->bolehDibayar() && \App\Support\Gerbang\Gerbang::aktif() && (int) $pesanan->total > 0
                 ? route('bayar.gerbang', $pesanan->token) : null,
 
             /* Menggantikan kalimat bawaan kerangka publik, yang menyebut

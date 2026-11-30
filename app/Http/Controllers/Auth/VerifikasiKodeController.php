@@ -34,7 +34,7 @@ class VerifikasiKodeController extends Controller
      */
     private function keDashboard(): \Symfony\Component\HttpFoundation\Response
     {
-        return redirect()->route('dashboard');
+        return \App\Support\MuatPenuh::dari(redirect()->route('dashboard'));
     }
 
     public function tampil(Request $r)

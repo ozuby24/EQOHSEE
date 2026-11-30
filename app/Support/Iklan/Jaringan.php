@@ -1,0 +1,377 @@
+<?php
+
+namespace App\Support\Iklan;
+
+use App\Models\Pengaturan;
+use App\Models\User;
+use App\Support\Anggota\Hak;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Jaringan iklan pihak ketiga: Google AdSense dan Monetag (PASANG Update 29).
+ *
+ * SIAPA yang melihat iklan — satu aturan untuk keduanya:
+ *  - tidak pernah admin;
+ *  - mode cloud: paket yang memuat hak `iklan.tampil` (Bronze). Uji coba dan
+ *    paket berbayar tidak pernah (Hak::petakan) — itu salah satu yang dibeli;
+ *  - mode dedicated: akun di perusahaan demo, yaitu pendaftar mandiri yang
+ *    belum diizinkan admin (Update 26). Akun perusahaan pelanggan tidak pernah;
+ *  - pengunjung yang belum masuk: halaman depan saja, bila admin mengizinkan.
+ *
+ * DI MANA tidak pernah: masuk/daftar/sandi, harga/katalog/pembayaran/
+ * langganan/workspace, admin, profil & keamanan akun, halaman hukum, tautan
+ * bertoken (kuesioner, ujian, verifikasi kartu), mode lapangan, cetak/ekspor,
+ * formulir isian, dan layar Terkunci. Formulir dikecualikan karena iklan di
+ * dekat tombol simpan mengundang klik tidak sengaja — pelanggaran kebijakan
+ * AdSense yang paling sering membuat akun penerbit ditangguhkan.
+ *
+ * Keputusan diambil sekali per permintaan di server: Blade memakainya untuk
+ * memasang skrip di <head>, TajukKeamanan untuk melonggarkan CSP dokumen
+ * yang sama, dan prop bersama `iklanJaringan` untuk banner di halaman Vue.
+ */
+final class Jaringan
+{
+    /** Penanda pada permintaan: dokumen ini memuat skrip AdSense. */
+    public const DIMUAT = 'iklan.adsense.dimuat';
+
+    private const MEMO = 'iklan.jaringan.pengaturan';
+
+    /** Prefiks nama rute yang tidak pernah beriklan. */
+    private const RUTE_TANPA_IKLAN = [
+        'login', 'register', 'password', 'verification', 'dua-faktor', 'masuk', 'daftar', 'verifikasi',
+        'harga', 'katalog', 'pembelian', 'bayar', 'langganan', 'workspace', 'sponsor',
+        'admin', 'profile', 'keamanan', 'hukum', 'tur',
+        'kuesioner', 'pengujian', 'certificates.verify', 'perancah.verifikasi', 'audit-lingkungan.verifikasi',
+        'lapangan', 'storage',
+    ];
+
+    /** Segmen nama rute untuk cetak, ekspor, unduhan, dan formulir isian. */
+    private const SEGMEN_TANPA_IKLAN = [
+        'cetak', 'cetak-kartu', 'ekspor', 'export', 'csv', 'pdf', 'excel', 'unduh', 'download', 'surat', 'lembar',
+        'create', 'edit', 'baru', 'ubah', 'tambah', 'isi', 'isian', 'formulir', 'input', 'lapor', 'impor', 'unggah',
+    ];
+
+    /** Kueri pencarian teks bebas: dapat memuat nama orang yang dicari. */
+    private const KUERI_PENCARIAN = ['cari', 'q', 'search'];
+
+    /** Komponen Inertia yang tidak pernah beriklan (prefiks). */
+    public const KOMPONEN_TANPA_IKLAN = [
+        'Print/', 'Auth/', 'Hak/', 'Harga/', 'Pembelian/', 'Langganan/', 'Workspace/', 'Admin/', 'Error',
+    ];
+
+    /** Tempat item bersponsor Monetag. */
+    public const TEMPAT_MONETAG = [
+        'pembuka' => 'Iklan pembuka modul (bila tidak ada sponsor langsung)',
+        'dasbor'  => 'Dasbor',
+        'kursus'  => 'Daftar kursus',
+    ];
+
+    /* ──────────────────────── Pengaturan ──────────────────────── */
+
+    /**
+     * Pengaturan yang berlaku: isian admin → .env → bawaan.
+     *
+     * @return array{adsense: array{aktif:bool, client:string, slot:string, domain:list<string>,
+     *   publik:bool, npa:bool, adsTxt:string}, monetag: array{aktif:bool, tautan:string,
+     *   tempat:list<string>, judul:string, uraian:string}}
+     */
+    public static function pengaturan(): array
+    {
+        $r = request();
+        if ($r->attributes->has(self::MEMO)) return $r->attributes->get(self::MEMO);
+
+        $s = array_filter(Pengaturan::semua(), fn ($k) => str_starts_with((string) $k, 'iklan.'), ARRAY_FILTER_USE_KEY);
+        $c = config('anggota.iklan');
+
+        $bool = fn (string $kunci, $bawaan) => array_key_exists($kunci, $s) ? $s[$kunci] === '1' : (bool) $bawaan;
+        $teks = fn (string $kunci, $bawaan) => array_key_exists($kunci, $s) ? trim((string) $s[$kunci]) : trim((string) $bawaan);
+
+        $hasil = [
+            'adsense' => [
+                'aktif'  => $bool('iklan.adsense.aktif', $c['adsense']['aktif'] ?? true),
+                'client' => $teks('iklan.adsense.client', $c['adsense']['client'] ?? ''),
+                'slot'   => $teks('iklan.adsense.slot', $c['adsense']['slot'] ?? ''),
+                'domain' => self::daftarDomain($teks('iklan.adsense.domain', $c['adsense']['domain'] ?? '')),
+                'publik' => $bool('iklan.adsense.publik', $c['adsense']['publik'] ?? true),
+                'npa'    => $bool('iklan.adsense.npa', $c['adsense']['npa'] ?? false),
+                'adsTxt' => $teks('iklan.adsense.ads_txt', ''),
+            ],
+            'monetag' => [
+                'aktif'  => $bool('iklan.monetag.aktif', $c['monetag']['aktif'] ?? true),
+                'tautan' => $teks('iklan.monetag.tautan', $c['monetag']['tautan'] ?? ''),
+                'tempat' => array_values(array_intersect(
+                    array_keys(self::TEMPAT_MONETAG),
+                    array_map('trim', explode(',', $teks('iklan.monetag.tempat', implode(',', array_keys(self::TEMPAT_MONETAG))))),
+                )),
+                'judul'  => $teks('iklan.monetag.judul', '') ?: 'Penawaran dari sponsor',
+                'uraian' => $teks('iklan.monetag.uraian', '')
+                    ?: 'Iklan ini membantu EQOHSEE tetap gratis untuk paket Bronze. Dibuka di tab baru.',
+            ],
+        ];
+
+        $r->attributes->set(self::MEMO, $hasil);
+
+        return $hasil;
+    }
+
+    /** Lupakan pengaturan yang sudah dibaca permintaan ini (sesudah admin menyimpan). */
+    public static function lupakan(): void
+    {
+        request()->attributes->remove(self::MEMO);
+    }
+
+    /** "eqohsee.id, www.eqohsee.id" → ['eqohsee.id', 'www.eqohsee.id']. */
+    public static function daftarDomain(string $teks): array
+    {
+        return array_values(array_unique(array_filter(array_map(
+            fn ($d) => strtolower(trim(preg_replace('#^https?://#i', '', trim($d)), " /.")),
+            preg_split('/[\s,;]+/', $teks) ?: [],
+        ))));
+    }
+
+    /** Kode penerbit yang sah: ca-pub- diikuti 10–20 angka. */
+    public static function clientSah(?string $client): bool
+    {
+        return is_string($client) && preg_match('/^ca-pub-\d{10,20}$/', $client) === 1;
+    }
+
+    /** Angka unit iklan yang sah (data-ad-slot). */
+    public static function slotSah(?string $slot): bool
+    {
+        return is_string($slot) && preg_match('/^\d{6,20}$/', $slot) === 1;
+    }
+
+    /** Tautan Direct Link yang sah: https dengan host. */
+    public static function tautanSah(?string $url): bool
+    {
+        if (! is_string($url) || $url === '' || strlen($url) > 1000) return false;
+        $p = parse_url($url);
+
+        return is_array($p) && strtolower($p['scheme'] ?? '') === 'https' && ! empty($p['host'])
+            && ! isset($p['user']) && ! isset($p['pass']);
+    }
+
+    /** Host permintaan termasuk daftar domain AdSense (atau daftarnya berisi '*'). */
+    public static function hostDiizinkan(?Request $r = null): bool
+    {
+        $host = strtolower((string) ($r ?? request())->getHost());
+        foreach (self::pengaturan()['adsense']['domain'] as $d) {
+            if ($d === '*' || $host === $d || str_ends_with($host, '.'.$d)) return true;
+        }
+
+        return false;
+    }
+
+    /** AdSense siap di server ini: dinyalakan, kodenya sah, dan domainnya cocok. */
+    public static function adsenseSiap(?Request $r = null): bool
+    {
+        $a = self::pengaturan()['adsense'];
+
+        return $a['aktif'] && self::clientSah($a['client']) && self::hostDiizinkan($r);
+    }
+
+    /** "ca-pub-123" → "pub-123" (bentuk yang dipakai ads.txt). */
+    public static function penerbit(): ?string
+    {
+        $c = self::pengaturan()['adsense']['client'];
+
+        return self::clientSah($c) ? substr($c, 3) : null;
+    }
+
+    /* ──────────────────────── Siapa & di mana ──────────────────────── */
+
+    /** Akun ini boleh diperlihatkan iklan pihak ketiga? */
+    public static function bolehMelihat(?User $u): bool
+    {
+        if (! $u || $u->isAdmin()) return false;
+
+        if (Hak::cloud()) return Hak::boleh($u, 'iklan.tampil');
+
+        return (bool) $u->company?->demo;
+    }
+
+    /** Rute dan komponen ini boleh beriklan? Tamu hanya di halaman depan. */
+    public static function halamanBoleh(Request $r, ?string $komponen = null): bool
+    {
+        if (! $r->isMethod('GET')) return false;
+
+        if ($komponen !== null) {
+            foreach (self::KOMPONEN_TANPA_IKLAN as $k) {
+                if (str_starts_with($komponen, $k)) return false;
+            }
+        }
+
+        $nama = (string) $r->route()?->getName();
+        if ($nama === '') return false;
+
+        /* Hasil pencarian teks bebas tidak beriklan. Skrip iklan melaporkan
+           alamat halaman ke Google, dan kata pencarian di daftar pekerja
+           adalah nama orang — data pribadi yang dilarang kebijakan AdSense
+           ikut terkirim. Banner di halaman lain melaporkan alamat tanpa
+           kueri sama sekali (Components/IklanAdsense.vue). */
+        foreach (self::KUERI_PENCARIAN as $k) {
+            if (filled($r->query($k))) return false;
+        }
+
+        if (! $r->user()) return $nama === 'beranda' && self::pengaturan()['adsense']['publik'];
+
+        foreach (self::RUTE_TANPA_IKLAN as $p) {
+            if ($nama === $p || str_starts_with($nama, $p.'.')) return false;
+        }
+
+        $segmen = array_slice(explode('.', $nama), 1);
+
+        return array_intersect($segmen, self::SEGMEN_TANPA_IKLAN) === [];
+    }
+
+    /**
+     * Dokumen penuh ini memuat skrip AdSense? Dipanggil Blade saat menyusun
+     * <head>; jawaban "ya" ditandai pada permintaan supaya TajukKeamanan
+     * melonggarkan CSP untuk dokumen yang sama, dan hanya untuk itu.
+     */
+    public static function muatAdsense(Request $r, ?string $komponen = null): bool
+    {
+        $muat = self::adsenseSiap($r)
+            && self::halamanBoleh($r, $komponen)
+            && ($r->user() === null || self::bolehMelihat($r->user()));
+
+        if ($muat) $r->attributes->set(self::DIMUAT, true);
+
+        return $muat;
+    }
+
+    /** Skrip pemuat AdSense persis seperti yang diberikan AdSense, ditambah nonce. */
+    public static function skripAdsense(): string
+    {
+        return 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='
+            .rawurlencode(self::pengaturan()['adsense']['client']);
+    }
+
+    /**
+     * Prop bersama `iklanJaringan` untuk halaman Vue (banner AdSense di bawah
+     * isi halaman, item bersponsor Monetag). null = tidak ada iklan sama
+     * sekali untuk akun dan halaman ini.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function untuk(Request $r): ?array
+    {
+        $u = $r->user();
+        if (! self::bolehMelihat($u)) return null;
+
+        $p = self::pengaturan();
+        $halaman = self::halamanBoleh($r);
+
+        $adsense = self::adsenseSiap($r) && $halaman ? [
+            'client' => $p['adsense']['client'],
+            'slot'   => self::slotSah($p['adsense']['slot']) ? $p['adsense']['slot'] : null,
+            'npa'    => $p['adsense']['npa'],
+        ] : null;
+
+        $monetag = self::monetagSiap() ? [
+            'tempat' => $p['monetag']['tempat'],
+            'judul'  => $p['monetag']['judul'],
+            'uraian' => $p['monetag']['uraian'],
+            /* Tautan keluar lewat server: dihitung per tempat, lalu dialihkan.
+               Tautan Monetag-nya sendiri tidak pernah dikirim ke peramban
+               sebagai prop — perubahan oleh admin berlaku seketika. */
+            'tautan' => collect($p['monetag']['tempat'])
+                ->mapWithKeys(fn ($t) => [$t => route('sponsor.klik', $t)])->all(),
+        ] : null;
+
+        if (! $adsense && ! $monetag) return null;
+
+        return [
+            'adsense' => $adsense,
+            'monetag' => $monetag,
+            /* "Hilangkan iklan" — hanya di Cloud, tempat iklan memang dapat
+               dihilangkan dengan berlangganan. Akun demo di server dedicated
+               tidak punya halaman harga untuk dituju. */
+            'hilangkan' => Hak::cloud() ? route('harga') : null,
+        ];
+    }
+
+    /* ──────────────────────── Monetag ──────────────────────── */
+
+    public static function monetagSiap(): bool
+    {
+        $m = self::pengaturan()['monetag'];
+
+        return $m['aktif'] && self::tautanSah($m['tautan']) && $m['tempat'] !== [];
+    }
+
+    /** Tautan keluar untuk tempat ini, atau null bila akun/tempatnya tidak berhak. */
+    public static function tautanMonetag(?User $u, string $tempat): ?string
+    {
+        if (! self::bolehMelihat($u) || ! self::monetagSiap()) return null;
+        if (! in_array($tempat, self::pengaturan()['monetag']['tempat'], true)) return null;
+
+        return self::pengaturan()['monetag']['tautan'];
+    }
+
+    /**
+     * Catat satu klik. Klik berulang dari akun yang sama di tempat yang sama
+     * dalam satu menit dihitung sekali — tombol yang ditekan dua kali karena
+     * tab barunya lambat terbuka bukan dua minat.
+     */
+    public static function catatKlik(int $userId, string $tempat): void
+    {
+        if (! Cache::add('sponsor:klik:'.$userId.':'.$tempat, 1, now()->addMinute())) return;
+
+        $kunci = ['tanggal' => now()->toDateString(), 'jaringan' => 'monetag', 'tempat' => $tempat];
+
+        if (! DB::table('iklan_klik_harian')->where($kunci)->exists()) {
+            try {
+                DB::table('iklan_klik_harian')->insert($kunci + ['klik' => 0, 'created_at' => now(), 'updated_at' => now()]);
+            } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+                // Baris yang sama baru saja dibuat permintaan lain — cukup tambahkan.
+            }
+        }
+
+        DB::table('iklan_klik_harian')->where($kunci)->increment('klik', 1, ['updated_at' => now()]);
+    }
+
+    /**
+     * Rekap klik 30 hari untuk Monetization Center.
+     *
+     * @return array{total:int, perTempat: array<string,int>, harian: list<array{tanggal:string, klik:int}>}
+     */
+    public static function rekapKlik(int $hari = 30): array
+    {
+        $mulai = now()->subDays($hari - 1)->toDateString();
+        $baris = DB::table('iklan_klik_harian')->where('jaringan', 'monetag')->where('tanggal', '>=', $mulai)->get();
+
+        $perTempat = [];
+        $harian = [];
+        foreach ($baris as $b) {
+            $perTempat[$b->tempat] = ($perTempat[$b->tempat] ?? 0) + (int) $b->klik;
+            $tgl = substr((string) $b->tanggal, 0, 10);
+            $harian[$tgl] = ($harian[$tgl] ?? 0) + (int) $b->klik;
+        }
+        ksort($harian);
+
+        return [
+            'total' => array_sum($perTempat),
+            'perTempat' => $perTempat,
+            'harian' => array_map(fn ($t, $k) => ['tanggal' => $t, 'klik' => $k], array_keys($harian), $harian),
+        ];
+    }
+
+    /** Isi /ads.txt: baris Google dari kode penerbit, ditambah baris tambahan dari admin. */
+    public static function adsTxt(): ?string
+    {
+        if (! self::hostDiizinkan()) return null;
+
+        $baris = [];
+        if ($pub = self::penerbit()) $baris[] = "google.com, $pub, DIRECT, f08c47fec0942fa0";
+
+        foreach (preg_split('/\R/', self::pengaturan()['adsense']['adsTxt']) ?: [] as $b) {
+            $b = trim($b);
+            if ($b !== '' && ! in_array($b, $baris, true)) $baris[] = $b;
+        }
+
+        return $baris === [] ? null : implode("\n", $baris)."\n";
+    }
+}

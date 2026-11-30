@@ -19,6 +19,7 @@ import TurSelamatDatang from '../Components/TurSelamatDatang.vue';
 import MuatBerjalan from '../Components/MuatBerjalan.vue';
 import LencanaAnggota from '../Components/LencanaAnggota.vue';
 import IklanPembuka from '../Components/IklanPembuka.vue';
+import IklanAdsense from '../Components/IklanAdsense.vue';
 import type { RingkasHak } from '../anggota';
 
 /*
@@ -1204,6 +1205,11 @@ async function keluar() {
           </nav>
 
           <slot />
+
+          <!-- Banner Google AdSense untuk akun paket gratis (Update 29): di
+               bawah isi halaman, tidak pernah di tengah formulir. Server yang
+               memutuskan (prop `iklanJaringan`); komponennya diam bila tidak. -->
+          <IklanAdsense />
 
           <!-- Kutipan penutup. Di bawah slot, bukan di dalamnya: ia
                menutup halaman, dan yang menutup halaman tidak boleh

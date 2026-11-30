@@ -114,6 +114,22 @@ export interface PropBersama {
   tema: 'terang' | 'gelap' | null;
   warna: { aksen: string; dasar: string };
   ziggy?: Record<string, string>;
+  /** Google AdSense & Monetag untuk akun paket gratis; null bagi yang lain. */
+  iklanJaringan?: IklanJaringan | null;
+}
+
+/** Prop bersama `iklanJaringan` — App\Support\Iklan\Jaringan::untuk(). */
+export interface IklanJaringan {
+  adsense: { client: string; slot: string | null; npa: boolean } | null;
+  monetag: {
+    tempat: string[];
+    judul: string;
+    uraian: string;
+    /** tempat → alamat pencatat klik (/sponsor/{tempat}). */
+    tautan: Record<string, string>;
+  } | null;
+  /** Halaman harga (Cloud) untuk "Hilangkan iklan"; null di dedicated. */
+  hilangkan: string | null;
 }
 
 /* ══════════════ PTPKKP — penilaian ══════════════ */

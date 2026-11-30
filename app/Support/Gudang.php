@@ -305,10 +305,16 @@ final class Gudang
             default  => 'GDR',
         };
 
+        /* Bulan dihitung menurut zona tampilan (WITA), dan batasnya
+           diterjemahkan ke UTC — zona penyimpanan created_at. Dulu
+           whereYear/whereMonth membandingkan bulan WITA dengan cap waktu
+           UTC: delapan jam terakhir tiap bulan (00.00–08.00 WITA tanggal 1)
+           nomornya mulai lagi dari 0001 dan bertabrakan dengan nomor yang
+           sudah terbit. */
         $kini = Waktu::kini();
         $urut = \App\Models\GudangMutasi::where('jenis', $jenis)
-            ->whereYear('created_at', $kini->year)
-            ->whereMonth('created_at', $kini->month)
+            ->where('created_at', '>=', $kini->copy()->startOfMonth()->utc())
+            ->where('created_at', '<', $kini->copy()->startOfMonth()->addMonth()->utc())
             ->count() + 1;
 
         return sprintf('%s/%s/%04d', $awalan, $kini->format('Y-m'), $urut);

@@ -1,7 +1,7 @@
 @extends('hukum.tata', [
   'lang'    => 'en',
   'judul'   => 'Privacy Policy',
-  'tanggal' => 'Effective 27 September 2026',
+  'tanggal' => 'Effective 30 November 2026',
   'ringkas' => 'How EQOHSEE collects, uses and protects data in its mining HSE and occupational safety application.',
   'alih'    => 'Versi Bahasa Indonesia: <a href="/kebijakan-privasi">Kebijakan Privasi</a>',
   'kaki'    => 'Mining HSE and occupational safety management',
@@ -132,8 +132,9 @@ days.</p>
   <li>Diagnosing technical faults</li>
 </ul>
 
-<p><strong>We do not sell personal data, and we do not use it for advertising or
-marketing of any kind.</strong></p>
+<p><strong>We do not sell personal data, and we do not use the data you enter into
+the modules for advertising or marketing of any kind.</strong> Ads shown on free-plan
+accounts are described in section 6a.</p>
 
 <h2>3. Legal basis</h2>
 
@@ -220,6 +221,34 @@ they reach the server; screen copies are removed when you sign out.</p>
 </ul>
 
 <p>We do not share data with third parties for commercial purposes.</p>
+
+<h2>6a. Advertising and third-party cookies</h2>
+
+<p>Free-plan accounts — Bronze workspaces on EQOHSEE Cloud and accounts in the demo
+company — and the home page for visitors who are not signed in may show ads.
+<strong>Paid plans, trials and customer company accounts never show ads.</strong>
+Ads never appear on sign-in, payment, print or data-entry pages.</p>
+
+<ul>
+  <li><strong>Google AdSense.</strong> Third-party vendors, including Google, use
+      cookies to serve ads based on your prior visits to this website or other
+      websites. Google's use of advertising cookies enables it and its partners to
+      serve ads based on those visits. You may opt out of personalised advertising
+      in <a href="https://adssettings.google.com" rel="noopener">Google Ads Settings</a>,
+      or opt out of third-party vendors' cookies at
+      <a href="https://www.aboutads.info/choices" rel="noopener">aboutads.info</a>.
+      How Google uses data is explained at
+      <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">policies.google.com/technologies/partner-sites</a>.</li>
+  <li><strong>Sponsored items.</strong> Cards labelled "Sponsor" open the
+      advertiser's site in a new tab only when you click them; from then on that
+      site's privacy policy applies. We only count clicks per day, without recording
+      who clicked.</li>
+</ul>
+
+<p>Ad networks receive technical visit data — the page address, browser type and
+advertising cookies — never the data you enter into the modules. Search-result
+pages do not show ads, so the names of people being searched for are not passed
+on with the page address.</p>
 
 <h2>7. Retention</h2>
 

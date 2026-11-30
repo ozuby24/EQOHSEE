@@ -36,6 +36,13 @@ let selesaiTerkirim = false;
 
 const bolehTutup = computed(() => sisa.value <= 0);
 
+/* Item bersponsor Monetag (Update 29) — HANYA saat yang tayang promosi
+   EQOHSEE sendiri. Sponsor langsung membayar tempat ini, dan sponsor
+   eksklusif membayar supaya tidak berbagi tempat dengan siapa pun. */
+const sponsorMonetag = computed<string | null>(() =>
+  (halaman.props.iklanJaringan as { monetag?: { tautan?: Record<string, string> } | null } | null | undefined)
+    ?.monetag?.tautan?.pembuka ?? null);
+
 /* ── "Minta penawaran" (prospek berbayar per lead) ──
    Kontak diketik sendiri dan hanya terkirim bila disetujui. */
 const formProspek = ref(false);
@@ -185,6 +192,8 @@ onBeforeUnmount(berhenti);
                @click="klik(iklan.kampanye.pengiklan ? 'klik' : 'klik_upgrade')">{{ iklan.kampanye.ajakan }} →</a>
             <button v-if="iklan.kampanye.prospek && !formProspek && !pesanProspek" type="button" class="iklan-minta"
                     @click="bukaProspek">Minta penawaran</button>
+            <a v-if="!iklan.kampanye.pengiklan && sponsorMonetag" :href="sponsorMonetag" target="_blank"
+               rel="sponsored noopener" class="iklan-minta">Penawaran sponsor ↗</a>
           </div>
           <p v-if="pesanProspek" class="iklan-terkirim" role="status">{{ pesanProspek }}</p>
         </div>

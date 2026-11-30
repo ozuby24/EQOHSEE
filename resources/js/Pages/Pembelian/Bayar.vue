@@ -131,6 +131,15 @@ async function salin(teks: string) {
         <span class="text-[12.5px] font-semibold text-stone-600">Total tagihan</span>
         <span class="num text-[19px] font-bold text-cam-ink">{{ rupiah(props.pesanan?.total) }}</span>
       </div>
+
+      <!-- Faktur sebelum lunas, kwitansi sesudahnya (Update 29) — untuk
+           bagian keuangan, yang sering bukan pemakai aplikasinya. -->
+      <div class="px-5 py-2.5 border-t border-stone-100 text-right">
+        <a :href="`/bayar/${props.token}/faktur`" target="_blank" rel="noopener"
+           class="text-[12px] font-semibold text-cam-orange hover:underline">
+          {{ props.pesanan?.status === 'lunas' ? 'Cetak kwitansi' : 'Cetak faktur' }} ↗
+        </a>
+      </div>
     </section>
 
     <!-- ══════════ keadaan yang menutup pembayaran ══════════ -->

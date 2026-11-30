@@ -1,3 +1,108 @@
+# Update 29 — Google AdSense di setiap halaman modul, Monetag (item bersponsor), gateway dari layar admin, Xendit, faktur & kwitansi
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # satu migrasi baru: iklan_klik_harian
+```
+
+Migrasi baru (menambah, tidak mengubah data lama): `iklan_klik_harian` — klik
+item bersponsor per hari dan tempat, **tanpa** IP atau id pengguna.
+
+## Google AdSense — kode `ca-pub-6858235159169781`
+
+Sudah terpasang; tidak ada yang perlu diisi di `.env`.
+
+- **Di mana:** skrip AdSense (persis kode dari AdSense, ditambah nonce CSP)
+  dimuat di `<head>` **setiap halaman modul**, dan di **halaman depan** untuk
+  pengunjung yang belum masuk (dibutuhkan saat AdSense memeriksa situs).
+- **Siapa yang melihat iklan:** mode Cloud — workspace paket **Bronze (gratis)**;
+  mode dedicated — akun di **perusahaan demo** (pendaftar mandiri). **Tidak
+  pernah** admin, paket berbayar, masa uji coba, atau akun perusahaan pelanggan.
+- **Tidak pernah di:** masuk/daftar/sandi, harga, katalog, pembayaran,
+  langganan, workspace, admin, profil & keamanan akun, halaman hukum, tautan
+  bertoken (kuesioner, ujian, verifikasi kartu), mode lapangan, cetak/ekspor,
+  formulir isian (buat/ubah), hasil pencarian (`?cari=`), dan layar Terkunci.
+- **Domain:** skrip hanya dimuat di `eqohsee.id` dan subdomainnya. Server
+  dedicated pelanggan (domain lain) tidak memuat skrip pihak ketiga apa pun.
+- **CSP** dilonggarkan (`'strict-dynamic'`, `https:`) **hanya** untuk dokumen
+  yang memuat skrip AdSense. Admin dan paket berbayar tetap memakai CSP ketat.
+  Sesudah masuk, halaman dimuat ulang penuh supaya skrip tamu tidak terbawa.
+- **`/ads.txt`** dibangkitkan otomatis:
+  `google.com, pub-6858235159169781, DIRECT, f08c47fec0942fa0`.
+- **`robots.txt`** membuka perayap AdSense (`Mediapartners-Google`) supaya
+  iklan di halaman modul sesuai isinya. Perayap penelusuran tetap tertutup.
+- **Kebijakan privasi** (ID & EN) kini memuat bagian 6a "Iklan dan kuki pihak
+  ketiga" — wajib menurut kebijakan program AdSense.
+
+### Sesudah deploy — wajib dikerjakan orang (di dasbor AdSense)
+
+1. **Situs** → tambahkan `eqohsee.id` bila belum → *Verifikasi* dengan cara
+   "Cuplikan kode AdSense" (atau "Meta tag"; keduanya sudah terpasang) → *Minta peninjauan*.
+2. Sesudah disetujui: **Iklan → Menurut situs → eqohsee.id → Iklan otomatis: Aktif.**
+   Saran format: iklan dalam halaman + jangkar (atas). Iklan langsung tayang
+   di halaman modul tanpa deploy ulang.
+3. (Disarankan) **Iklan → Menurut unit iklan → Iklan display** → buat satu
+   unit responsif → salin angka `data-ad-slot` → Administrasi → Monetisasi →
+   **Pengaturan pembayaran & iklan** → *Nomor unit iklan banner*. Banner tetap
+   tampil di bawah isi setiap halaman modul, lengkap dengan "Hilangkan iklan".
+4. (Disarankan) **Akun → Akses dan otorisasi → Akses perayap:** berikan satu
+   akun demo (bukan admin) supaya iklan di balik halaman masuk sesuai isi modul.
+5. Uji dengan akun demo/Bronze — akun admin memang tidak pernah melihat iklan.
+   Iklan baru tayang setelah situs disetujui; sebelum itu kotak iklan kosong.
+
+## Monetag — item bersponsor (Direct Link)
+
+Kartu berlabel **"Sponsor"** di Dasbor dan Daftar kursus, serta tombol
+*Penawaran sponsor* di iklan pembuka modul (hanya saat yang tayang promosi
+EQOHSEE sendiri — sponsor langsung tidak pernah berbagi tempat). Diklik →
+dihitung per tempat → dibuka di tab baru. **Tanpa pop-under atau klik yang
+dibelokkan** — AdSense melarang keduanya di halaman yang sama.
+
+1. Monetag → *Sites & Zones* → buat **Direct Link** → salin alamatnya.
+2. Administrasi → Monetisasi → **Pengaturan pembayaran & iklan** → Monetag →
+   tempel Direct Link, pilih tempat, simpan. Grafik klik 30 hari tampil di sana;
+   pendapatannya dibaca di dasbor Monetag.
+
+## Pembayaran — gateway dari layar admin, Xendit, faktur & kwitansi
+
+- Administrasi → Monetisasi → **Pengaturan pembayaran & iklan**: pilih
+  *Manual*, *Midtrans Snap*, atau *Xendit Invoice*, lalu tempel kuncinya.
+  Kunci disimpan **terenkripsi** (APP_KEY), tidak pernah ditampilkan lagi
+  (hanya 4 karakter terakhir), dan tidak pernah masuk log. Isian di layar
+  menang atas `.env`; `.env` tetap berlaku sebagai cadangan.
+- Gateway otomatis yang dipilih tetapi kuncinya belum lengkap **tidak dipakai**:
+  checkout jatuh ke pembayaran manual dan layar admin menyebutkannya.
+- **Xendit:** Secret API Key (izin Money-in: Write) + Callback Verification
+  Token. Webhook: Xendit → Settings → Webhooks → *Invoices paid* →
+  `https://eqohsee.id/bayar/webhook/xendit`. Aturannya sama dengan Midtrans:
+  token callback wajib cocok, nominal wajib sama, notifikasi kembar diproses
+  sekali, dan `bayar:rekonsiliasi` (tiap jam) memeriksa yang webhooknya tidak datang.
+- **Faktur / kwitansi:** `/bayar/{token}/faktur` — faktur sebelum lunas,
+  kwitansi sesudahnya (tanggal, cara bayar, referensi transaksi). Ditautkan
+  dari halaman bayar dan dari Langganan → Tagihan. Cetak / Simpan PDF dari peramban.
+
+```dotenv
+# .env (opsional — semuanya dapat diisi dari layar admin)
+ANGGOTA_GERBANG=manual          # manual | midtrans | xendit
+XENDIT_SECRET_KEY=              # rahasia — jangan di-commit
+XENDIT_CALLBACK_TOKEN=
+ADSENSE_AKTIF=true
+ADSENSE_CLIENT=ca-pub-6858235159169781
+ADSENSE_SLOT=                   # angka data-ad-slot banner (opsional)
+ADSENSE_DOMAIN=eqohsee.id
+ADSENSE_PUBLIK=true             # halaman depan untuk pengunjung
+ADSENSE_NPA=false               # true = hanya iklan non-personalisasi
+MONETAG_AKTIF=true
+MONETAG_TAUTAN=                 # Direct Link
+```
+
+## Yang menyusul
+
+Surel otomatis tagihan & uji coba, kupon promo di checkout, dan undangan
+anggota tim workspace (kuota pengguna) — Update 30.
+
+---
+
 # Update 28 — Membership EQOHSEE Cloud Tahap 1: paket Bronze–VVIP, uji coba Gold, tagihan berulang, Midtrans, iklan & sponsor
 
 ```bash
