@@ -71,7 +71,7 @@ class InspectionController extends Controller
             ],
             'sunting' => false,
             'opsi' => [
-                'perusahaan' => Company::orderBy('name')->get(['id', 'name'])
+                'perusahaan' => Company::query()->terlihat()->orderBy('name')->get(['id', 'name'])
                     ->map(fn ($c) => ['id' => $c->id, 'nama' => $c->name])->all(),
                 'template' => InspectionTemplate::where('is_active', true)->withCount('items')
                     ->orderBy('nama')->get()
@@ -165,7 +165,7 @@ class InspectionController extends Controller
                 'risiko'  => Hazard::RISIKO,
                 'status'  => Inspection::STATUS,
                 'peran'   => ['Ketua', 'Anggota'],
-                'kandidat' => User::orderBy('name')->get(['id', 'name', 'position'])
+                'kandidat' => \App\Support\Anggota\Terlihat::pengguna()->orderBy('name')->get(['id', 'name', 'position'])
                     ->map(fn ($u) => ['id' => $u->id, 'nama' => $u->name, 'jabatan' => $u->position])->all(),
             ],
 
@@ -204,7 +204,7 @@ class InspectionController extends Controller
             ],
             'sunting' => true,
             'opsi' => [
-                'perusahaan' => Company::orderBy('name')->get(['id', 'name'])
+                'perusahaan' => Company::query()->terlihat()->orderBy('name')->get(['id', 'name'])
                     ->map(fn ($c) => ['id' => $c->id, 'nama' => $c->name])->all(),
                 'template' => InspectionTemplate::where('is_active', true)->withCount('items')
                     ->orderBy('nama')->get()
@@ -242,7 +242,7 @@ class InspectionController extends Controller
         ]);
 
         if (!empty($d['user_id'])) {
-            $u = User::find($d['user_id']);
+            $u = \App\Support\Anggota\Terlihat::pengguna()->findOrFail($d['user_id']);
             $d['nama']    = $u->name;
             $d['jabatan'] = $d['jabatan'] ?: $u->position;
         }

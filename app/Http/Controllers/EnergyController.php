@@ -392,7 +392,7 @@ class EnergyController extends Controller
             'baseline' => $this->baselineBerlaku(),
             'r'        => $this->ringkasan($dari, $sampai),
             'dari'     => $dari, 'sampai' => $sampai,
-            'companies'=> Company::orderBy('name')->get(),
+            'companies'=> Company::query()->terlihat()->orderBy('name')->get(),
         ]);
     }
 
@@ -551,7 +551,7 @@ class EnergyController extends Controller
         return Inertia::render('Energi/Halaman', [
             'mode'      => 'master',
             'units'     => EnergyEquipment::with('site:id,nama')->withCount('fuelLogs')->orderBy('kategori')->orderBy('kode')->get(),
-            'companies' => Company::orderBy('name')->get(),
+            'companies' => Company::query()->terlihat()->orderBy('name')->get(),
             'sites'     => Site::orderBy('nama')->get(),
             'pilihan'   => ['kategori' => Energi::KATEGORI, 'kategoriIpcc' => Katalog::KATEGORI_IPCC,
                             'jenisSite' => Site::JENIS, 'grid' => Site::SISTEM_GRID, 'zona' => Site::ZONA],

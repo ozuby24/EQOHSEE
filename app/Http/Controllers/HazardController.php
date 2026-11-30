@@ -85,7 +85,7 @@ class HazardController extends Controller
                     'nilai' => $b,
                     'label' => \Carbon\Carbon::parse($b.'-01')->translatedFormat('F Y'),
                 ])->all(),
-                'perusahaan' => Company::orderBy('name')->get(['id', 'name'])
+                'perusahaan' => Company::query()->terlihat()->orderBy('name')->get(['id', 'name'])
                     ->map(fn ($c) => ['id' => $c->id, 'nama' => $c->name])->all(),
                 'lokasi'  => $lokasiOpsi->all(),
 
@@ -190,7 +190,7 @@ class HazardController extends Controller
                 'hirarki'         => Hazard::HIRARKI,
                 'unsafeAction'    => Hazard::UNSAFE_ACTION,
                 'unsafeCondition' => Hazard::UNSAFE_CONDITION,
-                'perusahaan'      => Company::orderBy('name')->get(['id', 'name'])
+                'perusahaan'      => Company::query()->terlihat()->orderBy('name')->get(['id', 'name'])
                     ->map(fn ($c) => ['id' => $c->id, 'nama' => $c->name])->all(),
             ],
 
@@ -203,7 +203,7 @@ class HazardController extends Controller
     /** Daftar man power: pengguna terdaftar + pelapor yang pernah mengisi laporan. */
     private function manpower()
     {
-        $daftar = User::with('company')->orderBy('name')->get()->map(fn($u) => [
+        $daftar = \App\Support\Anggota\Terlihat::pengguna()->with('company')->orderBy('name')->get()->map(fn($u) => [
             'id' => 'u'.$u->id, 'nama' => $u->name, 'nrp' => $u->employee_id,
             'dept' => $u->department, 'jabatan' => $u->position,
             'perusahaan' => $u->company?->name,

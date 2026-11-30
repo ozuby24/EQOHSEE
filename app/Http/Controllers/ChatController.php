@@ -89,7 +89,7 @@ class ChatController extends Controller
 
         abort_if($lain->id === $u->id, 422, 'Tidak dapat memulai percakapan dengan diri sendiri.');
         abort_unless(
-            $u->isAdmin() || $lain->company_id === $u->company_id,
+            $u->isAdmin() || \App\Support\Anggota\Terlihat::rekan($u)->whereKey($lain->id)->exists(),
             403,
             'Anda hanya dapat mengirim pesan kepada rekan satu perusahaan.'
         );

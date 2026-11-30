@@ -8,7 +8,6 @@ use App\Models\{ActivityLog, Company, Document, Procedure};
 use App\Support\{Db, Dokumen, Iso, KopDokumen};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use App\Support\Berkas;
@@ -221,7 +220,7 @@ class DocumentController extends Controller
                 'butir'  => $dokumen->klausul()[$kode],
             ], array_keys($dokumen->klausul())),
 
-            'bolehHapus' => Gate::allows('admin'),
+            'bolehHapus' => \App\Support\Anggota\PeranWorkspace::bolehHapus(auth()->user(), [$dokumen]),
 
             'tautan' => [
                 'ubah'    => route('dokumen.edit', $dokumen),
@@ -376,7 +375,7 @@ class DocumentController extends Controller
                 'jenis'       => Dokumen::JENIS,
                 'status'      => Dokumen::STATUS,
                 'klasifikasi' => Dokumen::KLASIFIKASI,
-                'perusahaan'  => Company::orderBy('name')->get()
+                'perusahaan'  => Company::query()->terlihat()->orderBy('name')->get()
                     ->map(fn ($c) => ['nilai' => (string) $c->id, 'label' => $c->name])->all(),
                 'prosedur'    => Procedure::orderBy('title')->get()
                     ->map(fn ($p) => ['nilai' => (string) $p->id,

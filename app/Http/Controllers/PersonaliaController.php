@@ -185,7 +185,7 @@ class PersonaliaController extends Controller
 
         $id = $r->query('perusahaan') ?? session('personalia_perusahaan');
         $p  = $id ? Company::find($id) : null;
-        $p ??= $u->company ?? Company::orderBy('name')->first();
+        $p ??= $u->company ?? Company::query()->terlihat($u)->orderBy('name')->first();
 
         if ($p) session(['personalia_perusahaan' => $p->id]);
 
@@ -384,14 +384,12 @@ class PersonaliaController extends Controller
     {
         $u = $r->user();
 
-        $q = User::query()->orderBy('name');
-
         // Pengguna biasa hanya melihat rekan satu perusahaan; admin melihat
         // seluruhnya. Direktori yang membocorkan kontak lintas perusahaan
-        // adalah kebocoran data, bukan fitur.
-        if (!$u->isAdmin()) {
-            $q->where('company_id', $u->company_id);
-        }
+        // adalah kebocoran data, bukan fitur — dan di Cloud, "satu
+        // perusahaan" bagi akun Bronze adalah perusahaan demo bersama
+        // seluruh orang asing yang mendaftar (Terlihat::rekan).
+        $q = \App\Support\Anggota\Terlihat::rekan($u)->orderBy('name');
 
         if ($cari = trim((string) $r->query('cari'))) {
             $q->where(fn ($w) => $w->where('name', 'like', "%{$cari}%")

@@ -46,7 +46,7 @@ class TpkkpController extends Controller
 
     private function guard(): void
     {
-        abort_unless(auth()->user()->isAdmin(), 403, 'Hanya admin yang boleh mengubah penilaian.');
+        abort_unless(\App\Support\Anggota\PeranWorkspace::bolehSuntingAudit(auth()->user(), 'audit.tpkkp'), 403, 'Hanya admin atau auditor workspace yang boleh mengubah penilaian.');
     }
 
     private function log(string $aksi, string $ket = ''): void
@@ -189,7 +189,7 @@ class TpkkpController extends Controller
             ],
 
             'roster'      => $roster,
-            'bisaSunting' => $request->user()->isAdmin(),
+            'bisaSunting' => \App\Support\Anggota\PeranWorkspace::bolehSuntingAudit($request->user(), 'audit.tpkkp'),
         ]);
     }
 
@@ -323,7 +323,7 @@ class TpkkpController extends Controller
             'paramAktif'  => $p,
             'entitas'     => array_values($entitas),
             'items'       => $daftarItem,
-            'bisaSunting' => $request->user()->isAdmin(),
+            'bisaSunting' => \App\Support\Anggota\PeranWorkspace::bolehSuntingAudit($request->user(), 'audit.tpkkp'),
             'paramBobot'  => (float) ($par['weight'] ?? 0),
             'paramTarget' => (float) (Tpkkp::paramTargets()[$p] ?? 0),
 
@@ -587,7 +587,7 @@ class TpkkpController extends Controller
             ], array_slice($saran, 0, 8)),
             'program'       => $program,
             'statusPilihan' => self::STATUS_PROGRAM,
-            'bisaSunting'   => $request->user()->isAdmin(),
+            'bisaSunting'   => \App\Support\Anggota\PeranWorkspace::bolehSuntingAudit($request->user(), 'audit.tpkkp'),
         ]);
     }
 
@@ -727,7 +727,7 @@ class TpkkpController extends Controller
                 ], $alokasi['rows']),
             ],
 
-            'bisaSunting' => $request->user()->isAdmin(),
+            'bisaSunting' => \App\Support\Anggota\PeranWorkspace::bolehSuntingAudit($request->user(), 'audit.tpkkp'),
         ]);
     }
 

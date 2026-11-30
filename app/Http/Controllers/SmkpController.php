@@ -133,7 +133,7 @@ class SmkpController extends Controller
             ],
             'perusahaan'    => $this->perusahaan($request)->map->pilihan()->values(),
             'statusPilihan' => $this->statusPilihan($smkp),
-            'bisaHapus'     => $request->user()->isAdmin(),
+            'bisaHapus'     => \App\Support\Anggota\PeranWorkspace::bolehHapus($request->user(), [$smkp]),
         ]);
     }
 

@@ -65,6 +65,10 @@ final class Workspace
 
             Hak::lupakan();
 
+            /* Uji coba Gold memuat satu modul audit: pemilik langsung menjadi
+               auditor workspace-nya sendiri (Update 31). */
+            PeranWorkspace::selaraskan($company);
+
             return $company;
         });
     }
@@ -86,7 +90,7 @@ final class Workspace
         return $c && ! $c->demo && (int) $c->pemilik_user_id === (int) $u->id;
     }
 
-    private static function kode(string $nama): string
+    public static function kode(string $nama): string
     {
         $inisial = collect(preg_split('/\s+/', Str::upper(Str::ascii($nama))))
             ->reject(fn ($k) => in_array($k, ['PT', 'CV', 'TBK', 'PT.', 'CV.'], true) || $k === '')

@@ -1064,6 +1064,20 @@ async function keluar() {
                 Langganan · {{ hak.namaPaket.split(' — ')[0] }}
               </a>
 
+              <!-- Update 31: anggota tim, peran audit, dan IUJP terhubung —
+                   sebelumnya hanya dapat dicapai dari halaman Langganan,
+                   yang hanya terbuka bagi pemilik. -->
+              <a v-if="hak && hak.workspace && !pengguna.admin" href="/workspace/tim" class="eq-akun-butir" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/>
+                  <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/>
+                  <path d="M22 20v-1.5a4 4 0 0 0-3-3.9"/>
+                  <path d="M16 4.1a3.5 3.5 0 0 1 0 6.8"/>
+                </svg>
+                {{ hak.pemilik ? 'Anggota tim & peran' : 'Anggota tim' }}
+              </a>
+
               <a href="/personalia" class="eq-akun-butir" role="menuitem">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

@@ -61,15 +61,17 @@ class KoController extends Controller
         abort_unless($this->bolehUbah(), 403, 'Peran Anda hanya boleh membaca data KO.');
     }
 
-    private function pastikanHapus(): void
+    /** Admin, atau pemilik workspace Cloud atas data workspace-nya sendiri (Update 31). */
+    private function pastikanHapus(\Illuminate\Database\Eloquent\Model ...$baris): void
     {
-        abort_unless(auth()->user()->isAdmin(), 403, 'Hanya admin yang boleh menghapus.');
+        abort_unless(\App\Support\Anggota\PeranWorkspace::bolehHapus(auth()->user(), $baris), 403,
+            'Hanya admin atau pemilik workspace yang boleh menghapus.');
     }
 
     private function bersama(): array
     {
         return [
-            'perusahaan' => Company::orderBy('name')->get(),
+            'perusahaan' => Company::query()->terlihat()->orderBy('name')->get(),
             'bolehUbah'  => $this->bolehUbah(),
             'set'        => Ko::settings(),
         ];
@@ -164,7 +166,7 @@ class KoController extends Controller
 
     public function destroy(KoObject $objek)
     {
-        $this->pastikanHapus();
+        $this->pastikanHapus($objek);
 
         $kode = $objek->kode;
         $objek->delete();
@@ -211,7 +213,7 @@ class KoController extends Controller
         return Inertia::render('Ko/Halaman', $this->bersama() + ['mode' => 'rincian',
             'o'      => $objek,
             'tenaga' => $this->tenagaLingkup()->orderBy('nama')->get(),
-            'user'   => User::orderBy('name')->get(),
+            'user'   => \App\Support\Anggota\Terlihat::pengguna()->orderBy('name')->get(['id', 'name']),
             'sigapAda' => Schema::hasTable('sigap_assets'),
         ]);
     }
@@ -342,7 +344,7 @@ class KoController extends Controller
      */
     public function hapusUnit(KoUnitMaster $unit)
     {
-        $this->pastikanHapus();
+        $this->pastikanHapus($unit);
 
         abort_if($unit->company_id === null && !auth()->user()?->isAdmin(), 403,
             'Jenis unit milik bersama hanya dapat diubah administrator.');
@@ -474,7 +476,7 @@ class KoController extends Controller
 
     public function hapusUji(KoUjiKelayakan $uji)
     {
-        $this->pastikanHapus();
+        $this->pastikanHapus($uji);
 
         abort_unless($uji->dapatDiubah(), 422,
             'Uji yang sudah diajukan tidak dapat dihapus.');
@@ -658,7 +660,7 @@ class KoController extends Controller
 
     public function hapusPengaman(KoObject $objek, KoSafeguard $pengaman)
     {
-        $this->pastikanHapus();
+        $this->pastikanHapus($objek, $pengaman);
         abort_unless($pengaman->ko_object_id === $objek->id, 404);
 
         $nama = $pengaman->nama;
@@ -714,7 +716,7 @@ class KoController extends Controller
 
     public function hapusKajian(KoReview $kajian)
     {
-        $this->pastikanHapus();
+        $this->pastikanHapus($kajian);
 
         $j = $kajian->judul;
         $kajian->delete();
@@ -729,7 +731,7 @@ class KoController extends Controller
     {
         return Inertia::render('Ko/Halaman', $this->bersama() + ['mode' => 'tenaga',
             'tenaga' => $this->tenagaLingkup()->orderBy('nama')->get(),
-            'user'   => User::orderBy('name')->get(),
+            'user'   => \App\Support\Anggota\Terlihat::pengguna()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -759,7 +761,7 @@ class KoController extends Controller
 
     public function hapusTenaga(KoPersonnel $tenaga)
     {
-        $this->pastikanHapus();
+        $this->pastikanHapus($tenaga);
 
         $n = $tenaga->nama;
         $tenaga->delete();
@@ -782,7 +784,7 @@ class KoController extends Controller
                          ->orderBy('target_tgl')->get(),
             'st'    => $st,
             'objek' => $this->lingkup()->orderBy('kode')->get(),
-            'user'  => User::orderBy('name')->get(),
+            'user'  => \App\Support\Anggota\Terlihat::pengguna()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -844,6 +846,9 @@ class KoController extends Controller
         ]);
 
         $a = $d['id'] ? KoAction::findOrFail($d['id']) : new KoAction();
+        // Tindak lanjut yang sudah ada hanya diubah bila objeknya dalam lingkup
+        // pengguna ini — bukan objek bersama (tanpa perusahaan) milik semua.
+        abort_if($a->exists && ! $this->lingkup()->whereKey($a->ko_object_id)->exists(), 404);
         $a->fill(collect($d)->except('id')->all());
 
         if ($a->status === 'Selesai' && !$a->tgl_selesai) $a->tgl_selesai = now()->toDateString();
@@ -856,7 +861,7 @@ class KoController extends Controller
 
     public function hapusTindak(KoAction $tindak)
     {
-        $this->pastikanHapus();
+        $this->pastikanHapus($tindak);
 
         $tindak->delete();
         $this->catat('Hapus tindak lanjut KO');

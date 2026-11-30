@@ -311,7 +311,7 @@ class KonservasiController extends Controller
             'alerts' => $alerts,
             'records' => $records->map(fn (MinerbaConservationRecord $record) => $this->recordView($record))->values()->all(),
             'actions' => $actions->map(fn (TindakLanjut $a) => $this->actionView($a))->values()->all(),
-            'companies' => Company::orderBy('name')->get(['id', 'name']),
+            'companies' => Company::query()->terlihat()->orderBy('name')->get(['id', 'name']),
             'opsi' => [
                 'statusRecord' => Alur::LABEL,
                 'kategoriAction' => self::KATEGORI_ACTION,

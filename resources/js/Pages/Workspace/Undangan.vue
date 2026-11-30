@@ -13,7 +13,7 @@ defineOptions({ layout: PublicLayout });
 
 const props = defineProps<{
   status: 'berlaku' | 'kedaluwarsa' | 'dipakai' | 'dibatalkan' | 'tidak_ada';
-  undangan: { workspace: string | null; pengundang: string | null; email: string; sampai: string } | null;
+  undangan: { workspace: string | null; pengundang: string | null; email: string; peran: string | null; sampai: string } | null;
   akun: { nama: string; email: string; perusahaan: string | null } | null;
   tolak: string | null;
   tautan: { terima: string; masuk: string; daftar: string };
@@ -48,7 +48,7 @@ function terima() {
         </h1>
         <p class="mt-2 text-[13px] text-stone-600 leading-relaxed">
           <strong>{{ props.undangan.pengundang ?? 'Pemilik workspace' }}</strong> mengundang
-          <strong>{{ props.undangan.email }}</strong>. Undangan berlaku sampai {{ tanggal(props.undangan.sampai) }}.
+          <strong>{{ props.undangan.email }}</strong><template v-if="props.undangan.peran"> sebagai <strong>{{ props.undangan.peran }}</strong></template>. Undangan berlaku sampai {{ tanggal(props.undangan.sampai) }}.
         </p>
 
         <template v-if="!props.akun">

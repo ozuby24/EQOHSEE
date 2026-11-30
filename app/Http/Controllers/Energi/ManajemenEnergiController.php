@@ -89,7 +89,7 @@ class ManajemenEnergiController extends Controller
                 'sisa_hari' => $p->berlaku_sampai ? (int) now()->startOfDay()->diffInDays($p->berlaku_sampai, false) : null,
             ])->values(),
             'peran' => Personel::PERAN,
-            'akun' => User::orderBy('name')->get(['id', 'name']),
+            'akun' => \App\Support\Anggota\Terlihat::pengguna()->orderBy('name')->get(['id', 'name']),
             'boleh' => ['kelola' => $request->user()->can('energi.kelola')],
         ]);
     }

@@ -199,6 +199,14 @@ final class Hak
     private static function susun(User $u): array
     {
         $l = Langganan::hidupUntuk($u->company_id);
+
+        /* IUJP terhubung (Update 31) memakai langganan workspace induknya:
+           "Gold — hingga 3 IUJP" berarti orang di IUJP itu bekerja dengan
+           paket Gold, bukan sebagai Bronze yang hanya dapat membaca. */
+        if (! $l && $u->company?->parent_id) {
+            $akar = PeranWorkspace::akar($u->company);
+            if ($akar && $akar->id !== $u->company_id) $l = Langganan::hidupUntuk($akar->id);
+        }
         $paket = $l?->paket ?? Paket::kode(Paket::BRONZE);
         $kode = $paket?->kode ?? Paket::BRONZE;
 

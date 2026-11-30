@@ -51,6 +51,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_11_30_100001_iklan_klik_jaringan',
         // Update 30: surel otomatis membership.
         '2026_11_30_100002_anggota_surel', '2026_11_30_100003_anggota_kupon', '2026_11_30_100004_anggota_undangan',
+        // Update 31: undangan tim membawa peran dan perusahaan tujuan (IUJP terhubung).
+        '2026_12_01_100001_anggota_undangan_peran',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -95,5 +97,7 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasTable('anggota_surel'));
         $this->assertTrue(Schema::hasTable('anggota_kupon_pakai'));
         $this->assertTrue(Schema::hasTable('anggota_undangan'));
+        $this->assertTrue(Schema::hasColumn('anggota_undangan', 'peran'));
+        $this->assertTrue(Schema::hasColumn('anggota_undangan', 'tujuan_company_id'));
     }
 }

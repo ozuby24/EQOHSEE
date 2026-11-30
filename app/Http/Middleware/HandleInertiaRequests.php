@@ -44,7 +44,14 @@ class HandleInertiaRequests extends Middleware
             'pengguna' => $u ? [
                 'id'     => $u->id,
                 'nama'   => $u->name,
-                'peran'  => $u->position ?: ($u->isAdmin() ? 'Administrator' : ucfirst($u->lms_role ?: 'Peserta')),
+                /* Tanpa jabatan, pemilik workspace Cloud dan auditornya
+                   disebut menurut perannya — bukan "Peserta" (Update 31). */
+                'peran'  => $u->position ?: match (true) {
+                    $u->isAdmin() => 'Administrator',
+                    \App\Support\Anggota\PeranWorkspace::pemilik($u) => 'Pemilik workspace',
+                    $u->audit_role === \App\Models\User::ROLE_AUDITOR => 'Auditor',
+                    default => ucfirst($u->lms_role ?: 'Peserta'),
+                },
                 'admin'  => $u->isAdmin(),
                 'avatar' => $u->avatar ? Berkas::terbuka($u->avatar) : null,
 

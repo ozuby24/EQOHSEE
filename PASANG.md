@@ -1,3 +1,92 @@
+# Update 31 — Pemilik Gold langsung jadi auditor, IUJP terhubung, peran tim, galat 500 Monetization Center, dan batas antarpenyewa Cloud
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # satu migrasi baru + php artisan anggota:selaraskan (otomatis)
+```
+
+Migrasi baru (menambah, tidak mengubah data lama): `anggota_undangan.peran` dan
+`anggota_undangan.tujuan_company_id`. Deploy menjalankan **`php artisan
+anggota:selaraskan`** sekali: setiap workspace yang SUDAH ada dan paketnya memuat
+modul audit langsung memberi pemiliknya peran auditor (dan pengawas KO bila
+paketnya memuat Keselamatan Operasi). Perintah yang sama aman dijalankan ulang
+kapan saja, dan ikut berjalan di `anggota:siklus` harian. Server dedicated tidak
+terpengaruh — di sana peran tetap diatur admin.
+
+## Galat 500 di Pusat Kendali → Monetization Center
+
+Muncul begitu workspace pertama dibuat (riwayat langganan pertama tercatat):
+relasi `langganan` belum ada pada model riwayat. Sudah diperbaiki, dan seluruh
+halaman GET kini disapu otomatis dalam mode Cloud untuk tujuh jenis akun (admin,
+pemilik uji coba Gold, pemilik berbayar & anggotanya, Silver, workspace masa
+terbatas, Bronze, pemilik IUP berdata audit & auditi IUJP-nya) — `AsapCloudTest`.
+
+## Ambil Gold = langsung jadi auditor (otomatis)
+
+Sebelumnya pemilik uji coba Gold melihat modul Audit SMKP tetapi setiap
+"Buat audit" ditolak: peran auditor hanya dapat diberi admin platform. Kini:
+
+- **Pemilik workspace otomatis menjadi auditor** begitu paketnya memuat modul
+  audit — saat membuat workspace (uji coba Gold), saat pembayaran lunas, saat
+  admin memberi paket, saat mengganti modul audit di `/langganan`, dan lewat
+  `anggota:siklus` harian. Paket yang memuat **Keselamatan Operasi** (KO pilihan,
+  Diamond, VVIP) sekaligus menjadikannya **pengawas KO**.
+- Peran tidak dicabut saat paket turun: modulnya sendiri yang menjadi hanya-baca.
+- **TPKKP (Safety Maturity Level)** kini dapat disunting auditor/pemilik
+  workspace — untuk penilaian **perusahaannya sendiri** (penilaian bersama lama
+  tanpa perusahaan tidak tersentuh). Sebelumnya hanya admin.
+- **Hapus data audit oleh pemilik workspace**: audit SMKP, berkas PJP (beserta
+  laporan & evaluasinya), data KO, register kepatuhan & butirnya, dokumen, dan
+  audit lingkungan — hanya milik workspace-nya sendiri. Data bersama tanpa
+  perusahaan dan data penyewa lain tetap hanya dapat dihapus admin. Pencabutan
+  sertifikat lingkungan dan pengaturan KO (berlaku untuk semua) tetap khusus admin.
+
+## Anggota tim: peran, IUJP terhubung, undangan bertujuan
+
+Menu akun → **Anggota tim** (`/workspace/tim`), kini tampil bagi semua anggota workspace.
+
+- **Peran per anggota** (pemilik): Auditor · Auditi (unggah bukti & tindak
+  lanjut; maks. 2 per perusahaan) · Anggota. Anggota yang dikeluarkan kehilangan
+  perannya.
+- **IUJP terhubung** (workspace pemegang IUP): tambah kontraktor sesuai kuota
+  paket — Silver 1 · Gold 3 · Diamond 10 · VVIP tak terbatas. IUJP otomatis masuk
+  jangkauan audit pemilik dan **memakai paket workspace induknya**. IUJP yang
+  sudah berisi orang atau data tidak dapat dilepas (data tidak pernah dibuat
+  tanpa pemilik).
+- **Undangan** dapat langsung menempatkan orang ke IUJP dengan perannya —
+  perwakilan kontraktor diundang sebagai auditi. Kursi kuota pengguna dihitung
+  lintas workspace dan IUJP-nya.
+- Anggota IUJP hanya melihat rekan di perusahaannya sendiri.
+
+## Batas antarpenyewa Cloud (kebocoran yang ditutup)
+
+Uji baru `KebocoranLintasWorkspaceTest` membuka setiap halaman sebagai pelanggan
+dan mencari nama, surel, dan nama perusahaan pelanggan lain. Yang ditemukan dan
+ditutup:
+
+- Daftar pilihan perusahaan di Hazard, Inspeksi, KO, Kepatuhan, Dokumen, Audit
+  Lingkungan, Evaluasi temuan, Konservasi, dan Energi memuat **seluruh
+  perusahaan pelanggan**; kini hanya garis perusahaannya sendiri (perusahaan,
+  induk, IUJP terhubung).
+- Daftar orang (man power Hazard, kandidat tim inspeksi, tenaga teknis & PIC KO,
+  peserta evaluasi, tim investigasi, personel energi, PIC BOD) memuat **nama dan
+  surel pengguna seluruh pelanggan**; kini hanya rekan di garis yang sama.
+- Direktori kontak & pesan: seluruh akun Bronze berada di satu perusahaan demo,
+  sehingga "rekan satu perusahaan" berarti setiap orang asing — kini akun Bronze
+  hanya melihat dirinya sendiri dan tidak dapat memulai pesan ke akun Bronze lain.
+- Tindak lanjut KO dapat ditimpa lewat nomornya oleh pengawas perusahaan lain;
+  kini berbatas perusahaan lewat objek induknya. Butir kepatuhan kini juga
+  berbatas lewat subjeknya.
+
+## Sesudah deploy — periksa
+
+1. Buka Pusat Kendali → Monetization Center — tidak ada galat 500.
+2. Pemilik workspace yang sudah ada: Audit SMKP → **Buat audit** kini terbuka.
+3. Bila ada pemilik yang belum berubah perannya (mis. deploy tanpa skrip):
+   `php artisan anggota:selaraskan`.
+
+---
+
 # Update 30 — Surel otomatis langganan, kupon promo, anggota tim workspace
 
 ```bash

@@ -616,7 +616,7 @@ class AuditLingkunganController extends Controller
             ),
             'predikat'   => AuditLingkungan::PREDIKAT,
             'peringkat'  => AuditLingkungan::PERINGKAT,
-            'perusahaan' => Company::orderBy('name')->get(['id', 'name'])
+            'perusahaan' => Company::query()->terlihat()->orderBy('name')->get(['id', 'name'])
                 ->map(fn ($c) => ['id' => $c->id, 'nama' => $c->name])->all(),
         ];
     }

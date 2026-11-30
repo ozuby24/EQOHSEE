@@ -36,8 +36,20 @@ class TpkkpAssessment extends Model
     /** Penilaian tahun berjalan; dibuat berisi benih instrumen bila belum ada. */
     public static function forYear(int $tahun): self
     {
+        /* Cloud (Update 31): pengguna workspace selalu memakai penilaian
+           milik perusahaannya sendiri. Tanpa company_id di kunci pencarian,
+           baris lama tanpa perusahaan (company_id NULL — warisan sebelum
+           penilaian dipisah per perusahaan) ikut terbaca oleh lingkup
+           MilikPerusahaan, dan auditor workspace yang kini boleh menyunting
+           akan menyunting penilaian bersama itu. */
+        $u = auth()->user();
+        $kunci = ['tahun' => $tahun];
+        if ($u && ! $u->isAdmin() && \App\Support\Anggota\Hak::cloud() && $u->company && ! $u->company->demo) {
+            $kunci['company_id'] = (int) $u->company_id;
+        }
+
         return static::firstOrCreate(
-            ['tahun' => $tahun],
+            $kunci,
             [
                 'judul'    => 'Penilaian Kinerja Keselamatan Pertambangan ' . $tahun,
                 'status'   => 'draft',

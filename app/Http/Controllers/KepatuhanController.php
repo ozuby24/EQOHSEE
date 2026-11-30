@@ -971,7 +971,7 @@ class KepatuhanController extends Controller
             'status'     => CompliancePoint::STATUS,
             'aspek'      => Kepatuhan::daftarAspek(),
             'tahun'      => range(now()->year + 1, now()->year - 4),
-            'perusahaan' => Company::orderBy('name')->get(['id', 'name'])
+            'perusahaan' => Company::query()->terlihat()->orderBy('name')->get(['id', 'name'])
                 ->map(fn ($c) => ['id' => $c->id, 'nama' => $c->name])->all(),
             'iso'        => array_map(fn ($kode) => [
                 'kode' => $kode, 'nama' => Iso::get($kode)['nama'] ?? $kode,
