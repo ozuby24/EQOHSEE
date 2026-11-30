@@ -898,6 +898,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereNumber('undangan')->name('workspace.tim.batal');
     Route::post('workspace/tim/anggota/{anggota}/keluarkan', [\App\Http\Controllers\Anggota\TimController::class, 'keluarkan'])
         ->whereNumber('anggota')->name('workspace.tim.keluarkan');
+    Route::post('workspace/tim/anggota/{anggota}/peran', [\App\Http\Controllers\Anggota\TimController::class, 'peran'])
+        ->whereNumber('anggota')->name('workspace.tim.peran');
+    Route::post('workspace/tim/iujp', [\App\Http\Controllers\Anggota\TimController::class, 'iujp'])
+        ->middleware('throttle:10,1')->name('workspace.tim.iujp');
+    Route::post('workspace/tim/iujp/{iujp}/hapus', [\App\Http\Controllers\Anggota\TimController::class, 'hapusIujp'])
+        ->whereNumber('iujp')->name('workspace.tim.iujp.hapus');
     Route::post('undangan/{token}/terima', [\App\Http\Controllers\Anggota\TimController::class, 'terima'])
         ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:10,1')->name('undangan.terima');
     Route::post('workspace/baru', [\App\Http\Controllers\Anggota\WorkspaceController::class, 'simpan'])
@@ -1095,8 +1101,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
                daftar periksa yang mungkin disusun berbulan-bulan.
                Layarnya memang menyembunyikan tombolnya dari yang bukan
                admin, tetapi penjagaan yang hanya ada di peramban
-               dilewati satu permintaan yang disusun tangan. */
-            Route::middleware('can:admin')->group(function () {
+               dilewati satu permintaan yang disusun tangan.
+               Update 31: di Cloud, pemilik workspace setara admin bagi
+               data workspace-nya sendiri (HapusMilikWorkspace). */
+            Route::middleware(\App\Http\Middleware\HapusMilikWorkspace::class)->group(function () {
                 Route::delete('/',                   [PjpController::class, 'hapus'])->name('hapus');
                 Route::delete('laporan/{laporan}',   [PjpLaporanController::class, 'hapus'])->name('laporan.hapus');
                 Route::delete('evaluasi/{evaluasi}', [PjpEvaluasiController::class, 'hapus'])->name('evaluasi.hapus');
@@ -1208,7 +1216,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('{dokumen}',        [DocumentController::class,'show'])->name('show');
         Route::get('{dokumen}/ubah',   [DocumentController::class,'edit'])->name('edit');
         Route::put('{dokumen}',        [DocumentController::class,'update'])->name('update');
-        Route::delete('{dokumen}',     [DocumentController::class,'destroy'])->middleware('can:admin')->name('destroy');
+        Route::delete('{dokumen}',     [DocumentController::class,'destroy'])->middleware(\App\Http\Middleware\HapusMilikWorkspace::class)->name('destroy');
         Route::post('{dokumen}/revisi',[DocumentController::class,'revisi'])->name('revisi');
         Route::get('{dokumen}/unduh',  [DocumentController::class,'unduh'])->name('unduh');
     });
@@ -1835,7 +1843,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('{kepatuhan}/butir',  [KepatuhanController::class, 'storeButir'])->name('butir.store');
         Route::put('butir/{butir}',       [KepatuhanController::class, 'updateButir'])->name('butir.update');
         Route::delete('butir/{butir}',    [KepatuhanController::class, 'destroyButir'])
-            ->middleware('can:admin')->name('butir.destroy');
+            ->middleware(\App\Http\Middleware\HapusMilikWorkspace::class)->name('butir.destroy');
 
         Route::get('{kepatuhan}',         [KepatuhanController::class, 'show'])->name('show');
         Route::get('{kepatuhan}/ubah',    [KepatuhanController::class, 'edit'])->name('edit');
@@ -1845,7 +1853,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
            dirujuk berita acara dan laporan tahun sebelumnya, dan yang
            terhapus tidak dapat dipulihkan dari layar mana pun. */
         Route::delete('{kepatuhan}',      [KepatuhanController::class, 'destroy'])
-            ->middleware('can:admin')->name('destroy');
+            ->middleware(\App\Http\Middleware\HapusMilikWorkspace::class)->name('destroy');
         Route::post('{kepatuhan}/salin',  [KepatuhanController::class, 'salin'])->name('salin');
         Route::get('{kepatuhan}/lembar',  [KepatuhanController::class, 'lembar'])->name('lembar');
     });
@@ -1885,7 +1893,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('{audit}/ubah',      [AuditLingkunganController::class, 'edit'])->name('edit');
         Route::put('{audit}',           [AuditLingkunganController::class, 'update'])->name('update');
         Route::delete('{audit}',        [AuditLingkunganController::class, 'destroy'])
-            ->middleware('can:admin')->name('destroy');
+            ->middleware(\App\Http\Middleware\HapusMilikWorkspace::class)->name('destroy');
 
         Route::get('{audit}/lembar',    [AuditLingkunganController::class, 'lembar'])->name('lembar');
         Route::post('{audit}/pengurang',[AuditLingkunganController::class, 'pengurang'])->name('pengurang');
@@ -2015,7 +2023,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{smkp}/formulir',           [SmkpFormulirController::class, 'simpan'])->name('formulir.simpan');
         });
 
-        Route::delete('{smkp}', [SmkpController::class, 'destroy'])->middleware('can:admin')->name('destroy');
+        Route::delete('{smkp}', [SmkpController::class, 'destroy'])->middleware(\App\Http\Middleware\HapusMilikWorkspace::class)->name('destroy');
     });
 
     // Asisten AI audit SMKP — rekomendasi, akar masalah, RTP (routes/asisten.php).

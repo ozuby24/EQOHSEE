@@ -21,6 +21,25 @@ class Riwayat extends Model
         return ['data' => 'array'];
     }
 
+    /* Relasi untuk Monetization Center. Tanpa ini, eager load
+       `langganan.company` meledak begitu riwayat pertama tercatat — tepat
+       saat workspace pertama dibuat — sementara halaman yang masih kosong
+       tampak baik-baik saja di setiap uji (PASANG Update 31). */
+    public function langganan(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Langganan::class, 'langganan_id');
+    }
+
+    public function company(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Company::class);
+    }
+
+    public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class);
+    }
+
     public static function catat(?Langganan $l, string $peristiwa, array $isi = []): self
     {
         return static::create($isi + [

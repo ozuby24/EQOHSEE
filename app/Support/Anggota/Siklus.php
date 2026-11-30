@@ -54,6 +54,10 @@ final class Siklus
 
             Hak::lupakan();
 
+            /* Paket yang baru aktif dapat memuat modul audit: pemiliknya langsung
+               dapat mengisi audit, tanpa menunggu admin (Update 31). */
+            if ($hasil?->company) PeranWorkspace::selaraskan($hasil->company);
+
             return $hasil;
         });
     }
@@ -365,7 +369,10 @@ final class Siklus
                 Surel::kabari($besok ? Surel::PENGINGAT_H1 : Surel::PENGINGAT_H7, $l, null, $l->berakhir->toDateString());
             });
 
-        // 7. Surel yang kemarin gagal terkirim (server surel sedang turun).
+        // 7. Peran pemilik workspace mengikuti modul audit paketnya (Update 31).
+        $n['peran'] = PeranWorkspace::selaraskanSemua();
+
+        // 8. Surel yang kemarin gagal terkirim (server surel sedang turun).
         $n['surel_ulang'] = Surel::ulangi();
 
         Hak::lupakan();
@@ -418,6 +425,7 @@ final class Siklus
                 'data' => ['siklus' => $siklus, 'berakhir' => $berakhir->toDateString(), 'alasan' => $alasan]]);
 
             Hak::lupakan();
+            if ($l->company) PeranWorkspace::selaraskan($l->company);
 
             return $l;
         });

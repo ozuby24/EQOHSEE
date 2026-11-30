@@ -2,11 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerindukPerusahaan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 class KoAction extends Model
 {
+    /* Tanpa ini tindak lanjut KO dapat ditemukan lewat nomornya oleh
+       perusahaan mana pun: simpanTindak memuatnya dengan findOrFail($id)
+       dan menimpanya, dan pengawas KO kini lahir otomatis di setiap
+       workspace Cloud berpaket KO (Update 31). Pemiliknya ada pada
+       objek induknya; lihat BerindukPerusahaan. */
+    use BerindukPerusahaan;
+
+    protected static string $indukPerusahaan = 'object';
+
     protected $table = 'ko_actions';
 
     protected $fillable = [

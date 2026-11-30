@@ -190,7 +190,7 @@ class EvaluationController extends Controller
             ],
 
             'opsi' => [
-                'peserta' => User::orderBy('name')->get()
+                'peserta' => \App\Support\Anggota\Terlihat::pengguna()->orderBy('name')->get()
                     ->map(fn ($p) => ['nilai' => (string) $p->id, 'label' => $p->name])->all(),
                 'kursus'  => Course::orderBy('title')->get()
                     ->map(fn ($c) => ['nilai' => (string) $c->id, 'label' => $c->title])->all(),

@@ -60,9 +60,9 @@ class MonetisasiController extends Controller
                 'hasil' => $w->hasil, 'sah' => (bool) $w->tanda_tangan_sah,
                 'waktu' => $w->diterima_pada?->toDateTimeString(),
             ])->values(),
-            'riwayat' => Riwayat::query()->with('langganan.company:id,name')->latest('id')->limit(15)->get()
+            'riwayat' => Riwayat::query()->with(['langganan.company:id,name', 'company:id,name'])->latest('id')->limit(15)->get()
                 ->map(fn (Riwayat $r) => [
-                    'perusahaan' => $r->langganan?->company?->name, 'peristiwa' => $r->peristiwa,
+                    'perusahaan' => $r->langganan?->company?->name ?? $r->company?->name, 'peristiwa' => $r->peristiwa,
                     'paket' => $r->paket_baru_id ? ($paket[$r->paket_baru_id] ?? null) : null,
                     'oleh' => $r->oleh, 'waktu' => $r->created_at?->toDateTimeString(),
                 ])->values(),

@@ -381,13 +381,13 @@ class TpkkpLanjutController extends Controller
             'picker'      => \App\Support\TpkkpNav::untukInertia($a->tahun, $tahunn),
             'tahun'       => $a->tahun,
             'tahap'       => $daftar,
-            'bisaSunting' => $request->user()->isAdmin(),
+            'bisaSunting' => \App\Support\Anggota\PeranWorkspace::bolehSuntingAudit($request->user(), 'audit.tpkkp'),
         ]);
     }
 
     public function saveJadwal(Request $request)
     {
-        abort_unless(auth()->user()->isAdmin(), 403, 'Hanya admin yang boleh mengubah jadwal.');
+        abort_unless(\App\Support\Anggota\PeranWorkspace::bolehSuntingAudit(auth()->user(), 'audit.tpkkp'), 403, 'Hanya admin atau auditor workspace yang boleh mengubah jadwal.');
 
         $a    = TpkkpAssessment::forYear((int) ($request->get('tahun') ?? session('tpkkp_tahun') ?? now()->year));
         $rows = $a->jadwal ?: TpkkpAssessment::jadwalSeed();
@@ -530,13 +530,13 @@ class TpkkpLanjutController extends Controller
             'picker'   => \App\Support\TpkkpNav::untukInertia($a->tahun, $tahunn),
             'tahun'    => $a->tahun,
             'metode'   => $metode,
-            'bisaSunting' => $request->user()->isAdmin(),
+            'bisaSunting' => \App\Support\Anggota\PeranWorkspace::bolehSuntingAudit($request->user(), 'audit.tpkkp'),
         ]);
     }
 
     public function saveRoster(Request $request)
     {
-        abort_unless(auth()->user()->isAdmin(), 403, 'Hanya admin yang boleh mengubah roster.');
+        abort_unless(\App\Support\Anggota\PeranWorkspace::bolehSuntingAudit(auth()->user(), 'audit.tpkkp'), 403, 'Hanya admin atau auditor workspace yang boleh mengubah roster.');
 
         $a  = TpkkpAssessment::forYear((int) ($request->get('tahun') ?? session('tpkkp_tahun') ?? now()->year));
         $in = (array) $request->input('roster', []);
@@ -581,7 +581,7 @@ class TpkkpLanjutController extends Controller
 
             'urlEkspor'    => route('tpkkp.data.ekspor', ['tahun' => $a->tahun]),
             'kunciDikenal' => array_merge(self::KUNCI_LARIK, self::KUNCI_TEKS),
-            'bisaSunting'  => $request->user()->isAdmin(),
+            'bisaSunting'  => \App\Support\Anggota\PeranWorkspace::bolehSuntingAudit($request->user(), 'audit.tpkkp'),
         ]);
     }
 
@@ -603,7 +603,7 @@ class TpkkpLanjutController extends Controller
 
     public function impor(Request $request)
     {
-        abort_unless(auth()->user()->isAdmin(), 403, 'Hanya admin yang boleh mengimpor.');
+        abort_unless(\App\Support\Anggota\PeranWorkspace::bolehSuntingAudit(auth()->user(), 'audit.tpkkp'), 403, 'Hanya admin atau auditor workspace yang boleh mengimpor.');
 
         $d = $request->validate(['json' => ['required', 'string']]);
         $isi = json_decode($d['json'], true);
@@ -630,7 +630,7 @@ class TpkkpLanjutController extends Controller
 
     public function reset(Request $request)
     {
-        abort_unless(auth()->user()->isAdmin(), 403, 'Hanya admin yang boleh mengosongkan nilai.');
+        abort_unless(\App\Support\Anggota\PeranWorkspace::bolehSuntingAudit(auth()->user(), 'audit.tpkkp'), 403, 'Hanya admin atau auditor workspace yang boleh mengosongkan nilai.');
 
         $a = TpkkpAssessment::forYear((int) ($request->get('tahun') ?? session('tpkkp_tahun') ?? now()->year));
 

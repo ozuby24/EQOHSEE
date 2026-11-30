@@ -137,6 +137,8 @@ class LanggananController extends Controller
         if (! $l instanceof Langganan) return $l;
 
         $galat = Siklus::gantiModul($l, $data['dari'], $data['ke'], $u);
+        // Modul baru dapat menuntut peran lain (KO → pengawas) — Update 31.
+        if (! $galat && $l->company) \App\Support\Anggota\PeranWorkspace::selaraskan($l->company);
 
         return $galat ? back()->with('galat', $galat)
             : back()->with('sukses', 'Modul audit diganti ke '.Katalog::AUDIT[$data['ke']].'.');

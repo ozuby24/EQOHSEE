@@ -660,6 +660,12 @@ echo "==> Publishing EQOHSEE Cloud membership plans"
 # (bawaan) paketnya terbit tetapi tidak membatasi apa pun.
 php artisan anggota:paket
 
+echo "==> Syncing workspace owner roles (Cloud)"
+# Pemilik workspace yang paketnya memuat modul audit menjadi auditor (dan
+# pengawas KO bila ada) tanpa menunggu admin — termasuk workspace yang
+# dibuat sebelum aturan ini ada. Tidak melakukan apa pun di mode dedicated.
+php artisan anggota:selaraskan
+
 echo "==> Linking public storage"
 # `--quiet` menekan ERROR merah "link already exists" yang muncul pada
 # SETIAP deploy sesudah yang pertama. Tautannya memang sudah ada dan

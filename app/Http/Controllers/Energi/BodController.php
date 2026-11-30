@@ -57,7 +57,7 @@ class BodController extends Controller
                 'model' => $b->model_enb ? ['r2' => $b->model_enb['r2'] ?? null, 'cv_rmse' => $b->model_enb['cv_rmse'] ?? null,
                                             'diterima' => $b->model_enb['diterima'] ?? false] : null,
             ])->values(),
-            'pic' => User::orderBy('name')->limit(500)->get(['id', 'name']),
+            'pic' => \App\Support\Anggota\Terlihat::pengguna()->orderBy('name')->limit(500)->get(['id', 'name']),
             'boleh' => ['instruksi' => $request->user()->can('energi.instruksi'), 'target' => $request->user()->can('energi.target'),
                         'pack' => $request->user()->can('energi.bod')],
             'tautan' => ['drill' => route('energi.bod.drill'), 'simulasi' => route('energi.bod.simulasi'),

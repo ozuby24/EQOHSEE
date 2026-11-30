@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BerindukPerusahaan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -18,6 +19,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class CompliancePoint extends Model
 {
+    /* Sebelumnya batasnya hanya dijaga controller (findOrFail subjeknya
+       sebelum mengubah butir). Sebagai global scope, penghapusan oleh
+       pemilik workspace (Update 31) dan setiap pencarian baru ikut
+       terjaga tanpa harus mengingatnya. */
+    use BerindukPerusahaan;
+
+    /** Pemiliknya ada pada subjeknya; lihat BerindukPerusahaan. */
+    protected static string $indukPerusahaan = 'subject';
+
     public const STATUS = ['Comply', 'Not Comply', 'N/A'];
 
     protected $fillable = [

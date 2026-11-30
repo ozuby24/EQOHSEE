@@ -45,6 +45,18 @@ class Company extends Model {
 
     public function users(): HasMany       { return $this->hasMany(User::class); }
 
+    /**
+     * Perusahaan yang boleh tampil di daftar pilihan pengguna ini — di Cloud
+     * hanya garis perusahaannya sendiri (lihat App\Support\Anggota\Terlihat).
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<self> $q
+     */
+    public function scopeTerlihat(\Illuminate\Database\Eloquent\Builder $q, ?User $u = null): void
+    {
+        $ids = \App\Support\Anggota\Terlihat::perusahaan($u);
+        if ($ids !== null) $q->whereIn($this->qualifyColumn('id'), $ids ?: [0]);
+    }
+
     /** Pemilik workspace Cloud — yang membuatnya dan mengurus langganannya. */
     public function pemilik(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {

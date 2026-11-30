@@ -120,7 +120,7 @@ class EvaluasiTemuanController extends Controller
                         'nilai' => $b,
                         'label' => \Carbon\Carbon::parse($b.'-01')->translatedFormat('F Y'),
                     ])->all(),
-                'perusahaan' => Company::orderBy('name')->get(['id', 'name'])
+                'perusahaan' => Company::query()->terlihat()->orderBy('name')->get(['id', 'name'])
                     ->map(fn ($c) => ['id' => $c->id, 'nama' => $c->name])->all(),
             ],
 
@@ -199,7 +199,7 @@ class EvaluasiTemuanController extends Controller
             'saring' => compact('perusahaan', 'sumber'),
             'opsi'   => [
                 'sumber'     => ['Hazard', 'Inspeksi'],
-                'perusahaan' => Company::orderBy('name')->get(['id', 'name'])
+                'perusahaan' => Company::query()->terlihat()->orderBy('name')->get(['id', 'name'])
                     ->map(fn ($c) => ['id' => $c->id, 'nama' => $c->name])->all(),
             ],
 

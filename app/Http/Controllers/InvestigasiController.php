@@ -1191,7 +1191,7 @@ class InvestigasiController extends Controller
                 'regulasi'     => KlasifikasiRegulasi::orderBy('urutan')->get(['id', 'nama', 'wajib_lapor_kait', 'keterangan']),
                 'lokasi'       => Lokasi::where('aktif', true)->orderBy('nama')->get(['id', 'nama', 'area']),
                 'hierarki'     => HierarkiKendali::orderBy('tingkat')->get(['id', 'nama', 'tingkat', 'keterangan']),
-                'orang'        => User::orderBy('name')->get(['id', 'name']),
+                'orang'        => \App\Support\Anggota\Terlihat::pengguna()->orderBy('name')->get(['id', 'name']),
                 'peranTim'     => ['Ketua', 'Anggota', 'Ahli teknis', 'Wakil pekerja', 'Notulis'],
                 'jenisBukti'   => Bukti::JENIS,
                 'statusTindakan' => Tindakan::STATUS,
