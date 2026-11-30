@@ -78,8 +78,41 @@ class HargaController extends Controller
             ],
             'siklusAwal' => $request->query('siklus') === 'tahunan' ? 'tahunan' : 'bulanan',
             'ppn'       => ['aktif' => (bool) config('anggota.ppn_aktif'), 'persen' => (float) config('anggota.ppn_persen', 11)],
-            'tautan'    => ['bayar' => route('harga.bayar'), 'harga' => route('harga'), 'langganan' => route('langganan')],
+            'tautan'    => ['bayar' => route('harga.bayar'), 'harga' => route('harga'), 'langganan' => route('langganan'),
+                'kupon' => route('harga.kupon')],
         ]);
+    }
+
+    /**
+     * Pratinjau kupon di checkout (Update 30). Yang dikirim hanya aturan
+     * potongannya — pemeriksaan yang menentukan diulang saat tagihan terbit.
+     */
+    public function kupon(Request $request)
+    {
+        abort_unless(Hak::cloud(), 404);
+
+        $data = $request->validate([
+            'paket'  => ['required', 'string', Rule::in(['silver', 'gold', 'diamond', 'SILVER', 'GOLD', 'DIAMOND'])],
+            'siklus' => ['required', Rule::in(['bulanan', 'tahunan'])],
+            'kupon'  => ['required', 'string', 'max:30'],
+        ]);
+
+        $u = $request->user();
+        $p = Paket::kode($data['paket']);
+        abort_unless($p && $p->aktif && $p->dapat_dibeli_sendiri && $u->company, 404);
+
+        $cek = \App\Models\Anggota\Kupon::periksa($data['kupon'], $u->company, $p, $data['siklus']);
+        if (! $cek['kupon']) {
+            return response()->json(['message' => $cek['galat'] ?? 'Kupon tidak dapat dipakai.',
+                'errors' => ['kupon' => [$cek['galat'] ?? 'Kupon tidak dapat dipakai.']]], 422);
+        }
+
+        $k = $cek['kupon'];
+
+        return response()->json(['kupon' => [
+            'kode' => $k->kode, 'jenis' => $k->jenis, 'nilai' => $k->nilai,
+            'maksPotongan' => $k->maks_potongan, 'label' => $k->label(),
+        ]]);
     }
 
     public function bayar(Request $request)
@@ -93,6 +126,7 @@ class HargaController extends Controller
             'modul.*'    => ['string', Rule::in(array_keys(Katalog::AUDIT))],
             'tambahan'   => ['array', 'max:2'],
             'tambahan.*' => ['string', Rule::in(['PAKET_SAFETY', 'PAKET_ESG'])],
+            'kupon'      => ['nullable', 'string', 'max:30'],
         ]);
 
         $u = $request->user();
@@ -108,6 +142,15 @@ class HargaController extends Controller
         $kuota = (int) (Katalog::paket()[$p->kode]['fitur']['kuota.modul_audit'] ?? 0);
         if ($kuota > 0 && $kuota < count(Katalog::AUDIT) && count($modul) !== $kuota) {
             return back()->with('galat', "Pilih tepat {$kuota} modul audit untuk paket {$p->nama}.");
+        }
+
+        /* Kupon diperiksa ulang di sini — pratinjau di layar bisa saja
+           dibuka sebelum kuotanya habis atau masa berlakunya lewat. */
+        $kupon = null;
+        if (filled($data['kupon'] ?? null) && in_array($r['jenis'], ['baru', 'upgrade'], true)) {
+            $cek = \App\Models\Anggota\Kupon::periksa($data['kupon'], $u->company, $p, $r['siklus']);
+            if (! $cek['kupon']) return back()->withErrors(['kupon' => $cek['galat']]);
+            $kupon = $cek['kupon'];
         }
 
         try {
@@ -126,11 +169,11 @@ class HargaController extends Controller
                         "Perubahan ke {$p->nama} dijadwalkan mulai {$l->berakhir->translatedFormat('j F Y')}. Hingga itu paket sekarang tetap berlaku.");
 
                 case 'upgrade':
-                    return $this->keBayar(Tagihan::upgrade($l, $u, $p, $r['siklus']), "Upgrade ke {$p->nama}.");
+                    return $this->keBayar(Tagihan::upgrade($l, $u, $p, $r['siklus'], $kupon), "Upgrade ke {$p->nama}.");
 
                 default:
                     return $this->keBayar(
-                        Tagihan::langgananBaru($u->company, $u, $p, $r['siklus'], $modul, $data['tambahan'] ?? []),
+                        Tagihan::langgananBaru($u->company, $u, $p, $r['siklus'], $modul, $data['tambahan'] ?? [], $kupon),
                         "Langganan {$p->nama}.",
                     );
             }

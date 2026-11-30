@@ -48,7 +48,7 @@ final class Tagihan
      * @param  list<string>  $modul     kunci audit.* pilihan (maks. kuota paket)
      * @param  list<string>  $tambahan  kode PAKET_SAFETY / PAKET_ESG
      */
-    public static function langgananBaru(Company $c, User $u, Paket $paket, string $siklus, array $modul = [], array $tambahan = []): Pesanan
+    public static function langgananBaru(Company $c, User $u, Paket $paket, string $siklus, array $modul = [], array $tambahan = [], ?\App\Models\Anggota\Kupon $kupon = null): Pesanan
     {
         $produk = self::produkPaket($paket->kode, $siklus)
             ?? throw new RuntimeException("Paket {$paket->kode} {$siklus} belum diterbitkan — jalankan php artisan anggota:paket.");
@@ -76,7 +76,7 @@ final class Tagihan
         return self::terbitkan($c, $u, Pesanan::LANGGANAN_BARU, $baris, [
             'paket' => $paket->kode, 'siklus' => $siklus,
             'modul' => array_values(array_unique($modul)), 'tambahan' => $tambahanSah,
-        ], Langganan::hidupUntuk($c->id));
+        ], Langganan::hidupUntuk($c->id), kupon: $kupon);
     }
 
     /**
@@ -139,7 +139,7 @@ final class Tagihan
     }
 
     /** Upgrade paket (dan/atau ke tahunan) di tengah periode — prorata. */
-    public static function upgrade(Langganan $l, User $u, Paket $baru, string $siklus): Pesanan
+    public static function upgrade(Langganan $l, User $u, Paket $baru, string $siklus, ?\App\Models\Anggota\Kupon $kupon = null): Pesanan
     {
         $produkBaru = self::produkPaket($baru->kode, $siklus)
             ?? throw new RuntimeException("Paket {$baru->kode} {$siklus} belum diterbitkan.");
@@ -161,7 +161,7 @@ final class Tagihan
         return self::terbitkan($l->company, $u, Pesanan::UPGRADE, [[
             'produk_id' => $produkBaru->id, 'nama' => $nama, 'harga' => $jumlah,
             'masa_bulan' => self::BULAN[$siklus], 'jumlah' => 1,
-        ]], ['paket' => $baru->kode, 'siklus' => $siklus, 'dari' => $l->paket->kode, 'siklus_lama' => $l->siklus], $l);
+        ]], ['paket' => $baru->kode, 'siklus' => $siklus, 'dari' => $l->paket->kode, 'siklus_lama' => $l->siklus], $l, kupon: $kupon);
     }
 
     /** Paket tarif tetap di tengah periode — prorata sampai akhir periode berjalan. */
@@ -180,9 +180,11 @@ final class Tagihan
 
     /** @param list<array{produk_id:?int, nama:string, harga:int, masa_bulan?:int, jumlah?:int}> $baris */
     private static function terbitkan(Company $c, ?User $u, string $jenis, array $baris, array $rencana,
-        ?Langganan $l = null, $mulai = null, $akhir = null, $kedaluwarsa = null): Pesanan
+        ?Langganan $l = null, $mulai = null, $akhir = null, $kedaluwarsa = null, ?\App\Models\Anggota\Kupon $kupon = null): Pesanan
     {
-        return DB::transaction(function () use ($c, $u, $jenis, $baris, $rencana, $l, $mulai, $akhir, $kedaluwarsa) {
+        if ($kupon) $rencana['kupon'] = $kupon->kode;
+
+        return DB::transaction(function () use ($c, $u, $jenis, $baris, $rencana, $l, $mulai, $akhir, $kedaluwarsa, $kupon) {
             /* Satu tagihan pembelian/upgrade terbuka per workspace: yang
                lama dibatalkan supaya dua tagihan untuk niat yang sama
                tidak terbayar dua kali. Perpanjangan dijaga idempotennya
@@ -225,6 +227,18 @@ final class Tagihan
                     'masa_bulan' => (int) ($b['masa_bulan'] ?? 1),
                     'jumlah'     => $jumlah,
                     'subtotal'   => (int) $b['harga'] * $jumlah,
+                ]);
+            }
+
+            /* Kupon (Update 30): potongan dari subtotal sebelum PPN, dicatat
+               bersama tagihannya dalam transaksi yang sama — kuota kupon dan
+               tagihannya tidak pernah berselisih. */
+            if ($kupon) {
+                $potongan = $kupon->potongan((int) $p->items()->sum('subtotal'));
+                $p->forceFill(['diskon' => $potongan])->save();
+                DB::table('anggota_kupon_pakai')->insert([
+                    'kupon_id' => $kupon->id, 'company_id' => $c->id, 'pesanan_id' => $p->id,
+                    'potongan' => $potongan, 'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
 

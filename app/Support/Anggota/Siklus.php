@@ -308,7 +308,11 @@ final class Siklus
             ->eachById(function (Langganan $l) use (&$n) {
                 $ada = Pesanan::query()->where('langganan_id', $l->id)->where('jenis_tagihan', Pesanan::PERPANJANGAN)
                     ->whereDate('periode_mulai', $l->berakhir)->exists();
-                if (! $ada && Tagihan::perpanjangan($l)) $n['tagihan']++;
+                if ($ada) return;
+                if ($p = Tagihan::perpanjangan($l)) {
+                    $n['tagihan']++;
+                    Surel::kabari(Surel::TAGIHAN, $l, $p);
+                }
             });
 
         // 2. Aktif yang lewat berakhir → tenggang.
@@ -317,6 +321,7 @@ final class Siklus
                 $l->update(['status' => Langganan::TENGGANG,
                     'tenggang_sampai' => $l->berakhir->copy()->addDays((int) config('anggota.tenggang_hari', 7))]);
                 Riwayat::catat($l, 'tenggang', ['data' => ['sampai' => $l->tenggang_sampai->toDateString()]]);
+                Surel::kabari(Surel::TENGGANG, $l, null, $l->tenggang_sampai->toDateString());
                 $n['tenggang']++;
             });
 
@@ -326,6 +331,7 @@ final class Siklus
                 $l->update(['status' => Langganan::TERBATAS,
                     'terbatas_sampai' => $l->tenggang_sampai->copy()->addDays((int) config('anggota.terbatas_hari', 30))]);
                 Riwayat::catat($l, 'terbatas', ['data' => ['sampai' => $l->terbatas_sampai->toDateString()]]);
+                Surel::kabari(Surel::TERBATAS, $l, null, $l->terbatas_sampai->toDateString());
                 $n['terbatas']++;
             });
 
@@ -343,6 +349,25 @@ final class Siklus
                 $n['uji_coba_habis']++;
             });
 
+        /* 6. Pengingat (Update 30): uji coba H-3; perpanjangan H-7 dan H-1.
+              Kunci surel memuat tanggal berakhir, jadi periode berikutnya
+              mendapat pengingatnya sendiri, dan periode yang sama tidak
+              pernah diingatkan dua kali. */
+        Langganan::query()->with(['paket', 'company.pemilik'])->where('status', Langganan::UJI_COBA)
+            ->whereDate('berakhir', '>=', $hari)->whereDate('berakhir', '<=', $hari->copy()->addDays(3))
+            ->eachById(fn (Langganan $l) => Surel::kabari(Surel::UJI_COBA_H3, $l, null, $l->berakhir->toDateString()));
+
+        Langganan::query()->with(['paket', 'company.pemilik'])->where('status', Langganan::AKTIF)
+            ->where('siklus', '!=', 'kontrak')
+            ->whereDate('berakhir', '>=', $hari)->whereDate('berakhir', '<=', $hari->copy()->addDays(7))
+            ->eachById(function (Langganan $l) use ($hari) {
+                $besok = $l->berakhir->lte($hari->copy()->addDay());
+                Surel::kabari($besok ? Surel::PENGINGAT_H1 : Surel::PENGINGAT_H7, $l, null, $l->berakhir->toDateString());
+            });
+
+        // 7. Surel yang kemarin gagal terkirim (server surel sedang turun).
+        $n['surel_ulang'] = Surel::ulangi();
+
         Hak::lupakan();
 
         return $n;
@@ -353,6 +378,8 @@ final class Siklus
         $l->update(['status' => Langganan::BERHENTI]);
         Riwayat::catat($l, 'berhenti', ['user_id' => $oleh?->id, 'oleh' => $oleh ? 'admin' : 'sistem',
             'data' => ['alasan' => $alasan]]);
+
+        Surel::kabari($alasan === 'uji_coba_habis' ? Surel::UJI_COBA_HABIS : Surel::BERHENTI, $l, null, today()->toDateString());
 
         // Tagihan perpanjangan yang masih terbuka tidak lagi bermakna.
         Pesanan::query()->where('langganan_id', $l->id)

@@ -324,6 +324,7 @@ final class RuteInertia
         'admin.akses-audit',
         'admin.monetisasi',
         'admin.monetisasi.pengaturan',
+        'admin.kupon',
         'admin.iklan',
         'smkp.grup',
 

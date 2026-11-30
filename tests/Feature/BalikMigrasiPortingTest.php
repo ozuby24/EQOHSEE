@@ -49,6 +49,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_11_28_100003_iklan_pembuka_modul',
         // Update 29: klik item bersponsor jaringan iklan (Monetag).
         '2026_11_30_100001_iklan_klik_jaringan',
+        // Update 30: surel otomatis membership.
+        '2026_11_30_100002_anggota_surel', '2026_11_30_100003_anggota_kupon', '2026_11_30_100004_anggota_undangan',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -90,5 +92,8 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasTable('beli_webhook'));
         $this->assertTrue(Schema::hasTable('iklan_prospek'));
         $this->assertTrue(Schema::hasTable('iklan_klik_harian'));
+        $this->assertTrue(Schema::hasTable('anggota_surel'));
+        $this->assertTrue(Schema::hasTable('anggota_kupon_pakai'));
+        $this->assertTrue(Schema::hasTable('anggota_undangan'));
     }
 }

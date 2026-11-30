@@ -97,6 +97,7 @@ class LanggananController extends Controller
                 'tambahan' => route('langganan.tambahan'), 'modul' => route('langganan.modul'),
                 'otomatis' => route('langganan.otomatis'), 'perpanjang' => route('langganan.perpanjang'),
                 'batalTurun' => route('langganan.batal-turun'),
+                'tim' => route('workspace.tim'),
             ],
         ]);
     }

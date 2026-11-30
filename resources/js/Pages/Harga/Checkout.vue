@@ -5,7 +5,7 @@
  * aturan yang sama dengan pratinjau di sini (HargaController::rencana).
  */
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import LencanaAnggota from '../../Components/LencanaAnggota.vue';
 import { rupiah, tanggal, type PaketHarga, type TambahanHarga } from '../../anggota';
 
@@ -22,7 +22,7 @@ const props = defineProps<{
   rencana: { bulanan: Rencana; tahunan: Rencana };
   siklusAwal: 'bulanan' | 'tahunan';
   ppn: { aktif: boolean; persen: number };
-  tautan: { bayar: string; harga: string; langganan: string };
+  tautan: { bayar: string; harga: string; langganan: string; kupon: string };
 }>();
 
 const siklus = ref<'bulanan' | 'tahunan'>(props.siklusAwal);
@@ -34,7 +34,53 @@ const form = useForm({
   siklus: props.siklusAwal as string,
   modul: awal.length ? awal : props.modulAudit.slice(0, props.kuotaModul).map((m) => m.kunci),
   tambahan: [] as string[],
+  kupon: '',
 });
+
+/* Kupon (Update 30). Server memeriksa kodenya — pratinjau di sini hanya
+   menghitung potongan dari aturan kupon yang dikirim server, dan tagihan
+   yang terbit memeriksanya sekali lagi. */
+interface KuponSah { kode: string; jenis: 'persen' | 'nominal'; nilai: number; maksPotongan: number | null; label: string }
+const kodeKupon = ref('');
+const kupon = ref<KuponSah | null>(null);
+const pesanKupon = ref<string | null>(null);
+const memeriksaKupon = ref(false);
+
+async function pakaiKupon() {
+  const kode = kodeKupon.value.trim();
+  if (!kode || memeriksaKupon.value) return;
+  memeriksaKupon.value = true;
+  pesanKupon.value = null;
+  try {
+    const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+    const res = await fetch(props.tautan.kupon, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ paket: props.paket.slug, siklus: siklus.value, kupon: kode }),
+    });
+    const isi = await res.json().catch(() => ({}));
+    if (res.ok && isi.kupon) {
+      kupon.value = isi.kupon as KuponSah;
+      form.kupon = isi.kupon.kode;
+    } else {
+      kupon.value = null;
+      form.kupon = '';
+      pesanKupon.value = isi.errors?.kupon?.[0] ?? isi.message ?? 'Kupon tidak dapat dipakai.';
+    }
+  } catch {
+    pesanKupon.value = 'Jaringan bermasalah — coba lagi.';
+  } finally {
+    memeriksaKupon.value = false;
+  }
+}
+
+function lepasKupon() {
+  kupon.value = null;
+  form.kupon = '';
+  kodeKupon.value = '';
+  pesanKupon.value = null;
+}
 
 const baru = computed(() => rencana.value.jenis === 'baru');
 const tambahanDipilih = computed(() => props.tambahan.filter((t) => form.tambahan.includes(t.kode)));
@@ -46,8 +92,28 @@ const subtotal = computed(() => {
 
   return rencana.value.jumlah + add;
 });
-const ppn = computed(() => (props.ppn.aktif && subtotal.value ? Math.round((subtotal.value * props.ppn.persen) / 100) : 0));
-const total = computed(() => (subtotal.value ?? 0) + ppn.value);
+/* Cermin Kupon::potongan() di server. */
+const potongan = computed(() => {
+  const k = kupon.value;
+  const s = subtotal.value ?? 0;
+  if (!k || !s) return 0;
+  let n = k.jenis === 'persen' ? Math.floor((s * Math.min(100, k.nilai)) / 100) : k.nilai;
+  if (k.jenis === 'persen' && k.maksPotongan) n = Math.min(n, k.maksPotongan);
+
+  return Math.max(0, Math.min(s, n));
+});
+const dpp = computed(() => (subtotal.value ?? 0) - potongan.value);
+const ppn = computed(() => (props.ppn.aktif && dpp.value ? Math.round((dpp.value * props.ppn.persen) / 100) : 0));
+const total = computed(() => dpp.value + ppn.value);
+
+// Siklus berganti: kupon dapat terikat siklus, jadi diperiksa ulang.
+watch(siklus, () => {
+  if (!kupon.value) return;
+  kodeKupon.value = kupon.value.kode;
+  kupon.value = null;
+  form.kupon = '';
+  pakaiKupon();
+});
 
 function pilihModul(kunci: string) {
   if (props.kuotaModul === 1) { form.modul = [kunci]; return; }
@@ -158,6 +224,10 @@ const TOMBOL: Record<string, string> = {
           <dt class="text-stone-600">{{ t.nama }}</dt>
           <dd class="num font-semibold text-cam-ink">{{ rupiah(t.harga * kaliTambahan) }}</dd>
         </div>
+        <div v-if="potongan" class="flex justify-between gap-3">
+          <dt class="text-emerald-700">Kupon {{ kupon?.kode }}</dt>
+          <dd class="num font-semibold text-emerald-700">− {{ rupiah(potongan) }}</dd>
+        </div>
         <div v-if="ppn" class="flex justify-between gap-3">
           <dt class="text-stone-600">PPN {{ props.ppn.persen }}%</dt>
           <dd class="num font-semibold text-cam-ink">{{ rupiah(ppn) }}</dd>
@@ -168,6 +238,21 @@ const TOMBOL: Record<string, string> = {
         <span class="num text-[19px] font-bold text-cam-ink">{{ subtotal === null ? '—' : rupiah(total) }}</span>
       </div>
       <p v-if="rencana.catatan" class="px-5 pt-3 text-[11.5px] text-stone-500 leading-relaxed">{{ rencana.catatan }}</p>
+      <div v-if="rencana.jenis === 'baru' || rencana.jenis === 'upgrade'" class="px-5 pt-4">
+        <label for="kupon" class="block text-[11.5px] font-semibold text-stone-600">Kode kupon</label>
+        <div v-if="!kupon" class="mt-1 flex gap-2">
+          <input id="kupon" v-model="kodeKupon" type="text" maxlength="30" autocomplete="off" placeholder="mis. HSE2026"
+                 class="min-w-0 flex-1 rounded-xl border-stone-200 text-[12.5px] uppercase" @keydown.enter.prevent="pakaiKupon">
+          <button type="button" class="rounded-xl border border-stone-200 px-3 text-[12px] font-bold text-stone-600 hover:border-cam-lime disabled:opacity-50"
+                  :disabled="memeriksaKupon || !kodeKupon.trim()" @click="pakaiKupon">{{ memeriksaKupon ? '…' : 'Pakai' }}</button>
+        </div>
+        <p v-else class="mt-1 flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[12px] text-emerald-800">
+          <span><strong>{{ kupon.kode }}</strong> · {{ kupon.label }}</span>
+          <button type="button" class="text-[11.5px] font-semibold underline" @click="lepasKupon">Lepas</button>
+        </p>
+        <p v-if="pesanKupon" class="mt-1.5 text-[11.5px] text-red-600" role="status">{{ pesanKupon }}</p>
+        <p v-if="form.errors.kupon" class="mt-1.5 text-[11.5px] text-red-600">{{ form.errors.kupon }}</p>
+      </div>
       <div class="p-5">
         <button type="button" class="w-full rounded-xl bg-cam-lime px-4 py-3 text-[13px] font-bold text-white hover:bg-cam-lime-dark disabled:opacity-50"
                 :disabled="form.processing || rencana.jenis === 'sama' || (baru && kuotaModul > 0 && form.modul.length !== kuotaModul)"
