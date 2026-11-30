@@ -74,7 +74,7 @@ class MonetisasiController extends Controller
             ],
             'tautan' => ['berikan' => route('admin.monetisasi.berikan'), 'tagihan' => route('pembelian.daftar'),
                 'produk' => route('pembelian.produk'), 'iklan' => route('admin.iklan'),
-                'pengaturan' => route('admin.monetisasi.pengaturan')],
+                'pengaturan' => route('admin.monetisasi.pengaturan'), 'kupon' => route('admin.kupon')],
         ]);
     }
 

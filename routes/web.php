@@ -117,6 +117,9 @@ Route::get('bayar/{token}/menunggu', [\App\Http\Controllers\Anggota\BayarControl
 /* Faktur / kwitansi yang dapat dicetak (Update 29) — token yang sama dengan halaman bayar. */
 Route::get('bayar/{token}/faktur', [\App\Http\Controllers\Anggota\BayarController::class, 'faktur'])
     ->middleware('throttle:30,1')->name('bayar.faktur');
+/* Undangan anggota tim workspace (Update 30) — dapat dibuka sebelum masuk. */
+Route::get('undangan/{token}', [\App\Http\Controllers\Anggota\TimController::class, 'lihat'])
+    ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('undangan.lihat');
 Route::post('bayar/{token}/gerbang', [\App\Http\Controllers\Anggota\BayarController::class, 'gerbang'])
     ->middleware('throttle:10,1')->name('bayar.gerbang');
 
@@ -882,8 +885,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->where('paket', '[A-Za-z]+')->name('harga.checkout');
     Route::post('harga/checkout', [\App\Http\Controllers\Anggota\HargaController::class, 'bayar'])
         ->middleware('throttle:10,1')->name('harga.bayar');
+    /* Pratinjau kupon (Update 30). Dibatasi: kode kupon tidak boleh dapat ditebak beruntun. */
+    Route::post('harga/kupon', [\App\Http\Controllers\Anggota\HargaController::class, 'kupon'])
+        ->middleware('throttle:15,1')->name('harga.kupon');
 
     Route::get('workspace/baru',  [\App\Http\Controllers\Anggota\WorkspaceController::class, 'baru'])->name('workspace.baru');
+    /* Anggota tim workspace (Update 30). */
+    Route::get('workspace/tim', [\App\Http\Controllers\Anggota\TimController::class, 'index'])->name('workspace.tim');
+    Route::post('workspace/tim/undang', [\App\Http\Controllers\Anggota\TimController::class, 'undang'])
+        ->middleware('throttle:10,1')->name('workspace.tim.undang');
+    Route::post('workspace/tim/undangan/{undangan}/batal', [\App\Http\Controllers\Anggota\TimController::class, 'batal'])
+        ->whereNumber('undangan')->name('workspace.tim.batal');
+    Route::post('workspace/tim/anggota/{anggota}/keluarkan', [\App\Http\Controllers\Anggota\TimController::class, 'keluarkan'])
+        ->whereNumber('anggota')->name('workspace.tim.keluarkan');
+    Route::post('undangan/{token}/terima', [\App\Http\Controllers\Anggota\TimController::class, 'terima'])
+        ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:10,1')->name('undangan.terima');
     Route::post('workspace/baru', [\App\Http\Controllers\Anggota\WorkspaceController::class, 'simpan'])
         ->middleware('throttle:5,10')->name('workspace.simpan');
 
@@ -2129,6 +2145,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('monetisasi/pengaturan',        [\App\Http\Controllers\Admin\MonetisasiPengaturanController::class, 'index'])->name('monetisasi.pengaturan');
         Route::post('monetisasi/pengaturan/bayar', [\App\Http\Controllers\Admin\MonetisasiPengaturanController::class, 'bayar'])->name('monetisasi.pengaturan.bayar');
         Route::post('monetisasi/pengaturan/iklan', [\App\Http\Controllers\Admin\MonetisasiPengaturanController::class, 'iklan'])->name('monetisasi.pengaturan.iklan');
+        /* Kupon promo checkout (Update 30). */
+        Route::get('kupon',                [\App\Http\Controllers\Admin\KuponController::class, 'index'])->name('kupon');
+        Route::post('kupon',               [\App\Http\Controllers\Admin\KuponController::class, 'simpan'])->name('kupon.simpan');
+        Route::post('kupon/{kupon}/aktif', [\App\Http\Controllers\Admin\KuponController::class, 'aktif'])->whereNumber('kupon')->name('kupon.aktif');
 
         /* Iklan & Sponsor — kampanye iklan pembuka modul, laporan untuk sponsor, prospek. */
         Route::get('iklan',                       [\App\Http\Controllers\Admin\IklanController::class, 'index'])->name('iklan');

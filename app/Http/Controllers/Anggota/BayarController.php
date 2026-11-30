@@ -117,6 +117,7 @@ class BayarController extends Controller
                 ])->values(),
                 'subtotal'  => $subtotal,
                 'diskon'    => (int) $p->diskon,
+                'kupon'     => $p->rencana['kupon'] ?? null,
                 'dpp'       => (int) ($p->dpp ?? max(0, $subtotal - (int) $p->diskon)),
                 'ppn'       => (int) $p->ppn,
                 'total'     => (int) $p->total,

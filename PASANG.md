@@ -1,3 +1,58 @@
+# Update 30 — Surel otomatis langganan, kupon promo, anggota tim workspace
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tiga migrasi baru: anggota_surel, anggota_kupon(+_pakai), anggota_undangan
+```
+
+Semua migrasi menambah tabel baru; tidak ada data lama yang diubah. Berlaku di
+mode Cloud (`ANGGOTA_MODE=cloud`); server dedicated tidak terpengaruh.
+
+## Surel otomatis
+
+Dikirim ke **pemilik workspace**, ditambah alamat penagihan pada tagihan bila
+berbeda. Setiap surel terkirim **sekali** (tabel `anggota_surel`), dan yang gagal
+karena server surel turun dicoba lagi oleh `anggota:siklus` (maks. 3 kali).
+Pengiriman tidak pernah menggagalkan pembayaran atau peralihan langganan.
+
+| Kapan | Surel |
+|---|---|
+| Tagihan perpanjangan terbit (H-14) | Tagihan + tombol **Bayar tagihan** |
+| Lunas (gateway maupun verifikasi manual admin) | Pembayaran diterima + **Lihat kwitansi** |
+| Uji coba H-3 / uji coba habis | Pengingat + **Pilih paket** |
+| Langganan berakhir H-7 dan H-1 | Pengingat (tagihan terbuka, atau ajakan perpanjang bila otomatis mati) |
+| Masuk masa tenggang / terbatas / berhenti | Pemberitahuan + langkah berikutnya |
+| Webhook gateway ditolak/galat | Peringatan ke admin, paling banyak sekali per gateway tiap 6 jam |
+
+**Wajib:** `MAIL_*` di `.env` mengarah ke server surel sungguhan dan
+`MAIL_FROM_ADDRESS` beralamat domain sendiri (mis. `tagihan@eqohsee.id`), lalu
+`php artisan config:cache`. Penjadwal (`schedule:run` tiap menit) harus berjalan —
+pengingat dikirim oleh `anggota:siklus` pukul 00.10.
+
+## Kupon promo
+
+Administrasi → Monetisasi → **Kupon promo**: kode, persen (dengan batas rupiah)
+atau nominal, paket, siklus, kuota total, kuota per workspace, masa berlaku.
+Pelanggan memasukkan kode di checkout; potongan dari subtotal **sebelum PPN**,
+sekali pada tagihan langganan baru atau upgrade — **tidak pernah** pada
+perpanjangan. Tagihan yang batal/kedaluwarsa mengembalikan kuotanya. Kode kupon
+tercetak di faktur. Pratinjau kupon dibatasi 15 permintaan/menit per pengguna.
+
+## Anggota tim workspace
+
+Langganan → **Anggota tim** (`/workspace/tim`). Pemilik mengundang lewat surel;
+tautan undangan juga tampil sekali untuk dibagikan lewat WhatsApp. Undangan
+berlaku 7 hari, sekali pakai, hanya untuk akun beralamat surel yang sama;
+yang tersimpan hanya sidik SHA-256 tokennya. Tamu yang belum punya akun
+diarahkan masuk/daftar lalu kembali ke undangan.
+
+Kursi dibatasi **kuota pengguna paket** (Bronze 1 · Silver 3 · Gold 10 ·
+Diamond 30 · VVIP tak terbatas), dihitung dari anggota aktif **ditambah**
+undangan yang belum diterima. Anggota yang dikeluarkan kembali ke perusahaan
+demo. Pemilik workspace lain dan admin platform tidak dapat pindah lewat undangan.
+
+---
+
 # Update 29 — Google AdSense di setiap halaman modul, Monetag (item bersponsor), gateway dari layar admin, Xendit, faktur & kwitansi
 
 ```bash

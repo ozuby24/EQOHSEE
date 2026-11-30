@@ -34,7 +34,10 @@ class VerifikasiKodeController extends Controller
      */
     private function keDashboard(): \Symfony\Component\HttpFoundation\Response
     {
-        return \App\Support\MuatPenuh::dari(redirect()->route('dashboard'));
+        /* Undangan tim yang dibuka sebelum mendaftar (Update 30): kembali ke sana. */
+        $undangan = session()->pull('undangan.alamat');
+
+        return \App\Support\MuatPenuh::dari($undangan ? redirect()->to($undangan) : redirect()->route('dashboard'));
     }
 
     public function tampil(Request $r)

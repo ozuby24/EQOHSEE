@@ -20,7 +20,7 @@ interface Faktur {
   pembeli: { nama: string | null; perusahaan: string | null; email: string | null; telepon: string | null };
   penjual: { nama: string; situs: string; email: string | null; whatsapp: string | null };
   items: { nama: string; jumlah: number; harga: number; subtotal: number }[];
-  subtotal: number; diskon: number; dpp: number; ppn: number; total: number; pkp: boolean; bayarUrl: string | null;
+  subtotal: number; diskon: number; kupon: string | null; dpp: number; ppn: number; total: number; pkp: boolean; bayarUrl: string | null;
   pembayaran: { tanggal: string | null; cara: string | null; gerbang: string | null; ref: string | null; jumlah: number } | null;
 }
 
@@ -81,7 +81,7 @@ const props = defineProps<{ f: Faktur; kembali?: string }>();
       <table class="faktur-jumlah">
         <tbody>
           <tr><td>Subtotal</td><td class="kanan num">{{ rupiah(props.f.subtotal) }}</td></tr>
-          <tr v-if="props.f.diskon > 0"><td>Diskon</td><td class="kanan num">− {{ rupiah(props.f.diskon) }}</td></tr>
+          <tr v-if="props.f.diskon > 0"><td>Diskon<template v-if="props.f.kupon"> (kupon {{ props.f.kupon }})</template></td><td class="kanan num">− {{ rupiah(props.f.diskon) }}</td></tr>
           <template v-if="props.f.ppn > 0">
             <tr><td>Dasar pengenaan pajak</td><td class="kanan num">{{ rupiah(props.f.dpp) }}</td></tr>
             <tr><td>PPN</td><td class="kanan num">{{ rupiah(props.f.ppn) }}</td></tr>

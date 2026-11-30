@@ -91,6 +91,7 @@ function kirim(url: string, data: Record<string, string | number | boolean> = {}
             <a :href="props.tautan.harga" class="rounded-xl border border-stone-200 px-4 py-2.5 text-[13px] font-bold text-cam-ink hover:bg-stone-50">
               {{ L ? 'Ubah paket' : 'Pilih paket' }}
             </a>
+            <a :href="props.tautan.tim" class="rounded-xl border border-stone-200 px-4 py-2.5 text-[13px] font-bold text-cam-ink hover:bg-stone-50">Anggota tim</a>
           </div>
         </div>
 

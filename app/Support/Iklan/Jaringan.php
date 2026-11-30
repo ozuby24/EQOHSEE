@@ -43,7 +43,7 @@ final class Jaringan
         'login', 'register', 'password', 'verification', 'dua-faktor', 'masuk', 'daftar', 'verifikasi',
         'harga', 'katalog', 'pembelian', 'bayar', 'langganan', 'workspace', 'sponsor',
         'admin', 'profile', 'keamanan', 'hukum', 'tur',
-        'kuesioner', 'pengujian', 'certificates.verify', 'perancah.verifikasi', 'audit-lingkungan.verifikasi',
+        'kuesioner', 'pengujian', 'undangan', 'certificates.verify', 'perancah.verifikasi', 'audit-lingkungan.verifikasi',
         'lapangan', 'storage',
     ];
 

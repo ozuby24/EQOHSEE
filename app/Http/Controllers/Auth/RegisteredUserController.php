@@ -127,7 +127,7 @@ class RegisteredUserController extends Controller
             $user->markEmailAsVerified();
             Auth::login($user);
 
-            return \App\Support\MuatPenuh::dari(redirect()->route('dashboard'));
+            return \App\Support\MuatPenuh::dari($this->tujuanAwal());
         }
 
         Auth::login($user);
@@ -140,7 +140,7 @@ class RegisteredUserController extends Controller
         if (app()->environment('local')) {
             $user->markEmailAsVerified();
 
-            return \App\Support\MuatPenuh::dari(redirect()->route('dashboard'));
+            return \App\Support\MuatPenuh::dari($this->tujuanAwal());
         }
 
         /* Registered memanggil sendEmailVerificationNotification pada User,
@@ -165,5 +165,13 @@ class RegisteredUserController extends Controller
             ->value('id');
 
         return $id === null ? null : (int) $id;
+    }
+
+    /** Undangan tim yang dibuka sebelum mendaftar (Update 30) didahulukan dari dasbor. */
+    private function tujuanAwal(): \Illuminate\Http\RedirectResponse
+    {
+        $undangan = session()->pull('undangan.alamat');
+
+        return $undangan ? redirect()->to($undangan) : redirect()->route('dashboard');
     }
 }

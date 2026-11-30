@@ -208,6 +208,10 @@ class CakupanDataContohTest extends TestCase
         'iklan_kampanye'          => 'kampanye iklan; promosi bawaan diterbitkan anggota:paket',
         'iklan_statistik_harian'  => 'statistik iklan agregat dari tayangan nyata — data contoh tidak boleh mengarang angka iklan',
         'iklan_prospek'           => 'kontak yang dikirim pengguna sendiri dengan persetujuan',
+        'anggota_kupon'           => 'kupon promo dibuat admin untuk kampanye nyata',
+        'anggota_kupon_pakai'     => 'pemakaian kupon pada tagihan nyata',
+        'anggota_undangan'        => 'undangan anggota tim ke alamat surel nyata',
+        'anggota_surel'           => 'catatan surel membership yang benar-benar terkirim ke pelanggan',
         'iklan_klik_harian'       => 'klik item bersponsor Monetag dari klik nyata — data contoh tidak boleh mengarang angka iklan',
         'inv_wawancara_pertanyaan' => 'bank soal wawancara, master bersama',
 

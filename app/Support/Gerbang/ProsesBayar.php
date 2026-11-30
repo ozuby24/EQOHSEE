@@ -97,6 +97,17 @@ final class ProsesBayar
     {
         $w->forceFill(['status_proses' => $status, 'hasil' => substr($hasil, 0, 255), 'diproses_pada' => now()])->save();
 
+        /* Peringatan admin (Update 30), paling banyak satu per gateway tiap
+           enam jam: alamat webhook dapat dikirimi siapa saja, dan yang
+           perlu diketahui admin adalah bahwa ada yang salah — bukan
+           berapa kali. */
+        if ($status === 'galat') {
+            $blok = now()->format('Y-m-d').'-'.intdiv((int) now()->format('G'), 6);
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => \App\Support\Anggota\Surel::kabari(
+                \App\Support\Anggota\Surel::WEBHOOK_GALAT, null, null, $w->gerbang.':'.$blok,
+                ['gerbang' => (string) $w->gerbang, 'hasil' => $hasil]));
+        }
+
         return $status;
     }
 }

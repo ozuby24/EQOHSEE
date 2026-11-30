@@ -41,7 +41,8 @@ function berikan() {
       <span><strong>Iklan pembuka Bronze:</strong> {{ props.mode.iklan ? 'menyala' : 'mati' }}</span>
       <span><strong>AdSense:</strong> {{ props.mode.adsense ? 'menyala' : 'mati' }} · <strong>Monetag:</strong> {{ props.mode.monetag ? 'menyala' : 'mati' }}</span>
       <span v-if="!props.mode.paketTerbit" class="font-bold">Paket belum diterbitkan — jalankan php artisan anggota:paket</span>
-      <a :href="props.tautan.pengaturan" class="ml-auto font-bold underline underline-offset-2">Pengaturan pembayaran &amp; iklan →</a>
+      <a :href="props.tautan.kupon" class="ml-auto font-bold underline underline-offset-2">Kupon promo</a>
+      <a :href="props.tautan.pengaturan" class="font-bold underline underline-offset-2">Pengaturan pembayaran &amp; iklan →</a>
     </section>
 
     <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

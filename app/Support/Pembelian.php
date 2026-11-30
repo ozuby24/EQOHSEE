@@ -337,7 +337,12 @@ final class Pembelian
 
         /* Tagihan membership mengaktifkan langganan, bukan lisensi. */
         if ($pesanan->tagihanLangganan()) {
-            \App\Support\Anggota\Siklus::aktifkan($pesanan, $oleh);
+            $langganan = \App\Support\Anggota\Siklus::aktifkan($pesanan, $oleh);
+
+            /* Kwitansi lewat surel (Update 30) — sesudah transaksi tersimpan:
+               pembayaran yang dibatalkan transaksinya tidak boleh berterima kasih. */
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => \App\Support\Anggota\Surel::kabari(
+                \App\Support\Anggota\Surel::LUNAS, $langganan, $pesanan->fresh() ?? $pesanan));
 
             return;
         }
