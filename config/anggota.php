@@ -40,14 +40,20 @@ return [
     'ppn_aktif'  => (bool) env('ANGGOTA_PPN_AKTIF', false),
     'ppn_persen' => (float) env('ANGGOTA_PPN_PERSEN', 11),
 
-    /* manual (QRIS/transfer + verifikasi admin — perilaku hari ini) | midtrans */
-    'gerbang' => in_array(env('ANGGOTA_GERBANG', 'manual'), ['manual', 'midtrans'], true)
+    /* manual (QRIS/transfer + verifikasi admin — perilaku hari ini) | midtrans | xendit.
+       Dapat juga dipilih admin di Monetization Center → Pembayaran (menang atas .env). */
+    'gerbang' => in_array(env('ANGGOTA_GERBANG', 'manual'), ['manual', 'midtrans', 'xendit'], true)
         ? env('ANGGOTA_GERBANG', 'manual') : 'manual',
 
     'midtrans' => [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'client_key' => env('MIDTRANS_CLIENT_KEY'),
         'produksi'   => (bool) env('MIDTRANS_PRODUKSI', false),
+    ],
+
+    'xendit' => [
+        'secret_key'     => env('XENDIT_SECRET_KEY'),
+        'callback_token' => env('XENDIT_CALLBACK_TOKEN'),
     ],
 
     /* Alamat penjualan untuk VVIP / pertanyaan paket di halaman harga.
@@ -63,5 +69,35 @@ return [
             explode(',', (string) env('IKLAN_PEMBUKA_KECUALI_MODUL', 'pembelian,admin'))))),
         /* Kunci HMAC token beacon; kosong = turunan APP_KEY. */
         'hmac_kunci' => env('IKLAN_HMAC_KUNCI'),
+
+        /* Google AdSense (PASANG Update 29) — App\Support\Iklan\Jaringan.
+           Admin dapat mengganti semuanya di Monetisasi → Pengaturan; isian
+           di sana menang atas .env.
+
+           `domain`: skrip hanya dimuat pada host ini (beserta subdomainnya).
+           Kode penerbitnya milik eqohsee.id, dan AdSense hanya melayani situs
+           yang terdaftar di akunnya — server dedicated pelanggan, yang
+           memakai kode yang sama, tidak memuat skrip pihak ketiga apa pun
+           untuk iklan yang memang tidak akan pernah tayang di sana. */
+        'adsense' => [
+            'aktif'  => (bool) env('ADSENSE_AKTIF', true),
+            'client' => env('ADSENSE_CLIENT', 'ca-pub-6858235159169781'),
+            /* Unit iklan display (angka data-ad-slot) untuk banner di bawah
+               isi setiap halaman modul. Kosong = hanya Iklan Otomatis. */
+            'slot'   => env('ADSENSE_SLOT'),
+            'domain' => env('ADSENSE_DOMAIN', 'eqohsee.id'),
+            /* Halaman depan untuk pengunjung yang belum masuk. */
+            'publik' => (bool) env('ADSENSE_PUBLIK', true),
+            /* Hanya iklan non-personalisasi (tanpa kuki iklan berbasis minat). */
+            'npa'    => (bool) env('ADSENSE_NPA', false),
+        ],
+
+        /* Monetag Direct Link — item bersponsor berlabel yang dibuka atas
+           klik pengguna sendiri (bukan pop-under: itu dilarang AdSense
+           pada halaman yang sama). Kosong = mati. */
+        'monetag' => [
+            'aktif'  => (bool) env('MONETAG_AKTIF', true),
+            'tautan' => env('MONETAG_TAUTAN'),
+        ],
     ],
 ];

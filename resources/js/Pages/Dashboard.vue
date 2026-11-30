@@ -8,6 +8,7 @@ import Batang from '../Grafik/Batang.vue';
 import Donat from '../Grafik/Donat.vue';
 import Legenda from './Dasbor/Legenda.vue';
 import PopPengumuman from '../Components/PopPengumuman.vue';
+import KartuSponsor from '../Components/KartuSponsor.vue';
 import type { Pengumuman } from '../types';
 
 interface Enrollment {
@@ -299,6 +300,9 @@ const kpi: Array<{ label: string; value: () => number | string; hint: string; to
         </KartuGrafik>
       </div>
     </section>
+
+    <!-- Item bersponsor Monetag untuk akun paket gratis (Update 29). -->
+    <KartuSponsor tempat="dasbor" />
 
     <section v-if="kategori.length" class="eq-panel"><div class="eq-panel-kepala"><h3>Kategori Kursus</h3><Link href="/courses" class="eq-tautan">Lihat Semua →</Link></div><div class="eq-kategori"><Link v-for="item in kategori" :key="item.nama" :href="`/courses?kategori=${encodeURIComponent(item.nama)}`"><span class="eq-kategori-ikon" :class="`t-${item.nada ?? 'biru'}`"><IkonStat nama="kursus" :ukuran="18" /></span><span><strong>{{ item.nama }}</strong><small>{{ item.jumlah }} Kursus</small></span></Link></div></section>
     <section class="eq-panel"><div class="eq-panel-kepala"><h3>Modul Lainnya</h3><span class="eq-panel-ket">Angka yang ditampilkan adalah yang butuh perhatian.</span></div><div class="eq-modul"><Link v-for="item in modul" :key="item.nama" :href="item.url"><span class="eq-modul-atas"><span class="eq-modul-nilai" :style="{ color: item.warna }">{{ item.nilai }}</span><span class="eq-modul-ikon" :style="{ background: `${item.warna}18`, color: item.warna }"><IkonStat :nama="item.ikon" :ukuran="18" /></span></span><strong>{{ item.nama }}</strong><small>{{ item.ket }}<template v-if="item.total > 0"> · dari {{ item.total }}</template></small></Link></div></section>

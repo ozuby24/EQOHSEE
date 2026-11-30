@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Anggota;
 
 use App\Models\Pembelian\Pesanan;
-use App\Support\Gerbang\Midtrans;
+use App\Support\Gerbang\Gerbang;
 use Inertia\Inertia;
 
 /** Sesudah tagihan membership terbit: ke gateway bila aktif, atau ke halaman bayar manual. */
@@ -11,9 +11,10 @@ trait AlihBayar
 {
     protected function keBayar(Pesanan $p, string $pesan = '')
     {
-        if (Midtrans::aktif() && (int) $p->total > 0) {
+        $g = Gerbang::aktif();
+        if ($g && (int) $p->total > 0) {
             try {
-                return Inertia::location(Midtrans::buat($p));
+                return Inertia::location($g->buat($p));
             } catch (\Throwable $e) {
                 report($e);   // gateway sedang bermasalah — jatuh ke QRIS/transfer manual
             }

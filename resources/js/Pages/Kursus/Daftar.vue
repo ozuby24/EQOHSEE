@@ -5,6 +5,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import type { HalamanDaftarKursus } from '../../types';
 import Dialog from '../../Components/Dialog.vue';
+import KartuSponsor from '../../Components/KartuSponsor.vue';
 import { useDialog } from '../../dialog';
 const { dialog, tanya, batal, lanjut } = useDialog();
 
@@ -104,6 +105,9 @@ const isian = 'ring-focus rounded-xl border border-stone-200 px-3.5 py-2.5 text-
         Tambah Kursus
       </a>
     </div>
+
+    <!-- Item bersponsor Monetag untuk akun paket gratis (Update 29). -->
+    <KartuSponsor tempat="kursus" class="mb-4" />
 
     <div v-if="!kursus.length" class="bg-white rounded-2xl border border-dashed border-stone-200 p-14 text-center">
       <p class="text-[13px] text-stone-400">Belum ada kursus.</p>

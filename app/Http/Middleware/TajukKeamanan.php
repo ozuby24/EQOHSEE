@@ -119,7 +119,10 @@ class TajukKeamanan
         }
 
         if (config('keamanan.csp', true) && !$tanggapan->headers->has('Content-Security-Policy')) {
-            $tanggapan->headers->set('Content-Security-Policy', $this->csp($nonce));
+            $tanggapan->headers->set('Content-Security-Policy', $this->csp(
+                $nonce,
+                $request->attributes->get(\App\Support\Iklan\Jaringan::DIMUAT) === true,
+            ));
         }
 
         if ($this->hsts($request) && !$tanggapan->headers->has('Strict-Transport-Security')) {
@@ -156,9 +159,10 @@ class TajukKeamanan
      * diperbaiki dengan melonggarkan CSP-nya, bukan dengan menyebut
      * hurufnya.
      */
-    private function csp(string $nonce): string
+    private function csp(string $nonce, bool $iklan = false): string
     {
         $skrip  = "'self' 'nonce-$nonce'";
+        $pekerja = "'self'";
         $sambung = "'self'";
 
         /* Pemutar video materi pembelajaran — tepat dua asal yang
@@ -206,7 +210,37 @@ class TajukKeamanan
         if (Vite::isRunningHot()) {
             $asal = rtrim((string) config('vite.dev_server_url', 'http://localhost:5173'), '/');
             $skrip   .= " $asal";
+            $pekerja .= " $asal";
             $sambung .= " $asal ws://localhost:5173 ws://127.0.0.1:5173";
+        }
+
+        $gaya  = "'self' 'unsafe-inline'";
+        $huruf = "'self' data:";
+
+        /* Google AdSense — HANYA untuk dokumen yang memang memuat skripnya
+           (App\Support\Iklan\Jaringan::muatAdsense): akun paket gratis dan
+           halaman depan pengunjung. Admin, paket berbayar, pembayaran, dan
+           halaman masuk tetap memakai kebijakan ketat di atas.
+
+           Bentuknya mengikuti anjuran Google untuk iklan: 'strict-dynamic'
+           — skrip yang dimuat skrip bernonce ikut dipercaya, karena iklan
+           memuat skrip dari puluhan host yang berganti-ganti — dengan
+           https: sebagai cadangan peramban lama, dan 'unsafe-eval' yang
+           dipakai sebagian materi iklan. Skrip sebaris TANPA nonce tetap
+           ditolak; itu yang dihadang CSP ini sejak awal.
+
+           'strict-dynamic' mengabaikan 'self' untuk skrip, jadi:
+           - seluruh tag <script> dan modulepreload kita sudah bernonce, dan
+             pramuat dinamis Vite membaca nonce dari <meta property="csp-nonce">;
+           - worker-src ditulis terpisah di bawah, supaya service worker mode
+             lapangan dan worker peta tetap terdaftar dari asal sendiri. */
+        if ($iklan) {
+            $skrip   .= " 'strict-dynamic' 'unsafe-eval' https:";
+            $bingkai .= ' https:';
+            $gambar  .= ' https:';
+            $sambung .= ' https:';
+            $gaya    .= ' https:';
+            $huruf   .= ' https:';
         }
 
         return implode('; ', [
@@ -217,13 +251,18 @@ class TajukKeamanan
             "frame-src $bingkai",
             "form-action 'self'",
             "script-src $skrip",
+            /* Ditulis sendiri, bukan jatuh ke script-src: tanpa ini,
+               'strict-dynamic' pada halaman beriklan ikut menolak service
+               worker mode lapangan dan worker peta. */
+            "worker-src $pekerja",
             /* Tidak ada lagi asal luar. Huruf disajikan sendiri dari
                /fonts/ sejak ia dikeluarkan dari Google Fonts, jadi
                kelonggaran untuk fonts.googleapis.com dan fonts.gstatic.com
                tidak lagi diperlukan — dan kelonggaran yang tidak
-               diperlukan tetap saja kelonggaran. */
-            "style-src 'self' 'unsafe-inline'",
-            "font-src 'self' data:",
+               diperlukan tetap saja kelonggaran. (Kecuali dokumen beriklan
+               di atas: materi iklan memuat gaya dan hurufnya sendiri.) */
+            "style-src $gaya",
+            "font-src $huruf",
             "img-src $gambar",
             "media-src 'self'",
             "connect-src $sambung",

@@ -84,6 +84,33 @@
 <script type="application/ld+json" nonce="{{ \App\Http\Middleware\TajukKeamanan::nonce() }}">{!! json_encode(\App\Support\TanyaJawab::dataTerstruktur(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endif
 
+{{-- Nonce untuk pramuat dinamis Vite (__vitePreload membaca meta ini).
+     Wajib pada dokumen beriklan: di sana CSP memakai 'strict-dynamic',
+     yang tidak lagi mempercayai 'self', sehingga pramuat halaman Vue yang
+     tidak bernonce akan ditolak. Di dokumen lain tidak mengubah apa pun. --}}
+<meta property="csp-nonce" nonce="{{ \App\Http\Middleware\TajukKeamanan::nonce() }}">
+
+{{-- Google AdSense — App\Support\Iklan\Jaringan (PASANG Update 29).
+
+     Meta google-adsense-account: bukti kepemilikan situs bagi AdSense,
+     tanpa permintaan apa pun ke luar.
+
+     Skripnya hanya untuk yang boleh melihat iklan — akun paket gratis, dan
+     pengunjung halaman depan — dan tidak pernah di halaman masuk,
+     pembayaran, admin, cetak, atau formulir. Bersamanya TajukKeamanan
+     melonggarkan CSP untuk dokumen ini saja. Dengan skrip ini, Iklan
+     Otomatis yang dinyalakan di dasbor AdSense langsung tayang; banner di
+     bawah isi halaman modul dipasang Components/IklanAdsense.vue. --}}
+@if(\App\Support\Iklan\Jaringan::clientSah(\App\Support\Iklan\Jaringan::pengaturan()['adsense']['client']) && \App\Support\Iklan\Jaringan::hostDiizinkan())
+<meta name="google-adsense-account" content="{{ \App\Support\Iklan\Jaringan::pengaturan()['adsense']['client'] }}">
+@endif
+@if(\App\Support\Iklan\Jaringan::muatAdsense(request(), $page['component'] ?? null))
+@if(\App\Support\Iklan\Jaringan::pengaturan()['adsense']['npa'])
+<script nonce="{{ \App\Http\Middleware\TajukKeamanan::nonce() }}">(window.adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1;</script>
+@endif
+<script async nonce="{{ \App\Http\Middleware\TajukKeamanan::nonce() }}" src="{{ \App\Support\Iklan\Jaringan::skripAdsense() }}" crossorigin="anonymous"></script>
+@endif
+
 @inertiaHead
 
 {{-- Huruf disajikan sendiri dari /fonts/, tidak lagi dari

@@ -323,6 +323,7 @@ final class RuteInertia
         'smkp.dasbor',
         'admin.akses-audit',
         'admin.monetisasi',
+        'admin.monetisasi.pengaturan',
         'admin.iklan',
         'smkp.grup',
 

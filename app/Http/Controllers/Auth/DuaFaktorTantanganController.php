@@ -97,7 +97,7 @@ class DuaFaktorTantanganController extends Controller
     /**
      * @throws ValidationException
      */
-    public function kirim(Request $request): RedirectResponse
+    public function kirim(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $request->validate(['kode' => ['required', 'string', 'max:64']]);
 
@@ -149,7 +149,7 @@ class DuaFaktorTantanganController extends Controller
            sebagai tamu tidak diteruskan ke sesi yang sudah masuk. */
         $request->session()->regenerate(true);
 
-        return redirect()->intended(\App\Support\Lapangan::berandaUntuk($request));
+        return \App\Support\MuatPenuh::dari(redirect()->intended(\App\Support\Lapangan::berandaUntuk($request)));
     }
 
     /**

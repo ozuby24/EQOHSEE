@@ -21,7 +21,7 @@ interface Data {
   tambahanAktif: Array<{ kode: string; nama: string; mulai: string }>;
   tambahanDijual: TambahanHarga[];
   paket: PaketHarga[];
-  tagihan: Array<{ nomor: string; jenis: string; total: number; status: string; statusLabel: string; tanggal: string; periode: string | null; bayar: string | null }>;
+  tagihan: Array<{ nomor: string; jenis: string; total: number; status: string; statusLabel: string; tanggal: string; periode: string | null; bayar: string | null; faktur: string }>;
   riwayat: Array<{ peristiwa: string; tanggal: string; paket: string | null; oleh: string }>;
   ujiCoba: { pernah: boolean; hari: number };
   tautan: Record<string, string>;
@@ -198,7 +198,7 @@ function kirim(url: string, data: Record<string, string | number | boolean> = {}
                   <td class="px-5 py-2.5"><span class="num font-semibold text-cam-ink">{{ t.nomor }}</span><span class="block text-[11px] text-stone-500">{{ t.jenis }} · {{ tanggal(t.tanggal) }}</span></td>
                   <td class="px-3 py-2.5 num font-semibold text-cam-ink whitespace-nowrap">{{ rupiah(t.total) }}</td>
                   <td class="px-3 py-2.5"><span class="rounded-full border px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap" :class="WARNA_STATUS[t.status]">{{ t.statusLabel }}</span></td>
-                  <td class="px-5 py-2.5 text-right"><a v-if="t.bayar" :href="t.bayar" class="font-bold text-cam-orange hover:underline">Bayar</a></td>
+                  <td class="px-5 py-2.5 text-right whitespace-nowrap"><a v-if="t.bayar" :href="t.bayar" class="font-bold text-cam-orange hover:underline">Bayar</a><a :href="t.faktur" target="_blank" rel="noopener" class="ml-3 font-semibold text-stone-500 hover:text-cam-ink hover:underline">{{ t.status === 'lunas' ? 'Kwitansi' : 'Faktur' }}</a></td>
                 </tr>
               </tbody>
             </table>

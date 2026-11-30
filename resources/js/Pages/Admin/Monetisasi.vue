@@ -36,9 +36,12 @@ function berikan() {
     <section class="rounded-2xl border px-5 py-3.5 text-[12.5px] flex flex-wrap gap-x-6 gap-y-1.5"
              :class="props.mode.cloud ? 'bg-cam-lime-soft/50 border-cam-lime/30 text-cam-lime-deep' : 'bg-amber-50 border-amber-200 text-amber-900'">
       <span><strong>Mode:</strong> {{ props.mode.cloud ? 'Cloud (paket membatasi modul)' : 'Dedicated — paket belum membatasi apa pun (ANGGOTA_MODE=cloud untuk menyalakan)' }}</span>
-      <span><strong>Gateway:</strong> {{ props.mode.midtrans ? `Midtrans ${props.mode.produksi ? 'produksi' : 'sandbox'}` : 'manual (QRIS/transfer + verifikasi admin)' }}</span>
+      <span><strong>Gateway:</strong> {{ props.mode.gerbangLabel }}<template v-if="props.mode.gerbangAktif === 'midtrans'"> {{ props.mode.produksi ? '(produksi)' : '(sandbox)' }}</template></span>
+      <span v-if="props.mode.gerbang !== props.mode.gerbangAktif" class="font-bold">Gateway {{ props.mode.gerbang }} dipilih tetapi kuncinya belum lengkap — checkout memakai manual</span>
       <span><strong>Iklan pembuka Bronze:</strong> {{ props.mode.iklan ? 'menyala' : 'mati' }}</span>
+      <span><strong>AdSense:</strong> {{ props.mode.adsense ? 'menyala' : 'mati' }} · <strong>Monetag:</strong> {{ props.mode.monetag ? 'menyala' : 'mati' }}</span>
       <span v-if="!props.mode.paketTerbit" class="font-bold">Paket belum diterbitkan — jalankan php artisan anggota:paket</span>
+      <a :href="props.tautan.pengaturan" class="ml-auto font-bold underline underline-offset-2">Pengaturan pembayaran &amp; iklan →</a>
     </section>
 
     <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

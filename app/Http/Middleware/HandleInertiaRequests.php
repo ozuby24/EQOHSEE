@@ -94,6 +94,11 @@ class HandleInertiaRequests extends Middleware
                menolak prefetch dan mencatat modul terakhir di sesi. */
             'iklanPembuka' => fn () => \App\Support\Iklan\Pembuka::untuk($request),
 
+            /* Google AdSense & Monetag untuk akun paket gratis (Update 29):
+               banner di bawah isi halaman modul dan item bersponsor. null
+               bagi admin, paket berbayar, dan halaman tanpa iklan. */
+            'iklanJaringan' => fn () => \App\Support\Iklan\Jaringan::untuk($request),
+
             /* Ditutup dalam closure supaya dibaca saat halaman disusun,
                bukan saat middleware dipasang — pesan kilat baru ada
                setelah pengalihan terjadi. */

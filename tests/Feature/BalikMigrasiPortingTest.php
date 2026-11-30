@@ -47,6 +47,8 @@ class BalikMigrasiPortingTest extends TestCase
         // Update 28: Membership EQOHSEE Cloud — paket & langganan, tagihan berjenis & webhook, iklan & sponsor.
         '2026_11_28_100001_anggota_membership', '2026_11_28_100002_pembelian_langganan_dan_gerbang',
         '2026_11_28_100003_iklan_pembuka_modul',
+        // Update 29: klik item bersponsor jaringan iklan (Monetag).
+        '2026_11_30_100001_iklan_klik_jaringan',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -87,5 +89,6 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasColumn('beli_pesanan', 'jenis_tagihan'));
         $this->assertTrue(Schema::hasTable('beli_webhook'));
         $this->assertTrue(Schema::hasTable('iklan_prospek'));
+        $this->assertTrue(Schema::hasTable('iklan_klik_harian'));
     }
 }

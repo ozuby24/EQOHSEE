@@ -1,0 +1,310 @@
+<script setup lang="ts">
+/**
+ * Monetisasi → Pengaturan (PASANG Update 29).
+ *
+ * Tiga bagian, tiga formulir terpisah — menyimpan iklan tidak boleh
+ * menyentuh kunci pembayaran, dan sebaliknya:
+ *  1. Gateway pembayaran: manual, Midtrans Snap, atau Xendit Invoice.
+ *     Kunci tidak pernah dikirim ke halaman ini; yang ada hanya penanda
+ *     "terpasang" dan empat karakter terakhirnya. Kolom kunci selalu mulai
+ *     kosong, dan kosong berarti "biarkan yang sudah ada".
+ *  2. Google AdSense: kode penerbit, unit banner, domain, halaman depan,
+ *     iklan non-personalisasi, baris ads.txt tambahan.
+ *  3. Monetag Direct Link: item bersponsor berlabel, per tempat.
+ */
+import { Head, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import InputSandi from '../../Components/InputSandi.vue';
+import { propHalaman } from '../../halaman';
+
+interface KeadaanKunci { terpasang: boolean; ekor: string | null; dariEnv: boolean }
+
+const props = propHalaman<{
+  mode: { cloud: boolean; host: string };
+  bayar: {
+    gerbang: string; aktif: string; produksi: boolean;
+    pilihan: { nilai: string; label: string }[];
+    siap: Record<string, boolean>;
+    kunci: Record<string, KeadaanKunci>;
+    webhook: Record<string, string>;
+  };
+  adsense: {
+    aktif: boolean; client: string; slot: string; domain: string; publik: boolean; npa: boolean; adsTxt: string;
+    siap: boolean; hostCocok: boolean; clientSah: boolean; adsTxtUrl: string; isiAdsTxt: string | null;
+  };
+  monetag: {
+    aktif: boolean; tautan: string; tempat: string[]; judul: string; uraian: string; siap: boolean;
+    pilihanTempat: { nilai: string; label: string }[];
+    klik: { total: number; perTempat: Record<string, number>; harian: { tanggal: string; klik: number }[] };
+  };
+  tautan: { bayar: string; iklan: string; monetisasi: string; sponsor: string };
+}>();
+
+/* ── 1. Pembayaran ── */
+const bayar = useForm({
+  gerbang: props.bayar.gerbang,
+  produksi: props.bayar.produksi,
+  midtrans_server_key: '',
+  xendit_secret_key: '',
+  xendit_callback_token: '',
+  hapus: [] as string[],
+});
+
+const KUNCI: Record<string, { label: string; gerbang: string; dari: string }> = {
+  midtrans_server_key: { label: 'Server Key Midtrans', gerbang: 'midtrans', dari: 'Midtrans Dashboard → Settings → Access Keys' },
+  xendit_secret_key: { label: 'Secret API Key Xendit', gerbang: 'xendit', dari: 'Xendit Dashboard → Settings → API Keys (izin Money-in: Write)' },
+  xendit_callback_token: { label: 'Callback Verification Token Xendit', gerbang: 'xendit', dari: 'Xendit Dashboard → Settings → Webhooks' },
+};
+
+function simpanBayar() {
+  bayar.post(props.tautan.bayar, {
+    preserveScroll: true,
+    onSuccess: () => bayar.reset('midtrans_server_key', 'xendit_secret_key', 'xendit_callback_token', 'hapus'),
+  });
+}
+
+function tandaiHapus(isian: string, nyala: boolean) {
+  bayar.hapus = nyala ? [...new Set([...bayar.hapus, isian])] : bayar.hapus.filter((h) => h !== isian);
+}
+
+/* ── 2 & 3. Iklan ── */
+const iklan = useForm({
+  adsense_aktif: props.adsense.aktif,
+  adsense_client: props.adsense.client,
+  adsense_slot: props.adsense.slot,
+  adsense_domain: props.adsense.domain,
+  adsense_publik: props.adsense.publik,
+  adsense_npa: props.adsense.npa,
+  adsense_ads_txt: props.adsense.adsTxt,
+  monetag_aktif: props.monetag.aktif,
+  monetag_tautan: props.monetag.tautan,
+  monetag_tempat: [...props.monetag.tempat],
+  monetag_judul: props.monetag.judul,
+  monetag_uraian: props.monetag.uraian,
+});
+
+function simpanIklan() {
+  iklan.post(props.tautan.iklan, { preserveScroll: true });
+}
+
+const klikMaks = computed(() => Math.max(1, ...props.monetag.klik.harian.map((h) => h.klik)));
+
+const kelasInput = 'mt-1 w-full rounded-xl border-stone-200 text-[12.5px]';
+</script>
+
+<template>
+  <Head title="Pengaturan Monetisasi" />
+
+  <div class="space-y-5">
+    <section class="rounded-2xl border px-5 py-3.5 text-[12.5px] flex flex-wrap items-center gap-x-6 gap-y-1.5"
+             :class="props.mode.cloud ? 'bg-cam-lime-soft/50 border-cam-lime/30 text-cam-lime-deep' : 'bg-amber-50 border-amber-200 text-amber-900'">
+      <span><strong>Mode:</strong> {{ props.mode.cloud ? 'Cloud' : 'Dedicated' }}</span>
+      <span><strong>Yang melihat iklan:</strong>
+        {{ props.mode.cloud ? 'workspace paket Bronze (gratis)' : 'akun di perusahaan demo (pendaftar mandiri)' }} — tidak pernah admin dan paket berbayar</span>
+      <a :href="props.tautan.monetisasi" class="ml-auto font-bold underline underline-offset-2">← Monetization Center</a>
+    </section>
+
+    <!-- ══════════ 1. Gateway pembayaran ══════════ -->
+    <section class="bg-white rounded-2xl shadow-card border border-stone-100 p-5">
+      <h3 class="text-[14px] font-bold text-cam-ink">Gateway pembayaran</h3>
+      <p class="text-[11.5px] text-stone-500 leading-relaxed mt-1 mb-4">
+        Tagihan langganan dibayar lewat gateway ini; begitu gateway mengabari lunas, paket langsung aktif.
+        Gateway otomatis yang dipilih tetapi kuncinya belum lengkap tidak dipakai — checkout jatuh ke pembayaran manual.
+        Sekarang dipakai: <strong class="text-cam-ink">{{ props.bayar.pilihan.find((p) => p.nilai === props.bayar.aktif)?.label }}</strong>.
+      </p>
+
+      <form class="space-y-4" @submit.prevent="simpanBayar">
+        <div class="grid gap-2.5 sm:grid-cols-3">
+          <button v-for="p in props.bayar.pilihan" :key="p.nilai" type="button"
+                  class="text-left rounded-xl border px-4 py-3 transition"
+                  :class="bayar.gerbang === p.nilai ? 'border-cam-lime-deep bg-cam-lime-soft/50 ring-1 ring-cam-lime-deep' : 'border-stone-200 hover:border-cam-lime'"
+                  :aria-pressed="bayar.gerbang === p.nilai" @click="bayar.gerbang = p.nilai">
+            <span class="block text-[12.5px] font-bold text-cam-ink">{{ p.label }}</span>
+            <span class="block text-[11px] mt-1"
+                  :class="p.nilai === 'manual' || props.bayar.siap[p.nilai] ? 'text-emerald-700 font-semibold' : 'text-stone-500'">
+              {{ p.nilai === 'manual' ? 'Selalu tersedia' : (props.bayar.siap[p.nilai] ? 'Kunci lengkap' : 'Kunci belum lengkap') }}
+            </span>
+          </button>
+        </div>
+
+        <div v-for="(info, isian) in KUNCI" v-show="info.gerbang === bayar.gerbang" :key="isian" class="block">
+          <label :for="`kunci-${isian}`" class="block text-[12px] font-semibold text-cam-ink">{{ info.label }}</label>
+          <InputSandi :id="`kunci-${isian}`" v-model="(bayar as any)[isian]" autocomplete="off" :sebutan="info.label"
+                      :placeholder="props.bayar.kunci[isian]?.terpasang
+                        ? `Terpasang …${props.bayar.kunci[isian]?.ekor}${props.bayar.kunci[isian]?.dariEnv ? ' (dari .env)' : ''} — kosongkan untuk mempertahankannya`
+                        : 'Tempelkan di sini'"
+                      :kelas="kelasInput + ' font-mono'" />
+          <span class="block text-[11px] text-stone-500 mt-1.5">Ambil di {{ info.dari }}. Disimpan terenkripsi; tidak pernah ditampilkan lagi.</span>
+          <label v-if="props.bayar.kunci[isian]?.terpasang && !props.bayar.kunci[isian]?.dariEnv"
+                 class="mt-1.5 inline-flex items-center gap-2 text-[11px] text-red-700">
+            <input type="checkbox" class="rounded border-stone-300" :checked="bayar.hapus.includes(isian)"
+                   @change="tandaiHapus(isian, ($event.target as HTMLInputElement).checked)">
+            Hapus kunci yang tersimpan
+          </label>
+          <span v-if="(bayar.errors as any)[isian]" class="block text-[11px] text-red-600 mt-1">{{ (bayar.errors as any)[isian] }}</span>
+        </div>
+
+        <label v-if="bayar.gerbang === 'midtrans'" class="inline-flex items-center gap-2 text-[12px] font-semibold text-cam-ink">
+          <input v-model="bayar.produksi" type="checkbox" class="rounded border-stone-300 text-cam-lime-deep">
+          Mode produksi (matikan untuk Sandbox — kunci Sandbox berawalan SB-)
+        </label>
+
+        <div v-if="bayar.gerbang !== 'manual'" class="rounded-xl bg-stone-50 border border-stone-200 px-4 py-3 text-[11.5px] text-stone-600 leading-relaxed">
+          <p class="font-semibold text-cam-ink">Alamat webhook — tempelkan di dasbor {{ bayar.gerbang === 'midtrans' ? 'Midtrans (Settings → Configuration → Payment Notification URL)' : 'Xendit (Settings → Webhooks → Invoices paid)' }}:</p>
+          <code class="mt-1 block break-all rounded-lg bg-white border border-stone-200 px-3 py-2 font-mono text-[11.5px] text-cam-ink select-all">{{ props.bayar.webhook[bayar.gerbang] }}</code>
+          <p class="mt-1.5">Tanpa webhook, pembayaran tetap tercatat lewat pemeriksaan berkala <code>php artisan bayar:rekonsiliasi</code>, tetapi paket baru aktif setelah pemeriksaan itu berjalan.</p>
+        </div>
+
+        <button type="submit" :disabled="bayar.processing"
+                class="rounded-xl bg-cam-lime-deep px-4 py-2 text-[11.5px] font-bold text-white hover:brightness-95 transition disabled:opacity-40">
+          Simpan pengaturan pembayaran
+        </button>
+      </form>
+    </section>
+
+    <form class="space-y-5" @submit.prevent="simpanIklan">
+      <!-- ══════════ 2. Google AdSense ══════════ -->
+      <section class="bg-white rounded-2xl shadow-card border border-stone-100 p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 class="text-[14px] font-bold text-cam-ink">Google AdSense</h3>
+            <p class="text-[11.5px] text-stone-500 leading-relaxed mt-1 max-w-3xl">
+              Skrip AdSense dipasang di setiap halaman modul untuk akun yang melihat iklan, dan di halaman depan untuk pengunjung.
+              Tidak pernah di halaman masuk, pembayaran, admin, cetak, formulir, atau layar Terkunci.
+              Iklan Otomatis yang dinyalakan di dasbor AdSense langsung tayang; isi nomor unit iklan untuk banner tetap di bawah isi halaman modul.
+            </p>
+          </div>
+          <span class="rounded-full px-3 py-1 text-[11px] font-bold"
+                :class="props.adsense.siap ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-stone-100 text-stone-600 border border-stone-200'">
+            {{ props.adsense.siap ? 'Menyala di ' + props.mode.host : 'Tidak dimuat di ' + props.mode.host }}
+          </span>
+        </div>
+
+        <p v-if="props.adsense.aktif && !props.adsense.hostCocok" class="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-[11.5px] text-amber-900">
+          Domain <strong>{{ props.mode.host }}</strong> tidak ada di daftar domain di bawah, jadi skrip AdSense tidak dimuat di server ini.
+          AdSense hanya melayani situs yang terdaftar di akun Anda (AdSense → Situs).
+        </p>
+
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <label class="inline-flex items-center gap-2 text-[12px] font-semibold text-cam-ink sm:col-span-2">
+            <input v-model="iklan.adsense_aktif" type="checkbox" class="rounded border-stone-300 text-cam-lime-deep">
+            Nyalakan Google AdSense
+          </label>
+
+          <label class="block">
+            <span class="block text-[12px] font-semibold text-cam-ink">Kode penerbit</span>
+            <input v-model="iklan.adsense_client" type="text" :class="kelasInput + ' font-mono'" placeholder="ca-pub-0000000000000000" autocomplete="off">
+            <span class="block text-[11px] text-stone-500 mt-1.5">Nilai <code>client=</code> pada kode AdSense Anda.</span>
+            <span v-if="iklan.errors.adsense_client" class="block text-[11px] text-red-600 mt-1">{{ iklan.errors.adsense_client }}</span>
+          </label>
+
+          <label class="block">
+            <span class="block text-[12px] font-semibold text-cam-ink">Nomor unit iklan banner <span class="font-normal text-stone-400">(opsional)</span></span>
+            <input v-model="iklan.adsense_slot" type="text" inputmode="numeric" :class="kelasInput + ' font-mono'" placeholder="mis. 1234567890" autocomplete="off">
+            <span class="block text-[11px] text-stone-500 mt-1.5">AdSense → Iklan → Menurut unit iklan → Iklan display → salin angka <code>data-ad-slot</code>.</span>
+            <span v-if="iklan.errors.adsense_slot" class="block text-[11px] text-red-600 mt-1">{{ iklan.errors.adsense_slot }}</span>
+          </label>
+
+          <label class="block">
+            <span class="block text-[12px] font-semibold text-cam-ink">Domain</span>
+            <input v-model="iklan.adsense_domain" type="text" :class="kelasInput" placeholder="eqohsee.id" autocomplete="off">
+            <span class="block text-[11px] text-stone-500 mt-1.5">Pisahkan dengan koma; subdomain ikut. Kosong = tidak dimuat di mana pun.</span>
+          </label>
+
+          <div class="space-y-2 pt-1">
+            <label class="flex items-start gap-2 text-[12px] text-cam-ink">
+              <input v-model="iklan.adsense_publik" type="checkbox" class="mt-0.5 rounded border-stone-300 text-cam-lime-deep">
+              <span><strong class="font-semibold">Halaman depan untuk pengunjung</strong><br>
+                <span class="text-[11px] text-stone-500">Dibutuhkan saat AdSense memeriksa situs lewat cara "cuplikan kode AdSense".</span></span>
+            </label>
+            <label class="flex items-start gap-2 text-[12px] text-cam-ink">
+              <input v-model="iklan.adsense_npa" type="checkbox" class="mt-0.5 rounded border-stone-300 text-cam-lime-deep">
+              <span><strong class="font-semibold">Hanya iklan non-personalisasi</strong><br>
+                <span class="text-[11px] text-stone-500">Tanpa kuki iklan berbasis minat; pendapatan per tayangan biasanya lebih rendah.</span></span>
+            </label>
+          </div>
+
+          <label class="block sm:col-span-2">
+            <span class="block text-[12px] font-semibold text-cam-ink">Baris ads.txt tambahan <span class="font-normal text-stone-400">(opsional)</span></span>
+            <textarea v-model="iklan.adsense_ads_txt" rows="3" :class="kelasInput + ' font-mono'"
+                      placeholder="contoh.com, 12345, DIRECT, abcdef0123456789"></textarea>
+            <span class="block text-[11px] text-stone-500 mt-1.5">
+              Baris Google dibuat sendiri dari kode penerbit. Isi di sini hanya bila jaringan iklan lain memintanya.
+              <a :href="props.adsense.adsTxtUrl" target="_blank" rel="noopener" class="text-cam-lime-deep font-semibold hover:underline">Lihat /ads.txt</a>
+            </span>
+            <span v-if="iklan.errors.adsense_ads_txt" class="block text-[11px] text-red-600 mt-1">{{ iklan.errors.adsense_ads_txt }}</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- ══════════ 3. Monetag ══════════ -->
+      <section class="bg-white rounded-2xl shadow-card border border-stone-100 p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 class="text-[14px] font-bold text-cam-ink">Monetag — item bersponsor</h3>
+            <p class="text-[11.5px] text-stone-500 leading-relaxed mt-1 max-w-3xl">
+              Kartu berlabel "Sponsor" yang membuka Direct Link Monetag di tab baru — hanya bila pengguna mengkliknya sendiri.
+              Pop-under dan klik yang dibelokkan sengaja tidak dipakai: AdSense melarangnya di halaman yang sama dan dapat menangguhkan akun penerbit.
+            </p>
+          </div>
+          <span class="rounded-full px-3 py-1 text-[11px] font-bold"
+                :class="props.monetag.siap ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-stone-100 text-stone-600 border border-stone-200'">
+            {{ props.monetag.siap ? 'Menyala' : 'Mati' }}
+          </span>
+        </div>
+
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <label class="inline-flex items-center gap-2 text-[12px] font-semibold text-cam-ink sm:col-span-2">
+            <input v-model="iklan.monetag_aktif" type="checkbox" class="rounded border-stone-300 text-cam-lime-deep">
+            Nyalakan Monetag
+          </label>
+
+          <label class="block sm:col-span-2">
+            <span class="block text-[12px] font-semibold text-cam-ink">Direct Link</span>
+            <input v-model="iklan.monetag_tautan" type="url" :class="kelasInput + ' font-mono'" placeholder="https://…" autocomplete="off">
+            <span class="block text-[11px] text-stone-500 mt-1.5">Monetag → Sites &amp; Zones → Direct Link → salin alamatnya.</span>
+            <span v-if="iklan.errors.monetag_tautan" class="block text-[11px] text-red-600 mt-1">{{ iklan.errors.monetag_tautan }}</span>
+          </label>
+
+          <fieldset class="sm:col-span-2">
+            <legend class="block text-[12px] font-semibold text-cam-ink">Tempat</legend>
+            <div class="mt-1.5 flex flex-wrap gap-x-5 gap-y-2">
+              <label v-for="t in props.monetag.pilihanTempat" :key="t.nilai" class="inline-flex items-center gap-2 text-[12px] text-cam-ink">
+                <input v-model="iklan.monetag_tempat" type="checkbox" :value="t.nilai" class="rounded border-stone-300 text-cam-lime-deep">
+                {{ t.label }}
+                <span class="num text-[11px] text-stone-500">· {{ props.monetag.klik.perTempat[t.nilai] ?? 0 }} klik/30 hr</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <label class="block">
+            <span class="block text-[12px] font-semibold text-cam-ink">Judul kartu</span>
+            <input v-model="iklan.monetag_judul" type="text" maxlength="80" :class="kelasInput">
+          </label>
+          <label class="block">
+            <span class="block text-[12px] font-semibold text-cam-ink">Keterangan kartu</span>
+            <input v-model="iklan.monetag_uraian" type="text" maxlength="200" :class="kelasInput">
+          </label>
+        </div>
+
+        <div class="mt-5">
+          <p class="text-[12px] font-semibold text-cam-ink">Klik 30 hari terakhir: <span class="num">{{ props.monetag.klik.total }}</span></p>
+          <div v-if="props.monetag.klik.harian.length" class="mt-2 flex h-16 items-end gap-[3px]" role="img"
+               :aria-label="`Klik per hari, ${props.monetag.klik.total} klik dalam 30 hari`">
+            <span v-for="h in props.monetag.klik.harian" :key="h.tanggal" class="flex-1 rounded-t bg-cam-lime-deep/70"
+                  :style="{ height: `${Math.max(4, (h.klik / klikMaks) * 100)}%` }" :title="`${h.tanggal}: ${h.klik} klik`"></span>
+          </div>
+          <p v-else class="mt-1 text-[11.5px] text-stone-500">Belum ada klik. Pendapatannya dibaca di dasbor Monetag.</p>
+        </div>
+      </section>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="submit" :disabled="iklan.processing"
+                class="rounded-xl bg-cam-lime-deep px-4 py-2 text-[11.5px] font-bold text-white hover:brightness-95 transition disabled:opacity-40">
+          Simpan pengaturan iklan
+        </button>
+        <a :href="props.tautan.sponsor" class="text-[11.5px] font-semibold text-cam-lime-deep hover:underline">Sponsor langsung &amp; iklan pembuka modul →</a>
+      </div>
+    </form>
+  </div>
+</template>

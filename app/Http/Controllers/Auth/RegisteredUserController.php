@@ -127,7 +127,7 @@ class RegisteredUserController extends Controller
             $user->markEmailAsVerified();
             Auth::login($user);
 
-            return redirect()->route('dashboard');
+            return \App\Support\MuatPenuh::dari(redirect()->route('dashboard'));
         }
 
         Auth::login($user);
@@ -140,7 +140,7 @@ class RegisteredUserController extends Controller
         if (app()->environment('local')) {
             $user->markEmailAsVerified();
 
-            return redirect()->route('dashboard');
+            return \App\Support\MuatPenuh::dari(redirect()->route('dashboard'));
         }
 
         /* Registered memanggil sendEmailVerificationNotification pada User,
@@ -149,7 +149,7 @@ class RegisteredUserController extends Controller
            pendaftaran, dan kode pada yang pertama langsung tidak berlaku. */
         event(new Registered($user));
 
-        return redirect()->route('verification.notice');
+        return \App\Support\MuatPenuh::dari(redirect()->route('verification.notice'));
     }
 
     /**
