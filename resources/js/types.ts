@@ -127,6 +127,8 @@ export interface IklanJaringan {
     /** Update 32: unit per jenis; null = jenis itu mati atau nomornya tidak sah. */
     unit?: Partial<Record<'tampilan' | 'multipleks' | 'infeed' | 'artikel', { slot: string; layout?: string } | null>>;
     npa: boolean;
+    /** Update 35: pratinjau admin — iklan uji (data-adtest) dan keadaan unit terlihat. */
+    uji?: boolean;
   } | null;
   monetag: {
     tempat: string[];

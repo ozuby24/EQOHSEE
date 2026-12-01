@@ -36,7 +36,7 @@ final class DaftarHarga
                 'bulanan'   => $kode === Paket::BRONZE ? 0 : $bulanan,
                 'tahunan'   => $tahunan,
                 'hemat'     => $bulanan && $tahunan ? max(0, $bulanan * 12 - $tahunan) : 0,
-                'ujiCoba'   => (int) $def['uji_coba_hari'] > 0 ? (int) config('anggota.uji_coba_hari', 14) : 0,
+                'ujiCoba'   => Workspace::hariUjiCoba($kode),
                 'beli'      => $def['dapat_dibeli_sendiri'],
                 'sorotan'   => self::sorotan($kode),
                 'kuota'     => [

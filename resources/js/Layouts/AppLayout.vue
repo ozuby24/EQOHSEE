@@ -120,7 +120,7 @@ const hak = computed(() => ((halaman.props as Record<string, unknown>).hak as Ri
 const chipHak = computed<{ teks: string; url: string; nada: string } | null>(() => {
   const h = hak.value;
   if (!h || pengguna.value?.admin) return null;
-  if (h.status === 'uji_coba') return { teks: `Uji coba Gold · ${h.sisaHari ?? 0} hari`, url: '/langganan', nada: 'eq-chip-hak-uji' };
+  if (h.status === 'uji_coba') return { teks: `Uji coba ${h.namaPaket.split(' — ')[0]} · ${h.sisaHari ?? 0} hari`, url: '/langganan', nada: 'eq-chip-hak-uji' };
   if (h.status === 'tenggang') return { teks: 'Masa tenggang — perpanjang', url: '/langganan', nada: 'eq-chip-hak-peringatan' };
   if (h.status === 'terbatas') return { teks: 'Masa terbatas — hanya baca', url: '/langganan', nada: 'eq-chip-hak-peringatan' };
   // Penawaran lanjut personal (Update 33) mengalahkan ajakan umum.
@@ -128,7 +128,7 @@ const chipHak = computed<{ teks: string; url: string; nada: string } | null>(() 
   if (h.paket === 'BRONZE') {
     return h.pernahUjiCoba || h.workspace
       ? { teks: 'Upgrade', url: '/harga', nada: 'eq-chip-hak-upgrade' }
-      : { teks: 'Coba Gold gratis', url: '/workspace/baru', nada: 'eq-chip-hak-upgrade' };
+      : { teks: `Coba ${h.ujiCoba?.nama ?? 'Silver'} gratis`, url: '/workspace/baru', nada: 'eq-chip-hak-upgrade' };
   }
 
   return null;

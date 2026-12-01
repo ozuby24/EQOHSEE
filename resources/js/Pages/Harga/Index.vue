@@ -50,7 +50,8 @@ function ajakan(p: PaketHarga): { teks: string; url: string; utama: boolean } {
 }
 
 const tanya = [
-  ['Apakah ada biaya pemasangan?', 'Tidak untuk EQOHSEE Cloud. Workspace aktif seketika sesudah dibuat; uji coba Gold 14 hari tanpa kartu dan tanpa tagihan.'],
+  ['Apakah ada biaya pemasangan?', 'Tidak untuk EQOHSEE Cloud. Workspace aktif seketika sesudah dibuat; uji coba Silver 7 hari tanpa kartu dan tanpa tagihan — satu audit SMKP sampai Berita Acara Tahap I.'],
+  ['Kapan akses penuh terbuka?', 'Begitu tagihan lunas. Pembayaran QRIS lewat gateway dikonfirmasi otomatis dalam hitungan detik — tanpa unggah bukti — dan data yang sudah diisi selama uji coba langsung terbuka penuh.'],
   ['Bagaimana cara membayar?', 'Tagihan terbit atas nama workspace. Bayar lewat QRIS atau transfer bank; bila gateway aktif, juga VA, e-wallet, dan kartu. Langganan aktif saat pembayaran terkonfirmasi.'],
   ['Apa yang terjadi bila lupa memperpanjang?', 'Ada masa tenggang 7 hari dengan akses penuh, lalu 30 hari masa terbatas — data tetap dapat dibaca dan diekspor. Sesudah itu workspace kembali ke Bronze; data tidak dihapus.'],
   ['Bisakah naik atau turun paket?', 'Upgrade berlaku saat lunas dengan biaya prorata sisa periode. Turun paket berlaku di periode berikutnya, tanpa pengembalian dana.'],

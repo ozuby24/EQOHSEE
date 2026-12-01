@@ -72,5 +72,12 @@
         <env name="GOOGLE_CLIENT_SECRET" value=""/>
         <env name="MICROSOFT_CLIENT_ID" value=""/>
         <env name="MICROSOFT_CLIENT_SECRET" value=""/>
+        <!-- Uji coba workspace dipaku pada aturan produk (PASANG Update 35:
+             Silver 7 hari), alasan yang sama lagi: .env dari templat lama
+             memuat ANGGOTA_UJI_COBA_HARI=14, dan dengan itu uji uji coba
+             lulus di mesin tanpa baris tersebut tetapi gagal di CI — yang
+             menyalin .env.example — dan di mesin yang memasangnya. -->
+        <env name="ANGGOTA_UJI_COBA_PAKET" value="SILVER"/>
+        <env name="ANGGOTA_UJI_COBA_HARI" value="7"/>
     </php>
 </phpunit>

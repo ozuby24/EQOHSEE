@@ -1,3 +1,92 @@
+# Update 35 — Uji coba Silver 7 hari sampai BA Tahap I, QRIS otomatis + simulasi pembayaran, landing page berlogo baru, pratinjau iklan
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi; anggota:paket menyelaraskan hari uji coba paket
+```
+
+Periksa `.env`: bila ada `ANGGOTA_UJI_COBA_HARI=14`, ubah menjadi `7` (atau hapus
+barisnya — bawaannya 7), lalu `php artisan config:cache && php artisan anggota:paket`.
+deploy.sh mengingatkan dengan baris `!!` selama nilai 14 itu masih ada, dan keluaran
+`anggota:paket` menyebut uji coba yang berlaku ("Uji coba workspace baru: Silver 7 hari.").
+Paket uji coba diatur `ANGGOTA_UJI_COBA_PAKET` (bawaan `SILVER`).
+
+deploy.sh kini mengosongkan cache konfigurasi **sebelum** migrasi, supaya migrasi,
+perintah `*:pasang`, dan `anggota:paket` membaca config yang baru — bukan cache deploy
+sebelumnya (dari cache lama, `anggota:paket` masih membaca uji coba 14 hari).
+
+## Uji coba: Silver 7 hari, sampai Berita Acara Tahap I
+
+Workspace baru tidak lagi mendapat Gold 14 hari, melainkan **Silver 7 hari**
+(1 IUJP, 3 pengguna). Selama uji coba (`App\Support\Anggota\BatasUjiCoba`, dijaga
+`PastikanHak` di setiap rute):
+
+| Boleh | Terkunci sampai membayar Silver/Gold |
+| --- | --- |
+| **Satu** audit SMKP (satu IUJP) | Audit kedua |
+| Mengisi & melihat Tahap I: permulaan, kecukupan dokumen, Rencana Audit | Pindah ke Tahap II, rapat lapangan, penilaian elemen, temuan, bukti, evaluasi, laporan, tindak lanjut |
+| **Cetak Berita Acara Tahap I** | Semua cetak/ekspor lain di modul berbayar (Rencana Audit, formulir, daftar hadir, ekspor dasbor, ekspor Hazard, …) |
+
+Yang mengetuk pintu terkunci melihat layar "Uji coba Silver · N hari lagi" dengan
+tombol **Bayar Silver** / **Bayar Gold**. Begitu tagihan lunas, status berganti
+aktif dan **seluruh data uji coba langsung terbuka penuh** — batasnya hanya pintu,
+datanya tidak pernah disentuh. Modul terbuka (Dashboard, Learning Center,
+Personalia, Langganan, faktur) tidak terpengaruh. Uji coba Gold yang sedang
+berjalan di server tetap sampai tanggal berakhirnya, dengan batas yang sama.
+
+## Pembayaran QRIS yang otomatis lunas
+
+QRIS **statis** (kode merchant biasa) tidak mengabari siapa pun saat dibayar,
+jadi tetap perlu unggah bukti + verifikasi admin. QRIS yang **otomatis lunas**
+butuh payment gateway — dan driver-nya sudah ada (Midtrans Snap & Xendit):
+pembeli memindai QRIS dinamis gateway → gateway mengirim webhook bertanda
+tangan → tagihan lunas → langganan aktif seketika → halaman bayar membuka aplikasi.
+
+Mengaktifkannya (dikerjakan orang):
+1. Daftar Midtrans (atau Xendit). Mulai dari **Sandbox** — gratis, tanpa uang.
+2. Monetisasi → Pengaturan → Gateway pembayaran → pilih Midtrans → isi Server Key.
+3. Salin alamat webhook yang tertera di sana ke Midtrans Dashboard →
+   Settings → Payment → Notification URL.
+4. Uji di Sandbox (QRIS Midtrans punya simulator pembayaran sendiri), lalu
+   ganti ke kunci Production sesudah akun Midtrans disetujui.
+
+## Simulasi pembayaran (tanpa uang) — untuk memverifikasi alurnya sekarang juga
+
+**Gerbang Simulasi** meniru gateway QRIS: halaman bayar ber-QRIS dinamis
+bernominal tepat yang memperbarui statusnya sendiri, dan notifikasi bertanda
+tangan yang diproses **jalur yang sama dengan webhook Midtrans/Xendit**
+(cek tanda tangan, nominal, sekali proses → lunas → langganan aktif).
+
+- **Admin**: Dashboard → Penjualan → Tagihan masuk → buka tagihan → *Simulasikan QRIS dibayar*.
+- **Akun penguji**: daftarkan surelnya di Monetisasi → Pengaturan → *Surel akun penguji*.
+  Akun itu melihat *Bayar (simulasi QRIS)* di halaman tagihannya sendiri → halaman
+  gerbang simulasi → *QRIS dibayar — lunas* → "Pembayaran diterima otomatis" → aplikasi
+  terbuka dalam 5 detik.
+- Pelanggan biasa tidak pernah melihatnya; rute webhook dari luar tidak menerima
+  "simulasi", dan Simulasi tidak dapat dipilih sebagai gateway aktif (tidak ada di
+  pilihan Monetisasi → Pengaturan); pembayaran simulasi bertanda `simulasi` dan
+  **tidak dihitung pendapatan**.
+- Matikan seluruhnya dengan `ANGGOTA_SIMULASI_BAYAR=false`.
+
+## Landing page: tangkapan aplikasi berlogo baru
+
+Kedelapan belas tangkapan layar di `public/media/terbaru/` dan `public/media/aplikasi/`
+(laptop & ponsel tiap modul) dibuat ulang dari aplikasi versi sekarang — logo baru
+dan palet teal, bukan lagi logo segi enam oranye. Pembuatnya disimpan:
+`node tools/tangkap-media-landing.mjs` (lihat `public/media/README.md`).
+
+## Iklan: pratinjau untuk admin
+
+Admin memang tidak pernah diperlihatkan iklan — memeriksa situs sambil masuk
+sebagai admin selalu terlihat "iklan tidak muncul". Monetisasi → Pengaturan →
+Google AdSense → **Pratinjau iklan sebagai akun gratis**: untuk sesi admin itu,
+halaman modul memasang unit iklan UJI (`data-adtest`, tidak dihitung & tidak
+dibayar) dan setiap unit menuliskan keadaannya — terisi, belum diisi Google
+(periksa AdSense → Situs: harus "Siap"), atau diblokir peramban. Diagnosis kini
+juga menyebut bila hak iklan paket Bronze dimatikan.
+
+---
+
 # Update 34 — Tagihan tidak lagi terbuka antarpelanggan, Pembelian dilebur ke Dashboard, iklan AdSense tayang di seluruh sesi
 
 ```bash

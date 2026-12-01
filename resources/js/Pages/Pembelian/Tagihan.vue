@@ -144,6 +144,19 @@ async function salin(teks: string) {
       <!-- kolom kanan -->
       <div class="grid gap-4">
 
+        <!-- uji pelunasan otomatis (Update 35) -->
+        <section v-if="props.simulasi" class="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4">
+          <h3 class="text-[13.5px] font-bold text-amber-950">Uji pelunasan otomatis</h3>
+          <p class="text-[11.5px] text-amber-900/80 mt-1 leading-snug">
+            Kirim notifikasi QRIS "lunas" simulasi — jalur yang sama dengan webhook Midtrans/Xendit: tagihan lunas dan
+            langganan pembeli aktif seketika. Tanpa uang; tidak dihitung sebagai pendapatan.
+          </p>
+          <button type="button" class="mt-3 rounded-xl bg-amber-600 px-4 py-2 text-[12.5px] font-bold text-white hover:bg-amber-700"
+                  @click="router.post(props.simulasi, { status: 'lunas' }, { preserveScroll: true })">
+            Simulasikan QRIS dibayar
+          </button>
+        </section>
+
         <!-- tautan bayar -->
         <section class="rounded-2xl bg-white border border-stone-100 shadow-card overflow-hidden">
           <header class="px-5 py-3.5 border-b border-stone-100">

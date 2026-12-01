@@ -12,7 +12,7 @@
  *     iklan non-personalisasi, baris ads.txt tambahan.
  *  3. Monetag Direct Link: item bersponsor berlabel, per tempat.
  */
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import InputSandi from '../../Components/InputSandi.vue';
 import { propHalaman } from '../../halaman';
@@ -27,6 +27,7 @@ const props = propHalaman<{
     siap: Record<string, boolean>;
     kunci: Record<string, KeadaanKunci>;
     webhook: Record<string, string>;
+    simulasi: { aktif: boolean; penguji: string };
   };
   adsense: {
     aktif: boolean; client: string; slot: string; domain: string; publik: boolean; npa: boolean; adsTxt: string;
@@ -38,13 +39,14 @@ const props = propHalaman<{
       perJenis: Record<string, { terisi: number; kosong: number; diblokir: number }>;
       nada: 'baik' | 'ingat' | 'gawat'; diagnosis: string;
     };
+    pratinjau: boolean;
   };
   monetag: {
     aktif: boolean; tautan: string; tempat: string[]; judul: string; uraian: string; siap: boolean;
     pilihanTempat: { nilai: string; label: string }[];
     klik: { total: number; perTempat: Record<string, number>; harian: { tanggal: string; klik: number }[] };
   };
-  tautan: { bayar: string; iklan: string; monetisasi: string; sponsor: string };
+  tautan: { bayar: string; iklan: string; monetisasi: string; sponsor: string; pratinjau: string; dasbor: string };
 }>();
 
 /* ── 1. Pembayaran ── */
@@ -55,6 +57,7 @@ const bayar = useForm({
   xendit_secret_key: '',
   xendit_callback_token: '',
   hapus: [] as string[],
+  simulasi_penguji: props.bayar.simulasi.penguji,
 });
 
 const KUNCI: Record<string, { label: string; gerbang: string; dari: string }> = {
@@ -173,6 +176,22 @@ const kelasInput = 'mt-1 w-full rounded-xl border-stone-200 text-[12.5px]';
           <p class="mt-1.5">Tanpa webhook, pembayaran tetap tercatat lewat pemeriksaan berkala <code>php artisan bayar:rekonsiliasi</code>, tetapi paket baru aktif setelah pemeriksaan itu berjalan.</p>
         </div>
 
+        <!-- Uji pembayaran (Update 35) -->
+        <div class="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-[11.5px] text-amber-950">
+          <p class="font-bold text-[12.5px]">Uji pembayaran QRIS otomatis (gerbang simulasi)</p>
+          <p class="mt-1 leading-relaxed">
+            QRIS yang dikonfirmasi <strong>otomatis</strong> butuh gateway (Midtrans atau Xendit) — QRIS statis biasa tidak
+            mengabari siapa pun saat dibayar. Untuk memeriksa alurnya tanpa uang: admin menekan <em>Simulasikan QRIS dibayar</em>
+            di Penjualan → Tagihan masuk, atau akun penguji di bawah membayar tagihannya sendiri lewat <em>Bayar (simulasi QRIS)</em>.
+            Notifikasinya melewati jalur yang sama dengan webhook sungguhan; pembayaran simulasi tidak dihitung sebagai pendapatan.
+          </p>
+          <label for="simulasi-penguji" class="block mt-2 font-semibold">Surel akun penguji</label>
+          <input id="simulasi-penguji" v-model="bayar.simulasi_penguji" type="text" autocomplete="off"
+                 placeholder="uji@perusahaan-anda.co.id, kasir-uji@…"
+                 class="mt-1 w-full rounded-xl border-amber-200 bg-white text-[12.5px]">
+          <p v-if="bayar.errors.simulasi_penguji" class="mt-1 text-rose-700">{{ bayar.errors.simulasi_penguji }}</p>
+        </div>
+
         <button type="submit" :disabled="bayar.processing"
                 class="rounded-xl bg-cam-lime-deep px-4 py-2 text-[11.5px] font-bold text-white hover:brightness-95 transition disabled:opacity-40">
           Simpan pengaturan pembayaran
@@ -209,6 +228,16 @@ const kelasInput = 'mt-1 w-full rounded-xl border-stone-200 text-[12.5px]';
             <div><dt class="text-[11px] text-stone-500">Diblokir peramban</dt><dd class="num text-[18px] font-extrabold text-stone-600">{{ props.adsense.keadaan.diblokir }}</dd></div>
           </dl>
           <p class="mt-2 text-[12px] leading-relaxed text-cam-ink">{{ props.adsense.keadaan.diagnosis }}</p>
+          <!-- Update 35: admin tidak pernah melihat iklan — pratinjau uji untuk memeriksanya sendiri. -->
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" @click="router.post(props.tautan.pratinjau, {}, { preserveScroll: true })"
+                    class="rounded-xl px-3.5 py-2 text-[11.5px] font-bold transition"
+                    :class="props.adsense.pratinjau ? 'bg-amber-600 text-white hover:bg-amber-700' : 'bg-cam-lime-deep text-white hover:brightness-95'">
+              {{ props.adsense.pratinjau ? 'Matikan pratinjau iklan' : 'Pratinjau iklan sebagai akun gratis' }}
+            </button>
+            <a v-if="props.adsense.pratinjau" :href="props.tautan.dasbor" class="text-[11.5px] font-semibold text-cam-lime-deep hover:underline">Buka Dashboard untuk melihatnya →</a>
+            <span class="text-[10.5px] text-stone-500">Admin tidak pernah diperlihatkan iklan; pratinjau memakai iklan uji (data-adtest) yang tidak dihitung dan tidak dibayar.</span>
+          </div>
           <p class="mt-1 text-[10.5px] text-stone-500">Diagnosis dari peramban pengguna, bukan angka tayangan — tayangan dan pendapatan resmi ada di dasbor AdSense.</p>
         </div>
 

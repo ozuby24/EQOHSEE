@@ -46,6 +46,23 @@ class PeranWorkspaceTest extends TestCase
         return $u->refresh();
     }
 
+    /**
+     * Workspace yang sudah berlangganan Gold (lunas): kuota 3 IUJP, tanpa batas
+     * uji coba. Sejak Update 35 uji coba workspace baru adalah Silver 7 hari
+     * (1 IUJP, sampai Berita Acara Tahap I), jadi uji tentang banyak IUJP dan
+     * bukti audit memakai langganan Gold yang dibayar.
+     */
+    private function buatWorkspaceGold(string $izin = 'IUP', string $nama = 'PT Induk Tambang'): User
+    {
+        $u = $this->buatWorkspace($izin, $nama);
+        Langganan::query()->where('company_id', $u->company_id)->update([
+            'paket_id' => Paket::kode(Paket::GOLD)->id, 'status' => Langganan::AKTIF, 'berakhir' => today()->addMonth(),
+        ]);
+        Hak::lupakan();
+
+        return $u->refresh();
+    }
+
     private function anggota(int $companyId): User
     {
         $u = User::factory()->create(['company_id' => $companyId, 'email_verified_at' => now()]);
@@ -70,7 +87,7 @@ class PeranWorkspaceTest extends TestCase
     }
 
     #[Test]
-    public function uji_coba_gold_menjadikan_pemilik_auditor_yang_dapat_membuat_audit_smkp(): void
+    public function uji_coba_menjadikan_pemilik_auditor_yang_dapat_membuat_audit_smkp(): void
     {
         $u = $this->buatWorkspace();
 
@@ -214,7 +231,7 @@ class PeranWorkspaceTest extends TestCase
     #[Test]
     public function pemilik_iup_menambah_iujp_lalu_auditinya_bergabung_dan_mengunggah_bukti(): void
     {
-        $pemilik = $this->buatWorkspace('IUP', 'PT Induk Tambang');
+        $pemilik = $this->buatWorkspaceGold('IUP', 'PT Induk Tambang');
         $this->actingAs($pemilik)->get('/workspace/tim')->assertOk()
             ->assertInertia(fn ($p) => $p->component('Workspace/Tim')->where('adaAudit', true)
                 ->where('iujp.tampil', true)->where('iujp.batas', 3)->where('iujp.bolehTambah', true));
@@ -269,7 +286,7 @@ class PeranWorkspaceTest extends TestCase
     #[Test]
     public function anggota_iujp_tidak_melihat_tim_induk_maupun_iujp_lain(): void
     {
-        $pemilik = $this->buatWorkspace();
+        $pemilik = $this->buatWorkspaceGold();
         $a = $this->tambahIujp($pemilik, 'PT Kontraktor Alfa');
         $b = $this->tambahIujp($pemilik, 'PT Kontraktor Beta');
         $alfa = $this->anggota($a->id);
@@ -393,7 +410,7 @@ class PeranWorkspaceTest extends TestCase
     #[Test]
     public function iujp_dilepas_hanya_bila_kosong(): void
     {
-        $pemilik = $this->buatWorkspace();
+        $pemilik = $this->buatWorkspaceGold();
         $berdata = $this->tambahIujp($pemilik, 'PT Sudah Diaudit');
         $kosong = $this->tambahIujp($pemilik, 'PT Belum Mulai');
         $berorang = $this->tambahIujp($pemilik, 'PT Ada Orangnya');

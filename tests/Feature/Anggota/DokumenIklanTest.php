@@ -101,6 +101,45 @@ class DokumenIklanTest extends TestCase
     }
 
     #[Test]
+    public function admin_dapat_mempratinjau_iklan_uji_tanpa_terhitung(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin);
+
+        // Bawaan: admin tidak pernah melihat iklan.
+        $this->assertNull($this->get('/dashboard')->inertiaProps('iklanJaringan'));
+
+        $this->post('/iklan/pratinjau')->assertSessionHas('ok');
+        $prop = $this->get('/dashboard')->inertiaProps('iklanJaringan');
+        $this->assertTrue($prop['adsense']['uji']);
+        $res = $this->get('/dashboard');
+        $this->assertStringContainsString('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js', (string) $res->getContent());
+
+        // Iklan uji tidak masuk angka keadaan unit.
+        $this->post('/iklan/adsense/status', ['jenis' => 'tampilan', 'status' => 'kosong'])->assertNoContent();
+        $this->assertSame(0, Jaringan::rekapUnit()['diminta']);
+
+        // Halaman admin tetap tanpa iklan; dimatikan lagi → kembali tanpa iklan.
+        $this->assertNull($this->get('/admin/monetisasi/pengaturan')->inertiaProps('iklanJaringan')['adsense'] ?? null);
+        $this->post('/iklan/pratinjau');
+        $this->assertNull($this->get('/dashboard')->inertiaProps('iklanJaringan'));
+
+        // Bukan admin tidak dapat menyalakannya.
+        $this->actingAs($this->bronze())->post('/iklan/pratinjau')->assertForbidden();
+    }
+
+    #[Test]
+    public function diagnosis_menyebut_hak_iklan_bronze_yang_dimatikan(): void
+    {
+        $bronze = \App\Models\Anggota\Paket::kode('BRONZE');
+        \App\Models\Anggota\Fitur::query()->where('paket_id', $bronze->id)->where('kunci', 'iklan.tampil')->update(['nilai' => '0']);
+
+        $r = Jaringan::rekapUnit();
+        $this->assertSame('gawat', $r['nada']);
+        $this->assertStringContainsString('Bronze', $r['diagnosis']);
+    }
+
+    #[Test]
     public function keadaan_unit_tercatat_dan_didiagnosis(): void
     {
         $bronze = $this->bronze();

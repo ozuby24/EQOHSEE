@@ -75,6 +75,8 @@ export interface RingkasHak {
   pemilik: boolean;
   workspace: boolean;
   pernahUjiCoba: boolean;
+  /** Paket & lama uji coba workspace baru (Update 35: Silver 7 hari). */
+  ujiCoba: { paket: string; nama: string; hari: number };
   /** Penawaran lanjut personal sesudah uji coba (Update 33). */
   penawaran?: PenawaranLanjut | null;
 }
@@ -85,6 +87,8 @@ export interface PenawaranLanjut {
   label: string;
   berakhir: string | null;
   sisaHari: number;
+  /** Paket yang dicoba (mis. "Silver") — tautan utama melanjutkannya. */
+  paket: string;
   tautan: string;
-  tautanSilver: string;
+  tautanGold: string;
 }

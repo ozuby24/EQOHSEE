@@ -44,6 +44,14 @@ const kanvas = ref<HTMLCanvasElement | null>(null);
 
 /* Gateway: server membuat transaksi lalu mengalihkan ke halaman bayarnya. */
 const kirimGerbang = ref(false);
+
+/* Gerbang SIMULASI (Update 35) — hanya terkirim untuk admin & akun penguji. */
+const kirimSimulasi = ref(false);
+function bayarSimulasi() {
+  if (!props.simulasi) return;
+  kirimSimulasi.value = true;
+  router.post(props.simulasi, {}, { onFinish: () => { kirimSimulasi.value = false; } });
+}
 function bayarGerbang() {
   if (!props.gerbang) return;
   kirimGerbang.value = true;
@@ -187,6 +195,20 @@ async function salin(teks: string) {
         <button type="button" class="rounded-xl bg-cam-lime px-4 py-2.5 text-[13px] font-bold text-white hover:bg-cam-lime-dark disabled:opacity-50"
                 :disabled="kirimGerbang" @click="bayarGerbang">
           {{ kirimGerbang ? 'Membuka…' : 'Bayar sekarang' }}
+        </button>
+      </section>
+
+      <!-- ══════════ Uji pembayaran (Update 35) ══════════
+           Admin & akun penguji: QRIS dinamis gerbang simulasi yang dilunasi
+           notifikasi bertanda tangan — tanpa uang. Pelanggan tidak melihat ini. -->
+      <section v-if="props.simulasi" class="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="min-w-0 flex-1">
+          <h3 class="text-[13.5px] font-bold text-amber-950">Uji pembayaran QRIS otomatis</h3>
+          <p class="text-[11.5px] text-amber-900/80 mt-0.5">Mode uji untuk admin & penguji: bayar lewat gerbang simulasi, lunas otomatis, akses langsung terbuka — tanpa uang.</p>
+        </div>
+        <button type="button" class="rounded-xl bg-amber-600 px-4 py-2.5 text-[13px] font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                :disabled="kirimSimulasi" @click="bayarSimulasi">
+          {{ kirimSimulasi ? 'Membuka…' : 'Bayar (simulasi QRIS)' }}
         </button>
       </section>
 

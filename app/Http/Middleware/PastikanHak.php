@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Support\Anggota\{Hak, Katalog, PetaHak, Workspace};
+use App\Support\Anggota\{BatasUjiCoba, Hak, Katalog, PetaHak, Workspace};
 use Closure;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -34,6 +34,13 @@ class PastikanHak
         if (! $u || $u->isAdmin()) return $next($request);
 
         $kunci = PetaHak::untuk($request);
+
+        /* Batas uji coba (Update 35) — juga di rute tanpa kunci modul
+           (asisten AI audit), jadi diperiksa sebelum lolos-awal di bawah. */
+        if (BatasUjiCoba::berlaku($u) && ($alasan = BatasUjiCoba::alasan($request, $kunci))) {
+            return $this->batasUjiCoba($request, $u, $alasan);
+        }
+
         if ($kunci === null) return $next($request);
 
         if (! Hak::boleh($u, $kunci)) return $this->terkunci($request, $u, $kunci);
@@ -41,7 +48,8 @@ class PastikanHak
         if (! $request->isMethodSafe() && Hak::hanyaBaca($u, $kunci)) {
             $pesan = Hak::langganan($u)?->status === \App\Models\Anggota\Langganan::TERBATAS
                 ? 'Langganan workspace ini dalam masa terbatas: data hanya dapat dibaca dan diekspor. Perpanjang langganan untuk mengubahnya.'
-                : 'Paket Bronze hanya dapat membaca contoh di perusahaan demo. Buat workspace sendiri (uji coba Gold 14 hari) untuk mengisi data Anda.';
+                : 'Paket Bronze hanya dapat membaca contoh di perusahaan demo. Buat workspace sendiri (uji coba '
+                    .Workspace::ujiCoba()['nama'].' '.Workspace::ujiCoba()['hari'].' hari) untuk mengisi data Anda.';
 
             if ($request->expectsJson() && ! $request->header('X-Inertia')) {
                 return response()->json(['message' => $pesan, 'hak' => $kunci], 423);
@@ -51,6 +59,55 @@ class PastikanHak
         }
 
         return $next($request);
+    }
+
+    /**
+     * Ditolak karena batas uji coba: layar Terkunci versi uji coba untuk
+     * kunjungan, kembali dengan pesan untuk formulir, JSON 402 untuk fetch.
+     */
+    private function batasUjiCoba(Request $request, $u, string $alasan): Response
+    {
+        $pesan = BatasUjiCoba::pesan($alasan);
+
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return response()->json(['message' => $pesan['uraian'], 'uji_coba' => $alasan], 402);
+        }
+
+        if (! $request->isMethodSafe()) return back(303)->with('galat', $pesan['uraian']);
+
+        $request->attributes->set(\App\Support\Iklan\Pembuka::PENANDA_TERKUNCI, true);
+        $l = Hak::langganan($u);
+        $harga = collect(\App\Support\Anggota\DaftarHarga::paket())->keyBy('kode')
+            ->map(fn ($p) => ['kode' => $p['kode'], 'nama' => $p['nama'], 'harga' => $p['bulanan']])->all();
+
+        $res = Inertia::render('Hak/Terkunci', [
+            'judul'    => $pesan['judul'],
+            'subjudul' => 'Batas uji coba',
+            'kunci'    => 'uji_coba.'.$alasan,
+            'nama'     => $pesan['judul'],
+            'pembuka'  => ['paket' => Workspace::paketUjiCoba(), 'nama' => $harga[Workspace::paketUjiCoba()]['nama'] ?? null,
+                'harga' => $harga[Workspace::paketUjiCoba()]['harga'] ?? null, 'tambahan' => null, 'namaTambahan' => null],
+            'ringkas'  => Hak::ringkas($u),
+            'bolehUjiCoba' => false,
+            'pemilik'  => Workspace::pemilik($u),
+            'ujiCoba'  => [
+                'alasan'   => $alasan,
+                'uraian'   => $pesan['uraian'],
+                'sisaHari' => $l?->sisaHari(),
+                'paket'    => collect($harga)->only([Workspace::paketUjiCoba(), \App\Models\Anggota\Paket::GOLD])
+                    ->map(fn ($p, $kode) => $p + ['checkout' => route('harga.checkout', strtolower($kode))])->values(),
+            ],
+            'tautan'   => [
+                'harga'     => route('harga'),
+                'langganan' => route('langganan'),
+                'workspace' => route('workspace.baru'),
+                'checkout'  => route('harga.checkout', strtolower(Workspace::paketUjiCoba())),
+            ],
+        ])->toResponse($request);
+
+        $res->setStatusCode(402);
+
+        return $res;
     }
 
     private function terkunci(Request $request, $u, string $kunci): Response

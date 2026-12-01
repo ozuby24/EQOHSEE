@@ -55,7 +55,8 @@ class MonetisasiPengaturanController extends Controller
 
             'bayar' => [
                 'gerbang'  => Gerbang::kode(),
-                'pilihan'  => collect(Gerbang::LABEL)->map(fn ($label, $kode) => ['nilai' => $kode, 'label' => $label])->values(),
+                // Hanya gateway yang dapat dipilih — Simulasi punya label tetapi bukan gateway pelanggan.
+                'pilihan'  => collect(Gerbang::PILIHAN)->map(fn ($kode) => ['nilai' => $kode, 'label' => Gerbang::LABEL[$kode]])->values(),
                 'siap'     => [
                     Gerbang::MIDTRANS => (new Midtrans())->siap(),
                     Gerbang::XENDIT   => (new Xendit())->siap(),
@@ -66,6 +67,11 @@ class MonetisasiPengaturanController extends Controller
                 'webhook'  => [
                     Gerbang::MIDTRANS => route('bayar.webhook', Gerbang::MIDTRANS),
                     Gerbang::XENDIT   => route('bayar.webhook', Gerbang::XENDIT),
+                ],
+                // Uji pembayaran (Update 35): gerbang simulasi untuk admin & akun penguji.
+                'simulasi' => [
+                    'aktif'   => (new \App\Support\Gerbang\Simulasi())->siap(),
+                    'penguji' => implode(', ', \App\Support\Gerbang\Simulasi::penguji()),
                 ],
             ],
 
@@ -95,6 +101,8 @@ class MonetisasiPengaturanController extends Controller
                 'isiAdsTxt' => Jaringan::adsTxt(),
                 // Update 34: keadaan unit 7 hari dari peramban — diminta, terisi, kosong, diblokir.
                 'keadaan'   => Jaringan::rekapUnit(),
+                // Update 35: pratinjau iklan uji untuk admin di sesi ini.
+                'pratinjau' => Jaringan::pratinjauAdmin($request->user()),
             ],
 
             'monetag' => [
@@ -113,6 +121,8 @@ class MonetisasiPengaturanController extends Controller
                 'iklan'      => route('admin.monetisasi.pengaturan.iklan'),
                 'monetisasi' => route('admin.monetisasi'),
                 'sponsor'    => route('admin.iklan'),
+                'pratinjau'  => route('iklan.pratinjau'),
+                'dasbor'     => route('dashboard'),
             ],
         ]);
     }
@@ -128,6 +138,8 @@ class MonetisasiPengaturanController extends Controller
             'xendit_callback_token' => ['nullable', 'string', 'min:10', 'max:200', 'regex:/^\S+$/'],
             'hapus'                 => ['array'],
             'hapus.*'               => [Rule::in(array_keys(self::RAHASIA))],
+            // Akun penguji gerbang simulasi (Update 35): surel, dipisah koma/baris.
+            'simulasi_penguji'      => ['nullable', 'string', 'max:2000'],
         ], [
             '*.regex' => 'Kunci tidak boleh mengandung spasi — periksa salinannya.',
         ]);
@@ -144,6 +156,12 @@ class MonetisasiPengaturanController extends Controller
             'bayar.gerbang'           => $data['gerbang'],
             'bayar.midtrans.produksi' => $request->boolean('produksi') ? '1' : '0',
         ]);
+
+        if ($request->has('simulasi_penguji')) {
+            $surel = collect(preg_split('/[\s,;]+/', (string) ($data['simulasi_penguji'] ?? '')) ?: [])
+                ->map(fn ($e) => strtolower(trim($e)))->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL))->unique()->values();
+            Pengaturan::simpan(['bayar.simulasi.penguji' => $surel->implode(', ')]);
+        }
 
         /* Gateway otomatis yang dipilih tetapi belum lengkap kuncinya
            TIDAK dipakai: checkout jatuh ke manual, bukan ke galat di depan
