@@ -3,6 +3,7 @@
 import { Head, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import LencanaAnggota from '../../Components/LencanaAnggota.vue';
+import KartuPenawaran from '../../Components/KartuPenawaran.vue';
 import { rupiah, rupiahRingkas, tanggal, WARNA_STATUS, type PaketHarga, type RingkasHak, type TambahanHarga } from '../../anggota';
 import { propHalaman } from '../../halaman';
 
@@ -46,6 +47,8 @@ function kirim(url: string, data: Record<string, string | number | boolean> = {}
   <Head title="Langganan" />
 
   <div class="space-y-5">
+    <!-- Penawaran lanjut personal sesudah uji coba (Update 33). -->
+    <KartuPenawaran v-if="props.ringkas?.penawaran" :penawaran="props.ringkas.penawaran" />
     <!-- ══ Belum punya workspace (Bronze di perusahaan demo) ══ -->
     <section v-if="!props.workspace" class="rounded-2xl bg-white border border-stone-100 shadow-card p-6">
       <div class="flex items-start gap-4">

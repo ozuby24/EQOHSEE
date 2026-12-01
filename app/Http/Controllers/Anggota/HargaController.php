@@ -77,6 +77,10 @@ class HargaController extends Controller
                 'tahunan' => $this->rencana($l, $p, 'tahunan'),
             ],
             'siklusAwal' => $request->query('siklus') === 'tahunan' ? 'tahunan' : 'bulanan',
+            /* Kupon dari tautan (?kupon=) atau penawaran lanjut personal (Update 33)
+               dipasang sendiri; server tetap memeriksanya seperti kupon ketikan. */
+            'kuponAwal' => \App\Models\Anggota\Kupon::bersihkanKode((string) $request->query('kupon'))
+                ?: (\App\Support\Anggota\Konversi::penawaran($u)['kode'] ?? ''),
             'ppn'       => ['aktif' => (bool) config('anggota.ppn_aktif'), 'persen' => (float) config('anggota.ppn_persen', 11)],
             'tautan'    => ['bayar' => route('harga.bayar'), 'harga' => route('harga'), 'langganan' => route('langganan'),
                 'kupon' => route('harga.kupon')],

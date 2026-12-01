@@ -192,6 +192,7 @@ final class IkonNav
         // Uang: biaya dan pembelian.
         'realisasi' => 'uang', 'anggaran' => 'uang', 'tagihan' => 'uang', 'monetisasi' => 'uang', 'iklan' => 'grafik', 'sponsor' => 'grafik',
         'harga' => 'tag', 'katalog' => 'kotak',
+        'langganan' => 'uang', 'anggota tim' => 'orang',
     ];
 
     /** Nama ikon untuk sebuah label menu. */

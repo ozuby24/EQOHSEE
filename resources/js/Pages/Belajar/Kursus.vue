@@ -10,6 +10,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import type { HalamanBelajarKursus } from '../../types';
 import IkonStat from '../../Components/IkonStat.vue';
+import UnitAdsense from '../../Components/UnitAdsense.vue';
 import Putaran from '../../Components/Putaran.vue';
 
 const props = defineProps<HalamanBelajarKursus>();
@@ -234,5 +235,8 @@ function terbitkanSertifikat() {
         </Link>
       </div>
     </template>
+
+    <!-- Multipleks AdSense (Update 33) menutup halaman kursus. Diam bagi akun tanpa iklan. -->
+    <UnitAdsense jenis="multipleks" penutup />
   </div>
 </template>

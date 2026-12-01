@@ -32,6 +32,14 @@ return [
     'terbatas_hari'      => (int) env('ANGGOTA_TERBATAS_HARI', 30),
     'tagih_sebelum_hari' => (int) env('ANGGOTA_TAGIH_SEBELUM_HARI', 14),
 
+    /* Penawaran lanjut (PASANG Update 33): uji coba yang berakhir tanpa
+       pembayaran menerbitkan kupon personal — diskon sekian persen untuk
+       pembayaran pertama, berlaku sekian hari. Hanya untuk yang TIDAK
+       membayar; yang membayar sebelum uji coba habis membayar penuh.
+       0 pada salah satunya = mati. */
+    'lanjut_persen' => (int) env('ANGGOTA_LANJUT_PERSEN', 25),
+    'lanjut_hari'   => (int) env('ANGGOTA_LANJUT_HARI', 7),
+
     /* Modul audit pilihan tidak dapat diganti sebelum sekian hari — mencegah
        berganti modul tiap minggu untuk memakai semuanya dengan satu kuota. */
     'kunci_modul_hari' => (int) env('ANGGOTA_KUNCI_MODUL_HARI', 30),

@@ -1,3 +1,62 @@
+# Update 33 — Mesin konversi gratis → berbayar: pop-up bersegmen, penawaran lanjut personal, iklan di halaman belajar
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # satu migrasi baru: anggota_kupon.company_id & asal
+```
+
+Migrasi baru (menambah kolom): `anggota_kupon.company_id` (kupon personal satu
+workspace) dan `anggota_kupon.asal` (`admin` · `lanjut`). Kupon lama tidak berubah.
+
+## Pop-up pembuka menurut keadaan akun
+
+| Akun gratis | Promosi yang tampil | Tombol utama |
+| --- | --- | --- |
+| Belum pernah uji coba (masih di perusahaan demo) | Promo uji coba Gold 3× lebih sering | **Coba Gold gratis 14 hari — tanpa iklan** |
+| Uji coba habis tanpa bayar, penawaran masih berlaku | Promo Silver/ESG (tanpa janji uji coba) | **Lanjutkan Gold — hemat 25% · N hari lagi** |
+| Lainnya | Promo Silver/ESG | Hilangkan iklan — mulai Silver |
+
+Promosi "coba gratis 14 hari" tidak lagi tampil kepada yang tidak dapat memulai
+uji coba (sudah pernah, atau anggota workspace orang lain) — dulu tombolnya
+hanya berujung pesan galat.
+
+## Penawaran lanjut personal (win-back)
+
+Saat uji coba Gold **berakhir tanpa pembayaran**, terbit kupon `LANJUT-XXXXXX`
+khusus workspace itu: **potongan 25% untuk pembayaran pertama paket apa pun**,
+berlaku **7 hari**, sekali pakai. Yang membayar sebelum uji coba habis tidak
+pernah menerimanya. Kode milik workspace lain ditolak seperti kode yang tidak ada.
+
+Tampil di: surel "Uji coba … sudah berakhir — lanjutkan hemat 25%" (tombolnya
+membuka checkout berkupon), pop-up pembuka, chip di bilah atas
+("Hemat 25% · 7 hari lagi"), halaman Harga dan Langganan. Di checkout kodenya
+**terpasang sendiri** (juga lewat tautan `?kupon=KODE`).
+
+Atur lewat `.env`: `ANGGOTA_LANJUT_PERSEN` (bawaan 25) dan `ANGGOTA_LANJUT_HARI`
+(bawaan 7); `0` pada salah satunya mematikan penawaran.
+
+## Pembelian & akun satu tempat: Dashboard
+
+Checkout, pembayaran, Langganan, Buat workspace, Anggota tim, dan undangan kini
+bersampul **Dashboard**, tidak lagi menumpang sampul Learning Center. Bilah
+samping Dashboard punya grup baru **Akun & langganan**: Langganan, Anggota tim
+(bagi anggota workspace), dan Paket & harga — hanya di Cloud.
+
+## Iklan AdSense di halaman belajar
+
+Unit multipleks menutup halaman materi, halaman kursus yang sedang dipelajari,
+dan rincian kursus — tempat akun gratis paling lama berada. Halaman
+mengerjakan kuis kini tanpa iklan (iklan di dekat tombol kirim mengundang klik
+tidak sengaja yang dilarang AdSense).
+
+## Disarankan di dasbor AdSense (dikerjakan orang)
+
+AdSense → Iklan → Menurut situs → eqohsee.id → nyalakan **Iklan jangkar**
+(menempel di tepi layar, berlaku di seluruh aplikasi). Iklan Otomatis lain
+boleh tetap menyala; kepadatannya diatur di sana.
+
+---
+
 # Update 32 — Empat unit iklan Google AdSense di tempatnya masing-masing
 
 ```bash

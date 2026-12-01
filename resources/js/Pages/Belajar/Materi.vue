@@ -33,6 +33,7 @@ import Dialog from '../../Components/Dialog.vue';
 import IkonStat from '../../Components/IkonStat.vue';
 import KurikulumKursus from '../../Components/KurikulumKursus.vue';
 import Putaran from '../../Components/Putaran.vue';
+import UnitAdsense from '../../Components/UnitAdsense.vue';
 import { useDialog } from '../../dialog';
 
 /* `tanya` diberi nama lain: halaman ini SUDAH punya prop bernama
@@ -479,6 +480,10 @@ async function hapusTanya(url: string, milikSendiri: boolean) {
 
     <KurikulumKursus :modul="kurikulum" :kursus="kursus" />
   </div>
+
+  <!-- Multipleks AdSense (Update 33) menutup materi — akun gratis paling lama
+       berada di halaman belajar. Banner bawah mengalah; diam bagi akun tanpa iklan. -->
+  <UnitAdsense jenis="multipleks" penutup />
 
   <Dialog v-bind="dialog" @batal="batal" @lanjut="lanjut" />
 </template>

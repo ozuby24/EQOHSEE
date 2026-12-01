@@ -75,4 +75,16 @@ export interface RingkasHak {
   pemilik: boolean;
   workspace: boolean;
   pernahUjiCoba: boolean;
+  /** Penawaran lanjut personal sesudah uji coba (Update 33). */
+  penawaran?: PenawaranLanjut | null;
+}
+
+/** Konversi::penawaran() — kupon satu workspace, terpasang otomatis di checkout. */
+export interface PenawaranLanjut {
+  kode: string;
+  label: string;
+  berakhir: string | null;
+  sisaHari: number;
+  tautan: string;
+  tautanSilver: string;
 }

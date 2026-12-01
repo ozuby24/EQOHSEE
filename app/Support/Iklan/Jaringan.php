@@ -44,6 +44,8 @@ final class Jaringan
         'harga', 'katalog', 'pembelian', 'bayar', 'langganan', 'workspace', 'sponsor',
         'admin', 'profile', 'keamanan', 'hukum', 'tur',
         'kuesioner', 'pengujian', 'undangan', 'certificates.verify', 'perancah.verifikasi', 'audit-lingkungan.verifikasi',
+        // Mengerjakan kuis: jawaban dan tombol kirim — iklan di sana mengundang klik tidak sengaja (Update 33).
+        'quizzes.show',
         'lapangan', 'storage',
     ];
 

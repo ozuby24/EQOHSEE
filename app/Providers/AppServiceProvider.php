@@ -101,6 +101,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('audit', fn (User $u) => $u->bisaAudit());
         Gate::define('tindak-lanjut', fn (User $u) => $u->isAuditi());
 
+        /* Menu "Akun & langganan" di Dashboard (Update 33) — hanya di Cloud,
+           dan hanya bagi yang halamannya memang terbuka untuknya. */
+        Gate::define('anggota.cloud', fn (User $u) => \App\Support\Anggota\Hak::cloud() && ! $u->isAdmin());
+        Gate::define('anggota.workspace', fn (User $u) => \App\Support\Anggota\Hak::cloud() && ! $u->isAdmin()
+            && $u->company && ! $u->company->demo);
+
         // Manajemen Energi & Karbon (FSD Energi-Karbon §4). Kolom
         // `energi_role` berpola sama dengan ohse_role/audit_role; KTT
         // memakai lms_role = 'ktt' yang sudah ada.
