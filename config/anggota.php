@@ -27,7 +27,17 @@ return [
        Mati bawaannya — lihat catatan di atas. */
     'dedicated_lisensi' => (bool) env('ANGGOTA_DEDICATED_LISENSI', false),
 
-    'uji_coba_hari'      => (int) env('ANGGOTA_UJI_COBA_HARI', 14),
+    /* Uji coba workspace baru (PASANG Update 35): Silver 7 hari — satu audit
+       (1 IUJP), isi Tahap I dan cetak Berita Acara Tahap I; selebihnya
+       terbuka sesudah membayar (App\Support\Anggota\BatasUjiCoba). */
+    'uji_coba_paket'     => strtoupper((string) env('ANGGOTA_UJI_COBA_PAKET', 'SILVER')),
+    'uji_coba_hari'      => (int) env('ANGGOTA_UJI_COBA_HARI', 7),
+
+    /* Gerbang pembayaran SIMULASI (Update 35): uji alur QRIS otomatis →
+       lunas → akses tanpa uang. Hanya admin dan akun penguji (surel di
+       Monetisasi → Pengaturan, cadangannya ANGGOTA_PENGUJI_BAYAR). */
+    'simulasi_bayar'     => (bool) env('ANGGOTA_SIMULASI_BAYAR', true),
+    'penguji_bayar'      => (string) env('ANGGOTA_PENGUJI_BAYAR', ''),
     'tenggang_hari'      => (int) env('ANGGOTA_TENGGANG_HARI', 7),
     'terbatas_hari'      => (int) env('ANGGOTA_TERBATAS_HARI', 30),
     'tagih_sebelum_hari' => (int) env('ANGGOTA_TAGIH_SEBELUM_HARI', 14),

@@ -122,6 +122,11 @@ Route::get('undangan/{token}', [\App\Http\Controllers\Anggota\TimController::cla
     ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('undangan.lihat');
 Route::post('bayar/{token}/gerbang', [\App\Http\Controllers\Anggota\BayarController::class, 'gerbang'])
     ->middleware('throttle:10,1')->name('bayar.gerbang');
+/* Gerbang SIMULASI (Update 35) — halaman QRIS uji yang dapat dibuka siapa pun
+   pemegang tautan bertoken (seperti halaman hosted gateway); tombol
+   simulatornya hanya bagi admin & akun penguji, lewat rute di grup auth. */
+Route::get('bayar/{token}/simulasi', [\App\Http\Controllers\Anggota\BayarController::class, 'simulasi'])
+    ->where('token', '[A-Za-z0-9]{20,80}')->middleware('throttle:60,1')->name('bayar.simulasi');
 
 /* Harga EQOHSEE Cloud — publik. Di server dedicated dialihkan ke katalog lisensi. */
 Route::get('harga', [\App\Http\Controllers\Anggota\HargaController::class, 'index'])->name('harga');
@@ -922,10 +927,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     /* Item bersponsor Monetag (Update 29): dihitung lalu dialihkan ke Direct
        Link dari pengaturan — tujuan tidak pernah dibaca dari permintaan. */
+    /* Simulator gerbang pembayaran (Update 35): admin & akun penguji. */
+    Route::post('bayar/{token}/simulasi/mulai', [\App\Http\Controllers\Anggota\BayarController::class, 'mulaiSimulasi'])
+        ->where('token', '[A-Za-z0-9]{20,80}')->middleware('throttle:20,1')->name('bayar.simulasi.mulai');
+    Route::post('bayar/{token}/simulasi', [\App\Http\Controllers\Anggota\BayarController::class, 'simulasikan'])
+        ->where('token', '[A-Za-z0-9]{20,80}')->middleware('throttle:20,1')->name('bayar.simulasi.kirim');
+
     /* Keadaan unit AdSense dari peramban (Update 34) — diagnosis untuk
        Monetization Center: terisi, kosong, atau diblokir. */
     Route::post('iklan/adsense/status', [\App\Http\Controllers\IklanJaringanController::class, 'status'])
         ->middleware('throttle:60,1')->name('iklan.adsense.status');
+    /* Pratinjau iklan uji untuk admin (Update 35) — admin tidak pernah melihat iklan. */
+    Route::post('iklan/pratinjau', [\App\Http\Controllers\IklanJaringanController::class, 'pratinjau'])
+        ->middleware('throttle:20,1')->name('iklan.pratinjau');
     Route::get('sponsor/{tempat}', [\App\Http\Controllers\IklanJaringanController::class, 'klik'])
         ->where('tempat', '[a-z]+')->middleware('throttle:30,1')->name('sponsor.klik');
 

@@ -103,6 +103,12 @@ class Pesanan extends Model
         });
     }
 
+    /** Bukan pelunasan uji lewat gerbang SIMULASI (Update 35) — untuk angka pendapatan. */
+    public function scopeBukanSimulasi($q)
+    {
+        return $q->where(fn ($w) => $w->whereNull('gerbang')->orWhere('gerbang', '!=', \App\Support\Gerbang\Gerbang::SIMULASI));
+    }
+
     public function items()       { return $this->hasMany(Item::class, 'pesanan_id'); }
     public function pembayaran()  { return $this->hasMany(Pembayaran::class, 'pesanan_id')->orderByDesc('id'); }
     public function lisensi()     { return $this->hasMany(Lisensi::class, 'pesanan_id'); }

@@ -24,7 +24,7 @@ interface Data {
   paket: PaketHarga[];
   tagihan: Array<{ nomor: string; jenis: string; total: number; status: string; statusLabel: string; tanggal: string; periode: string | null; bayar: string | null; faktur: string }>;
   riwayat: Array<{ peristiwa: string; tanggal: string; paket: string | null; oleh: string }>;
-  ujiCoba: { pernah: boolean; hari: number };
+  ujiCoba: { pernah: boolean; paket: string; nama: string; hari: number };
   tautan: Record<string, string>;
 }
 
@@ -57,11 +57,11 @@ function kirim(url: string, data: Record<string, string | number | boolean> = {}
           <h2 class="text-[17px] font-extrabold text-cam-ink">Anda di paket Bronze — gratis</h2>
           <p class="text-[12.5px] text-stone-600 mt-1 leading-relaxed">
             Akun Anda berada di perusahaan demo: contoh modul audit dapat dibaca, tetapi tidak dapat diisi.
-            Buat workspace untuk perusahaan Anda sendiri<template v-if="!props.ujiCoba.pernah"> dan dapatkan uji coba Gold {{ props.ujiCoba.hari }} hari</template>.
+            Buat workspace untuk perusahaan Anda sendiri<template v-if="!props.ujiCoba.pernah"> dan dapatkan uji coba {{ props.ujiCoba.nama }} {{ props.ujiCoba.hari }} hari</template>.
           </p>
           <div class="flex flex-wrap gap-2 mt-4">
             <a :href="props.tautan.workspace" class="rounded-xl bg-cam-lime px-4 py-2.5 text-[13px] font-bold text-white hover:bg-cam-lime-dark">
-              {{ props.ujiCoba.pernah ? 'Buat workspace' : `Buat workspace & coba Gold ${props.ujiCoba.hari} hari` }}
+              {{ props.ujiCoba.pernah ? 'Buat workspace' : `Buat workspace & coba ${props.ujiCoba.nama} ${props.ujiCoba.hari} hari` }}
             </a>
             <a :href="props.tautan.harga" class="rounded-xl border border-stone-200 px-4 py-2.5 text-[13px] font-bold text-cam-ink hover:bg-stone-50">Lihat paket</a>
           </div>
@@ -104,7 +104,8 @@ function kirim(url: string, data: Record<string, string | number | boolean> = {}
           <template v-else>Masa terbatas: data hanya dapat dibaca dan diekspor sampai {{ tanggal(L.terbatasSampai) }}, lalu workspace kembali ke Bronze. Data tidak dihapus.</template>
         </div>
         <div v-if="L?.status === 'uji_coba'" class="px-5 sm:px-6 py-3 border-t bg-sky-50 border-sky-200 text-sky-800 text-[12.5px]">
-          Uji coba Gold berakhir {{ tanggal(L.berakhir) }}. Pilih paket kapan saja — uji coba langsung berganti menjadi langganan berbayar saat lunas.
+          Uji coba {{ L.nama.split(' — ')[0] }} berakhir {{ tanggal(L.berakhir) }} — selama uji coba, audit berhenti di Berita Acara Tahap I.
+          Pilih paket kapan saja: uji coba langsung berganti menjadi langganan berbayar saat lunas, dan seluruh data uji coba terbuka penuh.
         </div>
         <div v-if="L?.berikutnya" class="px-5 sm:px-6 py-3 border-t bg-stone-50 text-[12.5px] text-stone-700 flex flex-wrap items-center gap-2">
           Mulai {{ tanggal(L.berakhir) }} paket berubah ke <strong>{{ L.berikutnya.nama }}</strong> ({{ L.berikutnya.siklus }}).

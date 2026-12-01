@@ -30,11 +30,11 @@ defineProps<{ penawaran: PenawaranLanjut; gelap?: boolean }>();
     </div>
     <div class="flex flex-wrap gap-2">
       <a :href="penawaran.tautan" class="rounded-xl bg-cam-lime-deep px-4 py-2.5 text-[12px] font-bold text-white hover:brightness-95 transition">
-        Lanjutkan Gold
+        Lanjutkan {{ penawaran.paket }}
       </a>
-      <a :href="penawaran.tautanSilver" class="rounded-xl border px-4 py-2.5 text-[12px] font-bold transition"
+      <a :href="penawaran.tautanGold" class="rounded-xl border px-4 py-2.5 text-[12px] font-bold transition"
          :class="gelap ? 'border-white/30 text-white hover:bg-white/10' : 'border-amber-300 text-amber-900 hover:bg-amber-100'">
-        Pilih Silver
+        Naik ke Gold
       </a>
     </div>
   </section>

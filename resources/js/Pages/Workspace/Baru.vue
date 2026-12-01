@@ -1,9 +1,9 @@
 <script setup lang="ts">
-/** Buat workspace Cloud — perusahaan sendiri + uji coba Gold sekali per akun (FSD §5.1). */
+/** Buat workspace Cloud — perusahaan sendiri + uji coba sekali per akun (FSD §5.1; Silver 7 hari sejak Update 35). */
 import { Head, useForm } from '@inertiajs/vue3';
 
 const props = defineProps<{
-  ujiCoba: { pernah: boolean; hari: number };
+  ujiCoba: { pernah: boolean; paket: string; nama: string; hari: number };
   tautan: { simpan: string; harga: string };
 }>();
 
@@ -21,12 +21,13 @@ function kirim() {
     <section class="rounded-2xl border px-5 py-4"
              :class="ujiCoba.pernah ? 'bg-stone-50 border-stone-200' : 'bg-cam-lime-soft/60 border-cam-lime/30'">
       <p class="text-[13.5px] font-bold text-cam-ink">
-        {{ ujiCoba.pernah ? 'Uji coba sudah pernah dipakai akun ini' : `Uji coba Gold ${ujiCoba.hari} hari — gratis` }}
+        {{ ujiCoba.pernah ? 'Uji coba sudah pernah dipakai akun ini' : `Uji coba ${ujiCoba.nama} ${ujiCoba.hari} hari — gratis` }}
       </p>
       <p class="text-[12.5px] text-stone-600 mt-1 leading-relaxed">
         <template v-if="!ujiCoba.pernah">
-          Begitu workspace dibuat, paket Gold langsung aktif: satu modul audit pilihan, Hazard Report, ekspor PDF & Excel,
-          hingga 10 pengguna. Tanpa kartu dan tanpa tagihan — di akhir uji coba, pilih paket atau kembali ke Bronze.
+          Begitu workspace dibuat, uji coba {{ ujiCoba.nama }} langsung aktif: satu audit SMKP (1 IUJP) — isi Tahap I
+          dan cetak Berita Acara Tahap I — plus Hazard Report. Tanpa kartu dan tanpa tagihan. Tahap II, laporan, dan
+          cetak lainnya terbuka saat Anda berlangganan; data uji coba tetap ada.
         </template>
         <template v-else>
           Workspace tetap dapat dibuat; pilih paket sesudahnya untuk membuka modulnya.

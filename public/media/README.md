@@ -85,6 +85,19 @@ data contoh platform; layar ponselnya digeser ke bagian yang berisi angka.
 Laptop 1280×800 (layar 1440×900 diperkecil), ponsel 600×1298 (layar
 390×844), WebP mutu 80. Sebuah tab tampil hanya bila ketiga berkasnya ada.
 
+### Membuat ulang sesudah tampilan berubah
+
+Kedelapan belas gambar di `terbaru/` dan `aplikasi/` diterbitkan ulang
+dengan satu perintah — wajib tiap kali logo, warna, atau tata letak
+aplikasi berubah, supaya halaman depan tidak memajang aplikasi lama:
+
+```bash
+php artisan migrate && php artisan demo:pasang      # basis data contoh
+php artisan energi:pasang && php artisan lca:pasang  # faktor emisi bawaan
+php artisan serve --port=8128
+node tools/tangkap-media-landing.mjs                 # HANYA=terbaru-energi,... untuk sebagian
+```
+
 ## Logo perusahaan pengguna
 
 Taruh di `klien/`, satu berkas per perusahaan — `adaro.svg`,

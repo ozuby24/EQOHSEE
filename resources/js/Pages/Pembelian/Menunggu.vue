@@ -13,7 +13,7 @@ defineOptions({ layout: PublicLayout });
 
 const props = propHalaman<{
   nomor: string; total: number; status: string; statusLabel: string; membership: boolean;
-  tautan: { bayar: string; langganan: string };
+  tautan: { bayar: string; langganan: string; aplikasi?: string };
 }>();
 
 let pewaktu: ReturnType<typeof setInterval> | null = null;
@@ -46,8 +46,12 @@ onBeforeUnmount(() => { if (pewaktu) clearInterval(pewaktu); });
           Tagihan <span class="num font-semibold">{{ props.nomor }}</span> lunas
           ({{ rupiah(props.total) }}).<template v-if="props.membership"> Langganan workspace Anda sudah aktif.</template>
         </p>
-        <a v-if="props.membership" :href="props.tautan.langganan"
-           class="inline-block mt-5 rounded-xl bg-cam-lime px-5 py-2.5 text-[13px] font-bold text-white hover:bg-cam-lime-dark">Buka halaman Langganan</a>
+        <div v-if="props.membership" class="mt-5 flex flex-wrap justify-center gap-2">
+          <a :href="props.tautan.aplikasi ?? '/dashboard'"
+             class="rounded-xl bg-cam-lime px-5 py-2.5 text-[13px] font-bold text-white hover:bg-cam-lime-dark">Masuk ke aplikasi</a>
+          <a :href="props.tautan.langganan"
+             class="rounded-xl border border-stone-200 px-5 py-2.5 text-[13px] font-bold text-cam-ink hover:bg-stone-50">Lihat langganan</a>
+        </div>
       </template>
 
       <template v-else>

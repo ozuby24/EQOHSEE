@@ -60,10 +60,24 @@ class IklanJaringanController extends Controller
             'status' => ['required', 'string', \Illuminate\Validation\Rule::in(Jaringan::STATUS_UNIT)],
         ]);
 
-        if (Jaringan::bolehMelihat($request->user())) {
+        // Iklan uji pratinjau admin tidak ikut dihitung.
+        if (Jaringan::bolehMelihat($request->user()) && ! Jaringan::pratinjauAdmin($request->user())) {
             Jaringan::catatUnit($data['jenis'], $data['status']);
         }
 
         return response()->noContent();
+    }
+
+    /** Nyalakan/matikan pratinjau iklan uji untuk admin ini (sesi saja). */
+    public function pratinjau(Request $request)
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+
+        $nyala = ! $request->session()->get(Jaringan::PRATINJAU, false);
+        $request->session()->put(Jaringan::PRATINJAU, $nyala);
+
+        return back()->with('ok', $nyala
+            ? 'Pratinjau iklan uji menyala untuk sesi admin ini: buka halaman modul (mis. Dashboard, Audit SMKP) — setiap unit menampilkan keadaannya. Iklan uji tidak dihitung dan tidak dibayar.'
+            : 'Pratinjau iklan uji dimatikan.');
     }
 }

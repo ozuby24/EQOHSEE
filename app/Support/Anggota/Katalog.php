@@ -138,7 +138,8 @@ final class Katalog
             'SILVER' => [
                 'nama' => 'Silver — Personal IUJP', 'sebutan' => 'Untuk perusahaan jasa pertambangan (IUJP)',
                 'lencana' => 'perak', 'harga_bulanan' => 149000, 'harga_tahunan' => 1490000,
-                'uji_coba_hari' => 0, 'dapat_dibeli_sendiri' => true, 'urutan' => 2,
+                // Paket uji coba sejak Update 35 (anggota.uji_coba_paket); lamanya dari anggota.uji_coba_hari.
+                'uji_coba_hari' => 7, 'dapat_dibeli_sendiri' => true, 'urutan' => 2,
                 'fitur' => $dasar($audit('0') + [
                     'modul.hazrep' => '1',
                     'ekspor.pdf' => '1', 'ekspor.excel' => '0', 'dasbor.konsolidasi' => '0',
@@ -150,7 +151,7 @@ final class Katalog
             'GOLD' => [
                 'nama' => 'Gold — Professional IUP', 'sebutan' => 'Untuk pemegang IUP dengan hingga 3 IUJP',
                 'lencana' => 'emas', 'harga_bulanan' => 399000, 'harga_tahunan' => 3990000,
-                'uji_coba_hari' => 14, 'dapat_dibeli_sendiri' => true, 'urutan' => 3,
+                'uji_coba_hari' => 0, 'dapat_dibeli_sendiri' => true, 'urutan' => 3,
                 'fitur' => $dasar($audit('0') + [
                     'modul.hazrep' => '1',
                     'ekspor.pdf' => '1', 'ekspor.excel' => '1', 'dasbor.konsolidasi' => 'ringkas',

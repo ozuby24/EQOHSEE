@@ -458,6 +458,13 @@ class PembelianController extends Controller
                dapat disalin — itu satu-satunya cara pembeli sampai ke
                halaman bayarnya. */
             'tautanBayar' => route('pembelian.bayar', $pesanan->token),
+
+            /* Admin menguji pelunasan otomatis (Update 35): notifikasi QRIS
+               "lunas" simulasi lewat ProsesBayar — tanpa uang, tanpa
+               unggah bukti, tidak dihitung sebagai pendapatan. */
+            'simulasi' => $pesanan->bolehDibayar() && (int) $pesanan->total > 0
+                && \App\Support\Gerbang\Simulasi::boleh(request()->user(), $pesanan)
+                ? route('bayar.simulasi.kirim', $pesanan->token) : null,
         ]);
     }
 
@@ -540,6 +547,13 @@ class PembelianController extends Controller
                 ? ['dpp' => (int) $pesanan->dpp, 'ppn' => (int) $pesanan->ppn] : null,
             'gerbang' => $pesanan->bolehDibayar() && \App\Support\Gerbang\Gerbang::aktif() && (int) $pesanan->total > 0
                 ? route('bayar.gerbang', $pesanan->token) : null,
+
+            /* Uji pembayaran (Update 35): admin & akun penguji dapat membayar
+               tagihan ini lewat gerbang SIMULASI — QRIS dinamis yang dilunasi
+               notifikasi bertanda tangan, tanpa uang. Pelanggan tidak melihatnya. */
+            'simulasi' => $pesanan->bolehDibayar() && (int) $pesanan->total > 0
+                && \App\Support\Gerbang\Simulasi::boleh(request()->user(), $pesanan)
+                ? route('bayar.simulasi.mulai', $pesanan->token) : null,
 
             /* Menggantikan kalimat bawaan kerangka publik, yang menyebut
                jawaban anonim untuk penilaian PTPKKP — keliru di halaman

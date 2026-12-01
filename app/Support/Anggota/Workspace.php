@@ -11,7 +11,9 @@ use Illuminate\Support\Str;
 /**
  * Workspace Cloud (FSD §5.1): pengguna Bronze — yang tinggal di
  * perusahaan demo — membuat perusahaannya sendiri, menjadi pemiliknya,
- * dan mendapat uji coba Gold sekali per akun (K-08).
+ * dan mendapat uji coba sekali per akun (K-08): sejak Update 35 Silver
+ * 7 hari (anggota.uji_coba_paket / anggota.uji_coba_hari), dibatasi
+ * BatasUjiCoba sampai Berita Acara Tahap I.
  */
 final class Workspace
 {
@@ -36,13 +38,13 @@ final class Workspace
 
             $u->forceFill(['company_id' => $company->id])->save();
 
-            $gold = Paket::kode(Paket::GOLD);
-            $hari = (int) ($gold?->uji_coba_hari ?: config('anggota.uji_coba_hari', 14));
+            $paket = Paket::kode(self::paketUjiCoba());
+            $hari = self::hariUjiCoba(self::paketUjiCoba());
 
-            if ($gold && $hari > 0 && ! self::pernahUjiCoba($u)) {
+            if ($paket && $hari > 0 && ! self::pernahUjiCoba($u)) {
                 $l = Langganan::create([
                     'company_id' => $company->id,
-                    'paket_id'   => $gold->id,
+                    'paket_id'   => $paket->id,
                     'siklus'     => 'bulanan',
                     'status'     => Langganan::UJI_COBA,
                     'mulai'      => today(),
@@ -51,26 +53,53 @@ final class Workspace
                     'dibuat_oleh' => $u->id,
                 ]);
 
-                // Gold: satu modul audit pilihan — SMKP bawaannya, dapat diganti di /langganan.
+                // Satu modul audit pilihan (kuota.modul_audit) — SMKP bawaannya, dapat diganti di /langganan.
                 LanggananModul::create([
                     'langganan_id' => $l->id, 'modul' => 'audit.smkp', 'sumber' => 'pilihan',
                     'mulai' => today(), 'berakhir' => null,
                 ]);
 
                 Riwayat::catat($l, 'uji_coba', [
-                    'user_id' => $u->id, 'paket_baru_id' => $gold->id, 'oleh' => 'user',
+                    'user_id' => $u->id, 'paket_baru_id' => $paket->id, 'oleh' => 'user',
                     'data' => ['hari' => $hari],
                 ]);
             }
 
             Hak::lupakan();
 
-            /* Uji coba Gold memuat satu modul audit: pemilik langsung menjadi
+            /* Uji coba memuat satu modul audit: pemilik langsung menjadi
                auditor workspace-nya sendiri (Update 31). */
             PeranWorkspace::selaraskan($company);
 
             return $company;
         });
+    }
+
+    /** Kode paket uji coba workspace baru (bawaan SILVER sejak Update 35). */
+    public static function paketUjiCoba(): string
+    {
+        $kode = strtoupper((string) config('anggota.uji_coba_paket', Paket::SILVER));
+
+        return in_array($kode, Paket::URUTAN, true) ? $kode : Paket::SILVER;
+    }
+
+    /** Lama uji coba untuk paket ini; 0 bila paket ini bukan paket uji coba. */
+    public static function hariUjiCoba(string $kode): int
+    {
+        return strtoupper($kode) === self::paketUjiCoba() ? max(0, (int) config('anggota.uji_coba_hari', 7)) : 0;
+    }
+
+    /**
+     * Uji coba untuk teks layar dan surel — satu sumber, supaya tidak ada lagi
+     * halaman yang menjanjikan "Gold 14 hari" sesudah aturannya berubah.
+     *
+     * @return array{paket:string, nama:string, hari:int}
+     */
+    public static function ujiCoba(): array
+    {
+        $kode = self::paketUjiCoba();
+
+        return ['paket' => $kode, 'nama' => ucfirst(strtolower($kode)), 'hari' => self::hariUjiCoba($kode)];
     }
 
     /** Satu uji coba per akun, dicatat di riwayat menurut user_id. */

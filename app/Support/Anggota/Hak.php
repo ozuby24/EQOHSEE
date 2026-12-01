@@ -135,6 +135,8 @@ final class Hak
             'pemilik'   => $company && (int) $company->pemilik_user_id === (int) $u->id,
             'workspace' => $company && ! $company->demo,
             'pernahUjiCoba' => Workspace::pernahUjiCoba($u),
+            // Paket & lama uji coba (Update 35: Silver 7 hari) — satu sumber teks layar.
+            'ujiCoba'   => Workspace::ujiCoba(),
             // Penawaran lanjut personal sesudah uji coba (Update 33) — chip, pop-up, harga.
             'penawaran' => Konversi::penawaran($u),
         ];

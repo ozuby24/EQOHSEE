@@ -45,6 +45,14 @@ final class Jaringan
     /** Akhiran versi Inertia untuk dokumen beriklan (HandleInertiaRequests::version). */
     public const VERSI = '+iklan';
 
+    /**
+     * Kunci sesi pratinjau iklan admin (Update 35). Admin tidak pernah melihat
+     * iklan — sehingga pemilik yang memeriksa situsnya sendiri selalu menyimpulkan
+     * "iklan tidak muncul". Dengan pratinjau, admin melihat unit iklan UJI
+     * (data-adtest="on", tidak dihitung & tidak dibayar Google) beserta keadaannya.
+     */
+    public const PRATINJAU = 'iklan.pratinjau_admin';
+
     private const MEMO = 'iklan.jaringan.pengaturan';
 
     /** Prefiks nama rute yang tidak pernah beriklan. */
@@ -242,10 +250,18 @@ final class Jaringan
 
     /* ──────────────────────── Siapa & di mana ──────────────────────── */
 
+    /** Admin yang menyalakan pratinjau iklan uji di sesinya. */
+    public static function pratinjauAdmin(?User $u): bool
+    {
+        return $u !== null && $u->isAdmin() && request()->hasSession()
+            && request()->session()->get(self::PRATINJAU) === true;
+    }
+
     /** Akun ini boleh diperlihatkan iklan pihak ketiga? */
     public static function bolehMelihat(?User $u): bool
     {
-        if (! $u || $u->isAdmin()) return false;
+        if (! $u) return false;
+        if ($u->isAdmin()) return self::pratinjauAdmin($u);
 
         if (Hak::cloud()) return Hak::boleh($u, 'iklan.tampil');
 
@@ -356,10 +372,10 @@ final class Jaringan
         $adsense = null;
         if (self::adsenseSiap($r) && $halaman) {
             $unit = [];
-            foreach ($p['adsense']['unit'] as $jenis => $u) {
-                $sah = $u['aktif'] && self::slotSah($u['slot'])
-                    && ($jenis !== 'infeed' || self::layoutSah($u['layout'] ?? null));
-                $unit[$jenis] = $sah ? array_filter(['slot' => $u['slot'], 'layout' => $u['layout'] ?? null]) : null;
+            foreach ($p['adsense']['unit'] as $jenis => $isi) {
+                $sah = $isi['aktif'] && self::slotSah($isi['slot'])
+                    && ($jenis !== 'infeed' || self::layoutSah($isi['layout'] ?? null));
+                $unit[$jenis] = $sah ? array_filter(['slot' => $isi['slot'], 'layout' => $isi['layout'] ?? null]) : null;
             }
             $adsense = [
                 'client' => $p['adsense']['client'],
@@ -367,6 +383,8 @@ final class Jaringan
                 'slot'   => $unit['tampilan']['slot'] ?? null,
                 'unit'   => $unit,
                 'npa'    => $p['adsense']['npa'],
+                // Pratinjau admin: iklan uji (data-adtest) + keadaan unit terlihat.
+                'uji'    => self::pratinjauAdmin($u),
             ];
         }
 
@@ -436,8 +454,15 @@ final class Jaringan
         }
         $diminta = array_sum($jumlah);
 
+        /* Hak iklan paket Bronze di basis data (dapat diubah admin): bila
+           dimatikan, tidak ada satu akun pun yang diperlihatkan iklan. */
+        $bronze = \App\Models\Anggota\Paket::kode(\App\Models\Anggota\Paket::BRONZE);
+        $hakBronze = $bronze ? \App\Models\Anggota\Fitur::query()->where('paket_id', $bronze->id)
+            ->where('kunci', 'iklan.tampil')->value('nilai') : null;
+
         [$nada, $diagnosis] = match (true) {
             ! self::adsenseSiap() => ['gawat', 'AdSense tidak aktif untuk domain ini — periksa sakelar, kode penerbit, dan daftar domain di Monetisasi → Pengaturan.'],
+            Hak::cloud() && $hakBronze === '0' => ['gawat', 'Hak "iklan.tampil" paket Bronze dimatikan — tidak ada akun gratis yang diperlihatkan iklan. Nyalakan lagi di pengaturan paket (Monetization Center).'],
             $diminta === 0 => ['ingat', 'Belum ada unit yang diminta. Unit hanya tampil bagi akun Bronze di halaman modul, Dashboard, pengumuman, dan kursus — tidak di halaman harga, tagihan, langganan, formulir, atau bagi admin dan paket berbayar.'],
             $jumlah['terisi'] === 0 && $jumlah['kosong'] > 0 => ['gawat', 'Unit diminta tetapi Google belum mengisinya. Hampir selalu karena situs belum disetujui: buka AdSense → Situs, status eqohsee.id harus "Siap". Unit yang baru dibuat juga perlu ±1 jam sebelum tayang.'],
             $jumlah['diblokir'] > $jumlah['terisi'] + $jumlah['kosong'] => ['ingat', 'Sebagian besar unit tidak pernah diproses skrip AdSense — pemblokir iklan di peramban atau jaringan kantor/site yang menutup domain Google.'],

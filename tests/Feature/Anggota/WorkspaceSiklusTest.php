@@ -30,7 +30,7 @@ class WorkspaceSiklusTest extends TestCase
     }
 
     #[Test]
-    public function membuat_workspace_memindahkan_pengguna_dan_memulai_uji_coba_gold(): void
+    public function membuat_workspace_memindahkan_pengguna_dan_memulai_uji_coba_silver(): void
     {
         $u = $this->bronze();
 
@@ -45,8 +45,10 @@ class WorkspaceSiklusTest extends TestCase
 
         $l = Langganan::hidupUntuk($c->id);
         $this->assertSame(Langganan::UJI_COBA, $l->status);
-        $this->assertSame('GOLD', $l->paket->kode);
-        $this->assertSame(today()->addDays(14)->toDateString(), $l->berakhir->toDateString());
+        // Update 35: uji coba Silver 7 hari (bukan lagi Gold 14 hari).
+        $this->assertSame('SILVER', $l->paket->kode);
+        $this->assertSame(today()->addDays(7)->toDateString(), $l->berakhir->toDateString());
+        $this->assertSame(1, Hak::kuota($u, 'kuota.iujp'), 'Uji coba Silver: satu IUJP.');
         $this->assertTrue(Hak::boleh($u, 'audit.smkp'));
         $this->assertFalse(Hak::boleh($u, 'iklan.pembuka_modul'));
 

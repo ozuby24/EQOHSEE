@@ -19,6 +19,8 @@ final class Gerbang
     public const MANUAL   = 'manual';
     public const MIDTRANS = 'midtrans';
     public const XENDIT   = 'xendit';
+    /** Uji alur otomatis tanpa uang (Update 35). Bukan PILIHAN gateway aktif — lihat Simulasi. */
+    public const SIMULASI = 'simulasi';
 
     public const PILIHAN = [self::MANUAL, self::MIDTRANS, self::XENDIT];
 
@@ -26,6 +28,7 @@ final class Gerbang
         self::MANUAL   => 'Manual (QRIS/transfer + verifikasi admin)',
         self::MIDTRANS => 'Midtrans Snap',
         self::XENDIT   => 'Xendit Invoice',
+        self::SIMULASI => 'Simulasi (uji, tanpa uang)',
     ];
 
     /** Gateway yang dipilih (belum tentu siap). */

@@ -83,10 +83,15 @@ function terisi(u: HTMLElement): boolean {
    tidak pernah memproses unit ini (pemblokir iklan, jaringan site yang
    menutup Google, skrip gagal dimuat). */
 let terlapor = false;
+/* Pratinjau admin (Update 35): iklan uji tidak dilaporkan, dan keadaannya
+   ditampilkan di kotak unit alih-alih unitnya disembunyikan. */
+const uji = computed(() => !!adsense.value?.uji);
+const keadaanUji = ref<StatusUnitAdsense | null>(null);
 function lapor(status: StatusUnitAdsense) {
   if (terlapor) return;
   terlapor = true;
-  laporUnitAdsense(props.jenis, status);
+  keadaanUji.value = status;
+  if (!uji.value) laporUnitAdsense(props.jenis, status);
 }
 
 function statusDari(u: HTMLElement, akhir: boolean): StatusUnitAdsense | null {
@@ -152,27 +157,34 @@ const kelas = computed(() => `eq-adsense eq-adsense-${props.jenis}`);
 </script>
 
 <template>
-  <aside v-if="tampil && adsense && unit" v-show="!kosong" :class="kelas" aria-label="Iklan">
+  <aside v-if="tampil && adsense && unit" v-show="!kosong || uji" :class="[kelas, { 'eq-adsense-uji': uji }]" aria-label="Iklan">
     <div class="eq-adsense-kepala">
-      <span class="eq-adsense-label">Iklan</span>
+      <span class="eq-adsense-label">Iklan<template v-if="uji"> · uji ({{ jenis }})</template></span>
       <a v-if="jaringan?.hilangkan" :href="jaringan.hilangkan" class="eq-adsense-hilangkan">Hilangkan iklan</a>
     </div>
 
     <ins v-if="jenis === 'multipleks'" ref="el" class="adsbygoogle eq-adsense-unit"
-         :data-ad-client="adsense.client" :data-ad-slot="unit.slot"
+         :data-ad-client="adsense.client" :data-ad-slot="unit.slot" :data-adtest="uji ? 'on' : undefined"
          data-ad-format="autorelaxed" :data-page-url="alamatHalaman" />
 
     <ins v-else-if="jenis === 'infeed'" ref="el" class="adsbygoogle eq-adsense-unit"
-         :data-ad-client="adsense.client" :data-ad-slot="unit.slot"
+         :data-ad-client="adsense.client" :data-ad-slot="unit.slot" :data-adtest="uji ? 'on' : undefined"
          data-ad-format="fluid" :data-ad-layout-key="unit.layout" :data-page-url="alamatHalaman" />
 
     <ins v-else-if="jenis === 'artikel'" ref="el" class="adsbygoogle eq-adsense-unit" style="text-align:center"
-         :data-ad-client="adsense.client" :data-ad-slot="unit.slot"
+         :data-ad-client="adsense.client" :data-ad-slot="unit.slot" :data-adtest="uji ? 'on' : undefined"
          data-ad-layout="in-article" data-ad-format="fluid" :data-page-url="alamatHalaman" />
 
     <ins v-else ref="el" class="adsbygoogle eq-adsense-unit"
-         :data-ad-client="adsense.client" :data-ad-slot="unit.slot"
+         :data-ad-client="adsense.client" :data-ad-slot="unit.slot" :data-adtest="uji ? 'on' : undefined"
          data-ad-format="auto" data-full-width-responsive="true" :data-page-url="alamatHalaman" />
+
+    <p v-if="uji" class="eq-adsense-keadaan" role="status">
+      <template v-if="keadaanUji === 'terisi'">Google mengisi unit ini — iklan tayang.</template>
+      <template v-else-if="keadaanUji === 'kosong'">Google belum mengisi unit ini (unfilled) — periksa status situs di AdSense → Situs.</template>
+      <template v-else-if="keadaanUji === 'diblokir'">Skrip AdSense tidak memproses unit ini — pemblokir iklan atau jaringan menutup Google.</template>
+      <template v-else>Menunggu jawaban Google… (unit {{ unit.slot }})</template>
+    </p>
   </aside>
 </template>
 
@@ -226,7 +238,9 @@ const kelas = computed(() => `eq-adsense eq-adsense-${props.jenis}`);
 
 /* Anjuran Google untuk unit tanpa iklan; berlaku seketika, sebelum
    pemeriksaan berwaktu di atas sempat berjalan. */
-.eq-adsense:has(ins.adsbygoogle[data-ad-status="unfilled"]) { display: none; }
+.eq-adsense:has(ins.adsbygoogle[data-ad-status="unfilled"]):not(.eq-adsense-uji) { display: none; }
+.eq-adsense-uji { border-color: #D97706; }
+.eq-adsense-keadaan { margin-top: .45rem; font-size: 11.5px; font-weight: 600; color: #92400E; }
 
 :root[data-tema="gelap"] .eq-adsense {
   --adsense-garis: #2A3B40; --adsense-latar: #121C20; --adsense-label: #8FA39C; --adsense-tautan: #A9CF5E;

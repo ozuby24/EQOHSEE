@@ -12,8 +12,8 @@ use Illuminate\Support\Str;
  * Dua kelompok pengguna gratis butuh dorongan yang berbeda, dan memberi
  * keduanya pesan yang sama membuang tayangan:
  *
- *  - belum pernah uji coba → dorongan termurah adalah uji coba Gold
- *    14 hari (tanpa pembayaran). Pop-up pembuka menjagokan itu.
+ *  - belum pernah uji coba → dorongan termurah adalah uji coba (Silver
+ *    7 hari sejak Update 35, tanpa pembayaran). Pop-up pembuka menjagokan itu.
  *  - uji coba sudah habis TANPA membayar → mereka sudah merasakan
  *    produknya dan memutuskan tidak (atau belum) membayar harga penuh.
  *    Mereka mendapat penawaran lanjut personal: kupon satu workspace,
@@ -51,7 +51,7 @@ final class Konversi
      * Penawaran yang sedang berlaku untuk akun ini — hanya pemilik workspace
      * yang tidak sedang berlangganan (atau uji coba).
      *
-     * @return array{kode:string, label:string, berakhir:?string, sisaHari:int, tautan:string, tautanSilver:string}|null
+     * @return array{kode:string, label:string, berakhir:?string, sisaHari:int, paket:string, tautan:string, tautanGold:string}|null
      */
     public static function penawaran(?User $u): ?array
     {
@@ -67,13 +67,15 @@ final class Konversi
             'label'    => $k->label(),
             'berakhir' => $k->berakhir?->toDateString(),
             'sisaHari' => $k->berakhir ? max(0, (int) today()->diffInDays($k->berakhir, false)) + 1 : 0,
-            'tautan'       => route('harga.checkout', ['paket' => 'gold', 'kupon' => $k->kode]),
-            'tautanSilver' => route('harga.checkout', ['paket' => 'silver', 'kupon' => $k->kode]),
+            /* Lanjut paket yang dicoba (Silver sejak Update 35); Gold sebagai naik kelas. */
+            'paket'      => Workspace::ujiCoba()['nama'],
+            'tautan'     => route('harga.checkout', ['paket' => strtolower(Workspace::paketUjiCoba()), 'kupon' => $k->kode]),
+            'tautanGold' => route('harga.checkout', ['paket' => 'gold', 'kupon' => $k->kode]),
         ];
     }
 
     /**
-     * Akun ini dapat memulai uji coba Gold sekarang: belum pernah, dan belum
+     * Akun ini dapat memulai uji coba sekarang: belum pernah, dan belum
      * berada di workspace (uji coba lahir dari "Buat workspace"). Anggota
      * workspace orang lain tidak ditawari tombol yang hanya berujung galat.
      */

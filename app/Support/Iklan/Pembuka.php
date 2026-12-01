@@ -223,7 +223,7 @@ final class Pembuka
         ],
         'PROMO-GOLD' => [
             'slot' => 'pembuka_modul', 'judul' => 'Satu workspace untuk IUP dan 3 IUJP',
-            'isi' => 'Gold Rp399rb/bulan: konsolidasi kontraktor, ekspor Excel, 10 pengguna. Coba gratis 14 hari tanpa kartu.',
+            'isi' => 'Gold Rp399rb/bulan: konsolidasi kontraktor, ekspor Excel, 10 pengguna. Mulai dari uji coba Silver 7 hari tanpa kartu.',
             'jenis_materi' => 'promo', 'durasi_detik' => 5, 'ajakan' => 'Coba Gold', 'tautan' => '/harga',
             'bobot' => 2, 'cadangan' => true, 'aktif' => true,
         ],

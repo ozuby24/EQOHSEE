@@ -29,6 +29,8 @@ interface IklanPembuka {
 }
 
 const halaman = usePage<any>();
+/* Paket & lama uji coba (Update 35) — dari prop bersama `hak`, bukan teks tetap. */
+const hak = computed(() => (halaman.props.hak ?? null) as { ujiCoba?: { nama: string; hari: number } } | null);
 const iklan = ref<IklanPembuka | null>(null);
 const sisa = ref(0);
 const kotak = ref<HTMLElement | null>(null);
@@ -221,19 +223,19 @@ onBeforeUnmount(berhenti);
         </form>
 
         <!-- Ajakan menurut keadaan akun (Update 33): penawaran lanjut personal →
-             uji coba Gold (bila dapat dimulai) → Silver. -->
+             uji coba (bila dapat dimulai; Silver 7 hari sejak Update 35) → Silver. -->
         <div class="iklan-ajakan">
           <template v-if="iklan.ajakan.penawaran">
             <a :href="iklan.ajakan.penawaran.tautan" class="iklan-tombol iklan-tombol-utama" @click="klik('klik_upgrade')">
-              Lanjutkan Gold — hemat {{ iklan.ajakan.penawaran.label }} · {{ iklan.ajakan.penawaran.sisaHari }} hari lagi
+              Lanjutkan {{ iklan.ajakan.penawaran.paket }} — hemat {{ iklan.ajakan.penawaran.label }} · {{ iklan.ajakan.penawaran.sisaHari }} hari lagi
             </a>
-            <a :href="iklan.ajakan.penawaran.tautanSilver" class="iklan-tombol" @click="klik('klik_upgrade')">
-              Hilangkan iklan — Silver hemat {{ iklan.ajakan.penawaran.label }}
+            <a :href="iklan.ajakan.penawaran.tautanGold" class="iklan-tombol" @click="klik('klik_upgrade')">
+              Naik ke Gold — hemat {{ iklan.ajakan.penawaran.label }}
             </a>
           </template>
           <template v-else-if="iklan.ajakan.ujiCoba">
             <a :href="iklan.ajakan.ujiCoba" class="iklan-tombol iklan-tombol-utama" @click="klik('klik_upgrade')">
-              Coba Gold gratis 14 hari — tanpa iklan
+              Coba {{ hak?.ujiCoba?.nama ?? 'Silver' }} gratis {{ hak?.ujiCoba?.hari ?? 7 }} hari — tanpa iklan
             </a>
             <a :href="iklan.ajakan.silver" class="iklan-tombol" @click="klik('klik_upgrade')">
               Hilangkan iklan — mulai Silver Rp149rb/bln

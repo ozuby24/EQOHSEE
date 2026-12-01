@@ -228,8 +228,9 @@ final class Pembelian
         ];
 
         return [
+            /* Pelunasan lewat gerbang SIMULASI (Update 35) bukan uang. */
             'masuk' => $rapi($hitung(
-                Pesanan::query()->where('status', Pesanan::LUNAS)
+                Pesanan::query()->where('status', Pesanan::LUNAS)->bukanSimulasi()
             )),
 
             'ditunggu' => $rapi($hitung(
@@ -246,7 +247,7 @@ final class Pembelian
             )),
 
             'bulanIni' => $rapi($hitung(
-                Pesanan::query()->where('status', Pesanan::LUNAS)
+                Pesanan::query()->where('status', Pesanan::LUNAS)->bukanSimulasi()
                     ->whereBetween('diverifikasi_pada', [
                         $kini->copy()->startOfMonth(),
                         $kini->copy()->endOfMonth(),

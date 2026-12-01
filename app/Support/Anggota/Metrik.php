@@ -69,7 +69,7 @@ final class Metrik
             'berhentiBulanIni' => DB::table('anggota_riwayat')->where('peristiwa', 'berhenti')
                 ->where('created_at', '>=', $kini->copy()->startOfMonth())->count(),
             'tagihanTerbuka' => ['jumlah' => (clone $terbuka)->count(), 'nilai' => (int) (clone $terbuka)->sum('total')],
-            'masukBulanIni' => (int) $membership()->where('status', Pesanan::LUNAS)
+            'masukBulanIni' => (int) $membership()->where('status', Pesanan::LUNAS)->bukanSimulasi()
                 ->whereBetween('diverifikasi_pada', [$kini->copy()->startOfMonth(), $kini->copy()->endOfMonth()])->sum('total'),
             'tanpaLangganan' => Company::query()->where('demo', false)->whereDoesntHave('langgananHidup')->count(),
             // Perkiraan pendapatan sponsor 30 hari (eksklusif + eCPM + prospek) — di luar MRR.

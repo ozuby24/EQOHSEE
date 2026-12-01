@@ -42,15 +42,17 @@ class AnggotaPaket extends Command
                     $paket = Paket::create([
                         'kode' => $kode, 'nama' => $def['nama'], 'lencana' => $def['lencana'],
                         'harga_bulanan' => $def['harga_bulanan'], 'harga_tahunan' => $def['harga_tahunan'],
-                        'uji_coba_hari' => $kode === Paket::GOLD
-                            ? (int) config('anggota.uji_coba_hari', $def['uji_coba_hari']) : $def['uji_coba_hari'],
+                        'uji_coba_hari' => \App\Support\Anggota\Workspace::hariUjiCoba($kode),
                         'dapat_dibeli_sendiri' => $def['dapat_dibeli_sendiri'],
                         'aktif' => true, 'urutan' => $def['urutan'],
                     ]);
                     $baruPaket++;
                 } else {
+                    /* uji_coba_hari ikut diselaraskan (Update 35): uji coba berpindah
+                       dari Gold 14 hari ke Silver 7 hari, dan server lama harus ikut. */
                     $paket->update(['nama' => $def['nama'], 'lencana' => $def['lencana'], 'urutan' => $def['urutan'],
-                        'dapat_dibeli_sendiri' => $def['dapat_dibeli_sendiri']]);
+                        'dapat_dibeli_sendiri' => $def['dapat_dibeli_sendiri'],
+                        'uji_coba_hari' => \App\Support\Anggota\Workspace::hariUjiCoba($kode)]);
                 }
 
                 $ada = $paket->fitur()->get()->keyBy('kunci');

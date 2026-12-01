@@ -91,7 +91,7 @@ class LanggananController extends Controller
                     'paket' => $r->paket_baru_id ? ($paket[$r->paket_baru_id] ?? null) : null,
                     'oleh' => $r->oleh,
                 ])->values() : [],
-            'ujiCoba' => ['pernah' => Workspace::pernahUjiCoba($u), 'hari' => (int) config('anggota.uji_coba_hari', 14)],
+            'ujiCoba' => ['pernah' => Workspace::pernahUjiCoba($u)] + Workspace::ujiCoba(),
             'tautan' => [
                 'harga' => route('harga'), 'workspace' => route('workspace.baru'),
                 'tambahan' => route('langganan.tambahan'), 'modul' => route('langganan.modul'),
