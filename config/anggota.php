@@ -35,8 +35,19 @@ return [
 
     /* Gerbang pembayaran SIMULASI (Update 35): uji alur QRIS otomatis →
        lunas → akses tanpa uang. Hanya admin dan akun penguji (surel di
-       Monetisasi → Pengaturan, cadangannya ANGGOTA_PENGUJI_BAYAR). */
-    'simulasi_bayar'     => (bool) env('ANGGOTA_SIMULASI_BAYAR', true),
+       Monetisasi → Pengaturan, cadangannya ANGGOTA_PENGUJI_BAYAR).
+
+       MATI di produksi kecuali dinyalakan tegas lewat ANGGOTA_SIMULASI_BAYAR.
+       Ia tidak pernah menjadi gerbang pelanggan (Gerbang::untuk tidak
+       memulangkannya) dan pelunasannya sudah terkunci Simulasi::boleh pada
+       admin/penguji — jadi ini bukan menambal lubang, melainkan bawaan yang
+       gagal-aman untuk alat yang menyentuh uang: di server sungguhan ia harus
+       dinyalakan dengan sengaja, bukan diam-diam menyala karena lupa dimatikan.
+       Di lokal dan staging tetap otomatis nyala supaya uji alur tidak repot. */
+    'simulasi_bayar'     => (bool) env(
+        'ANGGOTA_SIMULASI_BAYAR',
+        env('APP_ENV', 'production') !== 'production',
+    ),
     'penguji_bayar'      => (string) env('ANGGOTA_PENGUJI_BAYAR', ''),
     'tenggang_hari'      => (int) env('ANGGOTA_TENGGANG_HARI', 7),
     'terbatas_hari'      => (int) env('ANGGOTA_TERBATAS_HARI', 30),
