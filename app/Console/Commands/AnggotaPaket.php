@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Anggota\{Fitur, Paket};
 use App\Models\Pembelian\Produk;
-use App\Support\Anggota\{Hak, Katalog};
+use App\Support\Anggota\{Hak, Katalog, Workspace};
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -42,7 +42,7 @@ class AnggotaPaket extends Command
                     $paket = Paket::create([
                         'kode' => $kode, 'nama' => $def['nama'], 'lencana' => $def['lencana'],
                         'harga_bulanan' => $def['harga_bulanan'], 'harga_tahunan' => $def['harga_tahunan'],
-                        'uji_coba_hari' => \App\Support\Anggota\Workspace::hariUjiCoba($kode),
+                        'uji_coba_hari' => Workspace::hariUjiCoba($kode),
                         'dapat_dibeli_sendiri' => $def['dapat_dibeli_sendiri'],
                         'aktif' => true, 'urutan' => $def['urutan'],
                     ]);
@@ -52,7 +52,7 @@ class AnggotaPaket extends Command
                        dari Gold 14 hari ke Silver 7 hari, dan server lama harus ikut. */
                     $paket->update(['nama' => $def['nama'], 'lencana' => $def['lencana'], 'urutan' => $def['urutan'],
                         'dapat_dibeli_sendiri' => $def['dapat_dibeli_sendiri'],
-                        'uji_coba_hari' => \App\Support\Anggota\Workspace::hariUjiCoba($kode)]);
+                        'uji_coba_hari' => Workspace::hariUjiCoba($kode)]);
                 }
 
                 $ada = $paket->fitur()->get()->keyBy('kunci');
@@ -105,7 +105,11 @@ class AnggotaPaket extends Command
         Hak::lupakan();
 
         $this->info("Paket membership: {$baruPaket} paket baru, {$baruFitur} fitur baru, {$ubahFitur} fitur diperbarui, {$baruProduk} butir jual baru.");
-        if (! Hak::cloud()) {
+        if (Hak::cloud()) {
+            // Terlihat di keluaran deploy: .env templat lama (14 hari) langsung ketahuan.
+            $uji = Workspace::ujiCoba();
+            $this->line("Uji coba workspace baru: {$uji['nama']} {$uji['hari']} hari.");
+        } else {
             $this->line('Mode dedicated: paket & matriks hak diterbitkan, butir jual Cloud tidak. '
                 .'Setelah ANGGOTA_MODE=cloud, jalankan ulang php artisan anggota:paket.');
         }

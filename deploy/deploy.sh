@@ -552,6 +552,16 @@ fi
 # tidak diam-diam penuh oleh berkas yang tidak pernah ada yang menghapus.
 ls -1t "$CADANGAN"/db-* 2>/dev/null | tail -n +11 | xargs -r rm -f
 
+# Konfigurasi tersimpan (bootstrap/cache/config.php) masih milik deploy
+# SEBELUMNYA. Tanpanya migrasi dan perintah *:pasang, pembelian:katalog,
+# serta anggota:paket di bawah membaca config/*.php yang LAMA: kunci baru
+# belum ada, nilai yang berubah masih nilai lama. Update 35 misalnya:
+# anggota:paket menyelaraskan hari uji coba paket dari config, dan dari
+# cache lama ia membaca 14 (Gold), bukan 7 (Silver). Situs sedang dalam
+# mode perawatan; cache-nya dibuat ulang di langkah "Laravel optimize".
+echo "==> Clearing cached config"
+php artisan config:clear
+
 echo "==> Running database migrations"
 php artisan migrate --force
 
@@ -804,6 +814,18 @@ APP_DEBUG_KINI="$(grep -E '^APP_DEBUG=' "$REPO_DIR/.env" | cut -d= -f2- | tr -d 
 if [ "$APP_DEBUG_KINI" = "true" ] || [ "$APP_DEBUG_KINI" = "1" ]; then
     echo "!!  APP_DEBUG=true di server: halaman galat membocorkan isi .env kepada siapa pun."
     echo "!!  Setel APP_DEBUG=false, lalu jalankan: php artisan config:cache"
+fi
+
+# Uji coba workspace (PASANG Update 35): Silver 7 hari. `.env` yang dibuat
+# dari .env.example lama memuat ANGGOTA_UJI_COBA_HARI=14 — sisa uji coba
+# Gold — dan dengan itu workspace baru mendapat Silver 14 hari, bukan 7.
+# Hanya diingatkan, tidak diubah otomatis, sama seperti APP_LOCALE: nilai
+# lain dianggap pilihan pengelola server. Baris yang tidak ada = 7.
+UJI_COBA_HARI_KINI="$(grep -E '^ANGGOTA_UJI_COBA_HARI=' "$REPO_DIR/.env" | cut -d= -f2- | tr -d "\"'[:space:]" || true)"
+if [ "$UJI_COBA_HARI_KINI" = "14" ]; then
+    echo "!!  ANGGOTA_UJI_COBA_HARI=14 di .env (sisa uji coba Gold): workspace baru mendapat uji coba 14 hari."
+    echo "!!  Aturannya kini Silver 7 hari — ubah menjadi 7 atau hapus barisnya, lalu jalankan:"
+    echo "!!      php artisan config:cache && php artisan anggota:paket"
 fi
 
 echo "==> Keluar dari mode perawatan"

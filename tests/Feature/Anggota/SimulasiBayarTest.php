@@ -123,6 +123,13 @@ class SimulasiBayarTest extends TestCase
         $this->assertNull(Gerbang::untuk(Gerbang::SIMULASI));
         $this->assertSame(Pesanan::MENUNGGU_BAYAR, $p->fresh()->status);
 
+        // ...dan tidak dapat dipilih sebagai gateway aktif: tidak ditawarkan, ditolak bila dikirim.
+        $admin = $this->admin();
+        $this->actingAs($admin)->get('/admin/monetisasi/pengaturan')->assertOk()
+            ->assertInertia(fn ($pg) => $pg->where('bayar.pilihan', fn ($pilihan) => collect($pilihan)->pluck('nilai')->all() === Gerbang::PILIHAN));
+        $this->actingAs($admin)->post('/admin/monetisasi/pengaturan/bayar', ['gerbang' => Gerbang::SIMULASI])->assertSessionHasErrors('gerbang');
+        $this->assertNotSame(Gerbang::SIMULASI, Gerbang::kode());
+
         // Notifikasi sah dengan nominal yang tidak cocok tetap ditolak ProsesBayar.
         $kurang = Simulasi::notifikasi($p);
         $p->forceFill(['total' => (int) $p->total + 1000])->save();

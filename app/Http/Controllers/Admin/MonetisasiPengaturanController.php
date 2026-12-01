@@ -55,7 +55,8 @@ class MonetisasiPengaturanController extends Controller
 
             'bayar' => [
                 'gerbang'  => Gerbang::kode(),
-                'pilihan'  => collect(Gerbang::LABEL)->map(fn ($label, $kode) => ['nilai' => $kode, 'label' => $label])->values(),
+                // Hanya gateway yang dapat dipilih — Simulasi punya label tetapi bukan gateway pelanggan.
+                'pilihan'  => collect(Gerbang::PILIHAN)->map(fn ($kode) => ['nilai' => $kode, 'label' => Gerbang::LABEL[$kode]])->values(),
                 'siap'     => [
                     Gerbang::MIDTRANS => (new Midtrans())->siap(),
                     Gerbang::XENDIT   => (new Xendit())->siap(),

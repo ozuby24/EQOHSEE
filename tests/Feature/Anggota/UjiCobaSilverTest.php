@@ -60,7 +60,7 @@ class UjiCobaSilverTest extends TestCase
         $this->assertSame(['paket' => 'SILVER', 'nama' => 'Silver', 'hari' => 7], Hak::ringkas($u)['ujiCoba']);
 
         // Katalog & DB ikut: hanya paket uji coba yang punya hari uji coba.
-        $this->artisan('anggota:paket')->assertSuccessful();
+        $this->artisan('anggota:paket')->expectsOutputToContain('Uji coba workspace baru: Silver 7 hari.')->assertSuccessful();
         $this->assertSame(7, Paket::kode(Paket::SILVER)->uji_coba_hari);
         $this->assertSame(0, Paket::kode(Paket::GOLD)->uji_coba_hari);
     }

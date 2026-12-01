@@ -6,7 +6,14 @@ bash deploy/deploy.sh          # tanpa migrasi; anggota:paket menyelaraskan hari
 ```
 
 Periksa `.env`: bila ada `ANGGOTA_UJI_COBA_HARI=14`, ubah menjadi `7` (atau hapus
-barisnya — bawaannya 7). Paket uji coba diatur `ANGGOTA_UJI_COBA_PAKET` (bawaan `SILVER`).
+barisnya — bawaannya 7), lalu `php artisan config:cache && php artisan anggota:paket`.
+deploy.sh mengingatkan dengan baris `!!` selama nilai 14 itu masih ada, dan keluaran
+`anggota:paket` menyebut uji coba yang berlaku ("Uji coba workspace baru: Silver 7 hari.").
+Paket uji coba diatur `ANGGOTA_UJI_COBA_PAKET` (bawaan `SILVER`).
+
+deploy.sh kini mengosongkan cache konfigurasi **sebelum** migrasi, supaya migrasi,
+perintah `*:pasang`, dan `anggota:paket` membaca config yang baru — bukan cache deploy
+sebelumnya (dari cache lama, `anggota:paket` masih membaca uji coba 14 hari).
 
 ## Uji coba: Silver 7 hari, sampai Berita Acara Tahap I
 
@@ -56,7 +63,9 @@ tangan yang diproses **jalur yang sama dengan webhook Midtrans/Xendit**
   gerbang simulasi → *QRIS dibayar — lunas* → "Pembayaran diterima otomatis" → aplikasi
   terbuka dalam 5 detik.
 - Pelanggan biasa tidak pernah melihatnya; rute webhook dari luar tidak menerima
-  "simulasi"; pembayaran simulasi bertanda `simulasi` dan **tidak dihitung pendapatan**.
+  "simulasi", dan Simulasi tidak dapat dipilih sebagai gateway aktif (tidak ada di
+  pilihan Monetisasi → Pengaturan); pembayaran simulasi bertanda `simulasi` dan
+  **tidak dihitung pendapatan**.
 - Matikan seluruhnya dengan `ANGGOTA_SIMULASI_BAYAR=false`.
 
 ## Landing page: tangkapan aplikasi berlogo baru
