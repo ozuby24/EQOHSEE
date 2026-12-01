@@ -82,9 +82,20 @@ return [
         'adsense' => [
             'aktif'  => (bool) env('ADSENSE_AKTIF', true),
             'client' => env('ADSENSE_CLIENT', 'ca-pub-6858235159169781'),
-            /* Unit iklan display (angka data-ad-slot) untuk banner di bawah
-               isi setiap halaman modul. Kosong = hanya Iklan Otomatis. */
-            'slot'   => env('ADSENSE_SLOT'),
+            /* Unit iklan (angka data-ad-slot) — PASANG Update 32. Kosong =
+               bawaan unit yang dibuat di akun AdSense eqohsee.id
+               (Jaringan::UNIT_BAWAAN); admin dapat menggantinya dan
+               mematikan tiap jenis di Monetisasi → Pengaturan.
+                 slot             display responsif — banner bawah halaman modul
+                 slot_multipleks  multipleks (autorelaxed) — penutup bacaan & dasbor
+                 slot_infeed      in-feed (fluid) — di sela daftar pengumuman & kursus
+                 infeed_layout    data-ad-layout-key unit in-feed
+                 slot_artikel     in-article (fluid) — di tengah isi pengumuman */
+            'slot'            => env('ADSENSE_SLOT'),
+            'slot_multipleks' => env('ADSENSE_SLOT_MULTIPLEKS'),
+            'slot_infeed'     => env('ADSENSE_SLOT_INFEED'),
+            'infeed_layout'   => env('ADSENSE_INFEED_LAYOUT'),
+            'slot_artikel'    => env('ADSENSE_SLOT_ARTIKEL'),
             'domain' => env('ADSENSE_DOMAIN', 'eqohsee.id'),
             /* Halaman depan untuk pengunjung yang belum masuk. */
             'publik' => (bool) env('ADSENSE_PUBLIK', true),

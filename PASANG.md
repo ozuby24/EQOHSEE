@@ -1,3 +1,39 @@
+# Update 32 — Empat unit iklan Google AdSense di tempatnya masing-masing
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi; unit iklan langsung berlaku
+```
+
+Unit iklan yang dibuat di akun AdSense `ca-pub-6858235159169781` kini terpasang
+tanpa perlu diisi siapa pun (bawaan di `App\Support\Iklan\Jaringan::UNIT_BAWAAN`):
+
+| Unit | data-ad-slot | Format | Tempat |
+| --- | --- | --- | --- |
+| Display responsif | `8453523209` | `auto`, lebar penuh | Banner di bawah isi setiap halaman modul |
+| Multipleks | `4259127321` | `autorelaxed` | Penutup isi pengumuman dan dasbor (banner bawah mengalah di halaman itu) |
+| In-feed | `1023744849` | `fluid`, layout key `-hu+d-3-4b+7w` | Di sela daftar Pengumuman (sesudah butir ke-3 dan ke-9) dan katalog Kursus (sesudah kursus ke-3) |
+| In-article | `5827359862` | `fluid`, `in-article` | Di tengah isi pengumuman yang berisi empat paragraf atau lebih |
+
+Aturan siapa dan di mana tidak berubah dari Update 29: hanya akun paket gratis
+(Bronze; di dedicated: akun perusahaan demo), tidak pernah admin, uji coba, atau
+paket berbayar, dan tidak pernah di formulir, cetak, pembayaran, admin, hasil
+pencarian, atau layar Terkunci. Unit yang tidak terisi disembunyikan, tidak
+dibiarkan sebagai kotak kosong.
+
+**Monetisasi → Pengaturan → Google AdSense → Unit iklan**: tiap jenis dapat
+dimatikan sendiri, dan nomornya dapat diganti. Isian kosong = unit bawaan di atas
+(termasuk server yang pernah menyimpan form Update 29 dengan nomor unit kosong).
+`.env` juga dapat mengganti: `ADSENSE_SLOT`, `ADSENSE_SLOT_MULTIPLEKS`,
+`ADSENSE_SLOT_INFEED`, `ADSENSE_INFEED_LAYOUT`, `ADSENSE_SLOT_ARTIKEL`.
+
+**Kode AMP dan "Iklan Otomatis untuk AMP" tidak dipasang**: EQOHSEE tidak punya
+halaman versi AMP, jadi kode `amp-ad` / `amp-auto-ads` tidak berlaku di sini.
+Iklan Otomatis biasa tetap bekerja lewat skrip `adsbygoogle.js` yang sudah ada di
+setiap halaman beriklan — nyalakan/atur kepadatannya di AdSense → Iklan → Menurut situs.
+
+---
+
 # Update 31 — Pemilik Gold langsung jadi auditor, IUJP terhubung, peran tim, galat 500 Monetization Center, dan batas antarpenyewa Cloud
 
 ```bash

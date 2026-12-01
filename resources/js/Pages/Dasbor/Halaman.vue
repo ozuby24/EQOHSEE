@@ -47,6 +47,7 @@ import TabelAngka from '../../Grafik/TabelAngka.vue';
 import Legenda from './Legenda.vue';
 import IkonPadat from '../../Components/IkonPadat.vue';
 import KartuSponsor from '../../Components/KartuSponsor.vue';
+import UnitAdsense from '../../Components/UnitAdsense.vue';
 import { AKSEN, KATEGORI, KEADAAN, warnaDeret } from '../../Grafik/warna';
 
 const props = propHalaman();
@@ -988,6 +989,11 @@ const teksNada = (nada: string) => (nada in STATUS ? STATUS[nada as Nada].teks :
         </table>
       </div>
     </section>
+
+    <!-- Multipleks AdSense (Update 32) menutup dasbor, di bawah seluruh
+         angka kerja — banner display tata letak mengalah selama unit ini
+         tampil. Diam bagi akun tanpa iklan. -->
+    <UnitAdsense jenis="multipleks" penutup />
   </div>
 </template>
 

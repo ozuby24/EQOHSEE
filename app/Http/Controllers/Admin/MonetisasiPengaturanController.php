@@ -73,6 +73,17 @@ class MonetisasiPengaturanController extends Controller
                 'aktif'   => $p['adsense']['aktif'],
                 'client'  => $p['adsense']['client'],
                 'slot'    => $p['adsense']['slot'],
+                /* Update 32: empat jenis unit, masing-masing dengan sakelar.
+                   Nomor yang sama dengan bawaannya tidak ditulis di isian —
+                   isian kosong berarti "pakai unit bawaan". */
+                'unit'    => collect(Jaringan::UNIT)->map(fn ($label, $jenis) => [
+                    'jenis'  => $jenis, 'label' => $label,
+                    'aktif'  => $p['adsense']['unit'][$jenis]['aktif'],
+                    'slot'   => $p['adsense']['unit'][$jenis]['slot'] === Jaringan::UNIT_BAWAAN[$jenis] ? '' : $p['adsense']['unit'][$jenis]['slot'],
+                    'bawaan' => Jaringan::UNIT_BAWAAN[$jenis],
+                ])->values(),
+                'infeedLayout' => $p['adsense']['unit']['infeed']['layout'] === Jaringan::LAYOUT_INFEED_BAWAAN ? '' : $p['adsense']['unit']['infeed']['layout'],
+                'infeedLayoutBawaan' => Jaringan::LAYOUT_INFEED_BAWAAN,
                 'domain'  => implode(', ', $p['adsense']['domain']),
                 'publik'  => $p['adsense']['publik'],
                 'npa'     => $p['adsense']['npa'],
@@ -153,6 +164,12 @@ class MonetisasiPengaturanController extends Controller
             'adsense_aktif'   => ['boolean'],
             'adsense_client'  => ['nullable', 'string', 'regex:/^ca-pub-\d{10,20}$/'],
             'adsense_slot'    => ['nullable', 'string', 'regex:/^\d{6,20}$/'],
+            'adsense_slot_multipleks' => ['nullable', 'string', 'regex:/^\d{6,20}$/'],
+            'adsense_slot_infeed'     => ['nullable', 'string', 'regex:/^\d{6,20}$/'],
+            'adsense_slot_artikel'    => ['nullable', 'string', 'regex:/^\d{6,20}$/'],
+            'adsense_infeed_layout'   => ['nullable', 'string', 'regex:/^[-+a-zA-Z0-9]{4,40}$/'],
+            'adsense_unit'    => ['sometimes', 'array'],
+            'adsense_unit.*'  => [Rule::in(array_keys(Jaringan::UNIT))],
             'adsense_domain'  => ['nullable', 'string', 'max:500'],
             'adsense_publik'  => ['boolean'],
             'adsense_npa'     => ['boolean'],
@@ -168,6 +185,8 @@ class MonetisasiPengaturanController extends Controller
         ], [
             'adsense_client.regex' => 'Kode penerbit berbentuk ca-pub- diikuti 16 angka, seperti pada kode AdSense Anda.',
             'adsense_slot.regex'   => 'Nomor unit iklan hanya berisi angka (data-ad-slot pada kode unit iklan).',
+            'adsense_slot_*.regex' => 'Nomor unit iklan hanya berisi angka (data-ad-slot pada kode unit iklan).',
+            'adsense_infeed_layout.regex' => 'Salin data-ad-layout-key dari kode unit in-feed, mis. -hu+d-3-4b+7w.',
         ]);
 
         /* ads.txt: hanya baris berbentuk "domain, id, DIRECT|RESELLER[, tag]"
@@ -183,10 +202,23 @@ class MonetisasiPengaturanController extends Controller
             $baris[] = $b;
         }
 
-        Pengaturan::simpan([
+        /* Sakelar per jenis unit hanya disimpan bila formnya mengirim
+           daftar itu — form lama (tanpa daftar) tidak mematikan semuanya. */
+        $unit = [];
+        if ($request->has('adsense_unit')) {
+            foreach (array_keys(Jaringan::UNIT) as $jenis) {
+                $unit["iklan.adsense.unit.$jenis"] = in_array($jenis, $data['adsense_unit'] ?? [], true) ? '1' : '0';
+            }
+        }
+
+        Pengaturan::simpan($unit + [
             'iklan.adsense.aktif'   => $request->boolean('adsense_aktif') ? '1' : '0',
             'iklan.adsense.client'  => trim((string) ($data['adsense_client'] ?? '')),
             'iklan.adsense.slot'    => trim((string) ($data['adsense_slot'] ?? '')),
+            'iklan.adsense.slot_multipleks' => trim((string) ($data['adsense_slot_multipleks'] ?? '')),
+            'iklan.adsense.slot_infeed'     => trim((string) ($data['adsense_slot_infeed'] ?? '')),
+            'iklan.adsense.slot_artikel'    => trim((string) ($data['adsense_slot_artikel'] ?? '')),
+            'iklan.adsense.infeed_layout'   => trim((string) ($data['adsense_infeed_layout'] ?? '')),
             'iklan.adsense.domain'  => implode(', ', Jaringan::daftarDomain((string) ($data['adsense_domain'] ?? ''))),
             'iklan.adsense.publik'  => $request->boolean('adsense_publik') ? '1' : '0',
             'iklan.adsense.npa'     => $request->boolean('adsense_npa') ? '1' : '0',

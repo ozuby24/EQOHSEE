@@ -6,6 +6,7 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import type { HalamanDaftarKursus } from '../../types';
 import Dialog from '../../Components/Dialog.vue';
 import KartuSponsor from '../../Components/KartuSponsor.vue';
+import UnitAdsense from '../../Components/UnitAdsense.vue';
 import { useDialog } from '../../dialog';
 const { dialog, tanya, batal, lanjut } = useDialog();
 
@@ -114,8 +115,8 @@ const isian = 'ring-focus rounded-xl border border-stone-200 px-3.5 py-2.5 text-
     </div>
 
     <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <div v-for="c in kursus" :key="c.id"
-           class="bg-white rounded-2xl shadow-card border border-stone-100 overflow-hidden card-hover">
+      <template v-for="(c, i) in kursus" :key="c.id">
+      <div class="bg-white rounded-2xl shadow-card border border-stone-100 overflow-hidden card-hover">
         <div class="h-28 brand-gradient relative">
           <img v-if="c.sampul" :src="c.sampul" alt="" loading="lazy" class="w-full h-full object-cover">
           <div v-else class="w-full h-full grid place-items-center">
@@ -170,6 +171,11 @@ const isian = 'ring-focus rounded-xl border border-stone-200 px-3.5 py-2.5 text-
           </div>
         </div>
       </div>
+
+      <!-- In-feed AdSense (Update 32): satu baris selebar kisi sesudah kursus
+           ke-3, tidak pernah sebagai butir terakhir. Diam bagi akun tanpa iklan. -->
+      <UnitAdsense v-if="i === 2 && i < kursus.length - 1" jenis="infeed" class="sm:col-span-2 lg:col-span-3" />
+      </template>
     </div>
 
     <nav v-if="halaman.akhir > 1" class="mt-6 flex flex-wrap gap-1.5">

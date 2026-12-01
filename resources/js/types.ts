@@ -120,7 +120,14 @@ export interface PropBersama {
 
 /** Prop bersama `iklanJaringan` — App\Support\Iklan\Jaringan::untuk(). */
 export interface IklanJaringan {
-  adsense: { client: string; slot: string | null; npa: boolean } | null;
+  adsense: {
+    client: string;
+    /** Unit display (Update 29) — sama dengan unit.tampilan. */
+    slot: string | null;
+    /** Update 32: unit per jenis; null = jenis itu mati atau nomornya tidak sah. */
+    unit?: Partial<Record<'tampilan' | 'multipleks' | 'infeed' | 'artikel', { slot: string; layout?: string } | null>>;
+    npa: boolean;
+  } | null;
   monetag: {
     tempat: string[];
     judul: string;
