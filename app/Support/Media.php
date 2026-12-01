@@ -196,10 +196,24 @@ final class Media
             && is_file(public_path(self::akar().'/'.ltrim($jalur, '/')));
     }
 
-    /** URL berkas bila ada, null bila belum ditaruh. */
+    /**
+     * URL berkas bila ada, null bila belum ditaruh.
+     *
+     * Bertanda versi (?v= waktu ubah berkas). Tangkapan layar diganti di
+     * tempat dengan nama yang sama (Update 35), sedangkan peramban — dan
+     * nginx untuk jpg: `expires 1y; immutable` — menyimpan salinan lama:
+     * tanpa tanda ini halaman depan tetap memperlihatkan logo lama berjam-jam
+     * sampai setahun sesudah deploy. Berkas yang tidak berubah tetap
+     * beralamat sama, jadi simpanannya tetap terpakai.
+     */
     public static function url(?string $jalur): ?string
     {
-        return self::ada($jalur) ? asset(self::akar().'/'.ltrim($jalur, '/')) : null;
+        if (! self::ada($jalur)) return null;
+
+        $relatif = self::akar().'/'.ltrim((string) $jalur, '/');
+        $waktu = @filemtime(public_path($relatif));
+
+        return asset($relatif).($waktu ? '?v='.base_convert((string) $waktu, 10, 36) : '');
     }
 
     /** Hero memakai video hanya bila berkasnya benar-benar tersedia. */

@@ -42,10 +42,23 @@ const jaringan = computed(() => halaman.props.iklanJaringan ?? null);
 const adsense = computed(() => jaringan.value?.adsense ?? null);
 const unit = computed(() => adsense.value?.unit?.[props.jenis] ?? null);
 
-const tampil = computed(() =>
-  skripAda
-  && !!adsense.value && !!unit.value?.slot
-  && !KOMPONEN_TANPA_IKLAN.some((k) => halaman.component.startsWith(k)));
+const halamanBoleh = computed(() =>
+  !!adsense.value && !KOMPONEN_TANPA_IKLAN.some((k) => halaman.component.startsWith(k)));
+/** Unit AdSense-nya sendiri dapat dipasang. */
+const tampil = computed(() => skripAda && halamanBoleh.value && !!unit.value?.slot);
+
+/* Promosi cadangan (Update 35). Tempat yang tidak diisi Google — situs
+   belum disetujui AdSense, nomor unit belum diisi admin, pemblokir iklan —
+   menampilkan ajakan naik paket dari EQOHSEE sendiri alih-alih menghilang,
+   sehingga akun Bronze selalu melihat tempat iklannya bekerja. Hanya
+   banner bawah dan penutup halaman; unit di sela daftar dan di tengah
+   bacaan tetap menghilang bila kosong. Isinya disusun server
+   (Jaringan::cadangan) sesuai keadaan akun. */
+const cadangan = computed(() => jaringan.value?.cadangan ?? null);
+const cadanganBoleh = computed(() =>
+  !!cadangan.value && halamanBoleh.value && (props.jenis === 'tampilan' || props.jenis === 'multipleks'));
+/** Wadahnya tergambar: unit AdSense, atau tempat untuk promosi cadangan. */
+const wadah = computed(() => tampil.value || cadanganBoleh.value);
 
 /* Alamat tanpa kueri — alamat yang dilaporkan ke AdSense. Kueri pencarian
    dapat memuat nama orang, dan kebijakan AdSense melarang data pribadi
@@ -62,7 +75,7 @@ function daftar(nyala: boolean) {
   terdaftar = nyala;
   iklanHalaman.penutup += nyala ? 1 : -1;
 }
-watchEffect(() => daftar(props.penutup && tampil.value));
+watchEffect(() => daftar(props.penutup && wadah.value));
 
 /* Unit yang tidak terisi disembunyikan, bukan dibiarkan sebagai kotak
    kosong berlabel "Iklan": AdSense menandainya data-ad-status="unfilled"
@@ -70,6 +83,8 @@ watchEffect(() => daftar(props.penutup && tampil.value));
    pemblokir iklan, jaringan tambang yang tertutup — tidak pernah
    menyisipkan iframe sama sekali. */
 const kosong = ref(false);
+/** Promosi cadangan menggantikan unit: tidak ada unit, atau Google tidak mengisinya. */
+const pakaiCadangan = computed(() => cadanganBoleh.value && (!tampil.value || kosong.value));
 let pemeriksa: ReturnType<typeof setTimeout> | null = null;
 let penilai: ReturnType<typeof setTimeout> | null = null;
 let pengamat: MutationObserver | null = null;
@@ -157,33 +172,45 @@ const kelas = computed(() => `eq-adsense eq-adsense-${props.jenis}`);
 </script>
 
 <template>
-  <aside v-if="tampil && adsense && unit" v-show="!kosong || uji" :class="[kelas, { 'eq-adsense-uji': uji }]" aria-label="Iklan">
+  <aside v-if="wadah && adsense" v-show="!kosong || uji || pakaiCadangan"
+         :class="[kelas, { 'eq-adsense-uji': uji, 'eq-adsense-cadangan': pakaiCadangan }]" aria-label="Iklan">
     <div class="eq-adsense-kepala">
-      <span class="eq-adsense-label">Iklan<template v-if="uji"> · uji ({{ jenis }})</template></span>
-      <a v-if="jaringan?.hilangkan" :href="jaringan.hilangkan" class="eq-adsense-hilangkan">Hilangkan iklan</a>
+      <span class="eq-adsense-label">Iklan<template v-if="uji"> · uji ({{ jenis }})</template><template v-else-if="pakaiCadangan"> · EQOHSEE</template></span>
+      <a v-if="jaringan?.hilangkan && !pakaiCadangan" :href="jaringan.hilangkan" class="eq-adsense-hilangkan">Hilangkan iklan</a>
     </div>
 
-    <ins v-if="jenis === 'multipleks'" ref="el" class="adsbygoogle eq-adsense-unit"
-         :data-ad-client="adsense.client" :data-ad-slot="unit.slot" :data-adtest="uji ? 'on' : undefined"
-         data-ad-format="autorelaxed" :data-page-url="alamatHalaman" />
+    <template v-if="tampil && unit">
+      <ins v-if="jenis === 'multipleks'" ref="el" class="adsbygoogle eq-adsense-unit" :class="{ 'eq-adsense-sembunyi': pakaiCadangan && !uji }"
+           :data-ad-client="adsense.client" :data-ad-slot="unit.slot" :data-adtest="uji ? 'on' : undefined"
+           data-ad-format="autorelaxed" :data-page-url="alamatHalaman" />
 
-    <ins v-else-if="jenis === 'infeed'" ref="el" class="adsbygoogle eq-adsense-unit"
-         :data-ad-client="adsense.client" :data-ad-slot="unit.slot" :data-adtest="uji ? 'on' : undefined"
-         data-ad-format="fluid" :data-ad-layout-key="unit.layout" :data-page-url="alamatHalaman" />
+      <ins v-else-if="jenis === 'infeed'" ref="el" class="adsbygoogle eq-adsense-unit" :class="{ 'eq-adsense-sembunyi': pakaiCadangan && !uji }"
+           :data-ad-client="adsense.client" :data-ad-slot="unit.slot" :data-adtest="uji ? 'on' : undefined"
+           data-ad-format="fluid" :data-ad-layout-key="unit.layout" :data-page-url="alamatHalaman" />
 
-    <ins v-else-if="jenis === 'artikel'" ref="el" class="adsbygoogle eq-adsense-unit" style="text-align:center"
-         :data-ad-client="adsense.client" :data-ad-slot="unit.slot" :data-adtest="uji ? 'on' : undefined"
-         data-ad-layout="in-article" data-ad-format="fluid" :data-page-url="alamatHalaman" />
+      <ins v-else-if="jenis === 'artikel'" ref="el" class="adsbygoogle eq-adsense-unit" :class="{ 'eq-adsense-sembunyi': pakaiCadangan && !uji }" style="text-align:center"
+           :data-ad-client="adsense.client" :data-ad-slot="unit.slot" :data-adtest="uji ? 'on' : undefined"
+           data-ad-layout="in-article" data-ad-format="fluid" :data-page-url="alamatHalaman" />
 
-    <ins v-else ref="el" class="adsbygoogle eq-adsense-unit"
-         :data-ad-client="adsense.client" :data-ad-slot="unit.slot" :data-adtest="uji ? 'on' : undefined"
-         data-ad-format="auto" data-full-width-responsive="true" :data-page-url="alamatHalaman" />
+      <ins v-else ref="el" class="adsbygoogle eq-adsense-unit" :class="{ 'eq-adsense-sembunyi': pakaiCadangan && !uji }"
+           :data-ad-client="adsense.client" :data-ad-slot="unit.slot" :data-adtest="uji ? 'on' : undefined"
+           data-ad-format="auto" data-full-width-responsive="true" :data-page-url="alamatHalaman" />
+    </template>
+
+    <a v-if="pakaiCadangan && cadangan" :href="cadangan.tautan" class="eq-cadangan">
+      <span class="eq-cadangan-teks">
+        <strong>{{ cadangan.judul }}</strong>
+        <span>{{ cadangan.uraian }}</span>
+      </span>
+      <span class="eq-cadangan-ajakan">{{ cadangan.ajakan }} <span aria-hidden="true">→</span></span>
+    </a>
 
     <p v-if="uji" class="eq-adsense-keadaan" role="status">
-      <template v-if="keadaanUji === 'terisi'">Google mengisi unit ini — iklan tayang.</template>
-      <template v-else-if="keadaanUji === 'kosong'">Google belum mengisi unit ini (unfilled) — periksa status situs di AdSense → Situs.</template>
+      <template v-if="!tampil">Nomor unit "{{ jenis }}" belum diisi di Monetisasi → Pengaturan — tempat ini menampilkan promosi EQOHSEE.</template>
+      <template v-else-if="keadaanUji === 'terisi'">Google mengisi unit ini — iklan tayang.</template>
+      <template v-else-if="keadaanUji === 'kosong'">Google belum mengisi unit ini (unfilled) — periksa status situs di AdSense → Situs. Pengguna Bronze melihat promosi EQOHSEE di bawah ini.</template>
       <template v-else-if="keadaanUji === 'diblokir'">Skrip AdSense tidak memproses unit ini — pemblokir iklan atau jaringan menutup Google.</template>
-      <template v-else>Menunggu jawaban Google… (unit {{ unit.slot }})</template>
+      <template v-else>Menunggu jawaban Google… (unit {{ unit?.slot }})</template>
     </p>
   </aside>
 </template>
@@ -238,12 +265,37 @@ const kelas = computed(() => `eq-adsense eq-adsense-${props.jenis}`);
 
 /* Anjuran Google untuk unit tanpa iklan; berlaku seketika, sebelum
    pemeriksaan berwaktu di atas sempat berjalan. */
-.eq-adsense:has(ins.adsbygoogle[data-ad-status="unfilled"]):not(.eq-adsense-uji) { display: none; }
+.eq-adsense:has(ins.adsbygoogle[data-ad-status="unfilled"]):not(.eq-adsense-uji):not(.eq-adsense-cadangan) { display: none; }
+.eq-adsense-sembunyi { display: none !important; }
+
+/* Promosi cadangan (Update 35): satu baris ajakan, bukan tiruan iklan Google. */
+.eq-cadangan {
+  display: flex; align-items: center; justify-content: space-between; gap: .9rem;
+  padding: .8rem .95rem; border-radius: .8rem;
+  background: var(--cadangan-latar, #F1F6E9); color: var(--cadangan-teks, #14231F);
+  text-decoration: none;
+}
+.eq-cadangan:hover { background: var(--cadangan-latar-sorot, #E7F0D8); }
+.eq-cadangan-teks { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.eq-cadangan-teks strong { font-size: 14px; font-weight: 800; }
+.eq-cadangan-teks span { font-size: 12.5px; color: var(--cadangan-redup, #4B5E57); line-height: 1.45; }
+.eq-cadangan-ajakan {
+  flex-shrink: 0; border-radius: .65rem; padding: .5rem .85rem;
+  background: var(--cadangan-tombol, #0F5C52); color: #FFFFFF;
+  font-size: 12.5px; font-weight: 700; white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .eq-cadangan { flex-direction: column; align-items: stretch; }
+  .eq-cadangan-ajakan { text-align: center; }
+}
 .eq-adsense-uji { border-color: #D97706; }
 .eq-adsense-keadaan { margin-top: .45rem; font-size: 11.5px; font-weight: 600; color: #92400E; }
 
 :root[data-tema="gelap"] .eq-adsense {
   --adsense-garis: #2A3B40; --adsense-latar: #121C20; --adsense-label: #8FA39C; --adsense-tautan: #A9CF5E;
   --adsense-kartu: #152126;
+  --cadangan-latar: #1A2A22; --cadangan-latar-sorot: #20332A; --cadangan-teks: #E8F0EC;
+  --cadangan-redup: #A9BBB4; --cadangan-tombol: #A9CF5E;
 }
+:root[data-tema="gelap"] .eq-cadangan-ajakan { color: #0E1A16; }
 </style>

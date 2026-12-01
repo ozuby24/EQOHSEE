@@ -139,6 +139,8 @@ export interface IklanJaringan {
   } | null;
   /** Halaman harga (Cloud) untuk "Hilangkan iklan"; null di dedicated. */
   hilangkan: string | null;
+  /** Update 35: promosi EQOHSEE untuk tempat yang tidak diisi Google. */
+  cadangan?: { judul: string; uraian: string; ajakan: string; tautan: string } | null;
 }
 
 /* ══════════════ PTPKKP — penilaian ══════════════ */

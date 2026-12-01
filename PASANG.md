@@ -2,8 +2,21 @@
 
 ```bash
 # Di VPS, dari /var/www/EQOHSEE
-bash deploy/deploy.sh          # tanpa migrasi; anggota:paket menyelaraskan hari uji coba paket
+bash deploy/deploy.sh          # satu migrasi data: uji coba Gold yang berjalan menjadi Silver
 ```
+
+**Sesudah deploy, yang harus terlihat berubah:**
+
+1. **Halaman depan** — tangkapan aplikasi (laptop & ponsel) berlogo baru. Alamat gambarnya
+   kini bertanda versi (`?v=…`), jadi peramban langsung mengambil yang baru, tanpa hapus cache.
+2. **Uji coba** — workspace baru: chip "Uji coba Silver · 7 hari". Workspace yang sedang
+   uji coba Gold ikut menjadi **uji coba Silver** (sisa paling lama 7 hari sejak deploy).
+3. **Iklan** — masuk sebagai akun **Bronze** (bukan admin, bukan uji coba, bukan berbayar),
+   buka Dashboard: ada kotak "Iklan" di bawah. Bila Google belum mengisinya, kotak itu
+   berisi promosi "Iklan · EQOHSEE" (ajakan uji coba/berlangganan). Admin memeriksa lewat
+   Monetisasi → Pengaturan → *Pratinjau iklan*.
+4. **Pembayaran** — tagihan dapat dilunasi lewat simulasi QRIS (lihat di bawah); begitu lunas,
+   langganan aktif dan aplikasi terbuka tanpa verifikasi admin.
 
 Periksa `.env`: bila ada `ANGGOTA_UJI_COBA_HARI=14`, ubah menjadi `7` (atau hapus
 barisnya — bawaannya 7), lalu `php artisan config:cache && php artisan anggota:paket`.
@@ -32,7 +45,11 @@ tombol **Bayar Silver** / **Bayar Gold**. Begitu tagihan lunas, status berganti
 aktif dan **seluruh data uji coba langsung terbuka penuh** — batasnya hanya pintu,
 datanya tidak pernah disentuh. Modul terbuka (Dashboard, Learning Center,
 Personalia, Langganan, faktur) tidak terpengaruh. Uji coba Gold yang sedang
-berjalan di server tetap sampai tanggal berakhirnya, dengan batas yang sama.
+berjalan **ikut menjadi uji coba Silver** lewat migrasi
+`2026_12_02_100003_uji_coba_gold_menjadi_silver`: sisa waktunya paling lama 7 hari
+sejak deploy (tidak ada yang terputus seketika, tidak ada yang diperpanjang), modul
+audit pilihannya tetap, dan riwayatnya tercatat "downgrade" oleh sistem. Langganan
+berbayar dan tenggang tidak disentuh.
 
 ## Pembayaran QRIS yang otomatis lunas
 
@@ -75,7 +92,34 @@ Kedelapan belas tangkapan layar di `public/media/terbaru/` dan `public/media/apl
 dan palet teal, bukan lagi logo segi enam oranye. Pembuatnya disimpan:
 `node tools/tangkap-media-landing.mjs` (lihat `public/media/README.md`).
 
-## Iklan: pratinjau untuk admin
+Nama berkasnya sama dengan yang lama, jadi `Media::url()` kini menambahkan tanda
+versi `?v=` (waktu ubah berkas). Tanpanya peramban yang pernah membuka halaman
+depan terus menampilkan salinan lama — untuk berkas .jpg bahkan setahun, karena
+nginx menyajikannya `expires 1y; immutable`.
+
+## Halaman masuk: bintik jendela tidak lagi menimpa logo
+
+Di laptop berlayar pendek (1366×768, 1280×720, 1440×900 pada zoom 100%) jarak atas
+panel foto dirapatkan sampai 24–30 px supaya formulir muat, sehingga merek EQOHSEE
+naik ke pita tiga bintik jendela dan tertimpa. Kini isi panel foto tidak pernah naik
+di atas 46 px (`--ms-pita-jendela`, `resources/css/masuk.css`); formulir tetap muat
+tanpa gulir di 1024×640 sampai 1920×950.
+
+## Iklan: siapa yang melihat, promosi cadangan, pratinjau admin
+
+Iklan hanya untuk akun **Bronze** yang masuk — di Dashboard, modul terbuka,
+pengumuman, dan kursus. Tidak untuk admin, akun uji coba (Silver/Gold), akun
+berbayar, halaman harga/tagihan/langganan/formulir, atau tamu (halaman depan hanya
+memuat skrip AdSense untuk verifikasi situs dan iklan otomatis bila dinyalakan di AdSense).
+
+Iklan Google sungguhan tayang hanya bila **AdSense → Situs: eqohsee.id "Siap"** dan
+nomor unit diisi di Monetisasi → Pengaturan. Selama belum, unit Google kosong — dan
+sebelumnya kotak iklannya ikut menghilang, sehingga akun Bronze tidak melihat iklan
+apa pun. Kini banner bawah dan penutup halaman yang tidak diisi Google (belum
+disetujui, nomor unit kosong, atau pemblokir iklan) menampilkan **promosi EQOHSEE**
+sesuai keadaan akun: belum pernah uji coba → "Coba Silver gratis 7 hari"; uji coba
+usai dengan kupon lanjut → "Lanjutkan Silver — potongan …"; selebihnya → "Hilangkan
+iklan" dengan harga Silver. Begitu Google mengisi unitnya, iklan Google yang tampil.
 
 Admin memang tidak pernah diperlihatkan iklan — memeriksa situs sambil masuk
 sebagai admin selalu terlihat "iklan tidak muncul". Monetisasi → Pengaturan →
