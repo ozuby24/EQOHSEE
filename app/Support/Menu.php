@@ -48,8 +48,20 @@ final class Menu
            Cloud (gerbang anggota.*); di server dedicated rutenya dialihkan. */
         'Akun & langganan' => [
           ['Langganan', 'langganan', 'langganan*', 'anggota.cloud'],
+          /* Tagihan MILIK workspace/akun ini saja (Update 34) — pengganti
+             daftar tagihan penjual di /pembelian yang dulu terbuka bagi
+             semua akun Cloud dan memperlihatkan tagihan pelanggan lain. */
+          ['Tagihan', 'langganan.tagihan', 'langganan/tagihan*', 'anggota.cloud'],
           ['Anggota tim', 'workspace.tim', 'workspace/tim*', 'anggota.workspace'],
           ['Paket & harga', 'harga', 'harga*', 'anggota.cloud'],
+        ],
+        /* Alat penjual EQOHSEE (Update 34). Di Cloud pilar Pembelian
+           dilebur ke sini (LEBUR_CLOUD) dan hanya admin yang melihatnya;
+           di server dedicated butir-butir ini tetap di pilar Pembelian. */
+        'Penjualan' => [
+          ['Tagihan masuk', 'pembelian.daftar', 'pembelian/tagihan*', 'anggota.penjual'],
+          ['Buat tagihan', 'pembelian.katalog', 'pembelian', 'anggota.penjual'],
+          ['Daftar harga', 'pembelian.produk', 'pembelian/produk*', 'anggota.penjual'],
         ],
       ],
     ],
@@ -1074,10 +1086,29 @@ final class Menu
         return self::PETA_ALAMAT;
     }
 
+    /**
+     * Modul yang di EQOHSEE Cloud dilebur ke modul lain (PASANG Update 34).
+     *
+     * Pembelian di server dedicated adalah pilar tersendiri. Di Cloud isinya
+     * alat PENJUAL (seluruh tagihan, verifikasi bukti, daftar harga) dan
+     * pelanggan membeli lewat Dashboard → Akun & langganan — jadi pilarnya
+     * tidak digambar, alamatnya bersampul Dashboard, dan butirnya tampil di
+     * grup "Penjualan" Dashboard bagi admin saja.
+     */
+    private const LEBUR_CLOUD = ['pembelian' => 'dasbor'];
+
+    /** Kunci modul sesudah peleburan Cloud. */
+    public static function lebur(string $kunci): string
+    {
+        return \App\Support\Anggota\Hak::cloud() ? (self::LEBUR_CLOUD[$kunci] ?? $kunci) : $kunci;
+    }
+
     public static function modulAktif(): string
     {
         foreach (self::PETA_ALAMAT as [$pola, $kunci]) {
             if (Request::is(...$pola)) {
+                $kunci = self::lebur($kunci);
+
                 return isset(self::all()[$kunci]) ? $kunci : 'lms';
             }
         }
@@ -1107,9 +1138,33 @@ final class Menu
      */
     public static function untuk($pengguna): array
     {
-        return array_filter(self::all(), function ($m) use ($pengguna) {
+        $cloud = \App\Support\Anggota\Hak::cloud();
+
+        return array_filter(self::all(), function ($m, $kunci) use ($pengguna, $cloud) {
+            if ($cloud && isset(self::LEBUR_CLOUD[$kunci])) return false;
+
             return !($m['admin'] ?? false) || ($pengguna && $pengguna->isAdmin());
-        });
+        }, ARRAY_FILTER_USE_BOTH);
+    }
+
+    /**
+     * Kunci modul yang ISInya boleh dilihat pengguna ini: pilar di bilahnya,
+     * ditambah modul yang di Cloud dilebur ke pilar lain. Isi Pembelian di
+     * Cloud adalah alat penjual, jadi hanya admin yang menerimanya — ubin
+     * "Bukti Menunggu Diperiksa" tetap ada di dasbor admin, dan tidak
+     * pernah sampai ke pelanggan. Dipakai App\Support\Dasbor.
+     *
+     * @return list<string>
+     */
+    public static function kunciTerlihat($pengguna): array
+    {
+        $kunci = array_keys(self::untuk($pengguna));
+
+        if (\App\Support\Anggota\Hak::cloud() && $pengguna && $pengguna->isAdmin()) {
+            $kunci = [...$kunci, ...array_keys(self::LEBUR_CLOUD)];
+        }
+
+        return $kunci;
     }
 
     /** Rute pertama sebuah modul — tujuan saat ikonnya diklik. */

@@ -33,8 +33,17 @@ use Illuminate\Support\Facades\DB;
  */
 final class Jaringan
 {
-    /** Penanda pada permintaan: dokumen ini memuat skrip AdSense. */
+    /**
+     * Penanda pada permintaan: dokumen ini DOKUMEN BERIKLAN — CSP-nya
+     * dilonggarkan untuk iklan (TajukKeamanan). Sejak Update 34 ditandai
+     * menurut akun dan rute (dokumenIklan), tidak lagi hanya bila skripnya
+     * ikut tercetak, supaya unit di halaman berikutnya dapat memuat
+     * skripnya sendiri tanpa memuat ulang dokumen.
+     */
     public const DIMUAT = 'iklan.adsense.dimuat';
+
+    /** Akhiran versi Inertia untuk dokumen beriklan (HandleInertiaRequests::version). */
+    public const VERSI = '+iklan';
 
     private const MEMO = 'iklan.jaringan.pengaturan';
 
@@ -243,16 +252,24 @@ final class Jaringan
         return (bool) $u->company?->demo;
     }
 
+    /** Komponen Inertia ini boleh memuat unit iklan? */
+    public static function komponenBoleh(?string $komponen): bool
+    {
+        if ($komponen === null) return true;
+
+        foreach (self::KOMPONEN_TANPA_IKLAN as $k) {
+            if (str_starts_with($komponen, $k)) return false;
+        }
+
+        return true;
+    }
+
     /** Rute dan komponen ini boleh beriklan? Tamu hanya di halaman depan. */
     public static function halamanBoleh(Request $r, ?string $komponen = null): bool
     {
         if (! $r->isMethod('GET')) return false;
 
-        if ($komponen !== null) {
-            foreach (self::KOMPONEN_TANPA_IKLAN as $k) {
-                if (str_starts_with($komponen, $k)) return false;
-            }
-        }
+        if (! self::komponenBoleh($komponen)) return false;
 
         $nama = (string) $r->route()?->getName();
         if ($nama === '') return false;
@@ -278,19 +295,40 @@ final class Jaringan
     }
 
     /**
+     * Permintaan ini menghasilkan DOKUMEN BERIKLAN? (PASANG Update 34)
+     *
+     * Ditentukan dari akun dan RUTE saja — bukan komponennya — supaya dua
+     * tempat yang membacanya selalu sepakat: CSP dokumen penuh (lewat
+     * muatAdsense → TajukKeamanan) dan versi Inertia
+     * (HandleInertiaRequests::version), yang menukar dokumen tanpa iklan
+     * dengan dokumen beriklan begitu pengguna yang boleh melihat iklan
+     * pertama kali membuka halaman yang boleh beriklan.
+     *
+     * Halaman uang, akun, formulir, pencarian, dan seluruh akun tanpa
+     * iklan tetap "tidak" — CSP ketatnya tidak berubah.
+     */
+    public static function dokumenIklan(Request $r): bool
+    {
+        if (! self::adsenseSiap($r) || ! self::halamanBoleh($r)) return false;
+
+        return $r->user() === null || self::bolehMelihat($r->user());
+    }
+
+    /**
      * Dokumen penuh ini memuat skrip AdSense? Dipanggil Blade saat menyusun
-     * <head>; jawaban "ya" ditandai pada permintaan supaya TajukKeamanan
-     * melonggarkan CSP untuk dokumen yang sama, dan hanya untuk itu.
+     * <head>. Dokumen beriklan ditandai pada permintaan supaya TajukKeamanan
+     * melonggarkan CSP untuk dokumen yang sama, dan hanya untuk itu; skripnya
+     * sendiri hanya tercetak bila komponennya juga boleh beriklan (layar
+     * Terkunci di alamat modul tidak) — unit di halaman berikutnya memuatnya
+     * sendiri (resources/js/iklan.ts).
      */
     public static function muatAdsense(Request $r, ?string $komponen = null): bool
     {
-        $muat = self::adsenseSiap($r)
-            && self::halamanBoleh($r, $komponen)
-            && ($r->user() === null || self::bolehMelihat($r->user()));
+        if (! self::dokumenIklan($r)) return false;
 
-        if ($muat) $r->attributes->set(self::DIMUAT, true);
+        $r->attributes->set(self::DIMUAT, true);
 
-        return $muat;
+        return self::komponenBoleh($komponen);
     }
 
     /** Skrip pemuat AdSense persis seperti yang diberikan AdSense, ditambah nonce. */
@@ -352,6 +390,62 @@ final class Jaringan
                dihilangkan dengan berlangganan. Akun demo di server dedicated
                tidak punya halaman harga untuk dituju. */
             'hilangkan' => Hak::cloud() ? route('harga') : null,
+        ];
+    }
+
+    /* ──────────────────── Diagnosis unit AdSense ──────────────────── */
+
+    /** Keadaan unit yang dilaporkan peramban (resources/js/iklan.ts). */
+    public const STATUS_UNIT = ['terisi', 'kosong', 'diblokir'];
+
+    /** Tambah satu laporan keadaan unit untuk hari ini (agregat, tanpa data pribadi). */
+    public static function catatUnit(string $jenis, string $status): void
+    {
+        $kunci = ['tanggal' => now()->toDateString(), 'jenis' => $jenis, 'status' => $status];
+
+        if (! DB::table('iklan_adsense_harian')->where($kunci)->exists()) {
+            try {
+                DB::table('iklan_adsense_harian')->insert($kunci + ['jumlah' => 0, 'created_at' => now(), 'updated_at' => now()]);
+            } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+                // Baris yang sama baru saja dibuat permintaan lain — cukup tambahkan.
+            }
+        }
+
+        DB::table('iklan_adsense_harian')->where($kunci)->increment('jumlah', 1, ['updated_at' => now()]);
+    }
+
+    /**
+     * Rekap keadaan unit untuk Monetization Center, berikut kalimat yang
+     * menerangkan sebab yang paling mungkin bila iklan tidak tampil.
+     *
+     * @return array{hari:int, diminta:int, terisi:int, kosong:int, diblokir:int,
+     *   perJenis: array<string, array{terisi:int, kosong:int, diblokir:int}>, nada:string, diagnosis:string}
+     */
+    public static function rekapUnit(int $hari = 7): array
+    {
+        $mulai = now()->subDays($hari - 1)->toDateString();
+        $baris = DB::table('iklan_adsense_harian')->where('tanggal', '>=', $mulai)->get();
+
+        $jumlah = array_fill_keys(self::STATUS_UNIT, 0);
+        $perJenis = [];
+        foreach ($baris as $b) {
+            if (! isset($jumlah[$b->status])) continue;
+            $jumlah[$b->status] += (int) $b->jumlah;
+            $perJenis[$b->jenis] ??= array_fill_keys(self::STATUS_UNIT, 0);
+            $perJenis[$b->jenis][$b->status] += (int) $b->jumlah;
+        }
+        $diminta = array_sum($jumlah);
+
+        [$nada, $diagnosis] = match (true) {
+            ! self::adsenseSiap() => ['gawat', 'AdSense tidak aktif untuk domain ini — periksa sakelar, kode penerbit, dan daftar domain di Monetisasi → Pengaturan.'],
+            $diminta === 0 => ['ingat', 'Belum ada unit yang diminta. Unit hanya tampil bagi akun Bronze di halaman modul, Dashboard, pengumuman, dan kursus — tidak di halaman harga, tagihan, langganan, formulir, atau bagi admin dan paket berbayar.'],
+            $jumlah['terisi'] === 0 && $jumlah['kosong'] > 0 => ['gawat', 'Unit diminta tetapi Google belum mengisinya. Hampir selalu karena situs belum disetujui: buka AdSense → Situs, status eqohsee.id harus "Siap". Unit yang baru dibuat juga perlu ±1 jam sebelum tayang.'],
+            $jumlah['diblokir'] > $jumlah['terisi'] + $jumlah['kosong'] => ['ingat', 'Sebagian besar unit tidak pernah diproses skrip AdSense — pemblokir iklan di peramban atau jaringan kantor/site yang menutup domain Google.'],
+            default => ['baik', round($jumlah['terisi'] / max(1, $diminta) * 100).'% unit terisi iklan. Pendapatan resmi tetap dibaca di dasbor AdSense.'],
+        };
+
+        return ['hari' => $hari, 'diminta' => $diminta] + $jumlah + [
+            'perJenis' => $perJenis, 'nada' => $nada, 'diagnosis' => $diagnosis,
         ];
     }
 

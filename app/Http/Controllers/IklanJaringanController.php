@@ -46,4 +46,24 @@ class IklanJaringanController extends Controller
 
         return redirect()->away($tujuan);
     }
+
+    /**
+     * Keadaan satu unit AdSense yang dilaporkan peramban (Update 34):
+     * terisi, kosong, atau diblokir. Hanya dari akun yang memang
+     * diperlihatkan iklan — yang lain diterima tanpa dihitung, supaya
+     * beacon dari tab lama tidak berubah menjadi galat di konsol.
+     */
+    public function status(Request $request): Response
+    {
+        $data = $request->validate([
+            'jenis'  => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(Jaringan::UNIT))],
+            'status' => ['required', 'string', \Illuminate\Validation\Rule::in(Jaringan::STATUS_UNIT)],
+        ]);
+
+        if (Jaringan::bolehMelihat($request->user())) {
+            Jaringan::catatUnit($data['jenis'], $data['status']);
+        }
+
+        return response()->noContent();
+    }
 }

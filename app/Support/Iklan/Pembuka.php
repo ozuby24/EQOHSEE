@@ -35,6 +35,8 @@ final class Pembuka
     /** Alamat yang tidak pernah ditimpa iklan: uang, langganan, undangan, cetak/ekspor/unduh. */
     private const ALAMAT_KECUALI = [
         'harga', 'harga/*', 'bayar/*', 'langganan', 'langganan/*', 'workspace/*', 'undangan/*',
+        // Di Cloud /pembelian bersampul Dashboard (Update 34) — tetap tanpa pembuka.
+        'pembelian', 'pembelian/*',
         '*cetak*', '*ekspor*', '*unduh*', '*print*', 'profile', 'profile/*',
     ];
 

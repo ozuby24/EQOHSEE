@@ -106,6 +106,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('anggota.cloud', fn (User $u) => \App\Support\Anggota\Hak::cloud() && ! $u->isAdmin());
         Gate::define('anggota.workspace', fn (User $u) => \App\Support\Anggota\Hak::cloud() && ! $u->isAdmin()
             && $u->company && ! $u->company->demo);
+        /* Grup "Penjualan" di Dashboard (Update 34): alat penjual EQOHSEE —
+           seluruh tagihan, verifikasi bukti, daftar harga — di Cloud hanya
+           untuk admin. Di dedicated butirnya tetap di pilar Pembelian. */
+        Gate::define('anggota.penjual', fn (User $u) => \App\Support\Anggota\Hak::cloud() && $u->isAdmin());
 
         // Manajemen Energi & Karbon (FSD Energi-Karbon §4). Kolom
         // `energi_role` berpola sama dengan ohse_role/audit_role; KTT
