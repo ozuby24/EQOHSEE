@@ -4,7 +4,7 @@ namespace App\Support\Iklan;
 
 use App\Models\Pengaturan;
 use App\Models\User;
-use App\Support\Anggota\Hak;
+use App\Support\Anggota\{DaftarHarga, Hak, Konversi, Workspace};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -408,6 +408,56 @@ final class Jaringan
                dihilangkan dengan berlangganan. Akun demo di server dedicated
                tidak punya halaman harga untuk dituju. */
             'hilangkan' => Hak::cloud() ? route('harga') : null,
+            /* Promosi EQOHSEE untuk tempat yang tidak diisi Google (Update 35). */
+            'cadangan' => $adsense ? self::cadangan($u) : null,
+        ];
+    }
+
+    /**
+     * Promosi EQOHSEE untuk tempat iklan yang tidak diisi Google (Update 35).
+     *
+     * Unit AdSense kosong bila situs belum disetujui (AdSense → Situs belum
+     * "Siap"), nomor unitnya belum diisi di Monetisasi → Pengaturan, atau
+     * peramban memblokir iklan. Tanpa cadangan, tempatnya menghilang dan
+     * akun Bronze tidak melihat iklan apa pun — padahal tempat itu dapat
+     * dipakai mengajak naik paket. Isinya mengikuti keadaan akun: belum
+     * pernah uji coba → uji coba; uji coba usai dengan kupon lanjut →
+     * lanjutkan dengan kupon itu; selebihnya → hilangkan iklan.
+     *
+     * @return array{judul:string, uraian:string, ajakan:string, tautan:string}|null
+     */
+    public static function cadangan(?User $u): ?array
+    {
+        if (! $u || ! Hak::cloud()) return null;
+
+        $uji = Workspace::ujiCoba();
+
+        if ($uji['hari'] > 0 && Konversi::bisaUjiCoba($u)) {
+            return [
+                'judul'  => "Coba {$uji['nama']} gratis {$uji['hari']} hari",
+                'uraian' => 'Buat workspace untuk satu IUJP: isi Tahap I audit SMKP dan cetak Berita Acara Tahap I, tanpa iklan.',
+                'ajakan' => 'Mulai uji coba',
+                'tautan' => route('workspace.baru'),
+            ];
+        }
+
+        if ($p = Konversi::penawaran($u)) {
+            return [
+                'judul'  => "Lanjutkan {$p['paket']} — potongan {$p['label']}",
+                'uraian' => 'Data uji coba Anda tetap utuh. Berlangganan membuka seluruh tahap audit, cetak laporan, dan menghilangkan iklan.',
+                'ajakan' => "Lanjutkan {$p['paket']}",
+                'tautan' => $p['tautan'],
+            ];
+        }
+
+        $harga = collect(DaftarHarga::paket())->firstWhere('kode', $uji['paket'])['bulanan'] ?? null;
+
+        return [
+            'judul'  => 'Hilangkan iklan',
+            'uraian' => $uji['nama'].($harga ? ' mulai Rp'.number_format((int) $harga, 0, ',', '.').'/bulan' : '')
+                .': seluruh tahap audit SMKP dan cetak laporan, tanpa iklan.',
+            'ajakan' => 'Lihat paket',
+            'tautan' => route('harga'),
         ];
     }
 

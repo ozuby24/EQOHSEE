@@ -129,6 +129,26 @@ class DokumenIklanTest extends TestCase
     }
 
     #[Test]
+    public function tempat_iklan_yang_tidak_diisi_google_berisi_promosi_eqohsee(): void
+    {
+        // Bronze yang belum pernah uji coba: diajak uji coba Silver 7 hari.
+        $bronze = $this->bronze();
+        $c = $this->actingAs($bronze)->get('/dashboard')->inertiaProps('iklanJaringan.cadangan');
+        $this->assertSame(['Coba Silver gratis 7 hari', route('workspace.baru')], [$c['judul'], $c['tautan']]);
+
+        // Sudah pernah uji coba (kini Bronze tanpa kupon lanjut): "Hilangkan iklan" dengan harga Silver.
+        \App\Models\Anggota\Riwayat::create(['user_id' => $bronze->id, 'peristiwa' => 'uji_coba', 'oleh' => 'user']);
+        $c = $this->actingAs($bronze)->get('/dashboard')->inertiaProps('iklanJaringan.cadangan');
+        $this->assertSame(['Hilangkan iklan', route('harga')], [$c['judul'], $c['tautan']]);
+        $this->assertStringContainsString('Silver mulai Rp149.000/bulan', $c['uraian']);
+
+        // Halaman tanpa iklan dan akun tanpa iklan tidak mendapat promosi.
+        $this->assertNull($this->actingAs($bronze)->get('/langganan')->inertiaProps('iklanJaringan.cadangan'));
+        $this->assertNull($this->actingAs($this->pelanggan('SILVER'))->get('/dashboard')->inertiaProps('iklanJaringan'));
+        $this->assertNull($this->actingAs($this->admin())->get('/dashboard')->inertiaProps('iklanJaringan'));
+    }
+
+    #[Test]
     public function diagnosis_menyebut_hak_iklan_bronze_yang_dimatikan(): void
     {
         $bronze = \App\Models\Anggota\Paket::kode('BRONZE');

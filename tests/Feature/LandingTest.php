@@ -224,6 +224,20 @@ class LandingTest extends TestCase
         }
     }
 
+    /**
+     * Tangkapan layar diganti di tempat (nama sama) — alamatnya bertanda
+     * versi berkas, supaya peramban tidak terus menampilkan salinan lama
+     * (logo lama) sesudah deploy (Update 35).
+     */
+    public function test_alamat_tangkapan_layar_bertanda_versi_berkas(): void
+    {
+        foreach ($this->props()['terbaru'] as $e) {
+            $v = base_convert((string) filemtime(public_path('media/terbaru/'.$e['kunci'].'.webp')), 10, 36);
+            $this->assertStringEndsWith("/media/terbaru/{$e['kunci']}.webp?v={$v}", $e['gambar']);
+        }
+        $this->assertSame(Media::url('terbaru/meranti.webp'), Media::url('/terbaru/meranti.webp'));
+    }
+
     /** Tanpa berkas gambarnya, etalase tetap berdiri — bidang bermotif, bukan gambar rusak. */
     public function test_etalase_tanpa_berkas_gambar_tetap_utuh(): void
     {

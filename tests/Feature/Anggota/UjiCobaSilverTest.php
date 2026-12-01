@@ -126,6 +126,34 @@ class UjiCobaSilverTest extends TestCase
     }
 
     #[Test]
+    public function uji_coba_gold_yang_berjalan_menjadi_silver_paling_lama_tujuh_hari(): void
+    {
+        $gold = $this->pelanggan('GOLD', Langganan::UJI_COBA);       // berakhir hari ini + 12
+        $pendek = $this->pelanggan('GOLD', Langganan::UJI_COBA);
+        Langganan::hidupUntuk($pendek->company_id)->update(['berakhir' => today()->addDays(2)]);
+        $bayar = $this->pelanggan('GOLD');                            // Gold berbayar
+
+        // .env dari templat lama (14 hari) tidak membuat uji coba yang dipindah lebih panjang dari 7 hari.
+        config(['anggota.uji_coba_hari' => 14]);
+        (require database_path('migrations/2026_12_02_100003_uji_coba_gold_menjadi_silver.php'))->up();
+        config(['anggota.uji_coba_hari' => 7]);
+        Hak::lupakan();
+
+        $l = Langganan::hidupUntuk($gold->company_id);
+        $this->assertSame([Paket::SILVER, Langganan::UJI_COBA], [$l->paket->kode, $l->status]);
+        $this->assertSame(today()->addDays(7)->toDateString(), $l->berakhir->toDateString(), 'Sisa paling lama 7 hari.');
+        $this->assertSame(1, Hak::kuota($gold, 'kuota.iujp'));
+        $this->assertSame(['paket' => 'SILVER', 'nama' => 'Silver', 'hari' => 7], Hak::ringkas($gold)['ujiCoba']);
+        $this->assertDatabaseHas('anggota_riwayat', ['langganan_id' => $l->id, 'peristiwa' => 'downgrade', 'oleh' => 'sistem']);
+
+        $this->assertSame(today()->addDays(2)->toDateString(),
+            Langganan::hidupUntuk($pendek->company_id)->berakhir->toDateString(), 'Uji coba tidak diperpanjang.');
+        $this->assertSame([Paket::GOLD, Langganan::AKTIF],
+            [Langganan::hidupUntuk($bayar->company_id)->paket->kode, Langganan::hidupUntuk($bayar->company_id)->status],
+            'Langganan berbayar tidak disentuh.');
+    }
+
+    #[Test]
     public function berbayar_bronze_dan_modul_terbuka_tidak_terkena_batas(): void
     {
         // Silver berbayar: Tahap II terbuka.
