@@ -25,9 +25,13 @@ class Kupon extends Model
     /** Tagihan yang masih menghitung terhadap batas pemakaian. */
     public const STATUS_TERHITUNG = [Pesanan::MENUNGGU_BAYAR, Pesanan::MENUNGGU_VERIFIKASI, Pesanan::LUNAS];
 
+    /** Asal kupon: buatan admin, atau penawaran lanjut otomatis sesudah uji coba (Update 33). */
+    public const ASAL_ADMIN  = 'admin';
+    public const ASAL_LANJUT = 'lanjut';
+
     protected $fillable = [
         'kode', 'jenis', 'nilai', 'maks_potongan', 'paket', 'siklus', 'maks_pakai', 'maks_per_workspace',
-        'mulai', 'berakhir', 'aktif', 'catatan', 'dibuat_oleh',
+        'mulai', 'berakhir', 'aktif', 'catatan', 'dibuat_oleh', 'company_id', 'asal',
     ];
 
     protected function casts(): array
@@ -42,6 +46,21 @@ class Kupon extends Model
     public static function bersihkanKode(?string $kode): string
     {
         return strtoupper(preg_replace('/[^A-Za-z0-9_-]/', '', (string) $kode));
+    }
+
+    public function company(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    /** Penawaran lanjut yang masih dapat dipakai workspace ini (Update 33). */
+    public static function penawaranUntuk(Company $c): ?self
+    {
+        $k = self::query()->where('company_id', $c->id)->where('asal', self::ASAL_LANJUT)->where('aktif', true)
+            ->where(fn ($q) => $q->whereNull('berakhir')->orWhereDate('berakhir', '>=', today()))
+            ->latest('id')->first();
+
+        return $k && $k->terpakai($c->id) < max(1, $k->maks_per_workspace) ? $k : null;
     }
 
     /** Pemakaian yang masih terhitung (tagihan hidup atau lunas). */
@@ -88,7 +107,11 @@ class Kupon extends Model
         $k = self::query()->where('kode', $kode)->first();
         $tolak = fn (string $alasan) => ['kupon' => null, 'galat' => $alasan];
 
-        if (! $k || ! $k->aktif) return $tolak("Kupon {$kode} tidak dikenal atau sudah dinonaktifkan.");
+        /* Kupon personal (Update 33) milik workspace lain dijawab persis
+           seperti kode yang tidak ada — tanpa membocorkan bahwa kodenya ada. */
+        if (! $k || ! $k->aktif || ($k->company_id && (int) $k->company_id !== (int) $c->id)) {
+            return $tolak("Kupon {$kode} tidak dikenal atau sudah dinonaktifkan.");
+        }
         if ($k->mulai && today()->lt($k->mulai)) return $tolak("Kupon {$kode} baru berlaku mulai ".$k->mulai->translatedFormat('j F Y').'.');
         if ($k->berakhir && today()->gt($k->berakhir)) return $tolak("Kupon {$kode} sudah berakhir.");
         if ($k->paket && ! in_array($paket->kode, $k->paket, true)) return $tolak("Kupon {$kode} tidak berlaku untuk paket {$paket->nama}.");

@@ -11,6 +11,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
+import type { PenawaranLanjut } from '../anggota';
 
 interface IklanPembuka {
   token: string;
@@ -21,7 +22,7 @@ interface IklanPembuka {
     tautan: string | null; pengiklan: string | null; durasi: number; prospek: boolean;
   };
   lewatiSetelah: number;
-  ajakan: { silver: string; harga: string; ujiCoba: string | null };
+  ajakan: { silver: string; harga: string; ujiCoba: string | null; penawaran?: PenawaranLanjut | null };
   beacon: string;
   prospekUrl: string;
   kontak: { nama: string; perusahaan: string | null };
@@ -219,13 +220,33 @@ onBeforeUnmount(berhenti);
           </button>
         </form>
 
+        <!-- Ajakan menurut keadaan akun (Update 33): penawaran lanjut personal →
+             uji coba Gold (bila dapat dimulai) → Silver. -->
         <div class="iklan-ajakan">
-          <a :href="iklan.ajakan.silver" class="iklan-tombol iklan-tombol-utama" @click="klik('klik_upgrade')">
-            Hilangkan iklan — mulai Silver Rp149rb/bln
-          </a>
-          <a v-if="iklan.ajakan.ujiCoba" :href="iklan.ajakan.ujiCoba" class="iklan-tombol" @click="klik('klik_upgrade')">
-            Coba Gold gratis 14 hari
-          </a>
+          <template v-if="iklan.ajakan.penawaran">
+            <a :href="iklan.ajakan.penawaran.tautan" class="iklan-tombol iklan-tombol-utama" @click="klik('klik_upgrade')">
+              Lanjutkan Gold — hemat {{ iklan.ajakan.penawaran.label }} · {{ iklan.ajakan.penawaran.sisaHari }} hari lagi
+            </a>
+            <a :href="iklan.ajakan.penawaran.tautanSilver" class="iklan-tombol" @click="klik('klik_upgrade')">
+              Hilangkan iklan — Silver hemat {{ iklan.ajakan.penawaran.label }}
+            </a>
+          </template>
+          <template v-else-if="iklan.ajakan.ujiCoba">
+            <a :href="iklan.ajakan.ujiCoba" class="iklan-tombol iklan-tombol-utama" @click="klik('klik_upgrade')">
+              Coba Gold gratis 14 hari — tanpa iklan
+            </a>
+            <a :href="iklan.ajakan.silver" class="iklan-tombol" @click="klik('klik_upgrade')">
+              Hilangkan iklan — mulai Silver Rp149rb/bln
+            </a>
+          </template>
+          <template v-else>
+            <a :href="iklan.ajakan.silver" class="iklan-tombol iklan-tombol-utama" @click="klik('klik_upgrade')">
+              Hilangkan iklan — mulai Silver Rp149rb/bln
+            </a>
+            <a :href="iklan.ajakan.harga" class="iklan-tombol" @click="klik('klik_upgrade')">
+              Bandingkan paket
+            </a>
+          </template>
         </div>
       </div>
     </div>

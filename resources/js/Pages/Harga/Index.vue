@@ -9,6 +9,7 @@ import { computed, ref } from 'vue';
 import BlankLayout from '../../Layouts/BlankLayout.vue';
 import Wordmark from '../../Components/Wordmark.vue';
 import LencanaAnggota from '../../Components/LencanaAnggota.vue';
+import KartuPenawaran from '../../Components/KartuPenawaran.vue';
 import { rupiah, rupiahRingkas, type PaketHarga, type RingkasHak, type TambahanHarga } from '../../anggota';
 
 defineOptions({ layout: BlankLayout });
@@ -81,6 +82,9 @@ const tanya = [
       <section class="bg-cam-black text-white">
         <div class="max-w-6xl mx-auto px-4 sm:px-5 pt-12 pb-24 text-center">
           <p class="text-[10.5px] font-bold uppercase tracking-[0.28em] text-cam-lime-light">EQOHSEE Cloud</p>
+          <!-- Penawaran lanjut personal sesudah uji coba (Update 33). -->
+          <KartuPenawaran v-if="ringkas?.penawaran" :penawaran="ringkas.penawaran" gelap class="mt-6 text-left max-w-3xl mx-auto" />
+
           <h1 class="text-[30px] sm:text-[44px] font-black mt-4 leading-tight">Paket untuk setiap perusahaan tambang</h1>
           <p class="text-[14px] text-white/60 mt-4 max-w-2xl mx-auto leading-relaxed">
             Mulai gratis, naik saat siap. Audit SMKP, PJP, TPKKP, Keselamatan Operasi, ISO, dan Lingkungan —

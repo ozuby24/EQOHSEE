@@ -4,6 +4,7 @@
  */
 import { Head, Link } from '@inertiajs/vue3';
 import type { HalamanDetailKursus } from '../../types';
+import UnitAdsense from '../../Components/UnitAdsense.vue';
 
 defineProps<HalamanDetailKursus>();
 </script>
@@ -58,6 +59,9 @@ defineProps<HalamanDetailKursus>();
         </div>
       </div>
     </div>
+
+    <!-- Multipleks AdSense (Update 33) menutup rincian kursus. Diam bagi akun tanpa iklan. -->
+    <UnitAdsense jenis="multipleks" penutup />
 
     <Link :href="tautan.daftar" class="inline-block text-[12.5px] font-semibold text-stone-400 hover:text-cam-ink">
       ← Kembali ke daftar

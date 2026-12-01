@@ -142,6 +142,10 @@ final class Surel
         $langganan = ['label' => 'Buka halaman Langganan', 'url' => route('langganan')];
         $harga = ['label' => 'Pilih paket', 'url' => route('harga')];
 
+        /* Penawaran lanjut personal (Update 33) — hanya pada surel "uji coba
+           berakhir", dan hanya bila penawarannya masih dapat dipakai. */
+        $tawar = $jenis === self::UJI_COBA_HABIS && $c ? \App\Models\Anggota\Kupon::penawaranUntuk($c) : null;
+
         $surel = match ($jenis) {
             self::TAGIHAN => $p ? new SurelLangganan(
                 "Tagihan perpanjangan {$paket} — ".self::nomor($p), $sapaan,
@@ -172,12 +176,15 @@ final class Surel
             ) : null,
 
             self::UJI_COBA_HABIS => $l ? new SurelLangganan(
-                "Uji coba {$paket} sudah berakhir", $sapaan,
-                [
+                $tawar ? "Uji coba {$paket} sudah berakhir — lanjutkan hemat {$tawar->label()}" : "Uji coba {$paket} sudah berakhir", $sapaan,
+                array_values(array_filter([
                     "Uji coba workspace {$ws} berakhir ".self::tgl($l->berakhir).' dan kini kembali ke paket Bronze (gratis).',
                     'Data Anda tetap tersimpan dan terbuka kembali begitu berlangganan.',
-                ],
-                [], $harga,
+                    $tawar ? "Khusus workspace {$ws}: potongan {$tawar->label()} untuk pembayaran pertama paket apa pun — "
+                        ."kode {$tawar->kode}, berlaku sampai ".self::tgl($tawar->berakhir).'. Kodenya sudah terpasang bila Anda membuka tombol di bawah.' : null,
+                ])),
+                $tawar ? ['Kode' => $tawar->kode, 'Potongan' => $tawar->label(), 'Berlaku sampai' => self::tgl($tawar->berakhir)] : [],
+                $tawar ? ['label' => 'Lanjutkan dengan potongan', 'url' => route('harga.checkout', ['paket' => 'gold', 'kupon' => $tawar->kode])] : $harga,
             ) : null,
 
             self::PENGINGAT_H7, self::PENGINGAT_H1 => $l ? new SurelLangganan(

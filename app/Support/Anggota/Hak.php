@@ -135,6 +135,8 @@ final class Hak
             'pemilik'   => $company && (int) $company->pemilik_user_id === (int) $u->id,
             'workspace' => $company && ! $company->demo,
             'pernahUjiCoba' => Workspace::pernahUjiCoba($u),
+            // Penawaran lanjut personal sesudah uji coba (Update 33) — chip, pop-up, harga.
+            'penawaran' => Konversi::penawaran($u),
         ];
     }
 

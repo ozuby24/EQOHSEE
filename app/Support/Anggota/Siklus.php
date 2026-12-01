@@ -386,6 +386,10 @@ final class Siklus
         Riwayat::catat($l, 'berhenti', ['user_id' => $oleh?->id, 'oleh' => $oleh ? 'admin' : 'sistem',
             'data' => ['alasan' => $alasan]]);
 
+        /* Uji coba yang habis tanpa pembayaran: penawaran lanjut personal
+           terbit lebih dulu, supaya surelnya ikut memuat kodenya (Update 33). */
+        if ($alasan === 'uji_coba_habis') Konversi::tawarkanLanjut($l);
+
         Surel::kabari($alasan === 'uji_coba_habis' ? Surel::UJI_COBA_HABIS : Surel::BERHENTI, $l, null, today()->toDateString());
 
         // Tagihan perpanjangan yang masih terbuka tidak lagi bermakna.

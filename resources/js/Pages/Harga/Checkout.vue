@@ -5,7 +5,7 @@
  * aturan yang sama dengan pratinjau di sini (HargaController::rencana).
  */
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import LencanaAnggota from '../../Components/LencanaAnggota.vue';
 import { rupiah, tanggal, type PaketHarga, type TambahanHarga } from '../../anggota';
 
@@ -21,6 +21,8 @@ const props = defineProps<{
   langganan: { paket: string; nama: string; siklus: string; status: string; statusLabel: string; berakhir: string; sisaHari: number } | null;
   rencana: { bulanan: Rencana; tahunan: Rencana };
   siklusAwal: 'bulanan' | 'tahunan';
+  /** Kupon dari tautan atau penawaran lanjut personal (Update 33) — dipasang sendiri. */
+  kuponAwal?: string;
   ppn: { aktif: boolean; persen: number };
   tautan: { bayar: string; harga: string; langganan: string; kupon: string };
 }>();
@@ -74,6 +76,15 @@ async function pakaiKupon() {
     memeriksaKupon.value = false;
   }
 }
+
+/* Kupon dari tautan surel/pop-up atau penawaran lanjut personal dipasang
+   sendiri (Update 33): satu langkah lebih sedikit menuju pembayaran.
+   Kupon yang tidak berlaku cukup ditolak dengan pesannya seperti biasa. */
+onMounted(() => {
+  if (!props.kuponAwal) return;
+  kodeKupon.value = props.kuponAwal;
+  pakaiKupon();
+});
 
 function lepasKupon() {
   kupon.value = null;

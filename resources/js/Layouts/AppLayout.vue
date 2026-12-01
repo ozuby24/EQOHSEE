@@ -123,6 +123,8 @@ const chipHak = computed<{ teks: string; url: string; nada: string } | null>(() 
   if (h.status === 'uji_coba') return { teks: `Uji coba Gold · ${h.sisaHari ?? 0} hari`, url: '/langganan', nada: 'eq-chip-hak-uji' };
   if (h.status === 'tenggang') return { teks: 'Masa tenggang — perpanjang', url: '/langganan', nada: 'eq-chip-hak-peringatan' };
   if (h.status === 'terbatas') return { teks: 'Masa terbatas — hanya baca', url: '/langganan', nada: 'eq-chip-hak-peringatan' };
+  // Penawaran lanjut personal (Update 33) mengalahkan ajakan umum.
+  if (h.penawaran) return { teks: `Hemat ${h.penawaran.label} · ${h.penawaran.sisaHari} hari lagi`, url: h.penawaran.tautan, nada: 'eq-chip-hak-uji' };
   if (h.paket === 'BRONZE') {
     return h.pernahUjiCoba || h.workspace
       ? { teks: 'Upgrade', url: '/harga', nada: 'eq-chip-hak-upgrade' }

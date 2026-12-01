@@ -43,6 +43,14 @@ final class Menu
         '' => [
           ['Ringkasan Situs', 'dashboard', 'dashboard'],
         ],
+        /* Pembelian & akun EQOHSEE Cloud (Update 33) berada di Dashboard,
+           tidak lagi menumpang sampul Learning Center. Hanya tampil di
+           Cloud (gerbang anggota.*); di server dedicated rutenya dialihkan. */
+        'Akun & langganan' => [
+          ['Langganan', 'langganan', 'langganan*', 'anggota.cloud'],
+          ['Anggota tim', 'workspace.tim', 'workspace/tim*', 'anggota.workspace'],
+          ['Paket & harga', 'harga', 'harga*', 'anggota.cloud'],
+        ],
       ],
     ],
     /* Personalia berdiri di depan Learning Center: yang diurus di sini
@@ -1003,7 +1011,10 @@ final class Menu
      * @var list<array{0:list<string>,1:string}>
      */
     private const PETA_ALAMAT = [
-        [['dashboard', 'dasbor'],                  'dasbor'],
+        /* Pembelian & akun (Update 33): checkout, pembayaran, langganan,
+           workspace, dan undangan bersampul Dashboard — satu tempat. */
+        [['dashboard', 'dasbor', 'langganan', 'langganan/*', 'harga/checkout*', 'bayar/*',
+          'workspace', 'workspace/*', 'undangan/*'],   'dasbor'],
         [['personalia*', 'pesan*'],                'personalia'],
         [['hazard*', 'inspeksi*', 'temuan*'],      'hazrep'],
         [['tpkkp*'],                               'tpkkp'],

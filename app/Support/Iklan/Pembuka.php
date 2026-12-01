@@ -3,7 +3,7 @@
 namespace App\Support\Iklan;
 
 use App\Models\Iklan\{Kampanye, StatistikHarian};
-use App\Support\Anggota\{Hak, Workspace};
+use App\Support\Anggota\{Hak, Konversi};
 use App\Support\Menu;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Cache, DB};
@@ -79,7 +79,7 @@ final class Pembuka
         $lalu = (int) $sesi->get(self::SESI_WAKTU, 0);
         if ($jeda > 0 && $lalu > 0 && now()->timestamp - $lalu < $jeda * 60) return null;
 
-        $k = self::pilih($modul);
+        $k = self::pilih($modul, $u);
         if (! $k) return null;
 
         $waktu = now()->timestamp;
@@ -103,10 +103,14 @@ final class Pembuka
                 'prospek'   => (bool) ($k->terima_prospek && $k->pengiklan_id),
             ],
             'lewatiSetelah' => (int) config('anggota.iklan.lewati_detik', 5),
+            /* Ajakan menurut keadaan akun (Update 33): penawaran lanjut
+               personal → uji coba Gold (yang benar-benar dapat dimulai) →
+               Silver. Layar menjagokan yang pertama tersedia. */
             'ajakan' => [
-                'silver'  => route('harga.checkout', 'silver'),
-                'harga'   => route('harga'),
-                'ujiCoba' => Workspace::pernahUjiCoba($u) ? null : route('workspace.baru'),
+                'silver'    => route('harga.checkout', 'silver'),
+                'harga'     => route('harga'),
+                'ujiCoba'   => Konversi::bisaUjiCoba($u) ? route('workspace.baru') : null,
+                'penawaran' => Konversi::penawaran($u),
             ],
             'beacon' => route('iklan.pembuka.beacon', ['token' => $token, 'peristiwa' => 'PERISTIWA']),
             'prospekUrl' => route('iklan.pembuka.prospek', ['token' => $token]),
@@ -122,7 +126,7 @@ final class Pembuka
      *  3. promosi EQOHSEE sendiri (cadangan) — mendorong upgrade.
      * Di tiap tingkat dipilih acak berbobot.
      */
-    public static function pilih(string $modul): ?Kampanye
+    public static function pilih(string $modul, ?\App\Models\User $u = null): ?Kampanye
     {
         $hari = today()->toDateString();
 
@@ -143,7 +147,7 @@ final class Pembuka
         $pilihan = match (true) {
             $eksklusif->isNotEmpty() => $eksklusif,
             $sponsor->isNotEmpty() => $sponsor,
-            default => $aktif->where('cadangan', true),
+            default => self::cadanganUntuk($aktif->where('cadangan', true), $u),
         };
 
         if ($pilihan->isEmpty()) {
@@ -153,6 +157,33 @@ final class Pembuka
         }
 
         return self::acakBerbobot($pilihan->values());
+    }
+
+    /**
+     * Promosi sendiri menurut keadaan akun (Update 33). Yang masih dapat
+     * memulai uji coba lebih sering melihat ajakan uji coba Gold — langkah
+     * termurah menuju berbayar. Yang tidak lagi dapat tidak pernah melihat
+     * promosi yang menjanjikan uji coba gratis yang tidak dapat ia ambil.
+     *
+     * @param \Illuminate\Support\Collection<int, Kampanye> $c
+     * @return \Illuminate\Support\Collection<int, Kampanye>
+     */
+    private static function cadanganUntuk($c, ?\App\Models\User $u)
+    {
+        if (! $u || $c->isEmpty()) return $c;
+
+        $janjiUji = fn (Kampanye $k) => $k->kode === 'PROMO-GOLD';
+
+        if (Konversi::bisaUjiCoba($u)) {
+            // Bobot dilipatkan di memori saja (tidak disimpan): uji coba tiga kali lebih sering.
+            return $c->each(function (Kampanye $k) use ($janjiUji) {
+                if ($janjiUji($k)) $k->bobot = max(1, (int) $k->bobot) * 3;
+            });
+        }
+
+        $lain = $c->reject($janjiUji);
+
+        return $lain->isNotEmpty() ? $lain : $c;
     }
 
     /** @param \Illuminate\Support\Collection<int, Kampanye> $pilihan */
