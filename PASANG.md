@@ -97,6 +97,14 @@ versi `?v=` (waktu ubah berkas). Tanpanya peramban yang pernah membuka halaman
 depan terus menampilkan salinan lama — untuk berkas .jpg bahkan setahun, karena
 nginx menyajikannya `expires 1y; immutable`.
 
+## Halaman masuk: bintik jendela tidak lagi menimpa logo
+
+Di laptop berlayar pendek (1366×768, 1280×720, 1440×900 pada zoom 100%) jarak atas
+panel foto dirapatkan sampai 24–30 px supaya formulir muat, sehingga merek EQOHSEE
+naik ke pita tiga bintik jendela dan tertimpa. Kini isi panel foto tidak pernah naik
+di atas 46 px (`--ms-pita-jendela`, `resources/css/masuk.css`); formulir tetap muat
+tanpa gulir di 1024×640 sampai 1920×950.
+
 ## Iklan: siapa yang melihat, promosi cadangan, pratinjau admin
 
 Iklan hanya untuk akun **Bronze** yang masuk — di Dashboard, modul terbuka,

@@ -57,6 +57,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_02_100001_anggota_kupon_personal',
         // Update 34: diagnosis keadaan unit AdSense per hari.
         '2026_12_02_100002_iklan_adsense_unit',
+        // Update 35: uji coba Gold yang berjalan menjadi Silver (migrasi data; down() sengaja kosong).
+        '2026_12_02_100003_uji_coba_gold_menjadi_silver',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void

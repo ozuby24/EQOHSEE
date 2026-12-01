@@ -50,6 +50,14 @@ class CutiTest extends TestCase
     {
         parent::setUp();
 
+        /* Jam uji dibekukan di pertengahan tahun. Uji di berkas ini memakai
+           tanggal relatif ("hari ini + 3", "+ 30"), sedangkan saldo dan
+           pengajuan tertunda dihitung per TAHUN tanggal mulainya — tanpa
+           ini, sejak awal Desember "hari ini + 30" sudah tahun depan dan uji
+           pengajuan tertunda merah sebulan penuh (terjadi 2 Desember 2026),
+           begitu pula uji "+ 3" pada 29–31 Desember. */
+        $this->travelTo(Carbon::parse('2026-06-10 09:00:00', Waktu::zona()));
+
         MasterRoster::pasang();
         MasterCuti::pasang();
 
