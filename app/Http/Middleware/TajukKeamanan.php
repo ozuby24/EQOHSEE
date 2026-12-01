@@ -216,11 +216,13 @@ class TajukKeamanan
 
         $gaya  = "'self' 'unsafe-inline'";
         $huruf = "'self' data:";
+        $media = "'self'";
 
-        /* Google AdSense — HANYA untuk dokumen yang memang memuat skripnya
-           (App\Support\Iklan\Jaringan::muatAdsense): akun paket gratis dan
-           halaman depan pengunjung. Admin, paket berbayar, pembayaran, dan
-           halaman masuk tetap memakai kebijakan ketat di atas.
+        /* Google AdSense — HANYA untuk dokumen beriklan
+           (App\Support\Iklan\Jaringan::dokumenIklan, ditandai lewat
+           muatAdsense): akun paket gratis di rute yang boleh beriklan, dan
+           halaman depan pengunjung. Admin, paket berbayar, pembayaran, akun,
+           formulir, dan halaman masuk tetap memakai kebijakan ketat di atas.
 
            Bentuknya mengikuti anjuran Google untuk iklan: 'strict-dynamic'
            — skrip yang dimuat skrip bernonce ikut dipercaya, karena iklan
@@ -241,6 +243,8 @@ class TajukKeamanan
             $sambung .= ' https:';
             $gaya    .= ' https:';
             $huruf   .= ' https:';
+            // Iklan video AdSense memutar berkasnya dari CDN Google (Update 34).
+            $media   .= ' https:';
         }
 
         return implode('; ', [
@@ -264,7 +268,7 @@ class TajukKeamanan
             "style-src $gaya",
             "font-src $huruf",
             "img-src $gambar",
-            "media-src 'self'",
+            "media-src $media",
             "connect-src $sambung",
         ]);
     }

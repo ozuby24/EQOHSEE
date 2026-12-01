@@ -48,16 +48,17 @@ final class Dasbor
     /**
      * Keadaan seluruh modul yang boleh dilihat pengguna ini.
      *
-     * Disaring lewat Menu::untuk() — modul yang tidak ada di bilah
-     * sampingnya tidak muncul di dasbornya. Ubin yang mengarah ke
+     * Disaring lewat Menu::kunciTerlihat() — modul yang tidak ada di
+     * bilah sampingnya tidak muncul di dasbornya. Ubin yang mengarah ke
      * halaman yang menolak membukanya lebih buruk daripada ubin yang
-     * tidak ada.
+     * tidak ada. (Di Cloud pilar Pembelian dilebur ke Dashboard, tetapi
+     * ubin uang masuknya tetap milik admin — Update 34.)
      *
      * @return list<array<string,mixed>>
      */
     public static function modul($pengguna): array
     {
-        $boleh = array_keys(Menu::untuk($pengguna));
+        $boleh = Menu::kunciTerlihat($pengguna);
 
         $menu = Menu::all();
 

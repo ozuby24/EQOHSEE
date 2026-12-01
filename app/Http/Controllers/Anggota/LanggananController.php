@@ -98,7 +98,61 @@ class LanggananController extends Controller
                 'otomatis' => route('langganan.otomatis'), 'perpanjang' => route('langganan.perpanjang'),
                 'batalTurun' => route('langganan.batal-turun'),
                 'tim' => route('workspace.tim'),
+                'tagihan' => route('langganan.tagihan'),
             ],
+        ]);
+    }
+
+    /**
+     * Tagihan milik akun ini (PASANG Update 34) — Dashboard → Akun & langganan.
+     *
+     * Yang tampil: seluruh tagihan WORKSPACE-nya (langganan, perpanjangan,
+     * add-on, pembelian website) dan tagihan yang ia pesan sendiri. Tidak
+     * pernah menurut perusahaan demo: perusahaan demo dipakai bersama semua
+     * pendaftar yang belum ber-workspace, jadi "tagihan perusahaan demo"
+     * berarti tagihan semua orang — persis kebocoran yang ditutup di sini.
+     */
+    public function tagihan(Request $request)
+    {
+        // Server dedicated: daftar tagihan ada di pilar Pembelian.
+        if (! Hak::cloud()) return redirect()->route('pembelian.daftar');
+
+        $u = $request->user();
+        $c = $u->company;
+        $workspace = $c && ! $c->demo;
+
+        $baris = Pesanan::query()->with('items:id,pesanan_id,nama')
+            ->where(function ($q) use ($u, $c, $workspace) {
+                $q->where('dibuat_oleh', $u->id);
+                if ($workspace) $q->orWhere('company_id', $c->id);
+            })
+            ->latest('id')->limit(100)->get();
+
+        $belum = $baris->filter(fn (Pesanan $p) => $p->bolehDibayar());
+        $lunas = $baris->where('status', Pesanan::LUNAS);
+
+        return Inertia::render('Langganan/Tagihan', [
+            'judul'    => 'Tagihan',
+            'subjudul' => $workspace ? $c->name : 'Akun Anda',
+            'workspace' => $workspace,
+            'ringkas' => [
+                'belum' => ['jumlah' => $belum->count(), 'nilai' => (int) $belum->sum('total')],
+                'lunas' => ['jumlah' => $lunas->count(), 'nilai' => (int) $lunas->sum('total')],
+            ],
+            'tagihan' => $baris->map(fn (Pesanan $p) => [
+                'nomor'   => $p->no_pesanan ?? '#'.$p->id,
+                'jenis'   => self::JENIS[$p->jenis_tagihan] ?? 'Pembelian',
+                'butir'   => $p->items->pluck('nama')->take(3)->implode(', '),
+                'total'   => (int) $p->total,
+                'status'  => $p->keadaan(),
+                'statusLabel' => $p->keadaanLabel(),
+                'tanggal' => $p->created_at?->toDateString(),
+                'periode' => $p->periode_mulai ? $p->periode_mulai->toDateString().' – '.$p->periode_akhir?->toDateString() : null,
+                'tenggat' => $p->bolehDibayar() ? $p->kedaluwarsa_pada?->toDateString() : null,
+                'bayar'   => $p->bolehDibayar() ? route('pembelian.bayar', $p->token) : null,
+                'faktur'  => route('bayar.faktur', $p->token),
+            ])->values(),
+            'tautan' => ['langganan' => route('langganan'), 'harga' => route('harga')],
         ]);
     }
 

@@ -1,3 +1,63 @@
+# Update 34 — Tagihan tidak lagi terbuka antarpelanggan, Pembelian dilebur ke Dashboard, iklan AdSense tayang di seluruh sesi
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # satu migrasi baru: tabel iklan_adsense_harian
+```
+
+Migrasi baru (tabel baru): `iklan_adsense_harian` — agregat harian keadaan unit
+AdSense (jenis unit × terisi/kosong/diblokir). Tanpa pengguna, IP, atau agen peramban.
+
+## Kebocoran tagihan ditutup (penting)
+
+Di Cloud, `/pembelian/*` adalah **alat penjual EQOHSEE**: seluruh tagihan
+beserta arus kas, rincian tagihan (surel, telepon, tautan bayar, bukti, kunci
+lisensi), katalog penerbit tagihan, dan daftar harga. Sebelumnya terbuka bagi
+**semua akun Cloud** — pelanggan Bronze di perusahaan demo dapat membaca
+tagihan pelanggan lain, termasuk lewat nomor tagihan berurutan di alamatnya.
+
+Sekarang (middleware `PenjualCloud`):
+
+| Siapa | `/pembelian/tagihan` & rinciannya | `/pembelian` (katalog) | Ubah data |
+| --- | --- | --- | --- |
+| Admin EQOHSEE | Terbuka, seluruh tagihan | Terbuka | Boleh |
+| Pelanggan Cloud | Dialihkan ke **Dashboard → Tagihan** (miliknya saja) | Dialihkan ke Paket & harga | 403 |
+| Server dedicated | Tidak berubah | Tidak berubah | Tidak berubah |
+
+**Dashboard → Akun & langganan → Tagihan** (baru) hanya memuat tagihan
+workspace-nya sendiri dan tagihan yang dipesan akun itu — tidak pernah
+menurut perusahaan demo, yang dipakai bersama semua pendaftar. Tiap baris
+punya tombol Bayar (bila masih berlaku) dan Faktur/Kwitansi.
+
+## Pembelian dilebur ke Dashboard (Cloud)
+
+Pilar **Pembelian** tidak lagi digambar di Cloud. Pelanggan membeli dan
+membayar seluruhnya dari Dashboard → Akun & langganan (Langganan, Tagihan,
+Anggota tim, Paket & harga). Admin menemukan alat penjualnya di Dashboard →
+grup **Penjualan**: Tagihan masuk, Buat tagihan, Daftar harga; ubin "Bukti
+Menunggu Diperiksa" tetap di Ringkasan Situs admin. Judul grup yang seluruh
+butirnya tersaring tidak lagi tampil kosong di bilah samping.
+
+## Kenapa iklan tidak muncul — dan yang diperbaiki
+
+1. **Sengaja tanpa iklan** (kebijakan AdSense): halaman Pembelian/Tagihan,
+   Harga, Checkout, Langganan, Workspace, profil, formulir isian, pencarian,
+   kuis, cetak, admin, serta seluruh akun berbayar/uji coba dan admin.
+2. **Diperbaiki:** sesi Bronze yang dibuka dari halaman tanpa iklan (mis.
+   tautan surel ke Harga/Tagihan/formulir) dulu tidak pernah memuat AdSense
+   sepanjang sesi itu. Kini halaman beriklan pertama dimuat penuh sekali,
+   lalu iklan tayang di seluruh sesi. CSP ketat halaman uang/akun tidak berubah.
+3. **Diagnosis baru:** Monetisasi → Pengaturan → Google AdSense → *Keadaan
+   unit 7 hari terakhir*: diminta · terisi · kosong · diblokir, beserta sebab
+   yang paling mungkin. Bila **terisi 0 dan kosong > 0**, penyebabnya di sisi
+   Google: buka AdSense → **Situs** → status `eqohsee.id` harus **Siap**
+   (bukan "Sedang disiapkan"/"Perlu perhatian"); unit baru perlu ±1 jam.
+   Unit yang tidak diisi Google disembunyikan, bukan dibiarkan kosong.
+
+Iklan video AdSense kini dapat diputar di dokumen beriklan (CSP `media-src`).
+
+---
+
 # Update 33 — Mesin konversi gratis → berbayar: pop-up bersegmen, penawaran lanjut personal, iklan di halaman belajar
 
 ```bash

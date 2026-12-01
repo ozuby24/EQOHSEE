@@ -55,6 +55,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_01_100001_anggota_undangan_peran',
         // Update 33: kupon personal (penawaran lanjut sesudah uji coba).
         '2026_12_02_100001_anggota_kupon_personal',
+        // Update 34: diagnosis keadaan unit AdSense per hari.
+        '2026_12_02_100002_iklan_adsense_unit',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -103,5 +105,6 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasColumn('anggota_undangan', 'tujuan_company_id'));
         $this->assertTrue(Schema::hasColumn('anggota_kupon', 'company_id'));
         $this->assertTrue(Schema::hasColumn('anggota_kupon', 'asal'));
+        $this->assertTrue(Schema::hasTable('iklan_adsense_harian'));
     }
 }

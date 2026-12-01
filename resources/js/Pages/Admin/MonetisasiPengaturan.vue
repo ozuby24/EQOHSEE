@@ -33,6 +33,11 @@ const props = propHalaman<{
     siap: boolean; hostCocok: boolean; clientSah: boolean; adsTxtUrl: string; isiAdsTxt: string | null;
     unit: { jenis: string; label: string; aktif: boolean; slot: string; bawaan: string }[];
     infeedLayout: string; infeedLayoutBawaan: string;
+    keadaan: {
+      hari: number; diminta: number; terisi: number; kosong: number; diblokir: number;
+      perJenis: Record<string, { terisi: number; kosong: number; diblokir: number }>;
+      nada: 'baik' | 'ingat' | 'gawat'; diagnosis: string;
+    };
   };
   monetag: {
     aktif: boolean; tautan: string; tempat: string[]; judul: string; uraian: string; siap: boolean;
@@ -191,6 +196,20 @@ const kelasInput = 'mt-1 w-full rounded-xl border-stone-200 text-[12.5px]';
                 :class="props.adsense.siap ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-stone-100 text-stone-600 border border-stone-200'">
             {{ props.adsense.siap ? 'Menyala di ' + props.mode.host : 'Tidak dimuat di ' + props.mode.host }}
           </span>
+        </div>
+
+        <!-- Update 34: keadaan unit dari peramban pengguna — menjawab "kenapa iklan tidak muncul". -->
+        <div class="mt-4 rounded-xl border px-4 py-3"
+             :class="{ baik: 'bg-emerald-50/60 border-emerald-200', ingat: 'bg-amber-50 border-amber-200', gawat: 'bg-rose-50 border-rose-200' }[props.adsense.keadaan.nada]">
+          <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-stone-500">Keadaan unit {{ props.adsense.keadaan.hari }} hari terakhir</p>
+          <dl class="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div><dt class="text-[11px] text-stone-500">Diminta</dt><dd class="num text-[18px] font-extrabold text-cam-ink">{{ props.adsense.keadaan.diminta }}</dd></div>
+            <div><dt class="text-[11px] text-stone-500">Terisi iklan</dt><dd class="num text-[18px] font-extrabold text-emerald-700">{{ props.adsense.keadaan.terisi }}</dd></div>
+            <div><dt class="text-[11px] text-stone-500">Kosong (tidak diisi Google)</dt><dd class="num text-[18px] font-extrabold text-amber-700">{{ props.adsense.keadaan.kosong }}</dd></div>
+            <div><dt class="text-[11px] text-stone-500">Diblokir peramban</dt><dd class="num text-[18px] font-extrabold text-stone-600">{{ props.adsense.keadaan.diblokir }}</dd></div>
+          </dl>
+          <p class="mt-2 text-[12px] leading-relaxed text-cam-ink">{{ props.adsense.keadaan.diagnosis }}</p>
+          <p class="mt-1 text-[10.5px] text-stone-500">Diagnosis dari peramban pengguna, bukan angka tayangan — tayangan dan pendapatan resmi ada di dasbor AdSense.</p>
         </div>
 
         <p v-if="props.adsense.aktif && !props.adsense.hostCocok" class="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-[11.5px] text-amber-900">

@@ -911,6 +911,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('langganan')->name('langganan')->group(function () {
         Route::get('/', [\App\Http\Controllers\Anggota\LanggananController::class, 'index'])->name('');
+        /* Tagihan milik workspace/akun ini sendiri (Update 34). */
+        Route::get('tagihan', [\App\Http\Controllers\Anggota\LanggananController::class, 'tagihan'])->name('.tagihan');
         Route::post('tambahan', [\App\Http\Controllers\Anggota\LanggananController::class, 'tambahan'])->name('.tambahan');
         Route::post('modul', [\App\Http\Controllers\Anggota\LanggananController::class, 'modul'])->name('.modul');
         Route::post('perpanjang-otomatis', [\App\Http\Controllers\Anggota\LanggananController::class, 'otomatis'])->name('.otomatis');
@@ -920,6 +922,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     /* Item bersponsor Monetag (Update 29): dihitung lalu dialihkan ke Direct
        Link dari pengaturan — tujuan tidak pernah dibaca dari permintaan. */
+    /* Keadaan unit AdSense dari peramban (Update 34) — diagnosis untuk
+       Monetization Center: terisi, kosong, atau diblokir. */
+    Route::post('iklan/adsense/status', [\App\Http\Controllers\IklanJaringanController::class, 'status'])
+        ->middleware('throttle:60,1')->name('iklan.adsense.status');
     Route::get('sponsor/{tempat}', [\App\Http\Controllers\IklanJaringanController::class, 'klik'])
         ->where('tempat', '[a-z]+')->middleware('throttle:30,1')->name('sponsor.klik');
 
@@ -931,8 +937,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('iklan/pembuka/{token}/prospek', [\App\Http\Controllers\Anggota\IklanPembukaController::class, 'prospek'])
         ->middleware('throttle:10,10')->name('iklan.pembuka.prospek');
 
-    /* ================= Pembelian & lisensi ================= */
-    Route::prefix('pembelian')->name('pembelian.')->group(function () {
+    /* ================= Pembelian & lisensi =================
+       Di Cloud seluruh /pembelian/* adalah alat penjual — admin saja;
+       pelanggan diantar ke tagihannya sendiri di Dashboard (Update 34). */
+    Route::prefix('pembelian')->name('pembelian.')->middleware(\App\Http\Middleware\PenjualCloud::class)->group(function () {
         Route::get('/',        [PembelianController::class, 'katalog'])->name('katalog');
         Route::post('pesan',   [PembelianController::class, 'simpan'])->name('simpan');
 

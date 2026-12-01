@@ -20,7 +20,10 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import type { IklanJaringan } from '../types';
-import { KOMPONEN_TANPA_IKLAN, iklanHalaman, skripAdsenseAda, type JenisUnitAdsense } from '../iklan';
+import {
+  KOMPONEN_TANPA_IKLAN, dokumenBeriklan, iklanHalaman, laporUnitAdsense, muatSkripAdsense,
+  type JenisUnitAdsense, type StatusUnitAdsense,
+} from '../iklan';
 
 const props = withDefaults(defineProps<{
   jenis?: JenisUnitAdsense;
@@ -29,7 +32,10 @@ const props = withDefaults(defineProps<{
 }>(), { jenis: 'tampilan', penutup: false });
 
 const halaman = usePage<{ iklanJaringan?: IklanJaringan | null }>();
-const skripAda = skripAdsenseAda();
+/* Dokumen beriklan: skripnya sudah ada, atau CSP-nya longgar sehingga unit
+   ini boleh memasangnya sendiri (Update 34). Diperiksa sinkron — lihat
+   catatan pendaftaran unit penutup di bawah. */
+const skripAda = dokumenBeriklan();
 const el = ref<HTMLElement | null>(null);
 
 const jaringan = computed(() => halaman.props.iklanJaringan ?? null);
@@ -65,10 +71,32 @@ watchEffect(() => daftar(props.penutup && tampil.value));
    menyisipkan iframe sama sekali. */
 const kosong = ref(false);
 let pemeriksa: ReturnType<typeof setTimeout> | null = null;
+let penilai: ReturnType<typeof setTimeout> | null = null;
 let pengamat: MutationObserver | null = null;
 
 function terisi(u: HTMLElement): boolean {
   return u.getAttribute('data-ad-status') === 'filled' || !!u.querySelector('iframe');
+}
+
+/* Hasil unit dilaporkan SEKALI ke Monetization Center (Update 34): dari
+   data-ad-status bila AdSense sudah menyatakannya; "diblokir" bila skripnya
+   tidak pernah memproses unit ini (pemblokir iklan, jaringan site yang
+   menutup Google, skrip gagal dimuat). */
+let terlapor = false;
+function lapor(status: StatusUnitAdsense) {
+  if (terlapor) return;
+  terlapor = true;
+  laporUnitAdsense(props.jenis, status);
+}
+
+function statusDari(u: HTMLElement, akhir: boolean): StatusUnitAdsense | null {
+  const s = u.getAttribute('data-ad-status');
+  if (s === 'filled') return 'terisi';
+  if (s === 'unfilled') return 'kosong';
+  if (!akhir) return null;
+  if (u.getAttribute('data-adsbygoogle-status') !== 'done') return 'diblokir';
+
+  return u.querySelector('iframe') ? 'terisi' : 'kosong';
 }
 
 function amati() {
@@ -78,12 +106,15 @@ function amati() {
   pengamat = new MutationObserver(() => {
     if (u.getAttribute('data-ad-status') === 'unfilled') kosong.value = true;
     else if (terisi(u)) kosong.value = false;
+    const s = statusDari(u, false);
+    if (s) lapor(s);
   });
   pengamat.observe(u, { attributes: true, attributeFilter: ['data-ad-status'], childList: true, subtree: true });
 }
 
 function dorong() {
-  if (!tampil.value || !el.value) return;
+  if (!tampil.value || !el.value || !adsense.value) return;
+  muatSkripAdsense(adsense.value.client, !!adsense.value.npa);
   try {
     const w = window as unknown as { adsbygoogle?: unknown[] };
     (w.adsbygoogle = w.adsbygoogle || []).push({});
@@ -96,6 +127,13 @@ function dorong() {
     const u = el.value;
     if (u) kosong.value = u.getAttribute('data-ad-status') === 'unfilled' || !terisi(u);
   }, 8000);
+  /* Penilaian akhir lebih longgar daripada penyembunyian: jaringan tambang
+     yang lambat tidak boleh terhitung sebagai "diblokir". */
+  penilai = setTimeout(() => {
+    const u = el.value;
+    const s = u ? statusDari(u, true) : null;
+    if (s) lapor(s);
+  }, 20000);
 }
 
 onMounted(async () => {
@@ -106,6 +144,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   daftar(false);
   if (pemeriksa) clearTimeout(pemeriksa);
+  if (penilai) clearTimeout(penilai);
   pengamat?.disconnect();
 });
 

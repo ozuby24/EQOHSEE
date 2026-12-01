@@ -214,6 +214,7 @@ class CakupanDataContohTest extends TestCase
         'anggota_undangan'        => 'undangan anggota tim ke alamat surel nyata',
         'anggota_surel'           => 'catatan surel membership yang benar-benar terkirim ke pelanggan',
         'iklan_klik_harian'       => 'klik item bersponsor Monetag dari klik nyata — data contoh tidak boleh mengarang angka iklan',
+        'iklan_adsense_harian'    => 'keadaan unit AdSense dari peramban nyata — data contoh tidak boleh mengarang angka iklan',
         'inv_wawancara_pertanyaan' => 'bank soal wawancara, master bersama',
 
         /* Daftar periksa prakualifikasi SMKP modul PJP. Alasannya sama

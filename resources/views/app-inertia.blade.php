@@ -104,7 +104,15 @@
 @if(\App\Support\Iklan\Jaringan::clientSah(\App\Support\Iklan\Jaringan::pengaturan()['adsense']['client']) && \App\Support\Iklan\Jaringan::hostDiizinkan())
 <meta name="google-adsense-account" content="{{ \App\Support\Iklan\Jaringan::pengaturan()['adsense']['client'] }}">
 @endif
-@if(\App\Support\Iklan\Jaringan::muatAdsense(request(), $page['component'] ?? null))
+{{-- Dokumen beriklan (Update 34): CSP-nya dilonggarkan untuk iklan walau
+     skripnya belum tercetak (mis. layar Terkunci di alamat modul) — penanda
+     ini memberi tahu resources/js/iklan.ts bahwa unit di halaman berikutnya
+     boleh memuat skripnya sendiri. --}}
+@php($iklanSkrip = \App\Support\Iklan\Jaringan::muatAdsense(request(), $page['component'] ?? null))
+@if(request()->attributes->get(\App\Support\Iklan\Jaringan::DIMUAT) === true)
+<meta name="eq-iklan" content="adsense">
+@endif
+@if($iklanSkrip)
 @if(\App\Support\Iklan\Jaringan::pengaturan()['adsense']['npa'])
 <script nonce="{{ \App\Http\Middleware\TajukKeamanan::nonce() }}">(window.adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1;</script>
 @endif

@@ -194,7 +194,10 @@ function kirim(url: string, data: Record<string, string | number | boolean> = {}
       <div class="grid gap-5 lg:grid-cols-[3fr_2fr]">
         <!-- ══ Tagihan ══ -->
         <section class="rounded-2xl bg-white border border-stone-100 shadow-card overflow-hidden">
-          <header class="px-5 py-3.5 border-b border-stone-100"><h3 class="text-[13.5px] font-bold text-cam-ink">Tagihan</h3></header>
+          <header class="px-5 py-3.5 border-b border-stone-100 flex items-center justify-between gap-2">
+            <h3 class="text-[13.5px] font-bold text-cam-ink">Tagihan</h3>
+            <a :href="props.tautan.tagihan" class="text-[12px] font-semibold text-cam-lime-deep hover:underline">Semua tagihan →</a>
+          </header>
           <div v-if="props.tagihan.length" class="overflow-x-auto">
             <table class="w-full min-w-[520px] text-[12.5px]">
               <tbody class="divide-y divide-stone-100">

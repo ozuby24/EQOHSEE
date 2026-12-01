@@ -22,9 +22,56 @@ class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app-inertia';
 
+    /**
+     * Versi aset, ditambah penanda DOKUMEN BERIKLAN (PASANG Update 34).
+     *
+     * Dokumen penuh beriklan (Jaringan::dokumenIklan) membawa akhiran
+     * Jaringan::VERSI; kunjungan Inertia mempertahankan keadaan dokumennya
+     * apa adanya, jadi akhiran ini sendiri tidak pernah memicu muat ulang —
+     * perpindahan ke dokumen beriklan diputuskan handle() di bawah, sebelum
+     * controller berjalan. Versi asetnya tetap bekerja seperti biasa.
+     */
     public function version(Request $request): ?string
     {
-        return parent::version($request);
+        $aset = parent::version($request);
+        $akhiran = \App\Support\Iklan\Jaringan::VERSI;
+
+        if ($request->inertia()) {
+            $klien = (string) $request->header(\Inertia\Support\Header::VERSION, '');
+
+            return str_ends_with($klien, $akhiran) ? $aset.$akhiran : $aset;
+        }
+
+        return \App\Support\Iklan\Jaringan::dokumenIklan($request) ? $aset.$akhiran : $aset;
+    }
+
+    /**
+     * Tukar dokumen tanpa iklan dengan dokumen beriklan (PASANG Update 34).
+     *
+     * Kunjungan Inertia mengganti halaman tanpa memuat ulang dokumennya, dan
+     * CSP ketat dokumen tanpa iklan ikut terbawa ke seluruh sesi. Sesi Bronze
+     * yang dibuka dari halaman tanpa iklan — tautan surel ke Harga, Tagihan,
+     * atau sebuah formulir — dulu tidak pernah memuat AdSense sampai halaman
+     * dimuat ulang tangan, dan tidak satu iklan pun tayang sepanjang sesi itu.
+     *
+     * Kini kunjungan pertama dari dokumen semacam itu ke rute beriklan dijawab
+     * 409 + X-Inertia-Location: halaman itu dimuat PENUH, sekali per sesi,
+     * SEBELUM controllernya berjalan — tidak ada pembuka modul, hitungan, atau
+     * pesan kilat yang terpakai oleh tanggapan yang dibuang. Akun tanpa iklan,
+     * halaman uang, akun, formulir, dan pencarian tidak pernah memicunya, jadi
+     * CSP ketat mereka tetap.
+     */
+    public function handle(Request $request, \Closure $next)
+    {
+        if ($request->inertia() && $request->isMethod('GET') && ! $request->prefetch()
+            && ! str_ends_with((string) $request->header(\Inertia\Support\Header::VERSION, ''), \App\Support\Iklan\Jaringan::VERSI)
+            && \App\Support\Iklan\Jaringan::dokumenIklan($request)) {
+            if ($request->hasSession()) $request->session()->reflash();
+
+            return \Inertia\Inertia::location($request->fullUrl());
+        }
+
+        return parent::handle($request, $next);
     }
 
     public function share(Request $request): array
@@ -335,6 +382,11 @@ class HandleInertiaRequests extends Middleware
                 ];
                 $cocokTerpanjang = max($cocokTerpanjang, $panjang);
             }
+            /* Grup bernama yang seluruh butirnya tersaring tidak digambar:
+               judul tanpa isi terbaca sebagai menu yang rusak (mis. "Akun &
+               langganan" di bilah admin, Update 34). */
+            if ($isi === [] && (string) $nama !== '') continue;
+
             $grup[] = ['nama' => (string) $nama, 'butir' => $isi];
         }
 

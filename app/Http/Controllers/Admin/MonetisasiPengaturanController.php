@@ -93,6 +93,8 @@ class MonetisasiPengaturanController extends Controller
                 'clientSah' => Jaringan::clientSah($p['adsense']['client']),
                 'adsTxtUrl' => url('/ads.txt'),
                 'isiAdsTxt' => Jaringan::adsTxt(),
+                // Update 34: keadaan unit 7 hari dari peramban — diminta, terisi, kosong, diblokir.
+                'keadaan'   => Jaringan::rekapUnit(),
             ],
 
             'monetag' => [
