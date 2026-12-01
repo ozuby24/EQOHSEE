@@ -17,6 +17,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import type { HalamanDaftarBerita, Pengumuman } from '../../types';
 import Dialog from '../../Components/Dialog.vue';
 import PopPengumuman from '../../Components/PopPengumuman.vue';
+import UnitAdsense from '../../Components/UnitAdsense.vue';
 import { useDialog } from '../../dialog';
 
 const { dialog, tanya, batal, lanjut } = useDialog();
@@ -47,8 +48,8 @@ async function hapus(url: string, judul: string) {
     </div>
 
     <div class="space-y-3">
-      <article v-for="b in berita" :key="b.id"
-               class="bg-white rounded-2xl shadow-card border border-stone-100 overflow-hidden
+      <template v-for="(b, i) in berita" :key="b.id">
+      <article class="bg-white rounded-2xl shadow-card border border-stone-100 overflow-hidden
                       hover:border-cam-lime/30 transition">
 
         <!-- Satu tombol memuat seluruh badan kartu, jadi ke mana pun
@@ -86,6 +87,12 @@ async function hapus(url: string, judul: string) {
                          text-red-500 hover:bg-red-50">Hapus</button>
         </div>
       </article>
+
+      <!-- In-feed AdSense (Update 32): sesudah pengumuman ke-3 dan ke-9,
+           tidak pernah sebagai butir terakhir. Komponennya diam bagi akun
+           tanpa iklan. -->
+      <UnitAdsense v-if="(i === 2 || i === 8) && i < berita.length - 1" jenis="infeed" />
+      </template>
 
       <div v-if="!berita.length"
            class="bg-white rounded-2xl border border-dashed border-stone-200 p-14

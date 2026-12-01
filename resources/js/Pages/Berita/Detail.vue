@@ -16,6 +16,7 @@ import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import type { HalamanDetailBerita } from '../../types';
 import Putaran from '../../Components/Putaran.vue';
+import UnitAdsense from '../../Components/UnitAdsense.vue';
 
 const props = defineProps<HalamanDetailBerita>();
 
@@ -27,6 +28,16 @@ const sudah = computed(() => baruDibaca.value || props.berita.sudahDibaca);
 const jumlah = computed(
   () => props.berita.jumlahDibaca + (baruDibaca.value ? 1 : 0),
 );
+
+/* Unit in-article AdSense (Update 32) disisipkan di antara paragraf — di
+   tengah bacaan yang cukup panjang (empat paragraf atau lebih), tidak
+   pernah sebelum paragraf pertama. Isinya tetap teks biasa. */
+const bagian = computed(() => {
+  const p = props.berita.isi.split(/\n{2,}/);
+  if (p.length < 4) return { awal: props.berita.isi, akhir: null as string | null };
+  const tengah = Math.ceil(p.length / 2);
+  return { awal: p.slice(0, tengah).join('\n\n'), akhir: p.slice(tengah).join('\n\n') };
+});
 
 function tandaiBaca() {
   if (sudah.value || menandai.value) return;
@@ -60,7 +71,11 @@ function tandaiBaca() {
 
       <!-- Ringkasan tidak digambar di sini, sama seperti di pop-out:
            tugasnya menggantikan isi di daftar, bukan mendahuluinya. -->
-      <div class="text-[13.5px] text-stone-600 leading-[1.75] mt-5 whitespace-pre-line">{{ berita.isi }}</div>
+      <div class="text-[13.5px] text-stone-600 leading-[1.75] mt-5 whitespace-pre-line">{{ bagian.awal }}</div>
+      <template v-if="bagian.akhir">
+        <UnitAdsense jenis="artikel" />
+        <div class="text-[13.5px] text-stone-600 leading-[1.75] whitespace-pre-line">{{ bagian.akhir }}</div>
+      </template>
 
       <p v-if="berita.terpotong"
          class="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3
@@ -109,4 +124,10 @@ function tandaiBaca() {
       </div>
     </div>
   </article>
+
+  <!-- Multipleks AdSense (Update 32) menutup bacaan; banner display tata
+       letak mengalah selama unit ini tampil. Diam bagi akun tanpa iklan. -->
+  <div class="max-w-3xl mx-auto">
+    <UnitAdsense jenis="multipleks" penutup />
+  </div>
 </template>

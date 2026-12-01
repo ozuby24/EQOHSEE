@@ -61,6 +61,32 @@ final class Jaringan
         'Print/', 'Auth/', 'Hak/', 'Harga/', 'Pembelian/', 'Langganan/', 'Workspace/', 'Admin/', 'Error',
     ];
 
+    /**
+     * Jenis unit AdSense (Update 32) dan unit bawaannya — dibuat di akun
+     * AdSense eqohsee.id. Nomor unit bukan rahasia: ia tercetak di setiap
+     * halaman yang menayangkannya.
+     */
+    public const UNIT = [
+        'tampilan'   => 'Display responsif — banner di bawah isi halaman modul',
+        'multipleks' => 'Multipleks — rekomendasi di akhir bacaan & dasbor',
+        'infeed'     => 'In-feed — di sela daftar pengumuman & kursus',
+        'artikel'    => 'In-article — di tengah isi pengumuman',
+    ];
+
+    public const UNIT_BAWAAN = [
+        'tampilan'   => '8453523209',
+        'multipleks' => '4259127321',
+        'infeed'     => '1023744849',
+        'artikel'    => '5827359862',
+    ];
+
+    public const LAYOUT_INFEED_BAWAAN = '-hu+d-3-4b+7w';
+
+    /** Kunci pengaturan nomor unit (yang tampilan memakai kunci lama Update 29). */
+    private const KUNCI_SLOT = [
+        'tampilan' => 'slot', 'multipleks' => 'slot_multipleks', 'infeed' => 'slot_infeed', 'artikel' => 'slot_artikel',
+    ];
+
     /** Tempat item bersponsor Monetag. */
     public const TEMPAT_MONETAG = [
         'pembuka' => 'Iklan pembuka modul (bila tidak ada sponsor langsung)',
@@ -74,6 +100,7 @@ final class Jaringan
      * Pengaturan yang berlaku: isian admin → .env → bawaan.
      *
      * @return array{adsense: array{aktif:bool, client:string, slot:string, domain:list<string>,
+     *   unit: array<string, array{aktif:bool, slot:string, layout?:string}>,
      *   publik:bool, npa:bool, adsTxt:string}, monetag: array{aktif:bool, tautan:string,
      *   tempat:list<string>, judul:string, uraian:string}}
      */
@@ -87,12 +114,28 @@ final class Jaringan
 
         $bool = fn (string $kunci, $bawaan) => array_key_exists($kunci, $s) ? $s[$kunci] === '1' : (bool) $bawaan;
         $teks = fn (string $kunci, $bawaan) => array_key_exists($kunci, $s) ? trim((string) $s[$kunci]) : trim((string) $bawaan);
+        /* Nomor unit: isian admin → .env → unit bawaan. Isian KOSONG berarti
+           "pakai bawaan", bukan "tanpa unit" — form lama (Update 29) menyimpan
+           nomor unit kosong, dan unit dimatikan lewat sakelarnya sendiri. */
+        $pilih = fn (string $kunci, $env, string $bawaan) => ($t = trim((string) ($s[$kunci] ?? ''))) !== ''
+            ? $t : (trim((string) $env) ?: $bawaan);
+
+        $unit = [];
+        foreach (self::UNIT_BAWAAN as $jenis => $bawaan) {
+            $k = self::KUNCI_SLOT[$jenis];
+            $unit[$jenis] = [
+                'aktif' => $bool("iklan.adsense.unit.$jenis", true),
+                'slot'  => $pilih("iklan.adsense.$k", $c['adsense'][$k] ?? null, $bawaan),
+            ];
+        }
+        $unit['infeed']['layout'] = $pilih('iklan.adsense.infeed_layout', $c['adsense']['infeed_layout'] ?? null, self::LAYOUT_INFEED_BAWAAN);
 
         $hasil = [
             'adsense' => [
                 'aktif'  => $bool('iklan.adsense.aktif', $c['adsense']['aktif'] ?? true),
                 'client' => $teks('iklan.adsense.client', $c['adsense']['client'] ?? ''),
-                'slot'   => $teks('iklan.adsense.slot', $c['adsense']['slot'] ?? ''),
+                'slot'   => $unit['tampilan']['slot'],
+                'unit'   => $unit,
                 'domain' => self::daftarDomain($teks('iklan.adsense.domain', $c['adsense']['domain'] ?? '')),
                 'publik' => $bool('iklan.adsense.publik', $c['adsense']['publik'] ?? true),
                 'npa'    => $bool('iklan.adsense.npa', $c['adsense']['npa'] ?? false),
@@ -141,6 +184,12 @@ final class Jaringan
     public static function slotSah(?string $slot): bool
     {
         return is_string($slot) && preg_match('/^\d{6,20}$/', $slot) === 1;
+    }
+
+    /** data-ad-layout-key unit in-feed, mis. "-hu+d-3-4b+7w". */
+    public static function layoutSah(?string $kunci): bool
+    {
+        return is_string($kunci) && preg_match('/^[-+a-zA-Z0-9]{4,40}$/', $kunci) === 1;
     }
 
     /** Tautan Direct Link yang sah: https dengan host. */
@@ -264,11 +313,22 @@ final class Jaringan
         $p = self::pengaturan();
         $halaman = self::halamanBoleh($r);
 
-        $adsense = self::adsenseSiap($r) && $halaman ? [
-            'client' => $p['adsense']['client'],
-            'slot'   => self::slotSah($p['adsense']['slot']) ? $p['adsense']['slot'] : null,
-            'npa'    => $p['adsense']['npa'],
-        ] : null;
+        $adsense = null;
+        if (self::adsenseSiap($r) && $halaman) {
+            $unit = [];
+            foreach ($p['adsense']['unit'] as $jenis => $u) {
+                $sah = $u['aktif'] && self::slotSah($u['slot'])
+                    && ($jenis !== 'infeed' || self::layoutSah($u['layout'] ?? null));
+                $unit[$jenis] = $sah ? array_filter(['slot' => $u['slot'], 'layout' => $u['layout'] ?? null]) : null;
+            }
+            $adsense = [
+                'client' => $p['adsense']['client'],
+                // Unit display — kunci lama Update 29, dipertahankan.
+                'slot'   => $unit['tampilan']['slot'] ?? null,
+                'unit'   => $unit,
+                'npa'    => $p['adsense']['npa'],
+            ];
+        }
 
         $monetag = self::monetagSiap() ? [
             'tempat' => $p['monetag']['tempat'],

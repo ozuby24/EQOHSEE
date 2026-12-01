@@ -1,0 +1,196 @@
+<script setup lang="ts">
+/**
+ * Satu unit Google AdSense berjenis (PASANG Update 32).
+ *
+ *  - tampilan   display responsif — banner di bawah isi halaman modul
+ *               (dipasang tata letak lewat IklanAdsense.vue);
+ *  - multipleks rekomendasi (autorelaxed) — penutup bacaan & dasbor;
+ *  - infeed     fluid dengan layout key — di sela daftar, menyerupai butirnya;
+ *  - artikel    in-article — di antara paragraf isi bacaan.
+ *
+ * Server yang memutuskan siapa dan di mana (App\Support\Iklan\Jaringan,
+ * prop bersama `iklanJaringan`): akun paket gratis saja, tidak pernah di
+ * formulir, cetak, pembayaran, atau admin, dan hanya jenis yang dinyalakan
+ * admin. Komponen ini diam — tidak menggambar apa pun — bila tidak.
+ *
+ * Unit didorong sekali saat terpasang. Halaman baru memasang unit baru
+ * (tayangan baru atas tindakan pengguna, yang diizinkan AdSense);
+ * menyegarkan unit tanpa tindakan pengguna tidak diizinkan.
+ */
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import type { IklanJaringan } from '../types';
+import { KOMPONEN_TANPA_IKLAN, iklanHalaman, skripAdsenseAda, type JenisUnitAdsense } from '../iklan';
+
+const props = withDefaults(defineProps<{
+  jenis?: JenisUnitAdsense;
+  /** Unit ini menutup isi halaman — banner display tata letak mengalah. */
+  penutup?: boolean;
+}>(), { jenis: 'tampilan', penutup: false });
+
+const halaman = usePage<{ iklanJaringan?: IklanJaringan | null }>();
+const skripAda = skripAdsenseAda();
+const el = ref<HTMLElement | null>(null);
+
+const jaringan = computed(() => halaman.props.iklanJaringan ?? null);
+const adsense = computed(() => jaringan.value?.adsense ?? null);
+const unit = computed(() => adsense.value?.unit?.[props.jenis] ?? null);
+
+const tampil = computed(() =>
+  skripAda
+  && !!adsense.value && !!unit.value?.slot
+  && !KOMPONEN_TANPA_IKLAN.some((k) => halaman.component.startsWith(k)));
+
+/* Alamat tanpa kueri — alamat yang dilaporkan ke AdSense. Kueri pencarian
+   dapat memuat nama orang, dan kebijakan AdSense melarang data pribadi
+   ikut terkirim lewat alamat. */
+const alamatHalaman = computed(() =>
+  (typeof window === 'undefined' ? '' : window.location.origin) + halaman.url.split(/[?#]/)[0]);
+
+/* Daftar sebagai unit penutup selama unit ini memang tampil. watchEffect
+   berjalan seketika saat setup, sebelum banner tata letak (yang digambar
+   sesudah isi halaman) sempat meminta iklan. */
+let terdaftar = false;
+function daftar(nyala: boolean) {
+  if (nyala === terdaftar) return;
+  terdaftar = nyala;
+  iklanHalaman.penutup += nyala ? 1 : -1;
+}
+watchEffect(() => daftar(props.penutup && tampil.value));
+
+/* Unit yang tidak terisi disembunyikan, bukan dibiarkan sebagai kotak
+   kosong berlabel "Iklan": AdSense menandainya data-ad-status="unfilled"
+   (cara yang dianjurkan Google sendiri), dan skrip yang gagal dimuat —
+   pemblokir iklan, jaringan tambang yang tertutup — tidak pernah
+   menyisipkan iframe sama sekali. */
+const kosong = ref(false);
+let pemeriksa: ReturnType<typeof setTimeout> | null = null;
+let pengamat: MutationObserver | null = null;
+
+function terisi(u: HTMLElement): boolean {
+  return u.getAttribute('data-ad-status') === 'filled' || !!u.querySelector('iframe');
+}
+
+function amati() {
+  pengamat?.disconnect();
+  const u = el.value;
+  if (!u || typeof MutationObserver === 'undefined') return;
+  pengamat = new MutationObserver(() => {
+    if (u.getAttribute('data-ad-status') === 'unfilled') kosong.value = true;
+    else if (terisi(u)) kosong.value = false;
+  });
+  pengamat.observe(u, { attributes: true, attributeFilter: ['data-ad-status'], childList: true, subtree: true });
+}
+
+function dorong() {
+  if (!tampil.value || !el.value) return;
+  try {
+    const w = window as unknown as { adsbygoogle?: unknown[] };
+    (w.adsbygoogle = w.adsbygoogle || []).push({});
+  } catch {
+    /* AdSense menolak unit yang sudah terisi; iklan tidak boleh
+       mengganggu halaman yang sedang dipakai. */
+  }
+  amati();
+  pemeriksa = setTimeout(() => {
+    const u = el.value;
+    if (u) kosong.value = u.getAttribute('data-ad-status') === 'unfilled' || !terisi(u);
+  }, 8000);
+}
+
+onMounted(async () => {
+  await nextTick();
+  dorong();
+});
+
+onBeforeUnmount(() => {
+  daftar(false);
+  if (pemeriksa) clearTimeout(pemeriksa);
+  pengamat?.disconnect();
+});
+
+const kelas = computed(() => `eq-adsense eq-adsense-${props.jenis}`);
+</script>
+
+<template>
+  <aside v-if="tampil && adsense && unit" v-show="!kosong" :class="kelas" aria-label="Iklan">
+    <div class="eq-adsense-kepala">
+      <span class="eq-adsense-label">Iklan</span>
+      <a v-if="jaringan?.hilangkan" :href="jaringan.hilangkan" class="eq-adsense-hilangkan">Hilangkan iklan</a>
+    </div>
+
+    <ins v-if="jenis === 'multipleks'" ref="el" class="adsbygoogle eq-adsense-unit"
+         :data-ad-client="adsense.client" :data-ad-slot="unit.slot"
+         data-ad-format="autorelaxed" :data-page-url="alamatHalaman" />
+
+    <ins v-else-if="jenis === 'infeed'" ref="el" class="adsbygoogle eq-adsense-unit"
+         :data-ad-client="adsense.client" :data-ad-slot="unit.slot"
+         data-ad-format="fluid" :data-ad-layout-key="unit.layout" :data-page-url="alamatHalaman" />
+
+    <ins v-else-if="jenis === 'artikel'" ref="el" class="adsbygoogle eq-adsense-unit" style="text-align:center"
+         :data-ad-client="adsense.client" :data-ad-slot="unit.slot"
+         data-ad-layout="in-article" data-ad-format="fluid" :data-page-url="alamatHalaman" />
+
+    <ins v-else ref="el" class="adsbygoogle eq-adsense-unit"
+         :data-ad-client="adsense.client" :data-ad-slot="unit.slot"
+         data-ad-format="auto" data-full-width-responsive="true" :data-page-url="alamatHalaman" />
+  </aside>
+</template>
+
+<style>
+.eq-adsense {
+  margin-top: 1.25rem;
+  margin-bottom: 1rem;
+  padding: .6rem .75rem .75rem;
+  border-radius: 1rem;
+  border: 1px dashed var(--adsense-garis, #D5DED8);
+  background: var(--adsense-latar, #FAFBF9);
+}
+.eq-adsense-kepala {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  margin-bottom: .45rem;
+}
+.eq-adsense-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--adsense-label, #6B7C76);
+}
+.eq-adsense-hilangkan {
+  font-size: 11px; font-weight: 600; color: var(--adsense-tautan, #0F5C52);
+}
+.eq-adsense-hilangkan:hover { text-decoration: underline; }
+.eq-adsense-unit { display: block; }
+.eq-adsense-tampilan .eq-adsense-unit { min-height: 90px; }
+
+/* In-feed: berbingkai seperti butir daftar di sekitarnya — itu maksud
+   formatnya — tetapi tetap berlabel jelas sebagai iklan. */
+.eq-adsense-infeed {
+  margin: 0;
+  border-style: solid;
+  background: var(--adsense-kartu, #FFFFFF);
+  box-shadow: 0 1px 2px rgba(15, 23, 20, .04);
+}
+
+/* In-article: di antara paragraf, tanpa kotak tebal yang memutus bacaan. */
+.eq-adsense-artikel {
+  margin: 1.5rem 0;
+  border-width: 1px 0;
+  border-style: solid;
+  border-radius: 0;
+  background: transparent;
+  padding: .55rem 0 .7rem;
+}
+.eq-adsense-artikel .eq-adsense-kepala { justify-content: center; }
+.eq-adsense-artikel .eq-adsense-hilangkan { display: none; }
+
+/* Multipleks: penutup halaman — rekomendasi, lebar penuh isi. */
+.eq-adsense-multipleks .eq-adsense-unit { min-height: 200px; }
+
+/* Anjuran Google untuk unit tanpa iklan; berlaku seketika, sebelum
+   pemeriksaan berwaktu di atas sempat berjalan. */
+.eq-adsense:has(ins.adsbygoogle[data-ad-status="unfilled"]) { display: none; }
+
+:root[data-tema="gelap"] .eq-adsense {
+  --adsense-garis: #2A3B40; --adsense-latar: #121C20; --adsense-label: #8FA39C; --adsense-tautan: #A9CF5E;
+  --adsense-kartu: #152126;
+}
+</style>

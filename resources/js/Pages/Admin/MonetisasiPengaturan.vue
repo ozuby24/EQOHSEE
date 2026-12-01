@@ -31,6 +31,8 @@ const props = propHalaman<{
   adsense: {
     aktif: boolean; client: string; slot: string; domain: string; publik: boolean; npa: boolean; adsTxt: string;
     siap: boolean; hostCocok: boolean; clientSah: boolean; adsTxtUrl: string; isiAdsTxt: string | null;
+    unit: { jenis: string; label: string; aktif: boolean; slot: string; bawaan: string }[];
+    infeedLayout: string; infeedLayoutBawaan: string;
   };
   monetag: {
     aktif: boolean; tautan: string; tempat: string[]; judul: string; uraian: string; siap: boolean;
@@ -71,7 +73,13 @@ function tandaiHapus(isian: string, nyala: boolean) {
 const iklan = useForm({
   adsense_aktif: props.adsense.aktif,
   adsense_client: props.adsense.client,
-  adsense_slot: props.adsense.slot,
+  // Update 32: empat jenis unit; isian kosong = unit bawaan.
+  adsense_slot: props.adsense.unit.find((u) => u.jenis === 'tampilan')?.slot ?? '',
+  adsense_slot_multipleks: props.adsense.unit.find((u) => u.jenis === 'multipleks')?.slot ?? '',
+  adsense_slot_infeed: props.adsense.unit.find((u) => u.jenis === 'infeed')?.slot ?? '',
+  adsense_slot_artikel: props.adsense.unit.find((u) => u.jenis === 'artikel')?.slot ?? '',
+  adsense_infeed_layout: props.adsense.infeedLayout,
+  adsense_unit: props.adsense.unit.filter((u) => u.aktif).map((u) => u.jenis),
   adsense_domain: props.adsense.domain,
   adsense_publik: props.adsense.publik,
   adsense_npa: props.adsense.npa,
@@ -88,6 +96,11 @@ function simpanIklan() {
 }
 
 const klikMaks = computed(() => Math.max(1, ...props.monetag.klik.harian.map((h) => h.klik)));
+
+/** Isian nomor unit per jenis — kunci form sesuai controller. */
+const ISIAN_SLOT: Record<string, 'adsense_slot' | 'adsense_slot_multipleks' | 'adsense_slot_infeed' | 'adsense_slot_artikel'> = {
+  tampilan: 'adsense_slot', multipleks: 'adsense_slot_multipleks', infeed: 'adsense_slot_infeed', artikel: 'adsense_slot_artikel',
+};
 
 const kelasInput = 'mt-1 w-full rounded-xl border-stone-200 text-[12.5px]';
 </script>
@@ -171,7 +184,7 @@ const kelasInput = 'mt-1 w-full rounded-xl border-stone-200 text-[12.5px]';
             <p class="text-[11.5px] text-stone-500 leading-relaxed mt-1 max-w-3xl">
               Skrip AdSense dipasang di setiap halaman modul untuk akun yang melihat iklan, dan di halaman depan untuk pengunjung.
               Tidak pernah di halaman masuk, pembayaran, admin, cetak, formulir, atau layar Terkunci.
-              Iklan Otomatis yang dinyalakan di dasbor AdSense langsung tayang; isi nomor unit iklan untuk banner tetap di bawah isi halaman modul.
+              Iklan Otomatis yang dinyalakan di dasbor AdSense langsung tayang; empat unit iklan di bawah dipasang di tempatnya masing-masing.
             </p>
           </div>
           <span class="rounded-full px-3 py-1 text-[11px] font-bold"
@@ -199,13 +212,6 @@ const kelasInput = 'mt-1 w-full rounded-xl border-stone-200 text-[12.5px]';
           </label>
 
           <label class="block">
-            <span class="block text-[12px] font-semibold text-cam-ink">Nomor unit iklan banner <span class="font-normal text-stone-400">(opsional)</span></span>
-            <input v-model="iklan.adsense_slot" type="text" inputmode="numeric" :class="kelasInput + ' font-mono'" placeholder="mis. 1234567890" autocomplete="off">
-            <span class="block text-[11px] text-stone-500 mt-1.5">AdSense → Iklan → Menurut unit iklan → Iklan display → salin angka <code>data-ad-slot</code>.</span>
-            <span v-if="iklan.errors.adsense_slot" class="block text-[11px] text-red-600 mt-1">{{ iklan.errors.adsense_slot }}</span>
-          </label>
-
-          <label class="block">
             <span class="block text-[12px] font-semibold text-cam-ink">Domain</span>
             <input v-model="iklan.adsense_domain" type="text" :class="kelasInput" placeholder="eqohsee.id" autocomplete="off">
             <span class="block text-[11px] text-stone-500 mt-1.5">Pisahkan dengan koma; subdomain ikut. Kosong = tidak dimuat di mana pun.</span>
@@ -223,6 +229,34 @@ const kelasInput = 'mt-1 w-full rounded-xl border-stone-200 text-[12.5px]';
                 <span class="text-[11px] text-stone-500">Tanpa kuki iklan berbasis minat; pendapatan per tayangan biasanya lebih rendah.</span></span>
             </label>
           </div>
+
+          <!-- Update 32: empat jenis unit iklan dari akun AdSense. Isian
+               kosong memakai unit bawaannya; sakelar mematikan satu jenis
+               tanpa mematikan yang lain. -->
+          <fieldset class="sm:col-span-2 rounded-xl border border-stone-200 overflow-hidden">
+            <legend class="sr-only">Unit iklan</legend>
+            <div class="px-4 py-2.5 bg-stone-50 border-b border-stone-200 text-[12px] font-semibold text-cam-ink">
+              Unit iklan <span class="font-normal text-stone-500">— AdSense → Iklan → Menurut unit iklan → salin angka <code>data-ad-slot</code></span>
+            </div>
+            <div v-for="u in props.adsense.unit" :key="u.jenis"
+                 class="px-4 py-3 border-b last:border-b-0 border-stone-100 grid gap-2 md:grid-cols-[minmax(0,1fr)_200px] md:items-center">
+              <label class="flex items-start gap-2 text-[12px] text-cam-ink">
+                <input v-model="iklan.adsense_unit" type="checkbox" :value="u.jenis" class="mt-0.5 rounded border-stone-300 text-cam-lime-deep">
+                <span>{{ u.label }}</span>
+              </label>
+              <div>
+                <input v-model="iklan[ISIAN_SLOT[u.jenis]]" type="text" inputmode="numeric" :aria-label="`Nomor unit ${u.label}`"
+                       class="w-full rounded-xl border-stone-200 text-[12.5px] font-mono" :placeholder="u.bawaan" autocomplete="off">
+                <span v-if="iklan.errors[ISIAN_SLOT[u.jenis]]" class="block text-[11px] text-red-600 mt-1">{{ iklan.errors[ISIAN_SLOT[u.jenis]] }}</span>
+                <template v-if="u.jenis === 'infeed'">
+                  <input v-model="iklan.adsense_infeed_layout" type="text" aria-label="data-ad-layout-key unit in-feed"
+                         class="mt-1.5 w-full rounded-xl border-stone-200 text-[12.5px] font-mono" :placeholder="props.adsense.infeedLayoutBawaan" autocomplete="off">
+                  <span class="block text-[10.5px] text-stone-500 mt-1">data-ad-layout-key</span>
+                  <span v-if="iklan.errors.adsense_infeed_layout" class="block text-[11px] text-red-600 mt-1">{{ iklan.errors.adsense_infeed_layout }}</span>
+                </template>
+              </div>
+            </div>
+          </fieldset>
 
           <label class="block sm:col-span-2">
             <span class="block text-[12px] font-semibold text-cam-ink">Baris ads.txt tambahan <span class="font-normal text-stone-400">(opsional)</span></span>
