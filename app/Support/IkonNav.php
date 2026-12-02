@@ -70,6 +70,10 @@ final class IkonNav
         'sasaran'     => 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm0 4.2a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6Zm0 3.3a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z',
         'radar'       => 'M12 12l6.2-6.2M12 3.5A8.5 8.5 0 1 0 20.5 12M12 7.7A4.3 4.3 0 1 0 16.3 12',
         'peta'        => 'M3.5 6.5 9 4.2l6 2.3 5.5-2.3v13.3L15 19.8l-6-2.3-5.5 2.3ZM9 4.2v13.3M15 6.5v13.3',
+        // Bingkai foto dengan bukit dan matahari — galeri foto kegiatan dan produk.
+        'foto'        => 'M5 4.5h14A1.5 1.5 0 0 1 20.5 6v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5Zm3.6 6.1a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4ZM20.5 15.5l-4.4-4.4a1.2 1.2 0 0 0-1.7 0L6 19.5',
+        // Pengeras suara — studio dan konten iklan.
+        'siar'        => 'M4 10.2v3.6a1 1 0 0 0 1 1h2.3l7.2 4.2V5L7.3 9.2H5a1 1 0 0 0-1 1Zm13.5-2.4a5 5 0 0 1 0 8.4M7.6 14.8l1.3 4.4',
         'tetes'       => 'M12 3.5s-6.2 6.8-6.2 10.9a6.2 6.2 0 0 0 12.4 0c0-4.1-6.2-10.9-6.2-10.9Z',
         'ledak'       => 'M12 2.8v3.4M12 17.8v3.4M2.8 12h3.4M17.8 12h3.4M5.5 5.5l2.4 2.4M16.1 16.1l2.4 2.4M5.5 18.5l2.4-2.4M16.1 7.9l2.4-2.4M12 8.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Z',
         'gelombang'   => 'M2.5 12h3.2l2.1-5.5 3.4 11 3.2-13 2.2 7.5h4.9',
@@ -137,6 +141,9 @@ final class IkonNav
         'kpr' => 'gedung', 'legal' => 'timbang', 'kelengkapan berkas' => 'dokumen', 'notaris' => 'pena', 'bank' => 'gedung',
         'pembayaran' => 'uang', 'biaya pembangunan' => 'uang', 'supplier' => 'armada', 'tukang' => 'alat', 'kasbon' => 'uang',
         'campaign' => 'sasaran', 'whatsapp' => 'obrolan',
+        // Iklan & media (Update 37) — juga dipakai Crocolie.
+        'peta satelit' => 'peta', 'peta kavling' => 'peta', 'galeri' => 'foto', 'foto kegiatan' => 'foto', 'foto produk' => 'foto',
+        'studio iklan' => 'siar', 'konten iklan' => 'siar',
         // Crocolie Garage — Toko Thrift.
         'barang preloved' => 'tag', 'drop' => 'kalender', 'sumber barang' => 'dokumen', 'kategori' => 'tag',
         'pesanan' => 'kotak', 'komplain' => 'bahaya', 'voucher' => 'tag', 'pelanggan' => 'orang',

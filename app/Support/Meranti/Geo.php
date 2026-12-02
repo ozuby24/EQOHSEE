@@ -27,6 +27,25 @@ final class Geo
     public const BATAS_FITUR = 5000;
 
     /**
+     * Sumber ubin peta satelit (config/meranti.php) untuk komponen peta —
+     * null bila dimatikan, dan halamannya lalu memakai peta skema. Host
+     * yang sama menjadi kelonggaran CSP di TajukKeamanan. Dipakai MERANTI
+     * dan peta kavling PROPERTIA.
+     *
+     * @return array{satelit: string, label: ?string, medan: ?string, atribusi: string, atribusiMedan: ?string, zoomMaks: int}|null
+     */
+    public static function ubin(): ?array
+    {
+        $k = config('meranti.peta');
+        if (!($k['aktif'] ?? false) || blank($k['satelit'] ?? null)) return null;
+
+        return [
+            'satelit' => $k['satelit'], 'label' => $k['label'] ?: null, 'medan' => $k['medan'] ?: null,
+            'atribusi' => $k['atribusi'], 'atribusiMedan' => $k['atribusi_medan'] ?? null, 'zoomMaks' => (int) ($k['zoom_maks'] ?? 19),
+        ];
+    }
+
+    /**
      * Ukuran terbesar doc.kml di dalam KMZ, SESUDAH dibuka.
      *
      * KMZ adalah arsip zip: beberapa kilobita di unggahan dapat mengembang

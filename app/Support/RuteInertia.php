@@ -258,6 +258,12 @@ final class RuteInertia
         'propertia.kasbon',
         'propertia.campaign',
         'propertia.template_wa',
+        'propertia.petasatelit',
+        'propertia.galeri',
+        'propertia.studio',
+        'propertia.peta',
+        'propertia.foto',
+        'propertia.iklan',
 
         /* Crocolie Garage — Toko Thrift */
         'crocolie.index',
@@ -272,6 +278,10 @@ final class RuteInertia
         'crocolie.komplain',
         'crocolie.voucher',
         'crocolie.pelanggan',
+        'crocolie.galeri',
+        'crocolie.studio',
+        'crocolie.foto',
+        'crocolie.iklan',
 
         /* Konservasi Minerba */
         'konservasi.index',

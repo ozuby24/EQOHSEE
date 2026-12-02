@@ -9,7 +9,7 @@
   konfirmasi, ekspor CSV, dan cetak — sama dengan daftar MERANTI.
 */
 import { computed, reactive, ref, watch } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { propHalaman } from '../../halaman';
 import Kartu from '../../Components/Energi/Kartu.vue';
 import Ikon from '../../Components/Energi/Ikon.vue';
@@ -33,6 +33,8 @@ const m = computed(() => props.modul);
 const izin = computed(() => props.izin ?? {});
 const kolom = computed<Kolom[]>(() => m.value.kolom);
 const kolomDaftar = computed(() => kolom.value.filter(k => k.daftar));
+/** Modul yang bertambah lewat halaman lain (unggah foto, unggah KMZ): tombol Tambah menjadi tautan ke sana. */
+const tambahDi = computed<string | null>(() => (m.value.tambahDi ? `/${app.value.kunci}/${m.value.tambahDi.slug}${kueriPerusahaan.value}` : null));
 const kolomIsian = computed(() => kolom.value.filter(k => k.t !== 'hitung'));
 const semua = computed<Baris[]>(() => props.baris ?? []);
 const { dialog, tanya, batal, lanjut } = useDialog();
@@ -162,7 +164,8 @@ const lebar = (k: Kolom) => k.t === 'panjang' || k.t === 'tautan' || k.k.startsW
         <div class="flex flex-wrap items-center gap-2 ap-tanpa-cetak">
           <a :href="`${dasar}/csv${kueriPerusahaan}`" class="eq-btn-lain inline-flex items-center gap-2"><Ikon nama="file-spreadsheet" :ukuran="15" />CSV</a>
           <button type="button" class="eq-btn-lain inline-flex items-center gap-2" @click="cetak"><Ikon nama="printer" :ukuran="15" />Cetak</button>
-          <button v-if="izin.tambah" type="button" class="eq-btn-utama" @click="buka()">+ {{ m.tambah }}</button>
+          <Link v-if="izin.tambah && tambahDi" :href="tambahDi" class="eq-btn-utama">+ {{ m.tambah }}</Link>
+          <button v-else-if="izin.tambah" type="button" class="eq-btn-utama" @click="buka()">+ {{ m.tambah }}</button>
         </div>
       </template>
 
@@ -213,7 +216,8 @@ const lebar = (k: Kolom) => k.t === 'panjang' || k.t === 'tautan' || k.k.startsW
             <tr v-if="!barisHlm.length">
               <td :colspan="kolomDaftar.length + 2" class="px-5 py-8 text-center text-stone-400">
                 {{ semua.length ? 'Tidak ada baris yang cocok dengan saringan.' : `Belum ada data ${m.judul}.` }}
-                <button v-if="!semua.length && izin.tambah" type="button" class="eq-btn-mini ml-2" @click="buka()">{{ m.tambah }}</button>
+                <Link v-if="!semua.length && izin.tambah && tambahDi" :href="tambahDi" class="eq-btn-mini ml-2">{{ m.tambah }}</Link>
+                <button v-else-if="!semua.length && izin.tambah" type="button" class="eq-btn-mini ml-2" @click="buka()">{{ m.tambah }}</button>
               </td>
             </tr>
           </tbody>

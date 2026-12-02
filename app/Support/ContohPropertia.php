@@ -30,6 +30,7 @@ trait ContohPropertia
         P\Penjualan::class, P\Kpr::class, P\Legal::class, P\Berkas::class, P\Notaris::class, P\Bank::class,
         P\Pembayaran::class, P\Biaya::class, P\Progres::class, P\Material::class, P\MaterialMasuk::class,
         P\MaterialPakai::class, P\Supplier::class, P\Tukang::class, P\Kasbon::class, P\Campaign::class, P\TemplateWa::class,
+        P\Peta::class, P\Foto::class, P\Iklan::class,
     ];
 
     private function propertia(): int
@@ -372,6 +373,65 @@ trait ContohPropertia
                 'tahap' => $t, 'marketing' => ['Rina Marketing', 'Yusuf Marketing', 'Dina Marketing'][$i % 3],
                 'tindak_lanjut' => in_array($t, ['Batal', 'KPR'], true) ? null : $tgl([-2, -1, 0, 1, 3, 5][$i % 6]),
                 'alasan_batal' => $t === 'Batal' ? ['Memilih proyek lain yang lebih dekat kantor', 'Anggaran belum cukup untuk uang muka'][$i % 2] : null]);
+        }
+
+        $this->propertiaIklanMedia($proyek, $tgl);
+    }
+
+    /**
+     * Iklan & media (Update 37): site plan satelit, galeri, dan konten iklan.
+     *
+     * Poligonnya site plan contoh di App\Support\Propertia\Peta::contoh() —
+     * lahan yang sedang dimatangkan di Balikpapan Utara, bukan lokasi
+     * proyek sungguhan. Fotonya render arsitektur dari materi PROPERTIA,
+     * karena itu berjenis "Render / Ilustrasi": setiap iklan yang memakainya
+     * otomatis bercatatan "gambar ilustrasi". Foto lapangan menunggu
+     * unggahan pemakainya sendiri.
+     */
+    private function propertiaIklanMedia(string $proyek, \Closure $tgl): void
+    {
+        $buat = fn (string $kelas, array $data) => $this->propertiaBuat($kelas, $data);
+
+        foreach (\App\Support\Propertia\Peta::contoh() as $f) {
+            $buat(P\Peta::class, ['nama' => $f['nama'], 'kategori' => $f['kategori'], 'kavling' => $f['kavling'], 'proyek' => $proyek,
+                'luas' => \App\Support\Propertia\Peta::luasM2($f['geometri']), 'sumber' => 'site-plan-green-hills.kmz', 'keterangan' => $f['keterangan'],
+                'geojson' => json_encode($f['geometri'])]);
+        }
+
+        $foto = [
+            ['kawasan-hero', 'Kawasan Green Hills Residence', 'Lingkungan', -64],
+            ['gerbang-utama', 'Gerbang utama dan pos satpam 24 jam', 'Fasilitas', -64],
+            ['jalan-malam', 'Boulevard dengan lampu jalan', 'Lingkungan', -64],
+            ['tipe36-fasad-besar', 'Rumah contoh Type 36/72', 'Unit Contoh', -50],
+            ['tipe36-fasad', 'Fasad Type 36/72', 'Unit Contoh', -50],
+            ['tipe45-fasad', 'Fasad Type 45/90', 'Unit Contoh', -50],
+            ['tipe60-fasad', 'Fasad Type 54/105', 'Unit Contoh', -50],
+            ['tipe90-fasad', 'Fasad Type 70/120', 'Unit Contoh', -50],
+            ['fasad-rumah', 'Carport dan taman depan Type 54/105', 'Unit Contoh', -50],
+            ['interior-ruang-tamu', 'Ruang keluarga rumah contoh', 'Unit Contoh', -42],
+            ['interior-kamar-utama', 'Kamar utama rumah contoh', 'Unit Contoh', -42],
+        ];
+        foreach ($foto as [$berkas, $judul, $kategori, $hari]) {
+            $jalur = \App\Support\Aplikasi\Foto::contoh('propertia', $berkas.'.jpg');
+            $ukuran = @getimagesize(public_path($jalur)) ?: [null, null];
+            $buat(P\Foto::class, ['tanggal' => $tgl($hari), 'judul' => $judul, 'kategori' => $kategori, 'jenis' => 'Render / Ilustrasi', 'proyek' => $proyek,
+                'publikasi' => 'Boleh', 'foto' => $jalur, 'lebar' => $ukuran[0], 'tinggi' => $ukuran[1],
+                'keterangan' => 'Render arsitektur dari materi pemasaran — bukan foto lapangan.']);
+        }
+
+        $ctr = fn (?int $tayang, ?int $klik) => \App\Http\Controllers\Propertia\PropertiaController::ctr($tayang, $klik);
+        foreach ([
+            [-36, 'Update proyek November: 10 unit sedang dibangun', 'Progres Pembangunan', 'Selesai', 2650, 54, 2, 0,
+                "Update dari lokasi Green Hills Residence, Balikpapan Utara.\n\n10 unit sedang dibangun dan 5 unit sudah siap huni. Dua rumah masuk tahap pemasangan rangka atap minggu ini.\n\nTerima kasih untuk 21 keluarga yang sudah memilih tinggal di sini.\n\n#GreenHillsResidence #RumahBalikpapan #ProgresPembangunan"],
+            [-20, 'Site plan Green Hills: 19 kavling tersisa', 'Site Plan', 'Tayang', 4820, 131, 6, 0,
+                "Dari 42 kavling di Green Hills Residence, 19 masih bisa Anda pilih.\n\nWarna hijau di site plan ini menunjukkan kavling yang tersedia hari ini. Hook di ujung blok punya tanah 18 m² lebih luas.\n\nJadwalkan survei lokasi lewat pesan, tim kami antar keliling kawasan.\n\n#GreenHillsResidence #SitePlan #PropertiBalikpapan"],
+            [-9, 'Type 45/90 siap dipilih, angsuran mulai Rp 4 jutaan', 'Unit Tersedia', 'Tayang', 3170, 88, 4, 750000,
+                "Type 45/90 di Green Hills Residence: dua kamar tidur, tanah 90 m², carport untuk satu mobil.\n\nHarga mulai Rp 595 juta. Dengan DP 10% dan tenor 20 tahun, simulasi angsurannya sekitar Rp 4,2 juta per bulan.\n\nTinggal 6 unit untuk tipe ini.\n\n#RumahBaru #KPR #GreenHillsResidence"],
+            [3, 'Open house akhir pekan', 'Momen Kegiatan', 'Draft', null, null, null, null, null],
+        ] as [$hari, $judul, $templat, $status, $tayang, $klik, $lead, $biaya, $caption]) {
+            $buat(P\Iklan::class, ['tanggal' => $tgl($hari), 'judul' => $judul, 'saluran' => 'LinkedIn', 'templat' => $templat, 'proyek' => $proyek,
+                'campaign' => $templat === 'Unit Tersedia' ? 'Meta Ads Promo DP 0%' : null, 'caption' => $caption, 'status' => $status,
+                'tayangan' => $tayang, 'klik' => $klik, 'lead' => $lead, 'biaya' => $biaya, 'ctr' => $ctr($tayang, $klik)]);
         }
     }
 }

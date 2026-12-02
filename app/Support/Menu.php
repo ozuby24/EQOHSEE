@@ -683,11 +683,13 @@ final class Menu
         'Pantau' => [
           ['Dashboard',                'propertia.index',          'propertia'],
           ['Site Plan',                'propertia.siteplan',       'propertia/site-plan'],
+          ['Peta Satelit',             'propertia.petasatelit',    'propertia/peta-satelit*'],
         ],
         'Properti' => [
           ['Proyek',                   'propertia.proyek',         'propertia/proyek'],
           ['Tipe Rumah',               'propertia.tipe_rumah',     'propertia/tipe-rumah'],
           ['Kavling',                  'propertia.kavling',        'propertia/kavling'],
+          ['Peta Kavling',             'propertia.peta',           'propertia/peta-kavling'],
         ],
         'Penjualan' => [
           ['Pipeline',                 'propertia.pipeline',       'propertia/pipeline'],
@@ -719,6 +721,10 @@ final class Menu
           ['Kasbon',                   'propertia.kasbon',         'propertia/kasbon'],
         ],
         'Marketing' => [
+          ['Studio Iklan',             'propertia.studio',         'propertia/studio-iklan'],
+          ['Konten Iklan',             'propertia.iklan',          'propertia/konten-iklan'],
+          ['Galeri Kegiatan',          'propertia.galeri',         'propertia/galeri'],
+          ['Foto Kegiatan',            'propertia.foto',           'propertia/foto-kegiatan'],
           ['Campaign',                 'propertia.campaign',       'propertia/campaign'],
           ['Template WhatsApp',        'propertia.template_wa',    'propertia/template-wa'],
         ],
@@ -747,6 +753,8 @@ final class Menu
           ['Drop',                     'crocolie.drop',            'crocolie/drop'],
           ['Sumber Barang',            'crocolie.sumber',          'crocolie/sumber-barang'],
           ['Kategori',                 'crocolie.kategori',        'crocolie/kategori'],
+          ['Galeri Produk',            'crocolie.galeri',          'crocolie/galeri'],
+          ['Foto Produk',              'crocolie.foto',            'crocolie/foto-produk'],
         ],
         'Penjualan' => [
           ['Pesanan',                  'crocolie.pesanan',         'crocolie/pesanan*'],
@@ -755,6 +763,10 @@ final class Menu
         ],
         'Pelanggan' => [
           ['Pelanggan',                'crocolie.pelanggan',       'crocolie/pelanggan'],
+        ],
+        'Promosi' => [
+          ['Studio Iklan',             'crocolie.studio',          'crocolie/studio-iklan'],
+          ['Konten Iklan',             'crocolie.iklan',           'crocolie/konten-iklan'],
         ],
         'Pengaturan' => [
           ['Pengguna & Peran',         'crocolie.pengguna',        'crocolie/pengguna', 'crocolie.master'],

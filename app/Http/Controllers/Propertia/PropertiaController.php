@@ -5,13 +5,17 @@ namespace App\Http\Controllers\Propertia;
 use App\Http\Controllers\Aplikasi\KatalogController;
 use App\Models\Propertia as P;
 use App\Models\User;
-use App\Support\Propertia\{Hitung, Katalog};
+use App\Support\Aplikasi\Foto;
+use App\Support\BerkasUnggah;
+use App\Support\Meranti\Geo;
+use App\Support\Propertia\{Hitung, Katalog, Peta};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\{DB, Gate};
 use Illuminate\Validation\{Rule, ValidationException};
 use Inertia\Inertia;
+use RuntimeException;
 
 /**
  * PROPERTIA — Property Management System developer perumahan.
@@ -44,8 +48,15 @@ class PropertiaController extends KatalogController
             'kasbon' => $this->olahKasbon($data, $lama),
             'material_masuk' => $this->olahMaterialMasuk($data, $c),
             'kavling' => $lama ? $data : [...$data, 'progres' => 0, 'tahap_bangun' => 'Persiapan'],
+            'iklan' => [...$data, 'ctr' => self::ctr($data['tayangan'] ?? null, $data['klik'] ?? null)],
             default => $data,
         };
+    }
+
+    /** CTR (%) dari klik dan tayangan; kosong bila tayangannya belum ada. */
+    public static function ctr(mixed $tayangan, mixed $klik): ?float
+    {
+        return (int) $tayangan > 0 ? round((int) $klik / (int) $tayangan * 100, 2) : null;
     }
 
     protected function sesudah(string $modul, Model $baris, string $aksi, array $lama, ?int $c): void
@@ -59,6 +70,8 @@ class PropertiaController extends KatalogController
             'penjualan' => $this->sesudahPenjualan($baris, $aksi, [$kodeLama, $kodeBaru], $c),
             'kpr' => $this->segarkanKavlingDari([$kodeLama, $kodeBaru], $c, []),
             'progres' => array_map(fn ($k) => $this->hitungProgres($k, $c), array_unique(array_filter([$kodeLama, $kodeBaru]))),
+            // Berkasnya dibuang sesudah transaksi tersimpan: hapus yang batal tidak boleh meninggalkan baris tanpa foto.
+            'foto' => $aksi === 'Hapus' ? DB::afterCommit(fn () => Foto::buang($lama['foto'] ?? null)) : null,
             default => null,
         };
     }
@@ -344,6 +357,283 @@ class PropertiaController extends KatalogController
                 $this->kueri(P\MaterialPakai::class, $c)->get(), $this->kueri(P\Material::class, $c)->get(), today(),
             ),
             'tahap' => Katalog::TAHAP_BANGUN,
+        ]);
+    }
+
+    /* ═══════════ peta satelit — KMZ, KML, GeoJSON ═══════════ */
+
+    /** Proyek terpilih di halaman peta/studio: ?proyek=, atau yang pertama. @return array{0: Collection, 1: string} */
+    private function pilihProyek(Request $request, Collection $proyek): array
+    {
+        $proyek = $proyek->filter()->unique()->sort(fn ($a, $b) => strnatcasecmp($a, $b))->values();
+        $pilih = (string) $request->query('proyek', '');
+
+        return [$proyek, $proyek->contains($pilih) ? $pilih : (string) ($proyek->first() ?? '')];
+    }
+
+    /**
+     * Fitur peta satu proyek, digabung dengan status dan luas tanah kavlingnya.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function fiturPeta(?int $c, string $proyek, ?int $maksTitik = null): Collection
+    {
+        $kavling = $this->kueri(P\Kavling::class, $c)->get()->keyBy(fn (P\Kavling $k) => mb_strtoupper($k->kode));
+
+        return $this->kueri(P\Peta::class, $c)
+            ->when($proyek !== '', fn ($q) => $q->where(fn ($w) => $w->where('proyek', $proyek)->orWhereNull('proyek')))
+            ->orderBy('id')->get()
+            ->map(function (P\Peta $f) use ($kavling, $maksTitik) {
+                $k = $f->kavling ? $kavling->get(mb_strtoupper($f->kavling)) : null;
+
+                return [
+                    'id' => $f->id, 'nama' => $f->nama, 'kategori' => $f->kategori ?: 'Lainnya', 'kavling' => $k?->kode ?? $f->kavling,
+                    'tersambung' => $k !== null, 'luas' => $f->luas, 'keterangan' => $f->keterangan, 'sumber' => $f->sumber,
+                    'status' => $k?->status, 'tipe' => $k?->tipe, 'harga' => $k?->harga, 'luas_tanah' => $k?->luas_tanah,
+                    'luas_bangunan' => $k?->luas_bangunan, 'progres' => $k?->progres, 'tahap_bangun' => $k?->tahap_bangun,
+                    'selisih' => $k ? Peta::selisih($f->luas, $k->luas_tanah) : null,
+                    'geometri' => Geo::untukPeta($f->geojson, $maksTitik),
+                ];
+            })
+            ->filter(fn ($f) => $f['geometri'] !== null)->values();
+    }
+
+    public function peta(Request $request)
+    {
+        $c = $this->perusahaanAktif($request);
+        [$proyek, $pilih] = $this->pilihProyek($request, $this->kueri(P\Peta::class, $c)->pluck('proyek')
+            ->merge($this->kueri(P\Kavling::class, $c)->pluck('proyek')));
+        $fitur = $this->fiturPeta($c, $pilih);
+        $kav = $fitur->where('kategori', 'Kavling');
+        $kodeTerpeta = $kav->where('tersambung', true)->pluck('kavling')->map(fn ($k) => mb_strtoupper($k))->all();
+        $belum = $this->kueri(P\Kavling::class, $c)->when($pilih !== '', fn ($q) => $q->where('proyek', $pilih))->orderBy('kode')->pluck('kode')
+            ->reject(fn ($k) => in_array(mb_strtoupper($k), $kodeTerpeta, true))->values();
+
+        return Inertia::render('Propertia/PetaSatelit', $this->bersama($request, $c) + [
+            'judul' => 'Peta Satelit', 'subjudul' => 'Batas kavling di atas citra satelit, berwarna status terkini. Unggah KMZ, KML, atau GeoJSON dari surveyor; ekspor KMZ untuk dibuka di Google Earth.',
+            'proyek' => $proyek->all(), 'pilihan' => $pilih,
+            'fitur' => $fitur->all(),
+            'ringkas' => [
+                'kawasan' => (int) $fitur->where('kategori', 'Batas Kawasan')->sum('luas'),
+                'kavling' => $kav->count(), 'tersambung' => $kav->where('tersambung', true)->count(),
+                'luasKavling' => (int) $kav->sum('luas'),
+                'selisih' => $kav->filter(fn ($f) => $f['selisih'] !== null && abs($f['selisih']) > Peta::AMBANG_SELISIH)->count(),
+                'status' => collect(Katalog::STATUS_KAVLING)->map(fn ($s) => ['status' => $s, 'n' => $kav->where('status', $s)->count(), 'warna' => Katalog::WARNA_KAVLING[$s]])
+                    ->filter(fn ($r) => $r['n'] > 0)->values()->all(),
+            ],
+            'belumTerpeta' => $belum->all(),
+            'ambangSelisih' => Peta::AMBANG_SELISIH,
+            'warnaStatus' => Katalog::WARNA_KAVLING, 'warnaKategori' => Katalog::WARNA_PETA, 'kategori' => Katalog::KATEGORI_PETA,
+            'ubin' => Geo::ubin(),
+            'izin' => $this->izin(Katalog::modul('peta')),
+        ]);
+    }
+
+    public function unggahPeta(Request $request)
+    {
+        Gate::authorize('propertia.tambah');
+        $request->validate([
+            'berkas' => ['required', 'file', 'max:20480'],
+            'proyek' => ['nullable', 'string', 'max:150'],
+            'ganti' => ['nullable', 'boolean'],
+        ], [], ['berkas' => 'berkas peta']);
+
+        $berkas = $request->file('berkas');
+        $nama = BerkasUnggah::namaAman($berkas->getClientOriginalName(), strtolower($berkas->getClientOriginalExtension()) ?: 'kml', 'peta');
+        if (!preg_match('/\.(kml|kmz|geojson|json|xml)$/i', $nama)) {
+            return back()->withErrors(['berkas' => 'Format tidak dikenali. Gunakan .kmz, .kml, atau .geojson.']);
+        }
+
+        try {
+            $fitur = Geo::bacaBerkas($berkas->getRealPath(), $nama);
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['berkas' => $e->getMessage()]);
+        }
+        if (!$fitur) return back()->withErrors(['berkas' => 'Tidak ada placemark atau geometri pada berkas.']);
+
+        /* Tanpa perusahaan, "ganti peta" akan menghapus proyek bernama sama
+           di semua perusahaan — administrator memilih perusahaannya dulu. */
+        $c = $this->perusahaanSimpan($request);
+        if ($c === null) return back()->withErrors(['berkas' => 'Pilih perusahaan lebih dulu.']);
+        $proyek = trim((string) $request->input('proyek', '')) ?: null;
+        $indeks = Peta::indeksKode($this->kueri(P\Kavling::class, $c)->when($proyek, fn ($q) => $q->where('proyek', $proyek))->pluck('kode'));
+        $baris = Peta::keBaris($fitur, $indeks, $nama, $proyek);
+        if (!$baris) return back()->withErrors(['berkas' => 'Berkas hanya berisi label — tidak ada batas kavling yang dapat disimpan.']);
+
+        $dihapus = 0;
+        DB::transaction(function () use ($request, $c, $proyek, $baris, &$dihapus) {
+            if ($request->boolean('ganti')) {
+                $dihapus = $this->kueri(P\Peta::class, $c)->when($proyek, fn ($q) => $q->where('proyek', $proyek), fn ($q) => $q->whereNull('proyek'))->delete();
+            }
+            foreach ($baris as $b) P\Peta::create($b + ['company_id' => $c, 'user_id' => $request->user()->id]);
+        });
+
+        $kav = collect($baris)->where('kategori', 'Kavling');
+        $sambung = $kav->whereNotNull('kavling')->count();
+        $this->catat($c, 'Tambah', 'Peta Kavling', $nama.' · '.count($baris).' fitur, '.$sambung.' kavling tersambung'.($dihapus ? ', '.$dihapus.' fitur lama diganti' : ''));
+
+        $pesan = count($baris).' fitur dari '.$nama.' tersimpan · '.$sambung.' kavling tersambung';
+        if ($kav->count() > $sambung) $pesan .= ' · '.($kav->count() - $sambung).' placemark berbentuk kavling belum cocok dengan kode mana pun';
+
+        return back()->with('ok', $pesan.'.');
+    }
+
+    public function kmz(Request $request)
+    {
+        $c = $this->perusahaanAktif($request);
+        [, $pilih] = $this->pilihProyek($request, $this->kueri(P\Peta::class, $c)->pluck('proyek'));
+        $fitur = $this->fiturPeta($c, $pilih);
+
+        // Belum ada fitur: tetap KMZ yang sah (dokumen kosong), bukan 404 — tautan unduhannya selalu berujung berkas.
+        $judul = ($pilih ?: 'Peta Kavling').' — Site Plan';
+        $kml = Peta::kml($judul, $fitur->all(), ($fitur->isEmpty() ? 'Belum ada batas kavling — unggah KMZ dari surveyor di halaman Peta Satelit. ' : '')
+            .'Diekspor dari EQOHSEE · PROPERTIA, '.now()->translatedFormat('j F Y H:i').'. Warna kavling menunjukkan status saat diekspor.');
+        $berkas = \Illuminate\Support\Str::slug($pilih ?: 'peta-kavling').'-'.now()->format('Ymd').'.kmz';
+
+        return response(Peta::kmz($kml), 200, [
+            'Content-Type' => 'application/vnd.google-earth.kmz',
+            'Content-Disposition' => 'attachment; filename="'.$berkas.'"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function geojson(Request $request)
+    {
+        $c = $this->perusahaanAktif($request);
+        [, $pilih] = $this->pilihProyek($request, $this->kueri(P\Peta::class, $c)->pluck('proyek'));
+        $fitur = $this->fiturPeta($c, $pilih)->map(fn ($f) => ['type' => 'Feature', 'geometry' => $f['geometri'], 'properties' => [
+            'nama' => $f['nama'], 'kategori' => $f['kategori'], 'kode' => $f['kavling'], 'status' => $f['status'], 'tipe' => $f['tipe'],
+            'luas_m2' => $f['luas'], 'luas_tanah_data' => $f['luas_tanah'],
+        ]])->all();
+
+        return response()->json(['type' => 'FeatureCollection', 'features' => $fitur], 200, [
+            'Content-Disposition' => 'attachment; filename="'.\Illuminate\Support\Str::slug($pilih ?: 'peta-kavling').'-'.now()->format('Ymd').'.geojson"',
+        ], JSON_UNESCAPED_UNICODE);
+    }
+
+    /* ═══════════ galeri kegiatan ═══════════ */
+
+    /** @return array<string, mixed> */
+    private function fotoHalaman(P\Foto $f): array
+    {
+        return [
+            'id' => $f->id, 'url' => Foto::url($f, 'ppf'), 'tanggal' => $f->tanggal?->format('Y-m-d'), 'judul' => $f->judul,
+            'kategori' => $f->kategori, 'jenis' => $f->jenis, 'proyek' => $f->proyek, 'kavling' => $f->kavling,
+            'publikasi' => $f->publikasi, 'keterangan' => $f->keterangan, 'lebar' => $f->lebar, 'tinggi' => $f->tinggi,
+        ];
+    }
+
+    public function galeri(Request $request)
+    {
+        $c = $this->perusahaanAktif($request);
+
+        return Inertia::render('Propertia/Galeri', $this->bersama($request, $c) + [
+            'judul' => 'Galeri Kegiatan', 'subjudul' => 'Foto progres, serah terima kunci, open house, dan fasilitas. Foto berizin publikasi menjadi pilihan gambar di Studio Iklan.',
+            'foto' => $this->kueri(P\Foto::class, $c)->orderByDesc('tanggal')->orderByDesc('id')->limit(600)->get()->map(fn (P\Foto $f) => $this->fotoHalaman($f))->all(),
+            'kategori' => Katalog::KATEGORI_FOTO, 'jenis' => Katalog::JENIS_FOTO,
+            'saranProyek' => $this->saran('proyek', $c)->values()->all(), 'saranKavling' => $this->saran('kavling', $c)->values()->all(),
+            'maksSekali' => Foto::MAKS_SEKALI,
+            'izin' => $this->izin(Katalog::modul('foto')),
+        ]);
+    }
+
+    public function unggahFoto(Request $request)
+    {
+        Gate::authorize('propertia.tambah');
+        $request->validate([
+            'foto' => ['required', 'array', 'min:1', 'max:'.Foto::MAKS_SEKALI],
+            'foto.*' => ['required', 'file', ...Foto::ATURAN],
+            'tanggal' => ['required', 'date'],
+            'judul' => ['required', 'string', 'max:150'],
+            'kategori' => ['required', Rule::in(Katalog::KATEGORI_FOTO)],
+            'jenis' => ['required', Rule::in(Katalog::JENIS_FOTO)],
+            'publikasi' => ['required', Rule::in(['Boleh', 'Internal'])],
+            'proyek' => ['nullable', 'string', 'max:150'],
+            'kavling' => ['nullable', 'string', 'max:40'],
+            'keterangan' => ['nullable', 'string', 'max:1000'],
+        ], [], BerkasUnggah::namaAtribut($request, 'foto') + ['foto' => 'foto']);
+
+        abort_unless(BerkasUnggah::diskCukup(BerkasUnggah::ukuranKiriman($request, 'foto')), 507, 'Ruang penyimpanan server hampir penuh.');
+
+        $c = $this->perusahaanSimpan($request);
+        if ($c === null) return back()->withErrors(['foto' => 'Pilih perusahaan lebih dulu.']);
+        $isi = [
+            'tanggal' => $request->input('tanggal'), 'judul' => trim((string) $request->input('judul')),
+            'kategori' => $request->input('kategori'), 'jenis' => $request->input('jenis'), 'publikasi' => $request->input('publikasi'),
+            'proyek' => trim((string) $request->input('proyek', '')) ?: null,
+            'kavling' => ($k = mb_strtoupper(trim((string) $request->input('kavling', '')))) !== '' ? $k : null,
+            'keterangan' => trim((string) $request->input('keterangan', '')) ?: null,
+        ];
+
+        $n = 0;
+        foreach ((array) $request->file('foto') as $f) {
+            if (!$f instanceof \Illuminate\Http\UploadedFile || !($simpan = Foto::simpan($f, 'propertia/foto'))) continue;
+            P\Foto::create($isi + $simpan + ['company_id' => $c, 'user_id' => $request->user()->id]);
+            $n++;
+        }
+        $this->catat($c, 'Tambah', 'Foto Kegiatan', $isi['judul'].' · '.$n.' foto');
+
+        return back()->with('ok', $n.' foto "'.$isi['judul'].'" tersimpan di Galeri Kegiatan.');
+    }
+
+    /* ═══════════ studio iklan ═══════════ */
+
+    public function studio(Request $request)
+    {
+        $c = $this->perusahaanAktif($request);
+        [$proyek, $pilih] = $this->pilihProyek($request, $this->kueri(P\Proyek::class, $c)->pluck('nama')
+            ->merge($this->kueri(P\Kavling::class, $c)->pluck('proyek')));
+        $dataProyek = $this->kueri(P\Proyek::class, $c)->where('nama', $pilih)->first();
+        $kavling = $this->kueri(P\Kavling::class, $c)->when($pilih !== '', fn ($q) => $q->where('proyek', $pilih))->get();
+        $bunga = (float) ($this->kueri(P\Bank::class, $c)->where('status', '!=', 'Nonaktif')->min('bunga') ?: 7.5);
+
+        $tipe = $this->kueri(P\TipeRumah::class, $c)->when($pilih !== '', fn ($q) => $q->where('proyek', $pilih))->where('status', '!=', 'Nonaktif')
+            ->orderBy('harga_dasar')->get()->map(function (P\TipeRumah $t) use ($kavling, $bunga) {
+                $unit = $kavling->where('tipe', $t->nama);
+                $sisa = $unit->where('status', 'Tersedia');
+                $harga = (int) ($sisa->min('harga') ?: $t->harga_dasar);
+
+                return [
+                    'nama' => $t->nama, 'luas_tanah' => $t->luas_tanah, 'luas_bangunan' => $t->luas_bangunan, 'kamar_tidur' => $t->kamar_tidur,
+                    'kamar_mandi' => $t->kamar_mandi, 'lantai' => $t->lantai, 'harga' => $harga, 'unit' => $unit->count(), 'tersedia' => $sisa->count(),
+                    // Simulasi KPR yang tertulis di iklan: DP 10%, 20 tahun, bunga bank termurah yang aktif.
+                    'angsuran' => Hitung::angsuran($harga * 0.9, $bunga, 240),
+                    'kode' => $sisa->sortBy('kode', SORT_NATURAL)->pluck('kode')->take(8)->values()->all(),
+                ];
+            })->values();
+
+        // "Rumah yang sudah terjual": SP3K, akad, dan siap huni — booking belum tentu mulai dibangun.
+        $bangun = $kavling->filter(fn ($k) => in_array($k->status, ['SP3K', 'Terjual', 'Siap Huni'], true));
+        $sedang = $bangun->filter(fn ($k) => $k->progres > 0 && $k->progres < 100);
+        $foto = $this->kueri(P\Foto::class, $c)->where('publikasi', 'Boleh')
+            ->when($pilih !== '', fn ($q) => $q->where(fn ($w) => $w->where('proyek', $pilih)->orWhereNull('proyek')))
+            ->orderByDesc('tanggal')->orderByDesc('id')->limit(120)->get();
+
+        return Inertia::render('Propertia/Studio', $this->bersama($request, $c) + [
+            'judul' => 'Studio Iklan', 'subjudul' => 'Kartu iklan siap unggah ke LinkedIn dari data proyek: unit tersedia, progres pembangunan, site plan, dan momen kegiatan — lengkap dengan caption yang dapat disunting.',
+            'proyek' => $proyek->all(), 'pilihan' => $pilih,
+            'infoProyek' => [
+                'nama' => $pilih, 'kota' => $dataProyek?->kota, 'alamat' => $dataProyek?->alamat, 'status' => $dataProyek?->status,
+                'kavling' => $kavling->count(), 'tersedia' => $kavling->where('status', 'Tersedia')->count(),
+                'terjual' => $kavling->whereIn('status', ['SP3K', 'Terjual', 'Siap Huni'])->count(), 'booking' => $kavling->where('status', 'Booking')->count(),
+                'siapHuni' => $kavling->where('status', 'Siap Huni')->count(),
+                'dibangun' => $sedang->count(), 'progresRata' => $bangun->count() ? (int) round($bangun->avg('progres')) : 0,
+                'selesaiBangun' => $bangun->where('progres', '>=', 100)->count(),
+                'tahap' => $sedang->groupBy('tahap_bangun')->map->count()->sortDesc()->all(),
+            ],
+            'tipe' => $tipe->all(),
+            'bunga' => $bunga,
+            'foto' => $foto->map(fn (P\Foto $f) => $this->fotoHalaman($f))->all(),
+            'peta' => $this->fiturPeta($c, $pilih, 400)->map(fn ($f) => [
+                'nama' => $f['nama'], 'kategori' => $f['kategori'], 'kavling' => $f['kavling'], 'status' => $f['status'], 'luas' => $f['luas'], 'geometri' => $f['geometri'],
+            ])->all(),
+            'warnaStatus' => Katalog::WARNA_KAVLING, 'warnaKategori' => Katalog::WARNA_PETA,
+            'ubin' => Geo::ubin(),
+            'perusahaanNama' => $this->namaPerusahaan($c),
+            'iklan' => $this->kueri(P\Iklan::class, $c)->orderByDesc('tanggal')->orderByDesc('id')->limit(6)
+                ->get(['id', 'tanggal', 'judul', 'saluran', 'templat', 'status', 'tayangan', 'klik', 'lead', 'ctr'])
+                ->map(fn (P\Iklan $i) => $i->only(['id', 'judul', 'saluran', 'templat', 'status', 'tayangan', 'klik', 'lead', 'ctr']) + ['tanggal' => $i->tanggal?->format('Y-m-d')])->all(),
+            'izin' => $this->izin(Katalog::modul('iklan')),
         ]);
     }
 }

@@ -290,13 +290,7 @@ class MerantiController extends Controller
      */
     private function ubinPeta(): ?array
     {
-        $k = config('meranti.peta');
-        if (!($k['aktif'] ?? false) || blank($k['satelit'] ?? null)) return null;
-
-        return [
-            'satelit' => $k['satelit'], 'label' => $k['label'] ?: null, 'medan' => $k['medan'] ?: null,
-            'atribusi' => $k['atribusi'], 'atribusiMedan' => $k['atribusi_medan'] ?? null, 'zoomMaks' => (int) ($k['zoom_maks'] ?? 19),
-        ];
+        return Geo::ubin();
     }
 
     /** @param Collection<int, M\Peta> $baris */
