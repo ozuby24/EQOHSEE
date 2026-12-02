@@ -120,6 +120,8 @@ final class DataContoh
     use ContohAngkat;
     use ContohRdas;
     use ContohMeranti;
+    use ContohPropertia;
+    use ContohCrocolie;
 
     /**
      * Tabel yang dibersihkan, anak lebih dulu daripada induknya.
@@ -155,6 +157,19 @@ final class DataContoh
         \App\Models\Meranti\PengajuanDana::class, \App\Models\Meranti\BeritaAcara::class, \App\Models\Meranti\Periode::class,
         \App\Models\Meranti\Project::class, \App\Models\Meranti\Pelaksana::class, \App\Models\Meranti\ProjectVendor::class,
         \App\Models\Meranti\Peta::class, \App\Models\Meranti\Log::class, \App\Models\Meranti\Setelan::class,
+        /* PROPERTIA dan Crocolie: rujukan antarmodulnya berupa kode, bukan
+           kunci asing — semua tabelnya hanya merujuk perusahaan dan pengguna. */
+        \App\Models\Propertia\Proyek::class, \App\Models\Propertia\TipeRumah::class, \App\Models\Propertia\Kavling::class,
+        \App\Models\Propertia\Lead::class, \App\Models\Propertia\Customer::class, \App\Models\Propertia\Booking::class,
+        \App\Models\Propertia\Penjualan::class, \App\Models\Propertia\Kpr::class, \App\Models\Propertia\Legal::class,
+        \App\Models\Propertia\Berkas::class, \App\Models\Propertia\Notaris::class, \App\Models\Propertia\Bank::class,
+        \App\Models\Propertia\Pembayaran::class, \App\Models\Propertia\Biaya::class, \App\Models\Propertia\Progres::class,
+        \App\Models\Propertia\Material::class, \App\Models\Propertia\MaterialMasuk::class, \App\Models\Propertia\MaterialPakai::class,
+        \App\Models\Propertia\Supplier::class, \App\Models\Propertia\Tukang::class, \App\Models\Propertia\Kasbon::class,
+        \App\Models\Propertia\Campaign::class, \App\Models\Propertia\TemplateWa::class,
+        \App\Models\Crocolie\Produk::class, \App\Models\Crocolie\Drop::class, \App\Models\Crocolie\Sumber::class,
+        \App\Models\Crocolie\Kategori::class, \App\Models\Crocolie\Pesanan::class, \App\Models\Crocolie\Komplain::class,
+        \App\Models\Crocolie\Voucher::class, \App\Models\Crocolie\Pelanggan::class,
         AngkutMuatan::class, AngkutRegu::class, AngkutAlat::class,
         BiayaRealisasi::class, BiayaAnggaran::class, BiayaAkun::class,
         IzinGas::class, IzinPeriksa::class, IzinKerja::class,
@@ -1093,6 +1108,8 @@ final class DataContoh
             'Lifting'        => $this->angkat(),
             'Rehab DAS'      => $this->rdas(),
             'MERANTI'        => $this->meranti(),
+            'PROPERTIA'      => $this->propertia(),
+            'Crocolie'       => $this->crocolie(),
         ]);
     }
 

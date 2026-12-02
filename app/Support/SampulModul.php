@@ -77,6 +77,8 @@ final class SampulModul
         'angkat'   => 'pelabuhan-muat',
         'rdas'     => 'pit-panorama',
         'meranti'  => 'pit-panorama',
+        'propertia' => 'pelabuhan-senja',
+        'crocolie'  => 'pelabuhan-muat',
         'dokumen' => 'pelabuhan-senja',
         'admin'   => 'pelabuhan-senja',
     ];

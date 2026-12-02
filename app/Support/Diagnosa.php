@@ -460,7 +460,7 @@ final class Diagnosa
      * Yang berbahaya adalah perusahaan sungguhan yang keliru bertanda
      * contoh — tombol muat ulang akan menghapus pekerjaannya. Tandanya:
      * akun sungguhan (bukan @contoh.test) di dalamnya yang sudah DIBERI
-     * PERAN KERJA oleh administrator — auditor, OHSE, energi, MERANTI,
+     * PERAN KERJA oleh administrator — auditor, OHSE, energi, MERANTI, PROPERTIA, Crocolie,
      * pengajar, KTT, atau administrator. Akun yang mendaftar sendiri
      * hanya bertanda peserta pelatihan, jadi akun penjajal tidak ikut
      * terhitung.
@@ -492,7 +492,7 @@ final class Diagnosa
         $kolom = self::petaKolom()['users'] ?? [];
         $berperan = $akun()->where(function ($q) use ($kolom) {
             $q->where('is_admin', true)->orWhereIn('lms_role', ['trainer', 'ktt']);
-            foreach (['audit_role', 'ohse_role', 'energi_role', 'meranti_role'] as $peran) {
+            foreach (['audit_role', 'ohse_role', 'energi_role', 'meranti_role', 'propertia_role', 'crocolie_role'] as $peran) {
                 if (in_array($peran, $kolom, true)) $q->orWhere(fn ($w) => $w->whereNotNull($peran)->where($peran, '!=', ''));
             }
         })->count();

@@ -1,3 +1,104 @@
+# Update 36 — Aplikasi baru: PROPERTIA · Developer Perumahan dan Crocolie Garage · Toko Thrift
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+cp database/database.sqlite ~/cadangan-sebelum-update-36.sqlite   # pgsql: pg_dump
+bash deploy/deploy.sh          # migrate + build; pembelian:katalog & anggota:paket ikut dijalankan
+```
+deploy.sh sudah menjalankan `pembelian:katalog` (menambah APP-PROPERTIA dan
+APP-CROCOLIE, Rp0, tidak aktif — atur harganya di Pembelian bila hendak
+dijual di server dedicated) dan `anggota:paket` (menerbitkan kunci hak
+`modul.propertia` dan `modul.crocolie` di Cloud).
+Dua migrasi baru, hanya MENAMBAH: 23 tabel `propertia_*`, 8 tabel
+`crocolie_*`, serta kolom `users.propertia_role` dan `users.crocolie_role`.
+Tidak ada tabel lama yang diubah, tidak ada penjadwal baru. Log aktivitas
+keduanya memakai tabel `activity_log` yang sudah ada (module `propertia` /
+`crocolie`).
+
+**Sesudah deploy, yang harus terlihat:** dua modul baru di pemilih modul
+bilah samping — *PROPERTIA · Developer Perumahan* (`/propertia`) dan
+*Crocolie Garage · Toko Thrift* (`/crocolie`) — masing-masing berdasbor
+sendiri. Di perusahaan contoh, tombol **muat ulang data contoh** mengisi
+keduanya: kawasan Green Hills Residence 42 kavling, dan toko berisi 37
+barang, 3 drop, 14 pesanan.
+
+**Dijual di paket mana (Cloud).** Keduanya modul di luar paket tarif tetap:
+terbuka untuk **VVIP** (dan selalu untuk administrator), terkunci untuk
+Bronze–Diamond dengan layar Terkunci yang menawarkan VVIP. Harga paket
+tambahannya belum diputuskan — bila hendak dijual sebagai add-on Gold/Diamond,
+tetapkan harganya dulu, lalu daftarkan di `Katalog::PAKET_TAMBAHAN`. Di server
+dedicated keduanya mengikuti lisensi seperti modul lain.
+
+## Mesin bersama untuk aplikasi berkatalog
+Kedua aplikasi memakai satu mesin: `App\Support\Aplikasi\Katalog` (daftar
+modul dan kolomnya), `App\Http\Controllers\Aplikasi\KatalogController`
+(daftar, tambah/ubah/hapus, CSV, log, peran), dan halaman Vue
+`Aplikasi/Modul`, `Aplikasi/Log`, `Aplikasi/Pengguna`. Setiap modul punya
+tabelnya sendiri dengan `company_id`; kolom ditulis sekali di katalog
+aplikasinya. Daftar: cari, saring, urut kolom, total, CSV (sel yang diawali
+`= + - @` dinetralkan supaya tidak menjadi rumus), cetak. MERANTI tetap
+memakai mesinnya sendiri dan tidak berubah.
+
+Peran tiap aplikasi diatur di halaman **Pengguna & Peran** aplikasinya
+(pengelola/pemilik) atau form admin pengguna; tanpa peran = lihat dan
+tambah data. Hak per peran ditulis di `HAK_PERAN` katalognya.
+
+## PROPERTIA (`/propertia`, pilar Engineering)
+Property Management System developer perumahan — aplikasi Laravel/Blade
+PROPERTIA dipindahkan ke EQOHSEE.
+- **Dashboard**: kavling tersedia & nilai stok, penjualan, pembayaran
+  diterima & tagihan lewat jatuh tempo, progres pembangunan; status kavling,
+  penjualan per bulan, funnel lead, sumber lead, KPR per status, kinerja
+  campaign (biaya per lead), dan **pengingat terpusat** (tagihan lewat atau
+  dekat jatuh tempo, booking hampir habis, tindak lanjut lead, tenggat legal,
+  kasbon menunggu).
+- **Site Plan**: kavling per blok berwarna status (Tersedia, Booking, SP3K,
+  Terjual, Siap Huni, Hold), bilah progres, panel rincian unit.
+- **Properti**: Proyek, Tipe Rumah, Kavling. **Penjualan**: Pipeline
+  (Kanban sembilan tahap, tombol WhatsApp dari Template WhatsApp), Leads,
+  Customer, Booking, Penjualan, Simulasi KPR (anuitas; penghasilan minimal
+  = 3 × angsuran). **Legal & KPR**: KPR & SP3K, Tahapan Legal (PPJB → Akad →
+  AJB → BPHTB → SHM → Balik Nama), Kelengkapan Berkas, Notaris, Bank.
+  **Keuangan**: Pembayaran, Biaya Pembangunan. **Konstruksi**: Progres &
+  Biaya per Unit, Progres Tahapan, Material Masuk/Terpakai, Master Material,
+  Supplier, Tukang, Kasbon. **Marketing**: Campaign, Template WhatsApp.
+- **Alur yang dijaga server**: booking hanya untuk kavling Tersedia dan
+  menguncinya; penjualan menuntaskan booking; SP3K terbit menandai kavling
+  SP3K; akad menjadikannya Terjual; progres = bobot tahap terakhir yang
+  selesai, dan unit terjual 100% menjadi Siap Huni; batal/kedaluwarsa
+  melepas kavling (kavling Hold tidak ikut dilepas); kasbon baru selalu
+  Diajukan dan disetujui staf; angsuran KPR dan total penjualan dihitung
+  server.
+- **Berkas pribadi nasabah tidak diunggah ke EQOHSEE.** Kelengkapan Berkas
+  menyimpan status dan tautan ke folder privat perusahaan (Drive,
+  SharePoint), bukan berkas KTP/KK-nya.
+- Peran: Pengelola, Staf, Lapangan, Pemantau.
+
+## Crocolie Garage (`/crocolie`, pilar Quality)
+Sisi kerja panel admin toko thrift Crocolie (Next.js). Etalase toko,
+keranjang, dan pembayaran daring pembeli tetap di aplikasi Crocolie.
+- **Dashboard**: perlu dikemas, omzet bulan ini & 30 hari, barang tayang &
+  nilai stok, komplain terbuka; omzet 14 hari, pesanan per status, drop dengan
+  **sell-through 72 jam**, stok tayang per grade, stok mengendap > 30 hari,
+  merek terlaris.
+- **Antrean Pesanan**: Menunggu Bayar → Dibayar → Dikemas → Dikirim (wajib
+  resi) → Diterima → Selesai, satu langkah per tombol; **label kirim A6 +
+  slip packing** siap cetak.
+- **Barang** (satu SKU satu barang), Drop, Sumber Barang, Kategori, Pesanan,
+  Komplain, Voucher, Pelanggan.
+- **Aturan yang dijaga server**: barang baru dapat Tersedia bila grade,
+  ukuran label & cm, dan foto depan lengkap; grade C wajib catatan cacat,
+  grade B/C wajib foto cacat (AC-08). Satu SKU tidak dapat masuk dua pesanan
+  berjalan; pesanan menahan barangnya (Dipesan → Terjual) dan batal/refund
+  melepasnya — kembali Tersedia bila belum dikirim, masuk Arsip bila retur.
+  Barang drop tidak dapat dipesan sebelum jam rilis (AC-05). Komplain hanya
+  untuk pesanan diterima, paling lambat 2×24 jam, satu terbuka per pesanan;
+  refund disetujui menandai pesanannya Refund (AC-07). Voucher: nominal atau
+  persen (dibatasi diskon maksimal), minimal belanja, kuota, batas per
+  pelanggan, masa berlaku. Pelanggan diblokir tidak dapat dipesankan.
+- Peran: Pemilik (voucher, kategori, peran, log), Admin, Tim kemas (hanya
+  memajukan antrean), Pemantau.
+
 # Update 35 — Uji coba Silver 7 hari sampai BA Tahap I, QRIS otomatis + simulasi pembayaran, landing page berlogo baru, pratinjau iklan
 
 ```bash

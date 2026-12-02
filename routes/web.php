@@ -1518,6 +1518,60 @@ Route::middleware(['auth', 'verified'])->group(function () {
         }
     });
 
+    /* ================= PROPERTIA — Property Management System =================
+       Developer perumahan: properti & kavling, lead sampai akad, KPR &
+       legal, pembayaran & biaya, konstruksi berbobot, marketing. Satu
+       halaman per modul katalog — namanya propertia.{kunci katalog}. */
+    Route::prefix('propertia')->name('propertia.')->group(function () {
+        $P = \App\Http\Controllers\Propertia\PropertiaController::class;
+        $kunci = \App\Support\Propertia\Katalog::kunci();
+
+        Route::get('/',                          [$P, 'index'])->name('index');
+        Route::get('site-plan',                  [$P, 'sitePlan'])->name('siteplan');
+        Route::get('pipeline',                   [$P, 'pipeline'])->name('pipeline');
+        Route::put('pipeline/{id}',              [$P, 'pindahTahap'])->whereNumber('id')->name('pipeline.tahap');
+        Route::get('simulasi-kpr',               [$P, 'simulasi'])->name('simulasi');
+        Route::get('unit',                       [$P, 'unit'])->name('unit');
+        Route::get('log',                        [$P, 'log'])->name('log');
+        Route::get('pengguna',                   [$P, 'pengguna'])->name('pengguna');
+        Route::put('pengguna/{user}',            [$P, 'aturPeran'])->whereNumber('user')->name('pengguna.peran');
+
+        Route::post('data/{modul}',              [$P, 'simpan'])->whereIn('modul', $kunci)->name('simpan');
+        Route::put('data/{modul}/{id}',          [$P, 'perbarui'])->whereIn('modul', $kunci)->whereNumber('id')->name('perbarui');
+        Route::delete('data/{modul}/{id}',       [$P, 'hapus'])->whereIn('modul', $kunci)->whereNumber('id')->name('hapus');
+        Route::get('data/{modul}/csv',           [$P, 'csv'])->whereIn('modul', $kunci)->name('csv');
+
+        foreach (\App\Support\Propertia\Katalog::semua() as $k => $m) {
+            Route::get($m['slug'], [$P, 'daftar'])->defaults('modul', $k)->name($k);
+        }
+    });
+
+    /* ================= Crocolie Garage — Toko Thrift =================
+       Toko preloved satu-penjual: katalog barang ber-grade, drop
+       terjadwal, pesanan dengan stok satu-satunya, komplain 2×24 jam,
+       voucher. Satu halaman per modul katalog — crocolie.{kunci}. */
+    Route::prefix('crocolie')->name('crocolie.')->group(function () {
+        $C = \App\Http\Controllers\Crocolie\CrocolieController::class;
+        $kunci = \App\Support\Crocolie\Katalog::kunci();
+
+        Route::get('/',                          [$C, 'index'])->name('index');
+        Route::get('antrean',                    [$C, 'antrean'])->name('antrean');
+        Route::put('antrean/{id}',               [$C, 'majukan'])->whereNumber('id')->name('antrean.majukan');
+        Route::get('pesanan/{id}/label',         [$C, 'label'])->whereNumber('id')->name('label');
+        Route::get('log',                        [$C, 'log'])->name('log');
+        Route::get('pengguna',                   [$C, 'pengguna'])->name('pengguna');
+        Route::put('pengguna/{user}',            [$C, 'aturPeran'])->whereNumber('user')->name('pengguna.peran');
+
+        Route::post('data/{modul}',              [$C, 'simpan'])->whereIn('modul', $kunci)->name('simpan');
+        Route::put('data/{modul}/{id}',          [$C, 'perbarui'])->whereIn('modul', $kunci)->whereNumber('id')->name('perbarui');
+        Route::delete('data/{modul}/{id}',       [$C, 'hapus'])->whereIn('modul', $kunci)->whereNumber('id')->name('hapus');
+        Route::get('data/{modul}/csv',           [$C, 'csv'])->whereIn('modul', $kunci)->name('csv');
+
+        foreach (\App\Support\Crocolie\Katalog::semua() as $k => $m) {
+            Route::get($m['slug'], [$C, 'daftar'])->defaults('modul', $k)->name($k);
+        }
+    });
+
     /* ================= Carbon Management ================= */
     Route::prefix('karbon')->name('karbon.')->group(function () {
         Route::get('/',            [KarbonDasbor::class, 'index'])->name('index');

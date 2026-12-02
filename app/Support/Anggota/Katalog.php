@@ -44,6 +44,8 @@ final class Katalog
         'konservasi'  => 'modul.konservasi',
         'rdas'        => 'modul.rdas',
         'meranti'     => 'modul.meranti',
+        'propertia'   => 'modul.propertia',
+        'crocolie'    => 'modul.crocolie',
         'energi'      => 'modul.energi',
         'karbon'      => 'modul.karbon',
         'lca'         => 'modul.lca',
@@ -58,6 +60,16 @@ final class Katalog
         'gudang'      => 'modul.gudang',
         'biaya'       => 'modul.biaya',
     ];
+
+    /**
+     * Modul di luar paket tarif tetap dan ERP — PROPERTIA dan Crocolie,
+     * dua aplikasi di luar tambang yang dipindahkan ke EQOHSEE. Di Cloud
+     * hanya terbuka untuk VVIP sampai pemilik memutuskan harga paket
+     * tambahannya; tanpa itu layar Terkunci menawarkan VVIP, bukan add-on
+     * yang belum dapat dibeli. Di server dedicated mengikuti lisensi
+     * seperti modul lain.
+     */
+    public const MODUL_KHUSUS = ['modul.propertia', 'modul.crocolie'];
 
     /** Modul yang tidak dijual: terbuka bagi semua akun (admin tetap isAdmin()). */
     public const TERBUKA = ['dasbor', 'personalia', 'lms', 'pembelian', 'admin'];
@@ -114,7 +126,7 @@ final class Katalog
 
         $audit = fn (string $nilai) => array_fill_keys(array_keys(self::AUDIT), $nilai);
 
-        $dasar = fn (array $fitur) => $semuaModulPaket + $fitur + [
+        $dasar = fn (array $fitur) => $semuaModulPaket + array_fill_keys(self::MODUL_KHUSUS, '0') + $fitur + [
             'modul.lms.peserta' => '1',
             'ai.asisten'        => '1',
             'iklan.tampil'      => '0',
@@ -176,7 +188,7 @@ final class Katalog
                 'nama' => 'VVIP — Custom Enterprise', 'sebutan' => 'Grup perusahaan, multi-IUP, kontrak & SLA',
                 'lencana' => 'vvip', 'harga_bulanan' => null, 'harga_tahunan' => null,
                 'uji_coba_hari' => 0, 'dapat_dibeli_sendiri' => false, 'urutan' => 5,
-                'fitur' => array_map(fn () => '1', $semuaModulPaket) + $audit('1') + [
+                'fitur' => array_map(fn () => '1', $semuaModulPaket) + array_fill_keys(self::MODUL_KHUSUS, '1') + $audit('1') + [
                     'modul.hazrep' => '1', 'modul.lms.peserta' => '1', 'ai.asisten' => '1',
                     'ekspor.pdf' => '1', 'ekspor.excel' => '1', 'dasbor.konsolidasi' => '1',
                     'template.premium' => '1', 'iklan.tampil' => '0', 'iklan.pembuka_modul' => '0',

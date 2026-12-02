@@ -102,6 +102,8 @@ class UserController extends Controller
                 'ohse_role'   => (string) ($u->ohse_role ?? ''),
                 'energi_role' => (string) ($u->energi_role ?? ''),
                 'meranti_role' => (string) ($u->meranti_role ?? ''),
+                'propertia_role' => (string) ($u->propertia_role ?? ''),
+                'crocolie_role' => (string) ($u->crocolie_role ?? ''),
                 'company_id'  => $u->company_id ? (string) $u->company_id : '',
                 'employee_id' => (string) ($u->employee_id ?? ''),
                 'position'    => (string) ($u->position ?? ''),
@@ -127,6 +129,8 @@ class UserController extends Controller
                 ],
                 'energi' => collect(User::PERAN_ENERGI)->map(fn ($l, $k) => ['nilai' => $k, 'label' => $l])->values()->all(),
                 'meranti' => collect(User::PERAN_MERANTI)->map(fn ($l, $k) => ['nilai' => $k, 'label' => $l])->values()->all(),
+                'propertia' => collect(User::PERAN_PROPERTIA)->map(fn ($l, $k) => ['nilai' => $k, 'label' => $l])->values()->all(),
+                'crocolie' => collect(User::PERAN_CROCOLIE)->map(fn ($l, $k) => ['nilai' => $k, 'label' => $l])->values()->all(),
                 'perusahaan' => Company::orderBy('name')->get()
                     ->map(fn ($c) => ['nilai' => (string) $c->id, 'label' => $c->name])->all(),
                 'jabatan'    => \App\Support\Hazard::JABATAN,
@@ -265,6 +269,9 @@ class UserController extends Controller
             'energi_role' => ['nullable', Rule::in(array_keys(User::PERAN_ENERGI))],
             /* Peran aplikasi MERANTI — lihat gerbang meranti.* di AppServiceProvider. */
             'meranti_role' => ['nullable', Rule::in(array_keys(User::PERAN_MERANTI))],
+            /* Peran aplikasi PROPERTIA dan Crocolie — hak tiap peran di HAK_PERAN katalognya. */
+            'propertia_role' => ['nullable', Rule::in(array_keys(User::PERAN_PROPERTIA))],
+            'crocolie_role' => ['nullable', Rule::in(array_keys(User::PERAN_CROCOLIE))],
             /* Auditi audit SMKP tanpa perusahaan tidak menjangkau audit
                mana pun dan tidak menerima pengingat (Aurorasys). */
             'company_id'  => [Rule::requiredIf(fn () => $request->input('audit_role') === User::ROLE_AUDITI && !$request->boolean('is_admin')),

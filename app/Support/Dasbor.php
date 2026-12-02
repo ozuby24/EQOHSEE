@@ -385,6 +385,8 @@ final class Dasbor
         'angkat'     => [\App\Models\Angkat\Rencana::class, 'Lifting & Rigging', 'angkat.index',     false],
         'rdas'       => [\App\Models\Rdas\Pantau::class,   'Rehabilitasi DAS',  'rdas.index',       false],
         'meranti'    => [\App\Models\Meranti\Progres::class, 'MERANTI',         'meranti.index',    false],
+        'propertia'  => [\App\Models\Propertia\Penjualan::class, 'PROPERTIA',   'propertia.index',  false],
+        'crocolie'   => [\App\Models\Crocolie\Pesanan::class, 'Crocolie Garage', 'crocolie.index',  false],
         'meh'        => [Procedure::class,                 'Mining Engineering', 'meh.index',         false],
     ];
 

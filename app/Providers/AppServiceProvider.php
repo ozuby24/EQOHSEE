@@ -138,6 +138,15 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('meranti.hapus',  fn (User $u) => $mrt($u, ['data_master', 'emc']));
         Gate::define('meranti.master', fn (User $u) => $mrt($u, ['data_master']));
 
+        // PROPERTIA & Crocolie: hak per peran ditulis di katalog aplikasinya
+        // (HAK_PERAN); peran kosong = bawaan, lihat dan tambah.
+        foreach ([\App\Support\Propertia\Katalog::class, \App\Support\Crocolie\Katalog::class] as $katalog) {
+            $app = $katalog::APLIKASI;
+            foreach ($katalog::HAK as $hak) {
+                Gate::define("$app.$hak", fn (User $u) => $u->isAdmin() || in_array($hak, $katalog::hak($u->{$app.'_role'}), true));
+            }
+        }
+
         // Seluruh antarmuka dan berkas cetak berbahasa Indonesia, termasuk
         // nama bulan pada kop dokumen terkendali. Disetel di sini agar tidak
         // bergantung pada APP_LOCALE yang berbeda-beda antar server.
