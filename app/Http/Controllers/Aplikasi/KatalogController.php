@@ -135,8 +135,10 @@ abstract class KatalogController extends Controller
         /* SELURUH kolom dikirim, termasuk yang tidak tampil di tabel: formulir
            Ubah diisi dari baris ini, dan kolom yang tidak terkirim akan
            tersimpan kosong saat formulirnya disimpan. Tabel sendiri hanya
-           menggambar kolom bertanda `daftar`. */
-        $kolom = $m['kolom'];
+           menggambar kolom bertanda `daftar`. Kecualinya kolom `sembunyi`
+           (jalur berkas, geometri): tidak ada di formulir, jadi tidak ikut
+           tersimpan dan tidak perlu dikirim. */
+        $kolom = $k::kolomTampil($modul);
         $saran = [];
         foreach (array_unique(array_filter(array_column($m['kolom'], 'saran'))) as $s) {
             $saran[$s] = $this->saran($s, $c)->map(fn ($v) => trim((string) $v))->filter()
@@ -176,6 +178,16 @@ abstract class KatalogController extends Controller
         $m = $this->modul($modul);
         $a = $this->aplikasi();
         Gate::authorize(($m['master'] ?? false) ? "$a.master" : "$a.tambah");
+
+        /* Modul ber-`tambahDi` hanya bertambah lewat halamannya sendiri:
+           foto lewat unggahan, fitur peta lewat berkas KMZ. Baris yang
+           dibuat formulir biasa tidak akan punya berkas maupun geometri. */
+        if (isset($m['tambahDi'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'modul' => $m['judul'].' ditambahkan lewat halaman '.$m['tambahDi']['judul'].'.',
+            ]);
+        }
+
         $c = $this->perusahaanSimpan($request);
         $data = $this->isian($request, $modul, $c, null);
 
@@ -259,10 +271,11 @@ abstract class KatalogController extends Controller
         $q = $this->kueri($m['kelas'], $c);
         foreach ($m['urut'] ?? [] as [$kolom, $arah]) $q->orderBy($kolom, $arah);
 
-        $judul = array_merge(['ID'], array_map(fn ($k) => $k['l'].(isset($k['satuan']) ? ' ('.$k['satuan'].')' : ''), $m['kolom']), ['Waktu Input']);
-        $baris = $q->orderBy('id')->lazy()->map(function ($b) use ($m) {
+        $kolom = $this->katalog()::kolomTampil($modul);
+        $judul = array_merge(['ID'], array_map(fn ($k) => $k['l'].(isset($k['satuan']) ? ' ('.$k['satuan'].')' : ''), $kolom), ['Waktu Input']);
+        $baris = $q->orderBy('id')->lazy()->map(function ($b) use ($kolom) {
             $r = [$b->getKey()];
-            foreach ($m['kolom'] as $k) $r[] = self::selAman($this->nilai($b->getAttribute($k['k']), $k));
+            foreach ($kolom as $k) $r[] = self::selAman($this->nilai($b->getAttribute($k['k']), $k));
             $r[] = $b->created_at?->format('Y-m-d H:i');
 
             return $r;

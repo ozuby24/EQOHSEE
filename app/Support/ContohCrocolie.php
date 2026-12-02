@@ -25,7 +25,22 @@ trait ContohCrocolie
 {
     private const KELAS_CROCOLIE = [
         C\Produk::class, C\Drop::class, C\Sumber::class, C\Kategori::class,
-        C\Pesanan::class, C\Komplain::class, C\Voucher::class, C\Pelanggan::class,
+        C\Pesanan::class, C\Komplain::class, C\Voucher::class, C\Pelanggan::class, C\Foto::class, C\Iklan::class,
+    ];
+
+    /**
+     * Ilustrasi tampak depan tiap barang demo, urutannya sama dengan
+     * BARANG_CROCOLIE — gambar vektor dari aplikasi Crocolie, dirasterkan
+     * ke public/contoh/crocolie/. Barang sungguhan memakai foto unggahan.
+     */
+    private const ILUSTRASI_CROCOLIE = [
+        'cardigan-pita-mauve', 'blus-renda-puff', 'jaket-denim-klasik', 'rok-plisket-midi', 'slip-dress-satin-mauve', 'rompi-argyle-sage',
+        'tas-bahu-pita', 'jeans-wide-leg', 'kemeja-flanel-merah', 'kaos-band-hitam', 'sweater-kabel-krem', 'hoodie-champion-abu',
+        'blazer-kotak-cokelat', 'dress-midi-floral', 'kulot-linen-krem', 'topi-bucket-corduroy', 'syal-gingham-pink', 'jaket-carhartt-detroit',
+        'kemeja-garis-biru', 'baby-tee-pink', 'cardigan-crop-sage', 'rok-mini-kotak', 'windbreaker-navy', 'blus-gingham-pita',
+        'sweater-garis-navy', 'cardigan-renda-putih', 'slip-dress-champagne', 'blus-puff-pink', 'rok-satin-mauve', 'tas-mini-mauve',
+        'dress-polkadot', 'rompi-rajut-pita', 'kaos-ringer-ribbon', 'kemeja-linen-putih', 'celana-bahan-hitam', 'kemeja-flanel-kotak-hijau',
+        'rok-denim-a-line',
     ];
 
     /** Barang demo Crocolie: [nama, jenis, merek, era, ukuran label, grade, harga]. */
@@ -248,5 +263,23 @@ trait ContohCrocolie
         $buat(C\Komplain::class, ['kode' => 'KMP-003', 'tanggal' => $jam(25, 9, 20)->addDays(3)->addHours(5), 'pesanan' => 'CRG-2611-004', 'alasan' => 'Barang salah',
             'uraian' => 'Yang diterima syal motif berbeda dari foto.', 'video' => 'https://contoh.example/crocolie/unboxing/KMP-003.mp4', 'status' => 'Disetujui',
             'penyelesaian' => 'Refund', 'nominal' => 59000 + 17000, 'keputusan' => 'Salah ambil di rak kemas; refund penuh termasuk ongkir.']);
+
+        /* ---------- foto produk & konten iklan (Update 37) ---------- */
+        foreach (self::ILUSTRASI_CROCOLIE as $i => $berkas) {
+            $buat(C\Foto::class, ['produk' => $sku[$i + 1], 'jenis' => 'Depan', 'urutan' => 1, 'keterangan' => 'Ilustrasi tampak depan.',
+                'foto' => \App\Support\Aplikasi\Foto::contoh('crocolie', $berkas.'.webp'), 'lebar' => 800, 'tinggi' => 1000]);
+        }
+
+        $ctr = fn (?int $tayang, ?int $klik) => \App\Http\Controllers\Propertia\PropertiaController::ctr($tayang, $klik);
+        foreach ([
+            [-14, 'Jaket Carhartt Detroit 90-an, satu-satunya', 'Barang Pilihan', null, 'Selesai', 1730, 61, 1,
+                "Jaket Carhartt Detroit dari era 90-an masuk rak kami minggu ini. Ukuran L, grade B: pudar ringan di jahitan bahu, sudah kami foto dari dekat.\n\nHarga Rp 389.000, dan stoknya cuma satu.\n\n#Thrift #Preloved #Carhartt"],
+            [-2, 'Coquette Vintage: renda, satin, rajut berpita', 'Drop Baru', 'Coquette Vintage', 'Tayang', 2210, 96, 5,
+                "Drop Coquette Vintage sudah rilis. Renda, satin, dan rajut berpita, semuanya hanya ada satu.\n\nSetiap barang kami cek grade-nya dan ukur dalam cm, jadi Anda tahu kondisinya sebelum checkout.\n\n#CrocolieGarage #Thrift #SlowFashion"],
+            [3, 'Drop #8 Sweater Weather', 'Drop Baru', 'Sweater Weather', 'Terjadwal', null, null, null, null],
+        ] as [$hari, $judul, $templat, $namaDrop, $status, $tayang, $klik, $pesanan, $caption]) {
+            $buat(C\Iklan::class, ['tanggal' => $kini->copy()->addDays($hari)->toDateString(), 'judul' => $judul, 'saluran' => 'LinkedIn', 'templat' => $templat,
+                'drop' => $namaDrop, 'caption' => $caption, 'status' => $status, 'tayangan' => $tayang, 'klik' => $klik, 'pesanan' => $pesanan, 'ctr' => $ctr($tayang, $klik)]);
+        }
     }
 }

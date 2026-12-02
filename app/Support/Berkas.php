@@ -289,6 +289,15 @@ final class Berkas
            boleh membukanya. */
         $out['bkt'] = [PembayaranBeli::class, 'bukti', false];
 
+        /* Foto kegiatan PROPERTIA dan foto produk Crocolie (Update 37).
+           Batas perusahaannya dijaga MilikPerusahaan pada modelnya. Foto
+           serah terima kunci dan akad menampilkan wajah customer — karena
+           itu tertutup, walau sebagian kelak tayang di iklan atas izin
+           customer-nya. Jalur "contoh/…" data contoh tidak lewat sini;
+           lihat App\Support\Aplikasi\Foto. */
+        $out['ppf'] = [\App\Models\Propertia\Foto::class, 'foto', false];
+        $out['crf'] = [\App\Models\Crocolie\Foto::class, 'foto', false];
+
         return $out;
     }
 

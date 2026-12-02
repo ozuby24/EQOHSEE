@@ -24,7 +24,7 @@ final class Katalog extends Induk
     public const APLIKASI = 'crocolie';
     public const NAMA = 'Crocolie Garage';
 
-    public const GRUP = ['Barang', 'Penjualan', 'Pelanggan'];
+    public const GRUP = ['Barang', 'Penjualan', 'Pelanggan', 'Promosi'];
 
     /** Hak yang dikenal aplikasi ini; `kemas` memajukan pesanan di Antrean tanpa hak mengubah data lain. */
     public const HAK = ['tambah', 'ubah', 'hapus', 'master', 'kemas'];
@@ -58,8 +58,17 @@ final class Katalog extends Induk
     /** Sell-through drop dihitung dari barang terjual dalam jam ini sejak rilis. */
     public const JAM_SELL_THROUGH = 72;
 
+    /** Sisi foto barang — "Depan" menjadi sampul di galeri dan Studio Iklan. */
+    public const SISI_FOTO = ['Depan', 'Belakang', 'Detail', 'Label', 'Tekstur', 'Cacat', 'Dipakai', 'Lainnya'];
+
+    public const SALURAN = ['LinkedIn', 'Instagram', 'Facebook', 'TikTok', 'WhatsApp', 'Website', 'Lainnya'];
+    public const TEMPLAT_IKLAN = ['Barang Pilihan', 'Drop Baru', 'Koleksi'];
+    public const STATUS_IKLAN = ['Draf', 'Terjadwal', 'Tayang', 'Selesai'];
+
     public const HALAMAN = [
+        'Barang' => [['kunci' => '_galeri', 'judul' => 'Galeri Produk', 'slug' => 'galeri', 'ikon' => 'image']],
         'Penjualan' => [['kunci' => '_antrean', 'judul' => 'Antrean Pesanan', 'slug' => 'antrean', 'ikon' => 'package']],
+        'Promosi' => [['kunci' => '_studio', 'judul' => 'Studio Iklan', 'slug' => 'studio-iklan', 'ikon' => 'sparkles']],
     ];
 
     public const LENCANA = [
@@ -72,6 +81,8 @@ final class Katalog extends Induk
         // komplain, voucher, pelanggan
         'Diajukan' => 'biru', 'Ditinjau' => 'emas', 'Disetujui' => 'hijau', 'Ditolak' => 'merah',
         'Aktif' => 'hijau', 'Nonaktif' => 'abu', 'Diblokir' => 'merah', 'Ya' => 'hijau', 'Tidak' => 'abu',
+        // promosi
+        'Terjadwal' => 'biru', 'Tayang' => 'toska',
     ];
 
     protected static function susun(): array
@@ -100,8 +111,8 @@ final class Katalog extends Induk
                     ['k' => 'harga', 'l' => 'Harga', 't' => 'angka', 'des' => 0, 'satuan' => 'Rp', 'wajib' => true],
                     ['k' => 'harga_asli', 'l' => 'Harga Coret', 't' => 'angka', 'des' => 0, 'satuan' => 'Rp', 'daftar' => false],
                     ['k' => 'berat_g', 'l' => 'Berat', 't' => 'angka', 'des' => 0, 'satuan' => 'gram', 'maks' => 30000, 'bawaan' => 300, 'daftar' => false],
-                    ['k' => 'foto_depan', 'l' => 'Foto Depan', 't' => 'tautan', 'daftar' => false],
-                    ['k' => 'foto_cacat', 'l' => 'Foto Cacat / Tekstur', 't' => 'tautan', 'daftar' => false],
+                    ['k' => 'foto_depan', 'l' => 'Foto Depan', 't' => 'tautan', 'daftar' => false, 'petunjuk' => 'Tautan foto, atau kosongkan bila foto sisi Depan sudah diunggah di Galeri Produk.'],
+                    ['k' => 'foto_cacat', 'l' => 'Foto Cacat / Tekstur', 't' => 'tautan', 'daftar' => false, 'petunjuk' => 'Tautan foto, atau kosongkan bila foto sisi Cacat/Tekstur/Detail sudah diunggah di Galeri Produk.'],
                     ['k' => 'drop', 'l' => 'Drop', 't' => 'teks', 'saran' => 'drop', 'panjang' => 150, 'petunjuk' => 'Barang drop baru dapat dipesan sesudah jam rilisnya.'],
                     ['k' => 'batch', 'l' => 'Batch Sumber', 't' => 'teks', 'besar' => true, 'saran' => 'sumber', 'panjang' => 40, 'daftar' => false],
                     ['k' => 'status', 'l' => 'Status', 't' => 'pilih', 'wajib' => true, 'opsi' => self::STATUS_BARANG, 'lencana' => true, 'bawaan' => 'Draf',
@@ -230,6 +241,44 @@ final class Katalog extends Induk
                     ['k' => 'setuju_wa', 'l' => 'Setuju Dihubungi WA', 't' => 'pilih', 'opsi' => ['Ya', 'Tidak'], 'bawaan' => 'Tidak', 'daftar' => false],
                     ['k' => 'status', 'l' => 'Status', 't' => 'pilih', 'opsi' => ['Aktif', 'Diblokir'], 'lencana' => true, 'bawaan' => 'Aktif'],
                     ['k' => 'catatan', 'l' => 'Catatan', 't' => 'teks', 'panjang' => 300, 'daftar' => false],
+                ],
+            ],
+
+            /* ---------- FOTO & PROMOSI ---------- */
+            'foto' => [
+                'judul' => 'Foto Produk', 'grup' => 'Barang', 'slug' => 'foto-produk', 'kelas' => C\Foto::class,
+                'tambah' => 'Unggah foto', 'tambahDi' => ['judul' => 'Galeri Produk', 'slug' => 'galeri'], 'ikon' => 'camera',
+                'ket' => 'Foto tiap barang: depan, belakang, detail, label, dan cacatnya. Foto sisi Depan menjadi sampul di galeri dan Studio Iklan.',
+                'urut' => [['produk', 'asc'], ['urutan', 'asc']], 'filter' => ['jenis'],
+                'kolom' => [
+                    ['k' => 'produk', 'l' => 'SKU', 't' => 'teks', 'wajib' => true, 'saran' => 'sku_semua', 'besar' => true, 'panjang' => 40],
+                    ['k' => 'jenis', 'l' => 'Sisi', 't' => 'pilih', 'wajib' => true, 'opsi' => self::SISI_FOTO, 'bawaan' => 'Depan'],
+                    ['k' => 'urutan', 'l' => 'Urutan', 't' => 'angka', 'des' => 0],
+                    ['k' => 'keterangan', 'l' => 'Keterangan', 't' => 'teks', 'panjang' => 300],
+                    ['k' => 'foto', 'l' => 'Berkas Foto', 't' => 'teks', 'sembunyi' => true],
+                    ['k' => 'lebar', 'l' => 'Lebar', 't' => 'hitung', 'des' => 0, 'satuan' => 'px', 'daftar' => false],
+                    ['k' => 'tinggi', 'l' => 'Tinggi', 't' => 'hitung', 'des' => 0, 'satuan' => 'px', 'daftar' => false],
+                ],
+            ],
+            'iklan' => [
+                'judul' => 'Konten Iklan', 'grup' => 'Promosi', 'slug' => 'konten-iklan', 'kelas' => C\Iklan::class,
+                'tambah' => 'Tambah konten', 'ikon' => 'megaphone',
+                'ket' => 'Posting LinkedIn, Instagram, dan kanal lain beserta caption dan hasilnya. Draf dari Studio Iklan tersimpan di sini; CTR dihitung dari klik dibagi tayangan.',
+                'urut' => [['tanggal', 'desc']], 'filter' => ['saluran', 'status', 'templat'], 'jumlah' => ['tayangan', 'klik', 'pesanan', 'biaya'],
+                'kolom' => [
+                    ['k' => 'tanggal', 'l' => 'Tanggal Tayang', 't' => 'tanggal', 'wajib' => true],
+                    ['k' => 'judul', 'l' => 'Judul', 't' => 'teks', 'wajib' => true, 'panjang' => 150],
+                    ['k' => 'saluran', 'l' => 'Saluran', 't' => 'pilih', 'wajib' => true, 'opsi' => self::SALURAN, 'bawaan' => 'LinkedIn'],
+                    ['k' => 'templat', 'l' => 'Templat', 't' => 'pilih', 'opsi' => [...self::TEMPLAT_IKLAN, 'Lainnya'], 'daftar' => false],
+                    ['k' => 'drop', 'l' => 'Drop', 't' => 'teks', 'saran' => 'drop', 'panjang' => 150, 'daftar' => false],
+                    ['k' => 'caption', 'l' => 'Caption', 't' => 'panjang', 'panjang' => 3000, 'daftar' => false],
+                    ['k' => 'tautan', 'l' => 'Tautan Posting', 't' => 'tautan', 'daftar' => false],
+                    ['k' => 'status', 'l' => 'Status', 't' => 'pilih', 'wajib' => true, 'opsi' => self::STATUS_IKLAN, 'lencana' => true, 'bawaan' => 'Draf'],
+                    ['k' => 'tayangan', 'l' => 'Tayangan', 't' => 'angka', 'des' => 0],
+                    ['k' => 'klik', 'l' => 'Klik', 't' => 'angka', 'des' => 0],
+                    ['k' => 'pesanan', 'l' => 'Pesanan', 't' => 'angka', 'des' => 0],
+                    ['k' => 'biaya', 'l' => 'Biaya Promosi', 't' => 'angka', 'des' => 0, 'satuan' => 'Rp', 'daftar' => false],
+                    ['k' => 'ctr', 'l' => 'CTR', 't' => 'hitung', 'des' => 2, 'satuan' => '%'],
                 ],
             ],
         ];

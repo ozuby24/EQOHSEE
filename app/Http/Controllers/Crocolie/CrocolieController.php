@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Crocolie;
 
 use App\Http\Controllers\Aplikasi\KatalogController;
 use App\Models\Crocolie as C;
+use App\Support\Aplikasi\Foto;
+use App\Support\BerkasUnggah;
 use App\Support\Crocolie\{Hitung, Katalog};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -34,10 +36,11 @@ class CrocolieController extends KatalogController
     protected function olah(string $modul, array $data, ?Model $lama, ?int $c): array
     {
         return match ($modul) {
-            'produk' => $this->olahProduk($data, $lama),
+            'produk' => $this->olahProduk($data, $lama, $c),
             'pesanan' => $this->olahPesanan($data, $lama, $c),
             'komplain' => $this->olahKomplain($data, $lama, $c),
             'voucher' => $this->olahVoucher($data),
+            'iklan' => [...$data, 'ctr' => \App\Http\Controllers\Propertia\PropertiaController::ctr($data['tayangan'] ?? null, $data['klik'] ?? null)],
             default => $data,
         };
     }
@@ -46,6 +49,14 @@ class CrocolieController extends KatalogController
     {
         if ($modul === 'pesanan') $this->sesudahPesanan($baris, $aksi, $lama, $c);
         if ($modul === 'komplain' && $aksi !== 'Hapus') $this->sesudahKomplain($baris, $c);
+        // Berkasnya dibuang sesudah transaksi tersimpan: hapus yang batal tidak boleh meninggalkan baris tanpa foto.
+        if ($modul === 'foto' && $aksi === 'Hapus') DB::afterCommit(fn () => Foto::buang($lama['foto'] ?? null));
+    }
+
+    /** SKU ini sudah punya foto unggahan bersisi salah satu $sisi? */
+    private function adaFoto(?string $sku, array $sisi, ?int $c): bool
+    {
+        return $sku !== null && $sku !== '' && $this->kueri(C\Foto::class, $c)->where('produk', $sku)->whereIn('jenis', $sisi)->exists();
     }
 
     private static function tolak(string $kolom, string $pesan): never
@@ -54,7 +65,7 @@ class CrocolieController extends KatalogController
     }
 
     /** AC-08: barang baru dapat tayang bila grade, ukuran, dan fotonya lengkap. */
-    private function olahProduk(array $data, ?Model $lama): array
+    private function olahProduk(array $data, ?Model $lama, ?int $c): array
     {
         $tertahan = $lama?->pesanan;
         if ($tertahan && $data['status'] !== $lama->status) {
@@ -64,11 +75,16 @@ class CrocolieController extends KatalogController
 
         if ($data['status'] === 'Tersedia') {
             $kurang = [];
-            foreach (['grade' => 'Isi grade kondisi.', 'ukuran_label' => 'Isi ukuran label.', 'ukuran_cm' => 'Isi ukuran dalam cm.', 'foto_depan' => 'Sertakan foto tampak depan.'] as $k => $p) {
+            // Foto boleh berupa tautan atau unggahan di Galeri Produk (Update 37).
+            $sku = $data['sku'] ?? $lama?->sku;
+            foreach (['grade' => 'Isi grade kondisi.', 'ukuran_label' => 'Isi ukuran label.', 'ukuran_cm' => 'Isi ukuran dalam cm.'] as $k => $p) {
                 if (blank($data[$k] ?? null)) $kurang[$k] = $p;
             }
+            if (blank($data['foto_depan'] ?? null) && !$this->adaFoto($sku, ['Depan'], $c)) $kurang['foto_depan'] = 'Sertakan foto tampak depan — tautan, atau unggah sisi Depan di Galeri Produk.';
             if (($data['grade'] ?? null) === 'C' && blank($data['catatan_cacat'] ?? null)) $kurang['catatan_cacat'] = 'Grade C wajib punya catatan cacat.';
-            if (in_array($data['grade'] ?? null, ['B', 'C'], true) && blank($data['foto_cacat'] ?? null)) $kurang['foto_cacat'] = 'Grade B/C wajib menyertakan foto area pudar atau cacat.';
+            if (in_array($data['grade'] ?? null, ['B', 'C'], true) && blank($data['foto_cacat'] ?? null) && !$this->adaFoto($sku, ['Cacat', 'Tekstur', 'Detail'], $c)) {
+                $kurang['foto_cacat'] = 'Grade B/C wajib menyertakan foto area pudar atau cacat.';
+            }
             if ($kurang) throw ValidationException::withMessages($kurang);
 
             if (!$lama || $lama->status !== 'Tersedia') $data['terbit'] = now();
@@ -237,6 +253,7 @@ class CrocolieController extends KatalogController
             'sumber' => $nilai(C\Sumber::class, 'kode'),
             'pelanggan' => $nilai(C\Pelanggan::class, 'nama'),
             'sku' => $this->kueri(C\Produk::class, $c)->where('status', 'Tersedia')->orderBy('sku')->limit(1000)->pluck('sku'),
+            'sku_semua' => $this->kueri(C\Produk::class, $c)->whereNot('status', 'Arsip')->orderBy('sku')->limit(2000)->pluck('sku'),
             'voucher' => $this->kueri(C\Voucher::class, $c)->where('status', 'Aktif')->orderBy('kode')->pluck('kode'),
             'pesanan' => $this->kueri(C\Pesanan::class, $c)->orderByDesc('tanggal')->limit(1000)->pluck('kode'),
             default => collect(),
@@ -320,6 +337,110 @@ class CrocolieController extends KatalogController
             'telepon' => $this->kueri(C\Pelanggan::class, $c)->where('nama', $o->pelanggan)->value('telepon'),
             'barang' => $produk->map(fn ($p) => $p->only(['sku', 'nama', 'grade', 'ukuran_label', 'berat_g']))->values()->all(),
             'berat' => (int) $produk->sum(fn ($p) => $p->berat_g ?: 300),
+        ]);
+    }
+
+    /* ═══════════ galeri produk ═══════════ */
+
+    /** Foto per SKU, sisi Depan dahulu lalu urutan unggah. @return Collection<string, Collection<int, C\Foto>> */
+    private function fotoPerSku(?int $c, ?array $sku = null): Collection
+    {
+        $urut = array_flip(Katalog::SISI_FOTO);
+
+        return $this->kueri(C\Foto::class, $c)->when($sku !== null, fn ($q) => $q->whereIn('produk', $sku))->get()
+            ->sortBy([fn ($a, $b) => ($urut[$a->jenis] ?? 99) <=> ($urut[$b->jenis] ?? 99), fn ($a, $b) => ($a->urutan ?? 0) <=> ($b->urutan ?? 0), fn ($a, $b) => $a->id <=> $b->id])
+            ->groupBy(fn (C\Foto $f) => mb_strtoupper((string) $f->produk));
+    }
+
+    /** @return array<string, mixed> */
+    private static function fotoHalaman(C\Foto $f): array
+    {
+        return ['id' => $f->id, 'url' => Foto::url($f, 'crf'), 'jenis' => $f->jenis, 'urutan' => $f->urutan, 'keterangan' => $f->keterangan, 'lebar' => $f->lebar, 'tinggi' => $f->tinggi];
+    }
+
+    public function galeri(Request $request)
+    {
+        $c = $this->perusahaanAktif($request);
+        $produk = $this->kueri(C\Produk::class, $c)->whereNot('status', 'Arsip')->orderByDesc('created_at')->orderByDesc('id')->limit(800)->get();
+        $foto = $this->fotoPerSku($c);
+
+        return Inertia::render('Crocolie/Galeri', $this->bersama($request, $c) + [
+            'judul' => 'Galeri Produk', 'subjudul' => 'Foto setiap barang per sisi. Foto Depan menjadi sampul katalog dan Studio Iklan; barang grade B/C perlu foto cacat atau tekstur sebelum tayang.',
+            'produk' => $produk->map(fn (C\Produk $p) => $p->only(['id', 'sku', 'nama', 'merek', 'kategori', 'ukuran_label', 'grade', 'harga', 'status', 'drop']) + [
+                'foto' => ($foto->get(mb_strtoupper($p->sku)) ?? collect())->map(fn (C\Foto $f) => self::fotoHalaman($f))->values()->all(),
+            ])->all(),
+            'sisi' => Katalog::SISI_FOTO, 'status' => Katalog::STATUS_BARANG,
+            'maksSekali' => Foto::MAKS_SEKALI,
+            'izin' => $this->izin(Katalog::modul('foto')),
+        ]);
+    }
+
+    public function unggahFoto(Request $request)
+    {
+        Gate::authorize('crocolie.tambah');
+        $c = $this->perusahaanSimpan($request);
+        if ($c === null) return back()->withErrors(['foto' => 'Pilih perusahaan lebih dulu.']);
+        $request->merge(['produk' => mb_strtoupper(trim((string) $request->input('produk', '')))]);
+        $request->validate([
+            'produk' => ['required', 'string', 'max:40', Rule::exists('crocolie_produk', 'sku')->where('company_id', $c)],
+            'jenis' => ['required', Rule::in(Katalog::SISI_FOTO)],
+            'keterangan' => ['nullable', 'string', 'max:300'],
+            'foto' => ['required', 'array', 'min:1', 'max:'.Foto::MAKS_SEKALI],
+            'foto.*' => ['required', 'file', ...Foto::ATURAN],
+        ], ['produk.exists' => 'SKU :input tidak ada di daftar barang.'], BerkasUnggah::namaAtribut($request, 'foto') + ['foto' => 'foto', 'produk' => 'SKU']);
+
+        abort_unless(BerkasUnggah::diskCukup(BerkasUnggah::ukuranKiriman($request, 'foto')), 507, 'Ruang penyimpanan server hampir penuh.');
+
+        $sku = (string) $request->input('produk');
+        $urutan = (int) $this->kueri(C\Foto::class, $c)->where('produk', $sku)->max('urutan');
+        $n = 0;
+        foreach ((array) $request->file('foto') as $f) {
+            if (!$f instanceof \Illuminate\Http\UploadedFile || !($simpan = Foto::simpan($f, 'crocolie/foto'))) continue;
+            C\Foto::create($simpan + [
+                'produk' => $sku, 'jenis' => $request->input('jenis'), 'urutan' => ++$urutan,
+                'keterangan' => trim((string) $request->input('keterangan', '')) ?: null,
+                'company_id' => $c, 'user_id' => $request->user()->id,
+            ]);
+            $n++;
+        }
+        $this->catat($c, 'Tambah', 'Foto Produk', $sku.' · '.$n.' foto '.$request->input('jenis'));
+
+        return back()->with('ok', $n.' foto '.$sku.' ('.$request->input('jenis').') tersimpan.');
+    }
+
+    /* ═══════════ studio iklan ═══════════ */
+
+    public function studio(Request $request)
+    {
+        $c = $this->perusahaanAktif($request);
+        $kini = now();
+        $produk = $this->kueri(C\Produk::class, $c)->whereIn('status', ['Tersedia', 'Draf'])->orderByDesc('created_at')->orderByDesc('id')->limit(400)->get();
+        $foto = $this->fotoPerSku($c, $produk->pluck('sku')->all());
+        $drop = $this->kueri(C\Drop::class, $c)->orderByDesc('rilis')->limit(12)->get();
+        $jumlahDrop = $produk->where('status', 'Tersedia')->groupBy('drop')->map->count();
+
+        return Inertia::render('Crocolie/Studio', $this->bersama($request, $c) + [
+            'judul' => 'Studio Iklan', 'subjudul' => 'Kartu iklan siap unggah ke LinkedIn dari katalog toko: barang pilihan, drop baru, dan koleksi — lengkap dengan caption yang dapat disunting.',
+            'produk' => $produk->map(function (C\Produk $p) use ($foto) {
+                $f = $foto->get(mb_strtoupper($p->sku)) ?? collect();
+                $sampul = $f->firstWhere('jenis', 'Depan') ?? $f->first();
+
+                return $p->only(['id', 'sku', 'nama', 'merek', 'kategori', 'subtipe', 'era', 'ukuran_label', 'ukuran_cm', 'grade', 'catatan_cacat', 'harga', 'harga_asli', 'warna', 'bahan', 'status', 'drop']) + [
+                    'foto' => $sampul ? Foto::url($sampul, 'crf') : null,
+                    'jumlahFoto' => $f->count(),
+                ];
+            })->filter(fn ($p) => $p['foto'] !== null)->values()->all(),
+            'drop' => $drop->map(fn (C\Drop $d) => [
+                'nama' => $d->nama, 'nomor' => $d->nomor, 'tagline' => $d->tagline, 'rilis' => $d->rilis?->format('Y-m-d H:i'),
+                'akanDatang' => $d->rilis !== null && $d->rilis->greaterThan($kini), 'barang' => (int) ($jumlahDrop[$d->nama] ?? 0),
+            ])->all(),
+            'voucher' => $this->kueri(C\Voucher::class, $c)->where('status', 'Aktif')->orderBy('kode')->limit(20)->get()
+                ->map(fn (C\Voucher $v) => $v->only(['kode', 'keterangan', 'jenis', 'nilai', 'maks_diskon', 'min_belanja']) + ['berakhir' => $v->berakhir?->format('Y-m-d')])->all(),
+            'grade' => Katalog::GRADE_LABEL,
+            'perusahaanNama' => $this->namaPerusahaan($c),
+            'iklan' => $this->kueri(C\Iklan::class, $c)->orderByDesc('tanggal')->orderByDesc('id')->limit(6)->get()
+                ->map(fn (C\Iklan $i) => $i->only(['id', 'judul', 'saluran', 'templat', 'status', 'tayangan', 'klik', 'pesanan', 'ctr']) + ['tanggal' => $i->tanggal?->format('Y-m-d')])->all(),
+            'izin' => $this->izin(Katalog::modul('iklan')),
         ]);
     }
 }

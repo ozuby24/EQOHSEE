@@ -1,3 +1,120 @@
+# Update 42 — PROPERTIA & Crocolie: iklan dan media (peta satelit KMZ, galeri foto, Studio Iklan LinkedIn)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+cp database/database.sqlite ~/cadangan-sebelum-update-42.sqlite   # pgsql: pg_dump
+bash deploy/deploy.sh          # migrate + build
+```
+Satu migrasi baru, hanya MENAMBAH lima tabel: `propertia_peta`,
+`propertia_foto`, `propertia_iklan`, `crocolie_foto`, `crocolie_iklan`.
+Tidak ada tabel lama yang diubah, tidak ada penjadwal baru. Foto unggahan
+tersimpan di disk tertutup (`storage/app/private/propertia/foto` dan
+`.../crocolie/foto`) dan dibuka lewat `/berkas/ppf/{id}` dan `/berkas/crf/{id}`
+dengan batas perusahaan — **ikutkan folder itu dalam cadangan**. Gambar data
+contoh ada di `public/contoh/` (11 render PROPERTIA, 37 ilustrasi produk
+Crocolie) dan ikut terdeploy bersama kode.
+
+**Sesudah deploy, yang harus terlihat:** di PROPERTIA menu *Peta Satelit*,
+*Peta Kavling*, *Studio Iklan*, *Konten Iklan*, *Galeri Kegiatan*, dan *Foto
+Kegiatan*; di Crocolie *Galeri Produk*, *Foto Produk*, dan grup baru
+*Promosi* (*Studio Iklan*, *Konten Iklan*). Di perusahaan contoh, muat ulang
+data contoh: peta Green Hills berisi 42 poligon kavling di atas citra
+satelit, galeri berisi 11 render, setiap barang Crocolie punya foto depan.
+
+## PROPERTIA — Peta Satelit (`/propertia/peta-satelit`)
+Batas kavling di atas citra satelit dan medan 3D, bergaya Google Earth:
+terbang dari bola dunia ke kawasan, kavling berwarna status terkini,
+marka **kode dan luas** di tiap kavling saat peta cukup dekat, jalan,
+taman, fasum, gerbang, dan batas kawasan bergaris putus.
+- **Unggah KMZ, KML, atau GeoJSON** (maks. 20 MB) dari Google Earth atau
+  surveyor. Nama placemark = kode kavling; "A-01", "A01", dan "Kav A-1"
+  dibaca sama. Fitur lain dikenali dari namanya (batas kawasan, jalan,
+  taman, masjid/clubhouse, gerbang); kolom `kategori` di ExtendedData
+  mengalahkan tebakan nama. Pilihan *Ganti peta lama proyek ini* hanya
+  menghapus fitur proyek yang sama. Pembacanya milik MERANTI: KML ber-DOCTYPE
+  ditolak, KMZ dibatasi ukurannya sesudah dibuka.
+- **Luas dihitung dari poligonnya** (dikurangi lubang) lalu dibandingkan
+  dengan luas tanah di data kavling; selisih di atas 3% ditandai di
+  ringkasan, daftar, dan popup — angka yang berbeda di brosur, PPJB, dan
+  sertifikat biasanya baru ketahuan saat AJB.
+- **Ekspor KMZ untuk Google Earth**: poligon berwarna status, folder per
+  kategori, dan placemark label "A-01 · 90 m²" (Google Earth tidak menulis
+  nama poligon di peta). KMZ hasil ekspor dapat diunggah ulang — labelnya
+  dilewati. Ekspor GeoJSON juga tersedia.
+- Tanpa WebGL atau saat citra tidak termuat, halaman beralih ke **denah**
+  (SVG, tanpa internet).
+- Fitur peta dirapikan di modul *Peta Kavling* (nama, kategori, kaitan
+  kavling); geometrinya tidak ada di formulir sehingga tidak pernah
+  terhapus lewat Ubah.
+- **Citra Esri di zoom tinggi.** Di banyak wilayah Esri belum punya citra
+  zoom 19 dan menjawab dengan ubin abu "Map data not yet available". Peta
+  PROPERTIA dan Studio Iklan menanyakan zoom terdalam yang benar-benar ada
+  (`?blankTile=false`) lalu memperbesar ubin itu. *Peta MERANTI belum memakai
+  pemeriksaan ini* — bila ubin abu muncul saat diperbesar di sana,
+  terapkan hal yang sama atau turunkan `MERANTI_PETA_ZOOM_MAKS`.
+
+## Galeri Kegiatan & Galeri Produk
+- **PROPERTIA `/propertia/galeri`**: foto progres, serah terima kunci, open
+  house, akad, fasilitas — dikelompokkan per bulan, unggah sampai 12 foto
+  sekaligus. Setiap foto berjenis *Foto Lapangan* atau *Render / Ilustrasi*
+  (iklan dari render otomatis bercatatan "Gambar ilustrasi") dan berizin
+  publikasi *Boleh* atau *Internal*; foto Internal (mis. wajah customer
+  tanpa izin tertulis) tidak ditawarkan di Studio Iklan.
+- **Crocolie `/crocolie/galeri`**: foto per barang dan per sisi (Depan,
+  Belakang, Detail, Label, Tekstur, Cacat, Dipakai). Galeri menandai barang
+  tanpa foto Depan dan barang grade B/C tanpa foto cacat/tekstur. Foto sisi
+  Depan yang diunggah kini memenuhi syarat tayang AC-08 (sebelumnya harus
+  tautan `foto_depan`); foto Cacat/Tekstur/Detail memenuhi syarat grade B/C.
+- Peramban memperkecil foto ke sisi terpanjang 2.400 px sebelum diunggah,
+  sekaligus **membuang EXIF termasuk koordinat GPS**. Server menerima JPG,
+  PNG, WebP sampai 10 MB; SVG ditolak.
+
+## Studio Iklan (`/propertia/studio-iklan`, `/crocolie/studio-iklan`)
+Kartu iklan siap LinkedIn yang digambar dari data, ditambah caption yang
+dapat disunting.
+- **Templat PROPERTIA**: *Unit Tersedia* (foto, spesifikasi, harga mulai,
+  simulasi angsuran DP 10% · 20 tahun · bunga bank termurah, sisa unit, kode
+  kavling yang masih tersedia), *Progres Pembangunan* (rata-rata progres
+  rumah terjual, unit dibangun, siap huni, tahap yang sedang dikerjakan),
+  *Site Plan* (denah atau citra satelit, diputar searah deret kavling,
+  arah utara, skala, legenda status), *Momen Kegiatan* (kolase 1–3 foto).
+- **Templat Crocolie**: *Barang Pilihan* (foto besar, grade, catatan cacat,
+  harga coret, stiker "hanya 1 pcs"), *Drop Baru* (jam rilis, kolase barang
+  drop, pita voucher opsional), *Koleksi* (4–6 barang dengan harga dan
+  ukuran).
+- Tiga format: potret 1080×1350, persegi 1080×1080, lanskap 1200×627; empat
+  palet warna per aplikasi; judul dan kontak dapat diganti.
+- **Caption** tiga nada (Profesional, Hangat, Singkat): kait berangka di
+  baris pertama, penghitung 210 karakter ("…selengkapnya") dan 3.000
+  karakter, tagar dari nama proyek/kota/merek.
+- **Alur LinkedIn**: *Unduh PNG* atau *Salin gambar*, lalu *Buka LinkedIn
+  dengan caption ini* — LinkedIn tidak menerima gambar lewat tautan, jadi
+  gambarnya dilampirkan manual. *Simpan draf* mencatatnya di **Konten
+  Iklan** (tanggal tayang, saluran, status, tayangan, klik, lead/pesanan,
+  biaya; CTR dihitung sendiri).
+- **Lisensi citra satelit.** Kartu Site Plan berlatar satelit mencetak
+  atribusi Esri, tetapi pemakaian komersial basemap Esri gratis perlu
+  dicek terhadap ketentuan penyedianya; untuk iklan berbayar, pakai latar
+  *Denah* (bawaan) atau daftarkan penyedia berlisensi lewat `.env`
+  (`MERANTI_PETA_SATELIT`, lihat config/meranti.php).
+
+## Data contoh
+- Poligon Green Hills diletakkan di **lahan yang sedang dimatangkan di
+  Balikpapan Utara** hanya sebagai geometri contoh, bukan lokasi proyek
+  sungguhan; ukuran kavlingnya mengikuti luas tanah data contoh, kecuali
+  B-12 yang sengaja terukur 114 m² terhadap 108 m² supaya pemeriksaan
+  selisih luas ikut tampil. Ganti dengan KMZ surveyor sebelum dipakai
+  beriklan.
+- Foto galeri PROPERTIA adalah render arsitektur dari materi PROPERTIA,
+  bertanda *Render / Ilustrasi*; foto lapangan menunggu unggahan sendiri.
+  Foto produk Crocolie adalah ilustrasi vektor aplikasi Crocolie.
+
+## Mesin katalog
+Dua kunci baru untuk modul berkatalog: kolom `sembunyi` (diisi aplikasi —
+jalur berkas, GeoJSON — tidak tampil, tidak divalidasi, tidak ikut
+CSV) dan modul `tambahDi` (tombol Tambah menjadi tautan ke halaman
+unggahnya; tambah lewat formulir biasa ditolak).
+
 # Update 41 — Aplikasi baru: MOHIS · Kesehatan Kerja Tambang
 
 ```bash

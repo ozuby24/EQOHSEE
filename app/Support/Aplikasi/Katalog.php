@@ -99,7 +99,20 @@ abstract class Katalog
     /** @return list<array<string, mixed>> */
     public static function kolomIsian(string $kunci): array
     {
-        return array_values(array_filter(static::modul($kunci)['kolom'] ?? [], fn ($k) => $k['t'] !== 'hitung'));
+        return array_values(array_filter(static::modul($kunci)['kolom'] ?? [], fn ($k) => $k['t'] !== 'hitung' && empty($k['sembunyi'])));
+    }
+
+    /**
+     * Kolom yang boleh sampai ke halaman dan CSV. Kolom `sembunyi` diisi
+     * aplikasinya sendiri (jalur berkas foto, geometri GeoJSON): tidak
+     * tampil di tabel, tidak ada di formulir, tidak divalidasi, sehingga
+     * menyimpan formulir Ubah tidak pernah mengosongkannya.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function kolomTampil(string $kunci): array
+    {
+        return array_values(array_filter(static::modul($kunci)['kolom'] ?? [], fn ($k) => empty($k['sembunyi'])));
     }
 
     /** @return array<string, mixed>|null */
@@ -174,14 +187,14 @@ abstract class Katalog
         return [
             'kunci' => $kunci, 'judul' => $m['judul'], 'grup' => $m['grup'], 'ket' => $m['ket'], 'tambah' => $m['tambah'],
             'ikon' => $m['ikon'], 'slug' => $m['slug'], 'master' => $m['master'] ?? false, 'filter' => $m['filter'] ?? [],
-            'jumlah' => $m['jumlah'] ?? [],
+            'jumlah' => $m['jumlah'] ?? [], 'tambahDi' => $m['tambahDi'] ?? null,
             'kolom' => array_map(fn ($k) => [
                 'k' => $k['k'], 'l' => $k['l'], 't' => $k['t'], 'wajib' => $k['wajib'] ?? false, 'opsi' => $k['opsi'] ?? null,
                 'des' => $k['des'] ?? null, 'rapat' => $k['rapat'] ?? false, 'satuan' => $k['satuan'] ?? null, 'lencana' => $k['lencana'] ?? false,
                 'petunjuk' => $k['petunjuk'] ?? null, 'saran' => $k['saran'] ?? null, 'daftar' => $k['daftar'] ?? true,
                 'panjang' => $k['panjang'] ?? null, 'min' => $k['min'] ?? null, 'maks' => $k['maks'] ?? null, 'besar' => $k['besar'] ?? false,
                 'bawaan' => $k['bawaan'] ?? null, 'tipe' => $k['tipe'] ?? null,
-            ], $m['kolom']),
+            ], static::kolomTampil($kunci)),
         ];
     }
 

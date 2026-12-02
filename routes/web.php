@@ -1532,6 +1532,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('pipeline/{id}',              [$P, 'pindahTahap'])->whereNumber('id')->name('pipeline.tahap');
         Route::get('simulasi-kpr',               [$P, 'simulasi'])->name('simulasi');
         Route::get('unit',                       [$P, 'unit'])->name('unit');
+        // Iklan & media (Update 37). Nama rutenya bukan propertia.peta: nama itu milik daftar modul Peta Kavling.
+        Route::get('peta-satelit',               [$P, 'peta'])->name('petasatelit');
+        Route::post('peta-satelit',              [$P, 'unggahPeta'])->name('petasatelit.unggah');
+        Route::get('peta-satelit/kmz',           [$P, 'kmz'])->name('petasatelit.kmz');
+        Route::get('peta-satelit/geojson',       [$P, 'geojson'])->name('petasatelit.geojson');
+        Route::get('galeri',                     [$P, 'galeri'])->name('galeri');
+        Route::post('galeri',                    [$P, 'unggahFoto'])->name('galeri.unggah');
+        Route::get('studio-iklan',               [$P, 'studio'])->name('studio');
         Route::get('log',                        [$P, 'log'])->name('log');
         Route::get('pengguna',                   [$P, 'pengguna'])->name('pengguna');
         Route::put('pengguna/{user}',            [$P, 'aturPeran'])->whereNumber('user')->name('pengguna.peran');
@@ -1558,6 +1566,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('antrean',                    [$C, 'antrean'])->name('antrean');
         Route::put('antrean/{id}',               [$C, 'majukan'])->whereNumber('id')->name('antrean.majukan');
         Route::get('pesanan/{id}/label',         [$C, 'label'])->whereNumber('id')->name('label');
+        Route::get('galeri',                     [$C, 'galeri'])->name('galeri');
+        Route::post('galeri',                    [$C, 'unggahFoto'])->name('galeri.unggah');
+        Route::get('studio-iklan',               [$C, 'studio'])->name('studio');
         Route::get('log',                        [$C, 'log'])->name('log');
         Route::get('pengguna',                   [$C, 'pengguna'])->name('pengguna');
         Route::put('pengguna/{user}',            [$C, 'aturPeran'])->whereNumber('user')->name('pengguna.peran');

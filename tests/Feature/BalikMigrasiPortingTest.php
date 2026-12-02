@@ -61,6 +61,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_02_100003_uji_coba_gold_menjadi_silver',
         // Update 36: PROPERTIA (developer perumahan) dan Crocolie Garage (toko thrift).
         '2026_12_03_000001_propertia', '2026_12_03_000002_crocolie',
+        // Update 42 (lanjutan Update 36): iklan & media — peta kavling, foto kegiatan/produk, konten iklan.
+        '2026_12_03_000003_iklan_media_propertia_crocolie',
         // Update 37: OHSEC Statistik (keselamatan & kesehatan pertambangan).
         '2026_12_04_000001_ohsec_statistik',
         // Update 41: MOHIS (kesehatan kerja tambang) — tabel mohis_*, users.mohis_role, stat_pak.asal_ref.
@@ -128,5 +130,8 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasTable('mohis_jejak'));
         $this->assertTrue(Schema::hasColumn('users', 'mohis_role'));
         $this->assertTrue(Schema::hasColumn('stat_pak', 'asal_ref'));
+        $this->assertTrue(Schema::hasTable('propertia_peta'));
+        $this->assertTrue(Schema::hasColumn('propertia_foto', 'publikasi'));
+        $this->assertTrue(Schema::hasTable('crocolie_iklan'));
     }
 }

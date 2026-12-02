@@ -58,6 +58,28 @@ final class Katalog extends Induk
     /** Toleransi pemakaian material di atas standar sebelum ditandai boros (%). */
     public const AMBANG_MATERIAL = 10;
 
+    /**
+     * Kategori fitur peta kavling. "Kavling" tersambung ke tabel kavling
+     * lewat kodenya dan diwarnai status; sisanya digambar dengan warna
+     * tetap di bawah.
+     */
+    public const KATEGORI_PETA = ['Kavling', 'Batas Kawasan', 'Jalan', 'Taman', 'Fasum', 'Gerbang', 'Lainnya'];
+    public const WARNA_PETA = [
+        'Batas Kawasan' => '#FFFFFF', 'Jalan' => '#CBD5E1', 'Taman' => '#4ADE80', 'Fasum' => '#38BDF8',
+        'Gerbang' => '#FACC15', 'Lainnya' => '#E879F9',
+    ];
+
+    /** Kategori foto kegiatan — dokumentasi lapangan dan materi visual. */
+    public const KATEGORI_FOTO = ['Progres Konstruksi', 'Serah Terima Kunci', 'Open House', 'Akad & Legal', 'Survei Lokasi',
+        'Event & Komunitas', 'Fasilitas', 'Lingkungan', 'Unit Contoh', 'Lainnya'];
+
+    /** Render dan ilustrasi selalu diberi catatan "gambar ilustrasi" di iklan. */
+    public const JENIS_FOTO = ['Foto Lapangan', 'Render / Ilustrasi'];
+
+    public const SALURAN = ['LinkedIn', 'Instagram', 'Facebook', 'TikTok', 'WhatsApp', 'Website', 'Lainnya'];
+    public const TEMPLAT_IKLAN = ['Unit Tersedia', 'Progres Pembangunan', 'Site Plan', 'Momen Kegiatan'];
+    public const STATUS_IKLAN = ['Draft', 'Terjadwal', 'Tayang', 'Selesai'];
+
     public const HAK_PERAN = [
         'pengelola' => ['tambah', 'ubah', 'hapus', 'master'],
         'staf'      => ['tambah', 'ubah', 'hapus'],
@@ -66,12 +88,19 @@ final class Katalog extends Induk
     ];
 
     public const HALAMAN = [
-        'Properti' => [['kunci' => '_siteplan', 'judul' => 'Site Plan', 'slug' => 'site-plan', 'ikon' => 'map']],
+        'Properti' => [
+            ['kunci' => '_siteplan', 'judul' => 'Site Plan', 'slug' => 'site-plan', 'ikon' => 'map'],
+            ['kunci' => '_peta', 'judul' => 'Peta Satelit', 'slug' => 'peta-satelit', 'ikon' => 'globe'],
+        ],
         'Penjualan' => [
             ['kunci' => '_pipeline', 'judul' => 'Pipeline', 'slug' => 'pipeline', 'ikon' => 'workflow'],
             ['kunci' => '_simulasi', 'judul' => 'Simulasi KPR', 'slug' => 'simulasi-kpr', 'ikon' => 'calculator'],
         ],
         'Konstruksi' => [['kunci' => '_unit', 'judul' => 'Progres & Biaya per Unit', 'slug' => 'unit', 'ikon' => 'hard-hat']],
+        'Marketing' => [
+            ['kunci' => '_galeri', 'judul' => 'Galeri Kegiatan', 'slug' => 'galeri', 'ikon' => 'image'],
+            ['kunci' => '_studio', 'judul' => 'Studio Iklan', 'slug' => 'studio-iklan', 'ikon' => 'sparkles'],
+        ],
     ];
 
     public const LENCANA = [
@@ -85,6 +114,8 @@ final class Katalog extends Induk
         'Menunggu' => 'emas', 'Selesai' => 'hijau', 'Belum Ada' => 'abu', 'Diterima' => 'biru', 'Terverifikasi' => 'hijau',
         'Belum Bayar' => 'abu', 'Menunggu Verifikasi' => 'emas', 'Lunas' => 'hijau', 'Belum Mulai' => 'abu', 'Berjalan' => 'emas',
         'Disetujui' => 'biru', 'Dibayar' => 'toska', 'Jeda' => 'abu', 'Perencanaan' => 'abu', 'Pemasaran' => 'biru', 'Pembangunan' => 'emas',
+        // iklan & media
+        'Terjadwal' => 'biru', 'Tayang' => 'toska', 'Foto Lapangan' => 'hijau', 'Render / Ilustrasi' => 'ungu', 'Boleh' => 'hijau', 'Internal' => 'abu',
     ];
 
     protected static function susun(): array
@@ -150,6 +181,24 @@ final class Katalog extends Induk
                     ['k' => 'tahap_bangun', 'l' => 'Tahap Bangun', 't' => 'hitung'],
                     ['k' => 'progres', 'l' => 'Progres', 't' => 'hitung', 'des' => 0, 'satuan' => '%'],
                     ['k' => 'keterangan', 'l' => 'Keterangan', 't' => 'panjang', 'panjang' => 1000, 'daftar' => false],
+                ],
+            ],
+
+            'peta' => [
+                'judul' => 'Peta Kavling', 'grup' => 'Properti', 'slug' => 'peta-kavling', 'kelas' => P\Peta::class,
+                'tambah' => 'Unggah KMZ', 'tambahDi' => ['judul' => 'Peta Satelit', 'slug' => 'peta-satelit'], 'ikon' => 'map-pin',
+                'ket' => 'Batas kavling, jalan, taman, dan fasum dari berkas KMZ, KML, atau GeoJSON surveyor. Placemark yang namanya sama dengan kode kavling tersambung sendiri; luasnya dihitung dari poligonnya.',
+                'urut' => [['proyek', 'asc'], ['kategori', 'asc'], ['nama', 'asc']], 'filter' => ['proyek', 'kategori'], 'jumlah' => ['luas'],
+                'kolom' => [
+                    ['k' => 'nama', 'l' => 'Nama Fitur', 't' => 'teks', 'wajib' => true, 'panjang' => 150],
+                    ['k' => 'kategori', 'l' => 'Kategori', 't' => 'pilih', 'wajib' => true, 'opsi' => self::KATEGORI_PETA, 'bawaan' => 'Kavling'],
+                    ['k' => 'kavling', 'l' => 'Kavling', 't' => 'teks', 'saran' => 'kavling', 'besar' => true, 'panjang' => 40,
+                        'petunjuk' => 'Kode kavling yang dibatasi poligon ini. Terisi sendiri bila nama placemark sama dengan kodenya.'],
+                    ['k' => 'proyek', 'l' => 'Proyek', 't' => 'teks', 'saran' => 'proyek', 'panjang' => 150],
+                    ['k' => 'luas', 'l' => 'Luas Terukur', 't' => 'hitung', 'des' => 0, 'satuan' => 'm²'],
+                    ['k' => 'sumber', 'l' => 'Berkas Sumber', 't' => 'teks', 'panjang' => 190, 'daftar' => false],
+                    ['k' => 'keterangan', 'l' => 'Keterangan', 't' => 'panjang', 'panjang' => 1000, 'daftar' => false],
+                    ['k' => 'geojson', 'l' => 'Geometri', 't' => 'panjang', 'sembunyi' => true],
                 ],
             ],
 
@@ -481,6 +530,48 @@ final class Katalog extends Induk
                     ['k' => 'pemicu', 'l' => 'Dipakai Untuk', 't' => 'pilih', 'opsi' => ['Lead Baru', 'Follow Up', 'Booking Diterima', 'Pembayaran Diverifikasi', 'SP3K Disetujui', 'Progres Pembangunan', 'Serah Terima', 'Lainnya']],
                     ['k' => 'isi', 'l' => 'Isi Pesan', 't' => 'panjang', 'wajib' => true, 'panjang' => 2000],
                     ['k' => 'status', 'l' => 'Status', 't' => 'pilih', 'opsi' => $aktif, 'lencana' => true, 'bawaan' => 'Aktif'],
+                ],
+            ],
+            'foto' => [
+                'judul' => 'Foto Kegiatan', 'grup' => 'Marketing', 'slug' => 'foto-kegiatan', 'kelas' => P\Foto::class,
+                'tambah' => 'Unggah foto', 'tambahDi' => ['judul' => 'Galeri Kegiatan', 'slug' => 'galeri'], 'ikon' => 'camera',
+                'ket' => 'Dokumentasi lapangan dan materi visual proyek. Foto berizin publikasi menjadi pilihan gambar di Studio Iklan; render dan ilustrasi diberi catatan "gambar ilustrasi".',
+                'urut' => [['tanggal', 'desc']], 'filter' => ['kategori', 'jenis', 'publikasi'],
+                'kolom' => [
+                    ['k' => 'tanggal', 'l' => 'Tanggal', 't' => 'tanggal', 'wajib' => true],
+                    ['k' => 'judul', 'l' => 'Judul', 't' => 'teks', 'wajib' => true, 'panjang' => 150],
+                    ['k' => 'kategori', 'l' => 'Kategori', 't' => 'pilih', 'wajib' => true, 'opsi' => self::KATEGORI_FOTO],
+                    ['k' => 'jenis', 'l' => 'Jenis', 't' => 'pilih', 'wajib' => true, 'opsi' => self::JENIS_FOTO, 'bawaan' => 'Foto Lapangan', 'lencana' => true],
+                    ['k' => 'proyek', 'l' => 'Proyek', 't' => 'teks', 'saran' => 'proyek', 'panjang' => 150, 'daftar' => false],
+                    ['k' => 'kavling', 'l' => 'Kavling', 't' => 'teks', 'saran' => 'kavling', 'besar' => true, 'panjang' => 40],
+                    ['k' => 'publikasi', 'l' => 'Izin Publikasi', 't' => 'pilih', 'wajib' => true, 'opsi' => ['Boleh', 'Internal'], 'bawaan' => 'Boleh', 'lencana' => true,
+                        'petunjuk' => 'Pilih Internal bila foto menampilkan customer yang belum memberi izin tertulis — foto Internal tidak ditawarkan di Studio Iklan.'],
+                    ['k' => 'keterangan', 'l' => 'Keterangan', 't' => 'panjang', 'panjang' => 1000, 'daftar' => false],
+                    ['k' => 'foto', 'l' => 'Berkas Foto', 't' => 'teks', 'sembunyi' => true],
+                    ['k' => 'lebar', 'l' => 'Lebar', 't' => 'hitung', 'des' => 0, 'satuan' => 'px', 'daftar' => false],
+                    ['k' => 'tinggi', 'l' => 'Tinggi', 't' => 'hitung', 'des' => 0, 'satuan' => 'px', 'daftar' => false],
+                ],
+            ],
+            'iklan' => [
+                'judul' => 'Konten Iklan', 'grup' => 'Marketing', 'slug' => 'konten-iklan', 'kelas' => P\Iklan::class,
+                'tambah' => 'Tambah konten', 'ikon' => 'megaphone',
+                'ket' => 'Posting LinkedIn dan kanal lain beserta caption dan hasilnya. Draf dari Studio Iklan tersimpan di sini; CTR dihitung dari klik dibagi tayangan.',
+                'urut' => [['tanggal', 'desc']], 'filter' => ['saluran', 'status', 'templat'], 'jumlah' => ['tayangan', 'klik', 'lead', 'biaya'],
+                'kolom' => [
+                    ['k' => 'tanggal', 'l' => 'Tanggal Tayang', 't' => 'tanggal', 'wajib' => true],
+                    ['k' => 'judul', 'l' => 'Judul', 't' => 'teks', 'wajib' => true, 'panjang' => 150],
+                    ['k' => 'saluran', 'l' => 'Saluran', 't' => 'pilih', 'wajib' => true, 'opsi' => self::SALURAN, 'bawaan' => 'LinkedIn'],
+                    ['k' => 'templat', 'l' => 'Templat', 't' => 'pilih', 'opsi' => [...self::TEMPLAT_IKLAN, 'Lainnya'], 'daftar' => false],
+                    ['k' => 'proyek', 'l' => 'Proyek', 't' => 'teks', 'saran' => 'proyek', 'panjang' => 150, 'daftar' => false],
+                    ['k' => 'campaign', 'l' => 'Campaign', 't' => 'teks', 'saran' => 'campaign', 'panjang' => 150, 'daftar' => false],
+                    ['k' => 'caption', 'l' => 'Caption', 't' => 'panjang', 'panjang' => 3000, 'daftar' => false],
+                    ['k' => 'tautan', 'l' => 'Tautan Posting', 't' => 'tautan', 'daftar' => false],
+                    ['k' => 'status', 'l' => 'Status', 't' => 'pilih', 'wajib' => true, 'opsi' => self::STATUS_IKLAN, 'lencana' => true, 'bawaan' => 'Draft'],
+                    ['k' => 'tayangan', 'l' => 'Tayangan', 't' => 'angka', 'des' => 0],
+                    ['k' => 'klik', 'l' => 'Klik', 't' => 'angka', 'des' => 0],
+                    ['k' => 'lead', 'l' => 'Lead', 't' => 'angka', 'des' => 0],
+                    ['k' => 'biaya', 'l' => 'Biaya Promosi', 't' => 'angka', 'des' => 0, 'satuan' => 'Rp', 'daftar' => false],
+                    ['k' => 'ctr', 'l' => 'CTR', 't' => 'hitung', 'des' => 2, 'satuan' => '%'],
                 ],
             ],
         ];
