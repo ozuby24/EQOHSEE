@@ -127,6 +127,30 @@ const kepala = 'text-[10px] font-bold uppercase tracking-[0.15em] text-stone-400
             EMC boleh mengubah dan menghapus; Manager hanya melihat.
           </p>
         </div>
+
+        <div>
+          <label :class="label">Peran PROPERTIA</label>
+          <select v-model="form.propertia_role" :class="isian" aria-label="Peran PROPERTIA">
+            <option value="">— bawaan (lihat &amp; tambah data) —</option>
+            <option v-for="o in (opsi.propertia ?? [])" :key="o.nilai" :value="o.nilai">{{ o.label }}</option>
+          </select>
+          <p class="text-[11px] text-stone-500 mt-1">
+            Aplikasi developer perumahan. Pengelola mengelola data master, peran, dan log;
+            staf boleh mengubah dan menghapus; pemantau hanya melihat.
+          </p>
+        </div>
+
+        <div>
+          <label :class="label">Peran Crocolie Garage</label>
+          <select v-model="form.crocolie_role" :class="isian" aria-label="Peran Crocolie Garage">
+            <option value="">— bawaan (lihat &amp; tambah data) —</option>
+            <option v-for="o in (opsi.crocolie ?? [])" :key="o.nilai" :value="o.nilai">{{ o.label }}</option>
+          </select>
+          <p class="text-[11px] text-stone-500 mt-1">
+            Toko thrift. Pemilik mengelola voucher, kategori, peran, dan log; tim kemas hanya memajukan
+            pesanan di antrean; pemantau hanya melihat.
+          </p>
+        </div>
         <div>
           <label :class="label">Perusahaan</label>
           <select v-model="form.company_id" :class="isian" aria-label="Perusahaan" :required="auditi">

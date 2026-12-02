@@ -131,6 +131,15 @@ final class IkonNav
         'jaminan' => 'perisai', 'surat' => 'dokumen', 'pengajuan dana' => 'timbang', 'berita acara' => 'dokumen',
         'periode' => 'kalender', 'project' => 'kotak', 'pelaksana' => 'orang', 'vendor' => 'orang',
         'peran' => 'orang', 'log aktivitas' => 'buku', 'google sheets' => 'tukar', 'material' => 'kotak',
+        // PROPERTIA — Developer Perumahan.
+        'site plan' => 'peta', 'proyek' => 'gedung', 'tipe rumah' => 'gedung', 'kavling' => 'peta',
+        'pipeline' => 'tukar', 'leads' => 'orang', 'customer' => 'orang', 'booking' => 'kunci', 'penjualan' => 'uang',
+        'kpr' => 'gedung', 'legal' => 'timbang', 'kelengkapan berkas' => 'dokumen', 'notaris' => 'pena', 'bank' => 'gedung',
+        'pembayaran' => 'uang', 'biaya pembangunan' => 'uang', 'supplier' => 'armada', 'tukang' => 'alat', 'kasbon' => 'uang',
+        'campaign' => 'sasaran', 'whatsapp' => 'obrolan',
+        // Crocolie Garage — Toko Thrift.
+        'barang preloved' => 'tag', 'drop' => 'kalender', 'sumber barang' => 'dokumen', 'kategori' => 'tag',
+        'pesanan' => 'kotak', 'komplain' => 'bahaya', 'voucher' => 'tag', 'pelanggan' => 'orang',
         'fleet' => 'armada', 'armada' => 'armada', 'equipment' => 'armada',
         'bahan bakar' => 'armada', 'fuel' => 'armada',
         'tools' => 'alat', 'alat' => 'alat',

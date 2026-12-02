@@ -25,7 +25,7 @@ import Ikon from './Ikon.vue';
 type Stat = { label: string; nilai: string; satuan?: string | null; ikon?: string; catatan?: string | null; arah?: { teks: string; baik: boolean } | null };
 
 const props = withDefaults(defineProps<{
-  tema?: 'energi' | 'karbon' | 'perancah' | 'lca' | 'angkat' | 'rdas' | 'meranti';
+  tema?: 'energi' | 'karbon' | 'perancah' | 'lca' | 'angkat' | 'rdas' | 'meranti' | 'propertia' | 'crocolie';
   judul: string;
   sub?: string | null;
   stat?: Stat[];
@@ -190,6 +190,36 @@ const kontur = computed(() => {
     </svg>
 
     <!-- Siluet rantai kegiatan: alat gali-muat-angkut, konveyor, listrik, EBT, cerobong. -->
+    <!-- Siluet PROPERTIA: deret rumah satu dan dua lantai di kavling yang dipetak,
+         dengan rangka rumah yang masih dibangun di tengah. -->
+    <svg v-else-if="tema === 'propertia'" class="pg-siluet" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g fill="currentColor">
+        <path d="M0 104 H1200 V120 H0Z" />
+        <template v-for="(x, i) in [30, 150, 270, 640, 760, 880, 1000, 1110]" :key="'r' + x">
+          <path :d="`M${x} 104 V${i % 2 ? 66 : 74} l40 -${i % 2 ? 26 : 22} l40 ${i % 2 ? 26 : 22} V104Z`" />
+          <rect v-if="i % 2" :x="x + 52" :y="48" width="8" height="14" />
+        </template>
+        <!-- rumah dalam pembangunan: rangka & perancah -->
+        <g fill="none" stroke="currentColor" stroke-width="3">
+          <path d="M410 104 V64 h120 V104 M410 84 h120 M450 64 V104 M490 64 V104 M400 64 l70 -34 l70 34" />
+          <path d="M560 104 V40 M560 52 h26 V104" />
+        </g>
+      </g>
+    </svg>
+
+    <!-- Siluet Crocolie: gantungan baju thrift berisi kemeja, dress, dan jaket. -->
+    <svg v-else-if="tema === 'crocolie'" class="pg-siluet" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g fill="currentColor">
+        <rect x="0" y="22" width="1200" height="5" rx="2" />
+        <template v-for="(x, i) in [60, 170, 280, 390, 500, 610, 720, 830, 940, 1050, 1150]" :key="'b' + x">
+          <path :d="`M${x} 27 v8 l-${i % 3 === 1 ? 24 : 30} 14 h${i % 3 === 1 ? 48 : 60}Z`" opacity=".9" />
+          <path v-if="i % 3 === 0" :d="`M${x - 30} 49 l-12 18 l10 4 l4 -8 V112 h56 V63 l4 8 l10 -4 l-12 -18Z`" />
+          <path v-else-if="i % 3 === 1" :d="`M${x - 16} 49 h32 l4 16 l18 47 h-76 l18 -47Z`" />
+          <path v-else :d="`M${x - 30} 49 l-14 28 v35 h22 V70 l22 -21 l22 21 V112 h22 V77 l-14 -28Z`" />
+        </template>
+      </g>
+    </svg>
+
     <svg v-else class="pg-siluet" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <g fill="currentColor">
         <!-- tanah bergelombang -->
@@ -258,6 +288,8 @@ const kontur = computed(() => {
 .pg-lca { background: linear-gradient(118deg, #052E1C 0%, #0E4D33 30%, #15803D 64%, #6BAF3A 100%); }
 .pg-rdas { background: linear-gradient(118deg, #3B2A16 0%, #5C4326 24%, #2F6B3A 56%, #3F9A4E 80%, #A3D36B 100%); }
 .pg-meranti { background: linear-gradient(118deg, #062A1E 0%, #0A3A2A 26%, #2E7D55 58%, #4CA771 82%, #C9A227 100%); }
+.pg-propertia { background: linear-gradient(118deg, #031D40 0%, #08305F 30%, #0466C8 66%, #0484FC 86%, #12BD76 100%); }
+.pg-crocolie { background: linear-gradient(118deg, #3A2330 0%, #5E3447 28%, #8E5468 60%, #A86A7B 82%, #E9AEB8 100%); }
 .pg-angkat { background: linear-gradient(118deg, #0A1628 0%, #12305A 30%, #1D4ED8 66%, #4F8EF7 100%); }
 .pg-belang { position: absolute; left: 0; right: 0; top: 0; height: 7px; z-index: -1;
   background: repeating-linear-gradient(-45deg, #F7C948 0 14px, #17181C 14px 28px); opacity: .9; }
@@ -271,6 +303,8 @@ const kontur = computed(() => {
 .pg-angkat .pg-siluet { color: rgba(4, 12, 30, .34); }
 .pg-rdas .pg-siluet { color: rgba(18, 32, 14, .34); }
 .pg-meranti .pg-siluet { color: rgba(3, 26, 17, .36); }
+.pg-propertia .pg-siluet { color: rgba(2, 14, 34, .34); }
+.pg-crocolie .pg-siluet { color: rgba(40, 18, 30, .30); }
 
 .pg-isi { padding: 22px 24px 30px; }
 .pg-kepala { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -292,6 +326,8 @@ const kontur = computed(() => {
 .pg-angkat .pg-ikon { color: #1D4ED8; }
 .pg-rdas .pg-ikon { color: #2F6B3A; }
 .pg-meranti .pg-ikon { color: #2E7D55; }
+.pg-propertia .pg-ikon { color: #0466C8; }
+.pg-crocolie .pg-ikon { color: #8E5468; }
 .pg-label { font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .85); }
 .pg-nilai { font-size: 24px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; margin-top: 2px; }
 .pg-nilai small { font-size: 12px; font-weight: 700; margin-left: 5px; color: rgba(255, 255, 255, .8); letter-spacing: 0; }

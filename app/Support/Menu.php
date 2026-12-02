@@ -670,6 +670,98 @@ final class Menu
         ],
       ],
     ],
+    /* PROPERTIA — Property Management System developer perumahan:
+       lead sampai akad, booking yang mengunci kavling, KPR & legal,
+       pembayaran, progres pembangunan berbobot, dan biaya per unit —
+       dipindahkan dari aplikasi Laravel/Blade PROPERTIA. */
+    'propertia' => [
+      'label' => 'PROPERTIA · Developer Perumahan',
+      'semboyan' => 'From Lead to Handover',
+      'kutipan' => 'Kavling yang statusnya benar hari ini adalah janji serah terima yang dapat ditepati.',
+      'icon'  => 'M3 10.5 12 3l9 7.5M5 9v11.5h14V9M10 20.5v-6h4v6',
+      'groups' => [
+        'Pantau' => [
+          ['Dashboard',                'propertia.index',          'propertia'],
+          ['Site Plan',                'propertia.siteplan',       'propertia/site-plan'],
+        ],
+        'Properti' => [
+          ['Proyek',                   'propertia.proyek',         'propertia/proyek'],
+          ['Tipe Rumah',               'propertia.tipe_rumah',     'propertia/tipe-rumah'],
+          ['Kavling',                  'propertia.kavling',        'propertia/kavling'],
+        ],
+        'Penjualan' => [
+          ['Pipeline',                 'propertia.pipeline',       'propertia/pipeline'],
+          ['Leads',                    'propertia.lead',           'propertia/leads'],
+          ['Customer',                 'propertia.customer',       'propertia/customer'],
+          ['Booking',                  'propertia.booking',        'propertia/booking'],
+          ['Penjualan',                'propertia.penjualan',      'propertia/penjualan'],
+          ['Simulasi KPR',             'propertia.simulasi',       'propertia/simulasi-kpr'],
+        ],
+        'Legal & KPR' => [
+          ['KPR & SP3K',               'propertia.kpr',            'propertia/kpr'],
+          ['Tahapan Legal',            'propertia.legal',          'propertia/legal'],
+          ['Kelengkapan Berkas',       'propertia.berkas',         'propertia/berkas'],
+          ['Notaris',                  'propertia.notaris',        'propertia/notaris'],
+          ['Bank',                     'propertia.bank',           'propertia/bank'],
+        ],
+        'Keuangan' => [
+          ['Pembayaran',               'propertia.pembayaran',     'propertia/pembayaran'],
+          ['Biaya Pembangunan',        'propertia.biaya',          'propertia/biaya'],
+        ],
+        'Konstruksi' => [
+          ['Progres & Biaya per Unit', 'propertia.unit',           'propertia/unit'],
+          ['Progres Tahapan',          'propertia.progres',        'propertia/progres'],
+          ['Material Masuk',           'propertia.material_masuk', 'propertia/material-masuk'],
+          ['Material Terpakai',        'propertia.material_pakai', 'propertia/material-terpakai'],
+          ['Master Material',          'propertia.material',       'propertia/material'],
+          ['Supplier',                 'propertia.supplier',       'propertia/supplier'],
+          ['Tukang',                   'propertia.tukang',         'propertia/tukang'],
+          ['Kasbon',                   'propertia.kasbon',         'propertia/kasbon'],
+        ],
+        'Marketing' => [
+          ['Campaign',                 'propertia.campaign',       'propertia/campaign'],
+          ['Template WhatsApp',        'propertia.template_wa',    'propertia/template-wa'],
+        ],
+        'Pengaturan' => [
+          ['Pengguna & Peran',         'propertia.pengguna',       'propertia/pengguna', 'propertia.master'],
+          ['Log Aktivitas',            'propertia.log',            'propertia/log', 'propertia.master'],
+        ],
+      ],
+    ],
+    /* Crocolie Garage — toko thrift preloved satu-penjual: barang ber-grade,
+       drop terjadwal, pesanan dengan stok satu-satunya, antrean kemas,
+       komplain 2×24 jam, voucher — sisi kerja panel admin aplikasi
+       Next.js Crocolie. */
+    'crocolie' => [
+      'label' => 'Crocolie Garage · Toko Thrift',
+      'semboyan' => 'One of One, Honestly Graded',
+      'kutipan' => 'Barang yang hanya ada satu harus terjual satu kali saja, dengan kondisi yang diceritakan apa adanya.',
+      'icon'  => 'M10.2 6.2a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.8-.8 1.4v.3M12 9.5 3.4 15.6a1 1 0 0 0 .6 1.9h16a1 1 0 0 0 .6-1.9Z',
+      'groups' => [
+        'Pantau' => [
+          ['Dashboard',                'crocolie.index',           'crocolie'],
+          ['Antrean Pesanan',          'crocolie.antrean',         'crocolie/antrean'],
+        ],
+        'Barang' => [
+          ['Barang Preloved',          'crocolie.produk',          'crocolie/barang'],
+          ['Drop',                     'crocolie.drop',            'crocolie/drop'],
+          ['Sumber Barang',            'crocolie.sumber',          'crocolie/sumber-barang'],
+          ['Kategori',                 'crocolie.kategori',        'crocolie/kategori'],
+        ],
+        'Penjualan' => [
+          ['Pesanan',                  'crocolie.pesanan',         'crocolie/pesanan*'],
+          ['Komplain',                 'crocolie.komplain',        'crocolie/komplain'],
+          ['Voucher',                  'crocolie.voucher',         'crocolie/voucher'],
+        ],
+        'Pelanggan' => [
+          ['Pelanggan',                'crocolie.pelanggan',       'crocolie/pelanggan'],
+        ],
+        'Pengaturan' => [
+          ['Pengguna & Peran',         'crocolie.pengguna',        'crocolie/pengguna', 'crocolie.master'],
+          ['Log Aktivitas',            'crocolie.log',             'crocolie/log', 'crocolie.master'],
+        ],
+      ],
+    ],
     'konservasi' => [
       'label' => 'Konservasi Minerba',
       'semboyan' => 'Take Only What Lasts',
@@ -1044,6 +1136,8 @@ final class Menu
         [['pengangkatan*'],                        'angkat'],
         [['rehab-das*'],                           'rdas'],
         [['meranti*'],                             'meranti'],
+        [['propertia*'],                           'propertia'],
+        [['crocolie*'],                            'crocolie'],
         [['konservasi*'],                          'konservasi'],
         [['operasi-tambang*'],                     'operasi'],
         [['penirisan*'],                           'air'],

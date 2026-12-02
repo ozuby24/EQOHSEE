@@ -157,6 +157,20 @@ class Modules
              'ket'  => 'MERANTI: stok & mutasi bibit, material persemaian, progres mingguan rehabilitasi DAS dan capaian P0–P2 per blok, Matrik 17 penilaian keberhasilan, jaminan reklamasi, administrasi, peta spasial KML/KMZ, dan impor Google Sheets.',
              'ikon' => 'M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z'],
 
+            /* Dua aplikasi di luar tambang yang dipindahkan ke EQOHSEE. Pilarnya
+               pilar terdekat, bukan pilar yang sesungguhnya: PROPERTIA
+               mengurus pembangunan (Engineering), Crocolie menjaga mutu dan
+               kejujuran kondisi barang (Quality). */
+            ['nama' => 'PROPERTIA · Developer Perumahan', 'status' => 'aktif', 'pilar' => 'engineering',
+             'rute' => 'propertia.index',
+             'ket'  => 'Sistem developer perumahan: lead sampai akad, booking yang mengunci kavling, site plan berwarna status, KPR & SP3K, legal sampai balik nama, pembayaran, progres pembangunan berbobot, biaya per unit, dan material boros.',
+             'ikon' => 'M3 10.5 12 3l9 7.5M5 9v11.5h14V9M10 20.5v-6h4v6'],
+
+            ['nama' => 'Crocolie Garage · Toko Thrift', 'status' => 'aktif', 'pilar' => 'quality',
+             'rute' => 'crocolie.index',
+             'ket'  => 'Toko preloved satu-penjual: barang ber-grade A+–C dengan syarat tayang, drop terjadwal, pesanan dengan stok satu-satunya, antrean kemas & label kirim, komplain 2×24 jam, dan voucher.',
+             'ikon' => 'M10.2 6.2a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.8-.8 1.4v.3M12 9.5 3.4 15.6a1 1 0 0 0 .6 1.9h16a1 1 0 0 0 .6-1.9Z'],
+
             ['nama' => 'Konservasi Minerba', 'status' => 'aktif', 'pilar' => 'environment',
              'rute' => 'konservasi.index',
              'ket'  => 'Pemantauan produksi, recovery, kehilangan material, dilusi, stockpile, mineral ikutan, dan tindak lanjut perbaikan.',
@@ -249,6 +263,8 @@ class Modules
         'Lifting & Rigging Management'           => 'angkat',
         'Rehabilitasi DAS'                       => 'rdas',
         'MERANTI · Reklamasi & Nursery'          => 'meranti',
+        'PROPERTIA · Developer Perumahan'        => 'propertia',
+        'Crocolie Garage · Toko Thrift'          => 'crocolie',
         'Konservasi Minerba'                     => 'konservasi',
         'Mining Engineering Hub'                 => 'meh',
         'Mine Operations & GIS'                  => 'operasi',

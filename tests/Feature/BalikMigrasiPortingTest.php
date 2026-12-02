@@ -59,6 +59,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_02_100002_iklan_adsense_unit',
         // Update 35: uji coba Gold yang berjalan menjadi Silver (migrasi data; down() sengaja kosong).
         '2026_12_02_100003_uji_coba_gold_menjadi_silver',
+        // Update 36: PROPERTIA (developer perumahan) dan Crocolie Garage (toko thrift).
+        '2026_12_03_000001_propertia', '2026_12_03_000002_crocolie',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -108,5 +110,9 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasColumn('anggota_kupon', 'company_id'));
         $this->assertTrue(Schema::hasColumn('anggota_kupon', 'asal'));
         $this->assertTrue(Schema::hasTable('iklan_adsense_harian'));
+        $this->assertTrue(Schema::hasTable('propertia_kavling'));
+        $this->assertTrue(Schema::hasColumn('users', 'propertia_role'));
+        $this->assertTrue(Schema::hasTable('crocolie_pesanan'));
+        $this->assertTrue(Schema::hasColumn('users', 'crocolie_role'));
     }
 }

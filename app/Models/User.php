@@ -34,7 +34,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $fillable = [
         'name', 'email', 'password',
         // peran terpadu
-        'is_admin', 'lms_role', 'audit_role', 'ohse_role', 'energi_role', 'meranti_role', 'company_id',
+        'is_admin', 'lms_role', 'audit_role', 'ohse_role', 'energi_role', 'meranti_role', 'propertia_role', 'crocolie_role', 'company_id',
         // profil (dulu tabel 'profiles')
         'avatar', 'employee_id', 'position', 'department', 'phone', 'active',
         'whatsapp', 'bio', 'tema',
@@ -104,6 +104,39 @@ class User extends Authenticatable implements MustVerifyEmail
         'crew'        => 'Crew — lihat dan tambah data',
         'manager'     => 'Manager — lihat saja',
     ];
+
+    /**
+     * Peran aplikasi PROPERTIA (kolom propertia_role). Hak tiap peran
+     * ditulis di App\Support\Propertia\Katalog::HAK_PERAN. Kosong =
+     * bawaan: lihat dan tambah data.
+     */
+    public const PERAN_PROPERTIA = [
+        'pengelola' => 'Pengelola — penuh, data master, peran, dan log',
+        'staf'      => 'Staf (admin, marketing, legal, keuangan) — lihat, tambah, ubah, hapus',
+        'lapangan'  => 'Lapangan (supervisor, kepala tukang) — lihat dan tambah data',
+        'pemantau'  => 'Pemantau (direksi, owner) — lihat saja',
+    ];
+
+    /**
+     * Peran aplikasi Crocolie Garage (kolom crocolie_role). Hak tiap
+     * peran ditulis di App\Support\Crocolie\Katalog::HAK_PERAN.
+     */
+    public const PERAN_CROCOLIE = [
+        'pemilik'  => 'Pemilik — penuh, voucher, kategori, peran, dan log',
+        'admin'    => 'Admin toko — lihat, tambah, ubah, hapus',
+        'kemas'    => 'Tim kemas — lihat, tambah, dan memajukan pesanan',
+        'pemantau' => 'Pemantau — lihat saja',
+    ];
+
+    /** Daftar peran sebuah aplikasi berkatalog (propertia, crocolie). */
+    public static function peranAplikasi(string $aplikasi): array
+    {
+        return match ($aplikasi) {
+            'propertia' => self::PERAN_PROPERTIA,
+            'crocolie' => self::PERAN_CROCOLIE,
+            default => [],
+        };
+    }
 
     /**
      * Tim OHSE — satu-satunya yang memutuskan di modul Authority.

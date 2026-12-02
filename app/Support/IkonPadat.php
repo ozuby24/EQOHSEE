@@ -161,6 +161,14 @@ class IkonPadat
             ['d' => 'M12.8 11.8c.1-4.8 2.8-7.6 7.8-7.8.2 5-2.6 7.8-7.8 7.8Z', 'evenodd' => false],
             ['d' => 'M11 12.4h2V20h-2zM3.4 19.4h17.2V22H3.4z', 'evenodd' => false],
         ],
+        /* PROPERTIA: rumah berpintu di atas kavling */
+        'propertia' => [
+            ['d' => 'M12 2.6 1.8 11.2l1.3 1.5 1.4-1.2V21h5.7v-6.2h3.6V21h5.7v-9.5l1.4 1.2 1.3-1.5Z', 'evenodd' => false],
+        ],
+        /* Crocolie: kaos preloved bergantung pada gantungan */
+        'crocolie' => [
+            ['d' => 'M8.3 3.4 2.6 6.3l2 4.7 2.4-1V21h10V10l2.4 1 2-4.7-5.7-2.9C15 5 13.6 6 12 6s-3-1-3.7-2.6Z', 'evenodd' => false],
+        ],
         /* ic-minerba */
         'konservasi' => [
             ['d' => 'M7.7 2.4h8.6l5 6.3-9.3 12.9L2.7 8.7zm-.3 4.3-1.6 2h12.4l-1.6-2z', 'evenodd' => true],
