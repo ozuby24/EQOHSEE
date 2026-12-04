@@ -329,6 +329,18 @@ final class KopDokumen
                 'kode'  => 'OHSE-IV.051a',
                 'urut'  => 13,
 ],
+            /* Laporan evaluasi satu periode atas hazard report dan
+               temuan inspeksi — yang dibawa ke rapat P2K3 / tinjauan
+               manajemen. Berbeda dari register laporan bahaya
+               (OHSE-IV.031) yang mendaftar temuannya: yang ini menilai
+               apakah temuan itu benar-benar dikendalikan. Urut 14:
+               slot LAPORAN berikutnya yang belum pernah dipakai. */
+            'evaluasi-hazard' => [
+                'jenis' => 'LAPORAN',
+                'judul' => 'LAPORAN EVALUASI TEMUAN BAHAYA DAN INSPEKSI',
+                'kode'  => 'OHSE-IV.033',
+                'urut'  => 14,
+],
             'laporan-konservasi' => [
                 'jenis' => 'LAPORAN',
                 'judul' => 'LAPORAN KONSERVASI MINERAL DAN BATUBARA',

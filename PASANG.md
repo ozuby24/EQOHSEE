@@ -1,3 +1,55 @@
+# Update 39 — Evaluasi Temuan: evaluasi data yang komprehensif
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset; TIDAK ada migrasi baru
+```
+Tanpa migrasi, tanpa penjadwal, tanpa setelan baru. Dipasang bersama Update 38
+(cukup satu kali deploy untuk keduanya).
+
+**Sesudah deploy, yang harus terlihat** (Hazard Report → *Evaluasi Temuan*,
+`/hazard/evaluasi`). Halaman ini tidak lagi sekadar menghitung "berapa dan di
+mana" — ia menilai apakah bahaya yang ditemukan **benar-benar dikendalikan**:
+- **Saringan periode**: 12/6/3 bulan terakhir, tahun berjalan, seluruh data,
+  atau satu bulan — selalu **dibandingkan dengan periode sebelumnya** yang sama
+  panjang. Tautan lama `?bulan=YYYY-MM` tetap berlaku. Saringan perusahaan
+  terlapor kini ikut menyaring tren 12 bulan (sebelumnya tidak).
+- **Indeks Kinerja Pengendalian Bahaya** (0–100, grade A/B/C/D) dari enam
+  komponen berbobot: penyelesaian temuan jatuh tempo 25, ketepatan tenggat 25,
+  risiko tinggi tuntas ≤ 1 × 24 jam 15, pengendalian kuat (eliminasi/
+  substitusi/rekayasa) 15, penutupan berbukti foto 10, kelengkapan data 10.
+  Komponen tanpa data tidak dinilai nol — dikeluarkan dan bobotnya dibagi
+  ulang. Rinciannya selalu ditampilkan.
+- **Kesimpulan & Rekomendasi otomatis**, berurut dari yang mendesak: lewat
+  tenggat (terlama disebut), AAA tidak tuntas 1 × 24 jam, ketepatan dan
+  penyelesaian rendah, risiko tinggi yang hanya administratif/APD, temuan
+  kambuh, temuan inspeksi tinggi yang belum dinaikkan, kepatuhan inspeksi,
+  kelengkapan data, penutupan tanpa foto, perubahan terhadap periode lalu,
+  lokasi paling berisiko, dan penyebab Pareto teratas.
+- **Delapan indikator** dengan panah perubahan (jumlah temuan sengaja netral —
+  naiknya laporan bisa berarti budaya melapor membaik).
+- **Tindak lanjut & tenggat**: arus 12 bulan (masuk, ditutup, temuan inspeksi,
+  dan **sisa terbuka** di akhir tiap bulan), kinerja per tingkat risiko
+  AAA/AA/A (tepat tenggat, rerata & median hari), umur temuan terbuka, dan
+  daftar prioritas yang harus dikejar.
+- **Pola temuan**: matriks kategori × risiko, Pareto penyebab TA/KTA dengan
+  batas 80%, lokasi paling berbobot risiko (hazard + inspeksi).
+- **Rapor perusahaan terlapor** berperingkat, **partisipasi** (saluran,
+  departemen, golongan), **peta waktu** hari × blok jam, **hirarki
+  pengendalian**, **kelengkapan data** per isian, **inspeksi** (kepatuhan tanpa
+  N/A, per jenis, parameter tersering), dan ringkasan **temuan berulang**.
+- **Cetak laporan evaluasi** (`/hazard/evaluasi/cetak`) — lembar A4 berkop
+  *LAPORAN EVALUASI TEMUAN BAHAYA DAN INSPEKSI*, kode OHSE-IV.033 (slot
+  laporan urut 14), dengan kolom tanda tangan; datanya sama persis dengan layar.
+
+Cara menghitung yang perlu diketahui pembaca: tenggat dibandingkan sebagai
+**tanggal WITA** (ditutup 23.30 WITA pada hari tenggatnya = tepat). Laporan
+terbuka yang tenggatnya belum tiba **tidak** dihitung terlambat maupun belum
+selesai. Laporan Closed lama tanpa waktu tutup dianggap selesai pada tanggal
+temuannya untuk perhitungan sisa terbuka.
+
+Rute baru: `hazard.evaluasi.cetak`.
+
 # Update 38 — Hazard Report v3.0: isian, alur penutupan, dan analitik
 
 ```bash
