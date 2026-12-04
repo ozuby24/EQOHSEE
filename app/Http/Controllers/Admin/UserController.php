@@ -104,6 +104,7 @@ class UserController extends Controller
                 'meranti_role' => (string) ($u->meranti_role ?? ''),
                 'propertia_role' => (string) ($u->propertia_role ?? ''),
                 'crocolie_role' => (string) ($u->crocolie_role ?? ''),
+                'statistik_role' => (string) ($u->statistik_role ?? ''),
                 'company_id'  => $u->company_id ? (string) $u->company_id : '',
                 'employee_id' => (string) ($u->employee_id ?? ''),
                 'position'    => (string) ($u->position ?? ''),
@@ -131,6 +132,7 @@ class UserController extends Controller
                 'meranti' => collect(User::PERAN_MERANTI)->map(fn ($l, $k) => ['nilai' => $k, 'label' => $l])->values()->all(),
                 'propertia' => collect(User::PERAN_PROPERTIA)->map(fn ($l, $k) => ['nilai' => $k, 'label' => $l])->values()->all(),
                 'crocolie' => collect(User::PERAN_CROCOLIE)->map(fn ($l, $k) => ['nilai' => $k, 'label' => $l])->values()->all(),
+                'statistik' => collect(User::PERAN_STATISTIK)->map(fn ($l, $k) => ['nilai' => $k, 'label' => $l])->values()->all(),
                 'perusahaan' => Company::orderBy('name')->get()
                     ->map(fn ($c) => ['nilai' => (string) $c->id, 'label' => $c->name])->all(),
                 'jabatan'    => \App\Support\Hazard::JABATAN,
@@ -272,6 +274,8 @@ class UserController extends Controller
             /* Peran aplikasi PROPERTIA dan Crocolie — hak tiap peran di HAK_PERAN katalognya. */
             'propertia_role' => ['nullable', Rule::in(array_keys(User::PERAN_PROPERTIA))],
             'crocolie_role' => ['nullable', Rule::in(array_keys(User::PERAN_CROCOLIE))],
+            /* Peran OHSEC Statistik — hak tiap peran di Statistik\Katalog::HAK_PERAN. */
+            'statistik_role' => ['nullable', Rule::in(array_keys(User::PERAN_STATISTIK))],
             /* Auditi audit SMKP tanpa perusahaan tidak menjangkau audit
                mana pun dan tidak menerima pengingat (Aurorasys). */
             'company_id'  => [Rule::requiredIf(fn () => $request->input('audit_role') === User::ROLE_AUDITI && !$request->boolean('is_admin')),

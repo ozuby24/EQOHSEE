@@ -23,7 +23,7 @@ import { n } from '../../energi';
 type Kolom = {
   k: string; l: string; t: 'teks' | 'panjang' | 'angka' | 'tanggal' | 'waktu' | 'pilih' | 'tautan' | 'hitung'; wajib: boolean; opsi: string[] | null;
   des: number | null; satuan: string | null; lencana: boolean; petunjuk: string | null; saran: string | null; daftar: boolean;
-  panjang: number | null; maks: number | null; besar: boolean; bawaan: string | number | null; tipe: string | null;
+  panjang: number | null; min: number | null; maks: number | null; besar: boolean; bawaan: string | number | null; tipe: string | null;
 };
 type Baris = Record<string, any> & { id: number };
 
@@ -260,7 +260,7 @@ const lebar = (k: Kolom) => k.t === 'panjang' || k.t === 'tautan' || k.k.startsW
               <option v-if="isian[k.k] && !(k.opsi ?? []).includes(isian[k.k])" :value="isian[k.k]">{{ isian[k.k] }}</option>
             </select>
             <textarea v-else-if="k.t === 'panjang'" v-model="isian[k.k]" class="ap-isian" rows="4" :maxlength="k.panjang ?? 5000" :required="k.wajib" />
-            <input v-else-if="k.t === 'angka'" v-model="isian[k.k]" type="number" :step="k.des ? 1 / 10 ** k.des : 1" min="0" :max="k.maks ?? undefined" class="ap-isian num" :required="k.wajib">
+            <input v-else-if="k.t === 'angka'" v-model="isian[k.k]" type="number" :step="k.des ? 1 / 10 ** k.des : 1" :min="k.min ?? 0" :max="k.maks ?? undefined" class="ap-isian num" :required="k.wajib">
             <input v-else-if="k.t === 'tanggal'" v-model="isian[k.k]" type="date" class="ap-isian" :required="k.wajib">
             <input v-else-if="k.t === 'waktu'" v-model="isian[k.k]" type="datetime-local" class="ap-isian" :required="k.wajib">
             <input v-else-if="k.t === 'tautan'" v-model="isian[k.k]" type="url" class="ap-isian" placeholder="https://…">

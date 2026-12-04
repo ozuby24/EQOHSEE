@@ -25,7 +25,7 @@ import Ikon from './Ikon.vue';
 type Stat = { label: string; nilai: string; satuan?: string | null; ikon?: string; catatan?: string | null; arah?: { teks: string; baik: boolean } | null };
 
 const props = withDefaults(defineProps<{
-  tema?: 'energi' | 'karbon' | 'perancah' | 'lca' | 'angkat' | 'rdas' | 'meranti' | 'propertia' | 'crocolie';
+  tema?: 'energi' | 'karbon' | 'perancah' | 'lca' | 'angkat' | 'rdas' | 'meranti' | 'propertia' | 'crocolie' | 'statistik';
   judul: string;
   sub?: string | null;
   stat?: Stat[];
@@ -220,6 +220,20 @@ const kontur = computed(() => {
       </g>
     </svg>
 
+    <!-- Siluet OHSEC Statistik: helm keselamatan, batang statistik yang menurun
+         menuju nol, palang hijau K3, dan jalan angkut di kaki bukit. -->
+    <svg v-else-if="tema === 'statistik'" class="pg-siluet" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g fill="currentColor">
+        <path d="M0 106 C150 96 290 112 450 104 S760 94 930 106 S1100 112 1200 100 V120 H0Z" />
+        <path d="M96 100 h112 v-7 h-10 a46 46 0 0 0 -92 0 h-10Z" />
+        <rect x="148" y="44" width="8" height="20" rx="3" />
+        <template v-for="(t, i) in [70, 62, 54, 48, 40, 32, 24, 16]" :key="'s' + i">
+          <rect :x="560 + i * 44" :y="104 - t" width="30" :height="t" rx="3" />
+        </template>
+        <path d="M1046 66 h16 v-16 h16 v16 h16 v16 h-16 v16 h-16 v-16 h-16Z" />
+      </g>
+    </svg>
+
     <svg v-else class="pg-siluet" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <g fill="currentColor">
         <!-- tanah bergelombang -->
@@ -290,6 +304,7 @@ const kontur = computed(() => {
 .pg-meranti { background: linear-gradient(118deg, #062A1E 0%, #0A3A2A 26%, #2E7D55 58%, #4CA771 82%, #C9A227 100%); }
 .pg-propertia { background: linear-gradient(118deg, #031D40 0%, #08305F 30%, #0466C8 66%, #0484FC 86%, #12BD76 100%); }
 .pg-crocolie { background: linear-gradient(118deg, #3A2330 0%, #5E3447 28%, #8E5468 60%, #A86A7B 82%, #E9AEB8 100%); }
+.pg-statistik { background: linear-gradient(118deg, #0B1B26 0%, #123447 28%, #0F5E6E 56%, #138A5A 82%, #F59E0B 100%); }
 .pg-angkat { background: linear-gradient(118deg, #0A1628 0%, #12305A 30%, #1D4ED8 66%, #4F8EF7 100%); }
 .pg-belang { position: absolute; left: 0; right: 0; top: 0; height: 7px; z-index: -1;
   background: repeating-linear-gradient(-45deg, #F7C948 0 14px, #17181C 14px 28px); opacity: .9; }
@@ -305,6 +320,7 @@ const kontur = computed(() => {
 .pg-meranti .pg-siluet { color: rgba(3, 26, 17, .36); }
 .pg-propertia .pg-siluet { color: rgba(2, 14, 34, .34); }
 .pg-crocolie .pg-siluet { color: rgba(40, 18, 30, .30); }
+.pg-statistik .pg-siluet { color: rgba(4, 18, 24, .34); }
 
 .pg-isi { padding: 22px 24px 30px; }
 .pg-kepala { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -328,6 +344,7 @@ const kontur = computed(() => {
 .pg-meranti .pg-ikon { color: #2E7D55; }
 .pg-propertia .pg-ikon { color: #0466C8; }
 .pg-crocolie .pg-ikon { color: #8E5468; }
+.pg-statistik .pg-ikon { color: #0F5E6E; }
 .pg-label { font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .85); }
 .pg-nilai { font-size: 24px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; margin-top: 2px; }
 .pg-nilai small { font-size: 12px; font-weight: 700; margin-left: 5px; color: rgba(255, 255, 255, .8); letter-spacing: 0; }

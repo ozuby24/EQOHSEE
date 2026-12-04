@@ -1572,6 +1572,75 @@ Route::middleware(['auth', 'verified'])->group(function () {
         }
     });
 
+    /* ================= OHSEC Statistik — Keselamatan & Kesehatan Pertambangan =================
+       Statistik regulasi Kepmen ESDM 1827 K/30/MEM/2018, Kepdirjen
+       185/2019, Permen ESDM 10/2023: jam kerja harian berjenjang, FR/SR
+       dengan carry-over hari hilang, enam indikator kesehatan, spell, PAK,
+       KAPTK, SLA pelaporan, rapor IUJP, kunci periode, dan bundel formulir
+       MINERS. Insiden, 5 kriteria, SCAT/ICAM, dan CAPA dibaca dari modul
+       Investigasi — tidak diinput ulang. */
+    Route::prefix('statistik')->name('statistik.')->group(function () {
+        $S = \App\Http\Controllers\Statistik\StatistikController::class;
+        $M = \App\Http\Controllers\Statistik\ManpowerController::class;
+        $K = \App\Http\Controllers\Statistik\KeselamatanController::class;
+        $H = \App\Http\Controllers\Statistik\KesehatanController::class;
+        $P = \App\Http\Controllers\Statistik\KepatuhanController::class;
+        $kunci = \App\Support\Statistik\Katalog::kunci();
+        $ym = '\d{4}-(0[1-9]|1[0-2])';
+
+        Route::get('/',                          [$S, 'index'])->name('index');
+
+        Route::get('manpower',                   [$M, 'index'])->name('manpower');
+        Route::post('manpower',                  [$M, 'simpanHarian'])->name('manpower.simpan');
+        Route::post('manpower/putuskan',         [$M, 'putuskan'])->name('manpower.putuskan');
+        Route::delete('manpower/{id}',           [$M, 'hapusBaris'])->whereNumber('id')->name('manpower.hapus');
+        Route::post('manpower/impor',            [$M, 'impor'])->name('manpower.impor');
+        Route::get('manpower/csv',               [$M, 'unduh'])->name('manpower.csv');
+        Route::put('setelan',                    [$M, 'setelan'])->name('setelan');
+
+        Route::get('kecelakaan',                 [$K, 'index'])->name('kecelakaan');
+        Route::put('kecelakaan/{insiden}',       [$K, 'kejadian'])->whereNumber('insiden')->name('kecelakaan.kejadian');
+        Route::put('kecelakaan/{insiden}/lapor-kait', [$K, 'laporKait'])->whereNumber('insiden')->name('kecelakaan.lapor');
+        Route::put('korban/{orang}',             [$K, 'korban'])->whereNumber('orang')->name('korban');
+        Route::get('akar-masalah',               [$K, 'akar'])->name('akar');
+
+        Route::get('kesehatan',                  [$H, 'index'])->name('kesehatan');
+        Route::post('kesehatan/absen',           [$H, 'simpanAbsen'])->name('absen.simpan');
+        Route::put('kesehatan/absen/{id}',       [$H, 'ubahAbsen'])->whereNumber('id')->name('absen.ubah');
+        Route::delete('kesehatan/absen/{id}',    [$H, 'hapusAbsen'])->whereNumber('id')->name('absen.hapus');
+        Route::post('kesehatan/absen/{id}/gabung', [$H, 'gabung'])->whereNumber('id')->name('absen.gabung');
+        Route::post('kesehatan/absen/{id}/pisah',  [$H, 'pisah'])->whereNumber('id')->name('absen.pisah');
+        Route::post('kesehatan/pak',             [$H, 'simpanPak'])->name('pak.simpan');
+        Route::put('kesehatan/pak/{id}',         [$H, 'ubahPak'])->whereNumber('id')->name('pak.ubah');
+        Route::delete('kesehatan/pak/{id}',      [$H, 'hapusPak'])->whereNumber('id')->name('pak.hapus');
+        Route::post('kesehatan/kaptk',           [$H, 'simpanKaptk'])->name('kaptk.simpan');
+        Route::put('kesehatan/kaptk/{id}',       [$H, 'ubahKaptk'])->whereNumber('id')->name('kaptk.ubah');
+        Route::delete('kesehatan/kaptk/{id}',    [$H, 'hapusKaptk'])->whereNumber('id')->name('kaptk.hapus');
+        Route::post('impor-miners',              [$H, 'imporMiners'])->name('impor.miners');
+
+        Route::get('kepatuhan',                  [$P, 'index'])->name('kepatuhan');
+        Route::get('rapor-iujp',                 [$P, 'rapor'])->name('rapor');
+        Route::get('periode',                    [$P, 'periode'])->name('periode');
+        Route::post('periode/{bulan}/kunci',     [$P, 'kunci'])->where('bulan', $ym)->name('periode.kunci');
+        Route::post('periode/{bulan}/buka',      [$P, 'mintaBuka'])->where('bulan', $ym)->name('periode.buka');
+        Route::post('periode/buka/{id}',         [$P, 'putusBuka'])->whereNumber('id')->name('periode.putus');
+        Route::post('laporan',                   [$P, 'laporan'])->name('laporan');
+        Route::get('miners/{bulan}',             [$P, 'miners'])->where('bulan', $ym)->name('miners');
+
+        Route::get('log',                        [$S, 'log'])->name('log');
+        Route::get('pengguna',                   [$S, 'pengguna'])->name('pengguna');
+        Route::put('pengguna/{user}',            [$S, 'aturPeran'])->whereNumber('user')->name('pengguna.peran');
+
+        Route::post('data/{modul}',              [$S, 'simpan'])->whereIn('modul', $kunci)->name('simpan');
+        Route::put('data/{modul}/{id}',          [$S, 'perbarui'])->whereIn('modul', $kunci)->whereNumber('id')->name('perbarui');
+        Route::delete('data/{modul}/{id}',       [$S, 'hapus'])->whereIn('modul', $kunci)->whereNumber('id')->name('hapus');
+        Route::get('data/{modul}/csv',           [$S, 'csv'])->whereIn('modul', $kunci)->name('csv');
+
+        foreach (\App\Support\Statistik\Katalog::semua() as $k => $m) {
+            Route::get($m['slug'], [$S, 'daftar'])->defaults('modul', $k)->name($k);
+        }
+    });
+
     /* ================= Carbon Management ================= */
     Route::prefix('karbon')->name('karbon.')->group(function () {
         Route::get('/',            [KarbonDasbor::class, 'index'])->name('index');

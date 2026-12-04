@@ -1,3 +1,90 @@
+# Update 37 — Aplikasi baru: OHSEC Statistik · Keselamatan & Kesehatan Pertambangan
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+cp database/database.sqlite ~/cadangan-sebelum-update-37.sqlite   # pgsql: pg_dump
+bash deploy/deploy.sh          # migrate + build; pembelian:katalog & anggota:paket ikut dijalankan
+php artisan statistik:pantau --pratinjau   # lihat dulu tenggat yang akan diingatkan, tanpa mengirim
+```
+Satu migrasi baru, hanya MENAMBAH: 19 tabel `stat_*` dan kolom
+`users.statistik_role`. Tidak ada tabel lama yang diubah. deploy.sh sudah
+menjalankan `pembelian:katalog` (menambah APP-STATISTIK, Rp0, tidak aktif)
+dan `anggota:paket` (kunci hak `modul.statistik`).
+
+**Penjadwal baru:** `statistik:pantau` tiap 15 menit — cron `schedule:run`
+yang sudah ada cukup. Ia mengirim email eskalasi SLA sekali per tahap
+(dicatat di `stat_peringatan`), dan HANYA untuk perusahaan non-contoh yang
+memakai modul ini: punya pengguna berperan OHSEC Statistik, setelan, atau
+jam kerja harian. Perusahaan yang tidak memakainya tidak menerima apa pun.
+Penerima peran `ktt` ikut mencakup KTT pada peran LMS.
+
+**Sesudah deploy, yang harus terlihat:** modul *OHSEC Statistik* (`/statistik`,
+pilar Safety, di bawah Investigasi). Di perusahaan contoh, **muat ulang data
+contoh** mengisinya: jam kerja harian dua bulan ke belakang (IUP + tiga
+kontraktor rekaan, satu sering terlambat dan bolong melapor), lapisan
+statistik insiden contoh Investigasi plus satu kecelakaan berat yang hari
+hilangnya terbelah dua bulan, absensi sakit dan spell (termasuk satu yang
+ditautkan dokter), PAK, KAPTK, MCU dan kompetensi 18 pekerja, periode dua bulan
+lalu dikunci keras dan disahkan, bulan lalu dikunci lunak, dan satu berita
+acara revisi menunggu KTT. Seluruh nama di data contoh rekaan.
+
+**Dijual di paket mana (Cloud).** Masuk **Paket Safety Operations** bersama
+Investigasi, Izin Kerja, Scaffolding, dan Lifting; terbuka penuh di VVIP.
+
+## Isi modul (PRD/FSD MineSafe360)
+Insiden, lima kriteria kecelakaan tambang, SCAT/ICAM, dan CAPA **tetap di
+modul Investigasi** — Statistik membacanya, tidak menginput ulang.
+- **Dashboard**: FR/SR bulan berjalan dan YTD terhadap target RKAB, hari &
+  jam kerja aman, piramida insiden, Pareto akar masalah, CAPA, ringkasan SLA,
+  rapor IUJP, angka per perusahaan dan per area.
+- **Jam Kerja Harian**: satu baris per (tanggal, perusahaan, area, golongan,
+  shift); jam = hadir × durasi shift + lembur − izin. Alur draf → diajukan →
+  diverifikasi HSE → disetujui KTT; hanya yang **disetujui** menjadi pembagi
+  FR/SR. Pagar kelelahan: rata-rata > 14 jam per orang per shift ditolak tanpa
+  alasan darurat, akumulasi 7 hari > 60 jam per orang ditandai (dihitung per
+  hari lintas shift lalu dijumlah; keduanya dapat disetel).
+  Impor/unduh CSV, kalender kelengkapan, tolak dan buka kembali beralasan.
+- **Kecelakaan & Hari Hilang**: keparahan per korban (Mati; Berat bila ≥ 21
+  hari, cacat tetap, atau satu dari empat kondisi medis; Ringan; FA/MTI bukan
+  kasus). Hari hilang dibukukan per bulan kalender (**carry-over**: kejadian 25
+  Maret, kembali 10 April = 6 hari Maret + 9 hari April). Kematian dibebani
+  6.000 hari, cacat tetap menurut tabel Lampiran III (maks. 6.000), pada bulan
+  kejadian. Kategori piramida diverifikasi HSE; HIPO, biaya, koordinat.
+  HSE/KTT **mencatat waktu pemberitahuan ke KaIT** (Form III-i / X-i, jam
+  tambang) dari kolom "Lapor KaIT" — ini yang menutup tenggat 2 × 24 jam dan
+  mengisi formulir MINERS; dapat dikosongkan bila salah catat (masuk jejak).
+- **Akar Masalah & CAPA**: Pareto SCAT/ICAM dari Investigasi; CAPA terbuka,
+  terlambat, kritis lewat > 7 hari.
+- **Kesehatan**: absensi sakit menjadi **spell** — yang bersambung menyatu
+  otomatis, yang terputus terpisah, dokter dapat menautkan ke spell ≤ 30 hari
+  sebelumnya dengan alasan (tercatat di jejak); absensi pemulihan kecelakaan
+  tidak masuk. PAK, KAPTK (target < 6 jam, maks. 24 jam), dan enam indikator
+  Kepdirjen 185/2019 (Rasio Kelayakan, CMR, MFR, SSR, ASR, FR PAK).
+  **Diagnosis disimpan terenkripsi** dan hanya terbaca peran dokter/KTT.
+  MCU dan kompetensi dapat disalin dari modul Miners (aman diulang).
+- **Command Center SLA**: lapor KaIT 2 × 24 jam sejak waktu kejadian, KAPTK, jam kerja H+1 pukul
+  09.00, laporan bulanan H+5, triwulanan H+30, masa berlaku MCU/kompetensi/
+  izin (H-60, H-30, H-14, H-0), dan CAPA — urut dari yang paling mendesak.
+- **Rapor IUJP**: skor 0–100 = 25% jam kerja tepat waktu + 30% CAPA tepat
+  waktu + 25% MCU & kompetensi sah + 20% program KP. Hijau ≥ 90, kuning
+  75–89,9, merah < 75 — atau merah bila ada CAPA kritis lewat > 7 hari.
+- **Periode & Laporan MINERS**: kunci lunak (HSE, rekonsiliasi) dan kunci
+  keras (KTT) yang membekukan angka sebagai potret; membukanya lewat berita
+  acara revisi yang diputus KTT. Pengesahan laporan bulanan sekaligus
+  mengunci keras; nomor bukti lapor menutup SLA-nya. Unduh bundel MINERS
+  (.xlsx) per bulan.
+- **Data master**: Perusahaan IUP & IUJP, Area Kerja, Target RKAB, Program
+  Leading, Rekam MCU, Kompetensi & Lisensi. **Jejak audit** append-only.
+- **Lingkup**: akun IUP melihat dirinya dan akun IUJP anaknya; akun IUJP
+  hanya dirinya.
+
+Peran (`users.statistik_role`, diatur di **Pengguna & Peran** aplikasinya atau
+form admin pengguna): **KTT/PJO** (setujui jam kerja, kunci keras, sahkan,
+putus berita acara, data medis), **HSE** (verifikasi, kunci lunak, data
+master, nomor bukti), **Dokter** (data medis, PAK, gabung/pisah spell),
+**Admin site** (input harian), **Pemantau** (lihat saja). Tanpa peran: lihat
+dan input draf.
+
 # Update 36 — Aplikasi baru: PROPERTIA · Developer Perumahan dan Crocolie Garage · Toko Thrift
 
 ```bash

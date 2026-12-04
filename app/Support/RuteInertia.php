@@ -273,6 +273,24 @@ final class RuteInertia
         'crocolie.voucher',
         'crocolie.pelanggan',
 
+        /* OHSEC Statistik — K3 pertambangan */
+        'statistik.index',
+        'statistik.manpower',
+        'statistik.kecelakaan',
+        'statistik.akar',
+        'statistik.kesehatan',
+        'statistik.kepatuhan',
+        'statistik.rapor',
+        'statistik.periode',
+        'statistik.log',
+        'statistik.pengguna',
+        'statistik.program',
+        'statistik.mcu',
+        'statistik.kompetensi',
+        'statistik.perusahaan',
+        'statistik.area',
+        'statistik.target',
+
         /* Konservasi Minerba */
         'konservasi.index',
         'konservasi.data',

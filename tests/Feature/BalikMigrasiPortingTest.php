@@ -61,6 +61,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_02_100003_uji_coba_gold_menjadi_silver',
         // Update 36: PROPERTIA (developer perumahan) dan Crocolie Garage (toko thrift).
         '2026_12_03_000001_propertia', '2026_12_03_000002_crocolie',
+        // Update 37: OHSEC Statistik (keselamatan & kesehatan pertambangan).
+        '2026_12_04_000001_ohsec_statistik',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -114,5 +116,8 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasColumn('users', 'propertia_role'));
         $this->assertTrue(Schema::hasTable('crocolie_pesanan'));
         $this->assertTrue(Schema::hasColumn('users', 'crocolie_role'));
+        $this->assertTrue(Schema::hasTable('stat_manpower'));
+        $this->assertTrue(Schema::hasTable('stat_spell'));
+        $this->assertTrue(Schema::hasColumn('users', 'statistik_role'));
     }
 }

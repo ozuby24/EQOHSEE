@@ -1,0 +1,81 @@
+/*
+  Gaya bersama halaman OHSEC Statistik. Awalan `st-` — tidak bentrok
+  dengan kelas global `eq-*` maupun kelas `ap-*` halaman katalog.
+*/
+.st-label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 700; color: #57534E; }
+.st-isian { border-radius: 10px; border: 1px solid #E7E5E4; font-size: 12.5px; padding: 7px 10px; background: #fff; color: #1C1917; width: 100%; }
+.st-isian:focus { outline: 2px solid #0F8A9D; outline-offset: 0; border-color: #0F8A9D; }
+.st-isian.kecil { padding: 5px 8px; font-size: 12px; }
+.st-petunjuk { font-size: 10.5px; font-weight: 500; color: #78716C; }
+.st-galat { font-size: 11px; font-weight: 700; color: #B91C1C; }
+
+.st-tabel { width: 100%; font-size: 12.5px; }
+.st-tabel thead th { text-align: left; font-size: 11px; font-weight: 700; color: #78716C; padding: 8px 10px; background: #FAFAF9; white-space: nowrap; }
+.st-tabel thead th.text-right, .st-tabel td.text-right { text-align: right; }
+.st-tabel td { padding: 8px 10px; vertical-align: top; border-top: 1px solid #F5F5F4; }
+.st-tabel th:first-child, .st-tabel td:first-child { padding-left: 20px; }
+.st-tabel th:last-child, .st-tabel td:last-child { padding-right: 20px; }
+.st-tabel tbody tr:hover { background: #F4FAFA; }
+.st-tabel tfoot td { padding: 9px 10px; background: #EEF7F6; border-top: 2px solid #BFE1DC; font-weight: 800; }
+.st-tabel .st-kunci td { background: #FBFAF7; color: #57534E; }
+
+.st-pita { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.st-merah { background: #FEE2E2; color: #991B1B; }
+.st-emas { background: #FEF3C7; color: #92400E; }
+.st-biru { background: #DBEAFE; color: #1E40AF; }
+.st-hijau { background: #DCFCE7; color: #166534; }
+.st-abu { background: #F5F5F4; color: #57534E; }
+.st-ungu { background: #EDE9FE; color: #5B21B6; }
+.st-titik { width: 9px; height: 9px; border-radius: 999px; margin-top: 5px; flex: none; background: #94A3B8; }
+.st-titik.st-merah { background: #DC2626; } .st-titik.st-emas { background: #F59E0B; } .st-titik.st-biru { background: #2563EB; } .st-titik.st-hijau { background: #16A34A; }
+
+.st-angka { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.st-angka > div, .st-angka > button { border: 1px solid #E7E5E4; border-radius: 14px; padding: 11px 13px; background: #fff; }
+.st-angka b { display: block; font-size: 20px; font-weight: 900; color: #10262E; letter-spacing: -.02em; line-height: 1.2; }
+.st-angka span { font-size: 11px; font-weight: 700; color: #78716C; }
+.st-angka small { display: block; font-size: 10.5px; color: #A8A29E; margin-top: 2px; }
+
+.st-tab { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 13px; background: #F5F5F4; }
+.st-tab button { font-size: 12px; font-weight: 800; padding: 7px 13px; border-radius: 10px; color: #57534E; }
+.st-tab button.aktif { background: #fff; color: #0F5E6E; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+
+.st-latar { position: fixed; inset: 0; z-index: 80; background: rgba(8, 24, 30, .45); display: flex; justify-content: flex-end; }
+.st-panel { width: min(640px, 100%); height: 100%; overflow-y: auto; background: #fff; padding: 22px 22px 28px; box-shadow: -12px 0 32px -12px rgba(0, 0, 0, .35); }
+.st-x { width: 34px; height: 34px; border-radius: 10px; font-size: 22px; line-height: 1; color: #57534E; background: #F5F5F4; flex: none; }
+.st-kepala-panel { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #0F5E6E; }
+
+.st-catatan { font-size: 11.5px; color: #57534E; background: #F4FAFA; border: 1px solid #D5ECE9; border-radius: 12px; padding: 9px 12px; }
+.st-catatan.peringatan { background: #FFFBEB; border-color: #FDE68A; color: #78350F; }
+.st-catatan.bahaya { background: #FEF2F2; border-color: #FECACA; color: #7F1D1D; }
+.st-kosong { padding: 28px 20px; text-align: center; color: #A8A29E; font-size: 12px; }
+.st-tautan { color: #0F5E6E; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+.st-sel-kunci { font-size: 10px; font-weight: 800; color: #78716C; }
+
+@media print {
+  .st-tanpa-cetak { display: none !important; }
+}
+
+:root[data-tema="gelap"] .st-label { color: #B4BEC3; }
+:root[data-tema="gelap"] .st-isian { background: #1B2124; border-color: #2E373C; color: #E8EDEF; }
+:root[data-tema="gelap"] .st-tabel thead th { background: #20272B; color: #93A1A8; }
+:root[data-tema="gelap"] .st-tabel td { border-top-color: #2A3034; }
+:root[data-tema="gelap"] .st-tabel tbody tr:hover { background: #20272B; }
+:root[data-tema="gelap"] .st-tabel tfoot td { background: #10282B; border-top-color: #1E4A4A; }
+:root[data-tema="gelap"] .st-tabel .st-kunci td { background: #1E2326; color: #B4BEC3; }
+:root[data-tema="gelap"] .st-angka > div, :root[data-tema="gelap"] .st-angka > button { background: #1B2124; border-color: #2E373C; }
+:root[data-tema="gelap"] .st-angka b { color: #E8EDEF; }
+:root[data-tema="gelap"] .st-tab { background: #20272B; }
+:root[data-tema="gelap"] .st-tab button { color: #B4BEC3; }
+:root[data-tema="gelap"] .st-tab button.aktif { background: #2A3236; color: #8DE0D2; }
+:root[data-tema="gelap"] .st-panel { background: #1B2124; }
+:root[data-tema="gelap"] .st-x { background: #2A3034; color: #D5DDE1; }
+:root[data-tema="gelap"] .st-catatan { background: #132225; border-color: #1E3A3D; color: #C8D6D9; }
+:root[data-tema="gelap"] .st-catatan.peringatan { background: #2A2412; border-color: #4A3B14; color: #F5DFA3; }
+:root[data-tema="gelap"] .st-catatan.bahaya { background: #2E1A1A; border-color: #4B2424; color: #F5B5B5; }
+:root[data-tema="gelap"] .st-tautan { color: #8DE0D2; }
+:root[data-tema="gelap"] .st-merah { background: #3B1A1A; color: #FCA5A5; }
+:root[data-tema="gelap"] .st-emas { background: #3A2E12; color: #FCD34D; }
+:root[data-tema="gelap"] .st-biru { background: #172A4A; color: #93C5FD; }
+:root[data-tema="gelap"] .st-hijau { background: #12301F; color: #86EFAC; }
+:root[data-tema="gelap"] .st-abu { background: #2A3034; color: #C4CDD1; }
+:root[data-tema="gelap"] .st-ungu { background: #2A1F45; color: #C4B5FD; }

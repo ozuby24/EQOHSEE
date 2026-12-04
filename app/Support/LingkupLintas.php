@@ -86,6 +86,36 @@ final class LingkupLintas
         'documents',
     ];
 
+    /**
+     * Dibaca KE INDUK hanya oleh mesin agregat OHSEC Statistik.
+     *
+     * Pemegang IUP melaporkan FR, SR, dan indikator kesehatan SELURUH
+     * wilayah izinnya kepada KaIT — termasuk pekerjaan mitra IUJP yang
+     * punya akun sendiri. Angka gabungan itu tidak dapat dihitung tanpa
+     * membaca jam kerja, insiden, korban, absensi sakit, dan CAPA mitranya.
+     *
+     * Bedanya dengan KE_INDUK: tabel di sini TIDAK dilebarkan lewat
+     * global scope. Modul Investigasi dan halaman daftar tetap tertutup
+     * per perusahaan — wawancara, bukti, dan kronologi mitra tidak ikut
+     * terbaca. Yang menembus hanya kueri agregat App\Support\Statistik\
+     * Lingkup, yang menolak tabel di luar daftar ini, dan hanya satu
+     * tingkat ke bawah (anak sendiri, tidak pernah saudara).
+     *
+     * @var list<string> nama tabel
+     */
+    public const STATISTIK = [
+        'stat_manpower', 'stat_kejadian', 'stat_korban', 'stat_absen_sakit', 'stat_spell', 'stat_pak', 'stat_kaptk',
+        'stat_mcu', 'stat_kompetensi', 'stat_program', 'stat_perusahaan',
+        'inv_insiden', 'inv_insiden_orang', 'inv_investigasi', 'inv_temuan', 'inv_tindakan',
+        'inv_analisis', 'inv_scat_pilihan', 'inv_akar_masalah',
+    ];
+
+    /** Tabel ini boleh dibaca mesin agregat OHSEC Statistik dari anak perusahaan. */
+    public static function statistik(string $tabel): bool
+    {
+        return in_array($tabel, self::STATISTIK, true);
+    }
+
     /** Baris tabel ini terlihat oleh induk perusahaan pemiliknya. */
     public static function keInduk(string $tabel): bool
     {

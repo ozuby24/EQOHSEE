@@ -34,7 +34,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $fillable = [
         'name', 'email', 'password',
         // peran terpadu
-        'is_admin', 'lms_role', 'audit_role', 'ohse_role', 'energi_role', 'meranti_role', 'propertia_role', 'crocolie_role', 'company_id',
+        'is_admin', 'lms_role', 'audit_role', 'ohse_role', 'energi_role', 'meranti_role', 'propertia_role', 'crocolie_role', 'statistik_role', 'company_id',
         // profil (dulu tabel 'profiles')
         'avatar', 'employee_id', 'position', 'department', 'phone', 'active',
         'whatsapp', 'bio', 'tema',
@@ -128,12 +128,26 @@ class User extends Authenticatable implements MustVerifyEmail
         'pemantau' => 'Pemantau — lihat saja',
     ];
 
-    /** Daftar peran sebuah aplikasi berkatalog (propertia, crocolie). */
+    /**
+     * Peran aplikasi OHSEC Statistik (kolom statistik_role). Hak tiap
+     * peran ditulis di App\Support\Statistik\Katalog::HAK_PERAN. Kosong =
+     * bawaan: lihat dan input draf (jam kerja, absensi sakit, KAPTK).
+     */
+    public const PERAN_STATISTIK = [
+        'ktt'      => 'KTT / PJO — menyetujui jam kerja, mengunci periode, mengesahkan laporan, membuka kunci',
+        'hse'      => 'HSE Manager / Officer — verifikasi, kunci lunak, data master, nomor bukti lapor',
+        'dokter'   => 'Dokter perusahaan — data medis, PAK, penggabungan spell sakit',
+        'admin'    => 'Admin site / timekeeper — input dan ubah data harian',
+        'pemantau' => 'Pemantau (direksi, auditor, Inspektur Tambang) — lihat saja',
+    ];
+
+    /** Daftar peran sebuah aplikasi berkatalog (propertia, crocolie, statistik). */
     public static function peranAplikasi(string $aplikasi): array
     {
         return match ($aplikasi) {
             'propertia' => self::PERAN_PROPERTIA,
             'crocolie' => self::PERAN_CROCOLIE,
+            'statistik' => self::PERAN_STATISTIK,
             default => [],
         };
     }

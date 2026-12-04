@@ -103,6 +103,19 @@ class Modules
              'ket'  => 'Register insiden, analisis SCAT tiga lapis, wawancara terarah, hierarki kendali, dan matriks risiko — dari laporan awal sampai tindakan perbaikan yang tuntas.',
              'ikon' => 'M21 21l-5.2-5.2M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z'],
 
+            /* Berdiri di samping Investigasi, bukan di dalamnya.
+               Investigasi menjawab "mengapa kejadian ini terjadi";
+               OHSEC Statistik menjawab "berapa angkanya dan apakah
+               sudah dilaporkan tepat waktu" — jam kerja, FR/SR, hari
+               hilang lintas bulan, indikator kesehatan, dan laporan
+               MINERS. Kasus dan 5 kriterianya dibaca dari Investigasi,
+               jadi keduanya tidak pernah mencatat kejadian yang sama
+               dua kali. */
+            ['nama' => 'OHSEC Statistik', 'status' => 'aktif', 'pilar' => 'safety',
+             'rute' => 'statistik.index',
+             'ket'  => 'Statistik K3 pertambangan sesuai Kepmen 1827/2018 dan Kepdirjen 185/2019: jam kerja harian berjenjang persetujuan, FR/SR dengan hari hilang lintas bulan, spell sakit, PAK dan KAPTK, rapor IUJP, kunci periode, serta bundel laporan MINERS.',
+             'ikon' => 'M3 3v18h18M7 16v-4M11.5 16V8M16 16v-6M20 16V5'],
+
             /* Dijual terpisah dari SMKP Audit, dan pemisahannya bukan
                soal harga. Yang satu menilai sistem keselamatan pembeli
                sendiri; yang ini menilai mitra yang dipekerjakannya.
@@ -253,6 +266,7 @@ class Modules
         'Hazard Report & Inspeksi'               => 'hazrep',
         'Keselamatan Operasi (KO)'               => 'ko',
         'Investigasi Insiden'                    => 'investigasi',
+        'OHSEC Statistik'                        => 'statistik',
         'Pemantauan Perusahaan Jasa (PJP)'       => 'pjp',
         'SMKP Audit'                             => 'smkp',
         'Sistem Informasi Gudang & Penyimpanan'  => 'gudang',

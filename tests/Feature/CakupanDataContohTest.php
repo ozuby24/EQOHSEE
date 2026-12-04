@@ -242,6 +242,13 @@ class CakupanDataContohTest extends TestCase
            dicari — dan pada berkas yang dapat diminta Inspektur Tambang,
            itu bukan persoalan kecil. */
         'inv_nomor_urut' => 'penghitung nomor; direset akan membuat nomor terpakai ulang',
+
+        /* Catatan eskalasi SLA ditulis penjadwal `statistik:pantau` saat
+           sebuah tenggat benar-benar dikirim ke penerimanya. Mengisinya
+           dari data contoh berarti mencatat peringatan yang tidak pernah
+           terkirim — dan riwayat itulah yang dibaca orang untuk menjawab
+           "sudah diingatkan atau belum". Tetap ikut DIBUANG bila ada. */
+        'stat_peringatan' => 'riwayat eskalasi SLA; ditulis penjadwal statistik:pantau saat peringatan terkirim',
     ];
 
     private function muat(): Company

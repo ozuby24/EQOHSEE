@@ -122,6 +122,7 @@ final class DataContoh
     use ContohMeranti;
     use ContohPropertia;
     use ContohCrocolie;
+    use ContohStatistik;
 
     /**
      * Tabel yang dibersihkan, anak lebih dulu daripada induknya.
@@ -309,6 +310,21 @@ final class DataContoh
         MaterialDiscussion::class, MaterialAttachment::class, MaterialCompletion::class,
         ModuleCompletion::class, Material::class, Module::class, Course::class,
         InspectionTemplateItem::class, InspectionTemplate::class,
+
+        /* OHSEC Statistik — SEBELUM Investigasi: stat_kejadian dan
+           stat_korban menunjuk inv_insiden dan inv_insiden_orang dengan
+           kaskade, dan baris yang ikut terbuang lewat kaskade tidak
+           terhitung sebagai "dibuang". Berita acara sebelum periodenya,
+           absensi sebelum spell-nya, karena alasan yang sama. */
+        \App\Models\Statistik\BukaKunci::class, \App\Models\Statistik\Laporan::class, \App\Models\Statistik\Periode::class,
+        \App\Models\Statistik\Peringatan::class, \App\Models\Statistik\Jejak::class,
+        \App\Models\Statistik\Korban::class, \App\Models\Statistik\Kejadian::class,
+        \App\Models\Statistik\AbsenSakit::class, \App\Models\Statistik\Spell::class,
+        \App\Models\Statistik\Pak::class, \App\Models\Statistik\Kaptk::class,
+        \App\Models\Statistik\Manpower::class, \App\Models\Statistik\Setelan::class,
+        \App\Models\Statistik\Program::class, \App\Models\Statistik\Target::class,
+        \App\Models\Statistik\Mcu::class, \App\Models\Statistik\Kompetensi::class,
+        \App\Models\Statistik\Area::class, \App\Models\Statistik\Perusahaan::class,
 
         /* Investigasi. Seluruh anaknya disebut satu per satu meski
            kunci asingnya sudah berkaskade, dan itu bukan pengulangan
@@ -1110,6 +1126,11 @@ final class DataContoh
             'MERANTI'        => $this->meranti(),
             'PROPERTIA'      => $this->propertia(),
             'Crocolie'       => $this->crocolie(),
+
+            /* OHSEC Statistik paling akhir: lapisan statistiknya dipasang
+               di atas insiden contoh modul Investigasi, dan potret periode
+               yang dikunci keras dihitung dari data yang sudah dimuat. */
+            'OHSEC Statistik' => $this->statistik(),
         ]);
     }
 

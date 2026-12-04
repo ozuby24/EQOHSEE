@@ -46,6 +46,7 @@ final class SampulModul
         'miners'      => 'pengawasan-pit',
         'hris'        => 'pengawasan-pit',
         'investigasi' => 'pengawasan-pit',
+        'statistik'   => 'pengawasan-pit',
         'pjp'         => 'pelabuhan-muat',
 
         // Mengurus bahaya di lapangan.
