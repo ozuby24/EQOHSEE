@@ -356,6 +356,50 @@ final class Menu
         ],
       ],
     ],
+    /* OHSEC Statistik — statistik keselamatan & kesehatan kerja tambang
+       (Kepmen ESDM 1827 K/30/MEM/2018, Kepdirjen Minerba 185.K/37.04/DJB/2019).
+       Jam kerja harian berantai persetujuan menjadi pembagi FR/SR;
+       kecelakaan tambang dan 5 kriterianya DIBACA dari Investigasi,
+       bukan dicatat ulang; hari hilang lintas bulan dibebankan ke bulan
+       tempat hari itu jatuh. Kesehatan: absensi sakit → spell, PAK,
+       KAPTK, enam indikator. Compliance: SLA berjenjang, rapor IUJP,
+       kunci periode, dan bundel formulir MINERS. */
+    'statistik' => [
+      'label' => 'OHSEC Statistik',
+      'semboyan' => 'Every Hour Counted, Every Case Classified',
+      'kutipan' => 'Angka keselamatan hanya sejujur jam kerja dan klasifikasi kasus di belakangnya.',
+      'icon'  => 'M3 3v18h18M7 16v-4M11.5 16V8M16 16v-6M20 16V5',
+      'groups' => [
+        'Pantau' => [
+          ['Dashboard',                 'statistik.index',      'statistik'],
+        ],
+        'Keselamatan' => [
+          ['Jam Kerja Harian',          'statistik.manpower',   'statistik/manpower*'],
+          ['Kecelakaan & Hari Hilang',  'statistik.kecelakaan', 'statistik/kecelakaan*'],
+          ['Akar Masalah & CAPA',       'statistik.akar',       'statistik/akar-masalah'],
+          ['Program Leading',           'statistik.program',    'statistik/program'],
+        ],
+        'Kesehatan' => [
+          ['Sakit, Spell, PAK & KAPTK', 'statistik.kesehatan',  'statistik/kesehatan*'],
+          ['Rekam MCU',                 'statistik.mcu',        'statistik/mcu'],
+          ['Kompetensi & Lisensi',      'statistik.kompetensi', 'statistik/kompetensi'],
+        ],
+        'Compliance' => [
+          ['Command Center SLA',        'statistik.kepatuhan',  'statistik/kepatuhan'],
+          ['Rapor IUJP',                'statistik.rapor',      'statistik/rapor-iujp'],
+          ['Periode & Laporan MINERS',  'statistik.periode',    'statistik/periode*'],
+        ],
+        'Data Master' => [
+          ['Perusahaan IUP & IUJP',     'statistik.perusahaan', 'statistik/perusahaan'],
+          ['Area Kerja',                'statistik.area',       'statistik/area'],
+          ['Target RKAB',               'statistik.target',     'statistik/target'],
+        ],
+        'Pengaturan' => [
+          ['Pengguna & Peran',          'statistik.pengguna',   'statistik/pengguna', 'statistik.master'],
+          ['Log Aktivitas',             'statistik.log',        'statistik/log', 'statistik.master'],
+        ],
+      ],
+    ],
     /* Perusahaan Jasa berdiri sendiri, BUKAN di bawah SMKP Audit.
        SMKP Audit menilai sistem keselamatan pemegang IUP atas
        pekerjaannya sendiri; yang ini menilai PIHAK LAIN yang
@@ -1138,6 +1182,7 @@ final class Menu
         [['meranti*'],                             'meranti'],
         [['propertia*'],                           'propertia'],
         [['crocolie*'],                            'crocolie'],
+        [['statistik*'],                           'statistik'],
         [['konservasi*'],                          'konservasi'],
         [['operasi-tambang*'],                     'operasi'],
         [['penirisan*'],                           'air'],

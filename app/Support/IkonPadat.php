@@ -104,6 +104,12 @@ class IkonPadat
         'investigasi' => [
             ['d' => 'M10.4 1.8a8.6 8.6 0 1 0 5.1 15.5l4.2 4.2 2.3-2.3-4.2-4.2A8.6 8.6 0 0 0 10.4 1.8zm0 3.2a5.4 5.4 0 1 1 0 10.8 5.4 5.4 0 0 1 0-10.8z', 'evenodd' => true],
         ],
+        /* OHSEC Statistik: batang statistik di atas garis dasar, dengan palang kesehatan */
+        'statistik' => [
+            ['d' => 'M2 20.6h20v2H2z', 'evenodd' => false],
+            ['d' => 'M3.6 12h3.6v7.2H3.6zM9.2 7.4h3.6v11.8H9.2zM14.8 10.4h3.6v8.8h-3.6z', 'evenodd' => false],
+            ['d' => 'M18.6 1.8h1.8v2.4h2.4V6h-2.4v2.4h-1.8V6h-2.4V4.2h2.4z', 'evenodd' => false],
+        ],
         /* ic-kontraktor */
         'pjp' => [
             ['d' => 'M9.4 2.2h5.2a2.5 2.5 0 0 1 2.5 2.5v1.5h-2.7V5.3H9.6v.9H6.9V4.7a2.5 2.5 0 0 1 2.5-2.5z', 'evenodd' => false],

@@ -387,6 +387,9 @@ final class Dasbor
         'meranti'    => [\App\Models\Meranti\Progres::class, 'MERANTI',         'meranti.index',    false],
         'propertia'  => [\App\Models\Propertia\Penjualan::class, 'PROPERTIA',   'propertia.index',  false],
         'crocolie'   => [\App\Models\Crocolie\Pesanan::class, 'Crocolie Garage', 'crocolie.index',  false],
+        /* Jam kerja harian: yang diajukan menunggu verifikasi HSE dan
+           persetujuan KTT — belum masuk pembagi FR/SR sampai disetujui. */
+        'statistik'  => [\App\Models\Statistik\Manpower::class, 'OHSEC Statistik', 'statistik.manpower', true],
         'meh'        => [Procedure::class,                 'Mining Engineering', 'meh.index',         false],
     ];
 

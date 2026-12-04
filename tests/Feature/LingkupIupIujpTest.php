@@ -331,5 +331,18 @@ class LingkupIupIujpTest extends TestCase
            dengan itu menghapus alasan daftar ini dipisah. */
         $this->assertSame([],
             array_intersect(LingkupLintas::KE_INDUK, LingkupLintas::KE_ANAK));
+
+        /* OHSEC Statistik membaca baris mitra hanya sebagai AGREGAT
+           (jam kerja, kasus, FR/SR, indikator kesehatan konsolidasi
+           IUP) lewat App\Support\Statistik\Lingkup — bukan lewat
+           global scope, jadi halaman lain tidak ikut melebar. Daftarnya
+           dikunci di sini: tabel baru tidak boleh menumpang diam-diam. */
+        $this->assertSame([
+            'stat_manpower', 'stat_kejadian', 'stat_korban', 'stat_absen_sakit', 'stat_spell', 'stat_pak', 'stat_kaptk',
+            'stat_mcu', 'stat_kompetensi', 'stat_program', 'stat_perusahaan',
+            'inv_insiden', 'inv_insiden_orang', 'inv_investigasi', 'inv_temuan', 'inv_tindakan', 'inv_analisis',
+            'inv_scat_pilihan', 'inv_akar_masalah',
+        ], LingkupLintas::STATISTIK);
+        $this->assertSame([], array_intersect(LingkupLintas::STATISTIK, LingkupLintas::KE_ANAK));
     }
 }

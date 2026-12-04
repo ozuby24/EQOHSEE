@@ -151,6 +151,18 @@ const kepala = 'text-[10px] font-bold uppercase tracking-[0.15em] text-stone-400
             pesanan di antrean; pemantau hanya melihat.
           </p>
         </div>
+
+        <div>
+          <label :class="label">Peran OHSEC Statistik</label>
+          <select v-model="form.statistik_role" :class="isian" aria-label="Peran OHSEC Statistik">
+            <option value="">— bawaan (lihat &amp; tambah data) —</option>
+            <option v-for="o in (opsi.statistik ?? [])" :key="o.nilai" :value="o.nilai">{{ o.label }}</option>
+          </select>
+          <p class="text-[11px] text-stone-500 mt-1">
+            Statistik K3 tambang. KTT/PJO menyetujui jam kerja, mengunci periode, dan mengesahkan laporan;
+            HSE memverifikasi; dokter memegang data medis (diagnosis, spell, PAK); pemantau hanya melihat.
+          </p>
+        </div>
         <div>
           <label :class="label">Perusahaan</label>
           <select v-model="form.company_id" :class="isian" aria-label="Perusahaan" :required="auditi">

@@ -90,3 +90,11 @@ Schedule::command('anggota:siklus')
     ->withoutOverlapping();
 
 Schedule::command('bayar:rekonsiliasi')->hourlyAt(17)->withoutOverlapping();
+
+/*
+ * Pemantau SLA OHSEC Statistik (FSD §2.4) — tenggat jam: laporan
+ * kecelakaan T+1/T+24/T+36, KAPTK 6 & 24 jam, jam kerja harian 08.00 /
+ * 09.05. Tiap tahap eskalasi diberitahukan sekali (stat_peringatan),
+ * jadi jalan tiap 15 menit aman dan yang terlewat menyusul.
+ */
+Schedule::command('statistik:pantau')->everyFifteenMinutes()->withoutOverlapping();
