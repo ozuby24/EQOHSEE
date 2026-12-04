@@ -260,6 +260,17 @@ final class KopDokumen
                 'kode'  => 'OHSE-IV.031',
                 'urut'  => 8,
 ],
+            /* Lembar SATU laporan bahaya lengkap dengan fotonya —
+               padanan "Download PDF" pada kartu Hazard Report v3.0.
+               Register di atas mendaftar temuannya; lembar ini yang
+               dilampirkan ke berkas perbaikan satu temuan. Urut 27:
+               nomor formulir 1–26 sudah terpakai. */
+            'lembar-hazard' => [
+                'jenis' => 'FORM & CHECKLIST',
+                'judul' => 'LAPORAN BAHAYA (HAZARD REPORT)',
+                'kode'  => 'OHSE-IV.032',
+                'urut'  => 27,
+],
             /* Lembar yang diserahkan kepada perusahaan terlapor dan
                dibawa ke rapat bulanan. BERBEDA dari register laporan
                bahaya di atas: yang itu mendaftar temuannya, yang ini

@@ -355,6 +355,7 @@ class InspectionController extends Controller
 
         $ins = $item->inspection;
         $me  = auth()->user();
+        $risiko = $item->risiko ?: 'Sedang';
 
         $r = HazardReport::create([
             'kode'               => HazardReport::kodeBaru(),
@@ -368,7 +369,13 @@ class InspectionController extends Controller
             'terlapor'           => $ins->company?->name,
             'tanggal'            => $ins->tanggal,
             'lokasi'             => $ins->lokasi,
-            'risiko'             => $item->risiko ?: 'Sedang',
+            'risiko'             => $risiko,
+
+            /* Tenggat dari tingkat risiko, dihitung dari TANGGAL
+               INSPEKSINYA — aturan yang sama dengan formulir hazard dan
+               Mode Lapangan. Sebelumnya temuan yang dinaikkan lahir
+               tanpa tenggat dan tidak pernah tampil sebagai terlambat. */
+            'batas_akhir'        => \App\Support\Hazard::batasAkhir($risiko, $ins->tanggal)?->toDateString(),
             'kategori'           => 'Hasil Inspeksi',
             'deskripsi'          => $item->temuan ?: $item->uraian,
             'rekomendasi'        => $item->tindakan,
@@ -378,6 +385,8 @@ class InspectionController extends Controller
 
         $item->update(['hazard_report_id' => $r->id]);
         ActivityLog::write('Naikkan temuan inspeksi', $ins->kode.' → '.$r->kode, 'hazrep');
+
+        \App\Support\AlurBahaya::peringatkan($r);
 
         return redirect()->route('hazard.show', $r)->with('ok','Temuan dinaikkan menjadi '.$r->kode.'.');
     }

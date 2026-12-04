@@ -1154,6 +1154,16 @@ export interface LaporanBahaya {
   fotoTindak: string[];
 
   url: string;
+
+  /** Rute tindak lanjut — aksi cepat ▶ proses dan ✓ tutup di monitor. */
+  tindak: string;
+  /** AAA / AA / A menurut risiko. */
+  level: string | null;
+  batasAkhir: string | null;
+  /** Dihitung server dengan hari ini waktu tambang. */
+  lewatTenggat: boolean;
+  /** Sudah ada foto tindak lanjut — menutup tidak perlu foto baru. */
+  adaFotoTindak: boolean;
 }
 
 export interface SaringanBahaya {
@@ -1260,6 +1270,36 @@ export interface HalamanAnalitikBahaya {
   teratas: BarisPelaporBahaya[];
   pelapor: BarisPelaporBahaya[];
   ekspor: string;
+
+  /** Saringan aktif — bulan, perusahaan terlapor (id), perusahaan pelapor (nama). */
+  saring: { bulan: string | null; terlapor: string | null; pelapor: string | null };
+  opsiTerlapor: PilihanPerusahaan[];
+  opsiPelapor: string[];
+
+  /** Tren jenis temuan enam bulan, bertumpuk per kategori. */
+  trenJenis: Array<{
+    kunci: string; label: string; total: number; maks: number;
+    tumpuk: Array<{ label: string; nilai: number; warna: string }>;
+  }>;
+
+  /** Ringkasan temuan berulang 12 bulan — mesin yang sama dengan halaman Temuan Berulang. */
+  berulang: {
+    total: number; terlibat: number; rate: number; pola: number; kambuh: number;
+    kini: number; lalu: number; arah: -1 | 0 | 1;
+    dominan: { jenis: string; jumlah: number; pct: number } | null;
+    teratas: Array<{
+      perusahaan: string | null; lokasi: string; perihal: string; jumlah: number;
+      bulan: number; kambuh: number; tinggi: number; terakhir: string;
+    }>;
+    rekomendasi: string;
+    tautan: string;
+  };
+
+  /** Teks pengingat KPI untuk grup WhatsApp — null bila belum ada pelapor. */
+  pengingat: { teks: string; tautan: string } | null;
+
+  /** Unduhan statistik lengkap (.xlsx). */
+  statistik: string;
 }
 
 /** Satu kelompok temuan berulang — lokasi dan perihal yang sama. */
@@ -1355,6 +1395,18 @@ export interface HalamanBuatBahaya {
     risiko: string[]; kategori: string[]; lokasi: string[]; hirarki: string[];
     unsafeAction: string[]; unsafeCondition: string[];
     perusahaan: PilihanPerusahaan[];
+
+    /** Lokasi berkelompok per area, ditambah yang pernah dilaporkan. */
+    lokasiKelompok: Array<{ grup: string; lokasi: string[] }>;
+    jabatan: string[];
+    departemen: string[];
+    status: string[];
+    /** Perusahaan pelapor — saran, bukan daftar tertutup. */
+    perusahaanPelapor: string[];
+    /** Kategori → bagian penyebab yang boleh diisi (Hazard::bagianUnsafe). */
+    bagianUnsafe: Record<string, { action: boolean; condition: boolean }>;
+    /** Tingkat risiko dari yang tertinggi, beserta kelas dan tenggatnya. */
+    tingkat: Array<{ nilai: string; level: string; hari: number; warna: string }>;
   };
   manpower: OrangManpower[];
   tautan: { simpan: string; batal: string };
@@ -1390,10 +1442,18 @@ export interface HalamanDetailBahaya {
     catatanPenutupan: string | null;
     penutup: string | null;
     ditutup: string | null;
+
+    /** AAA / AA / A dan tenggatnya, mis. "AAA · diproses 1 × 24 jam". */
+    level: string | null;
+    sla: string | null;
+    /** Belum ada foto tindak lanjut — menutup wajib melampirkannya. */
+    perluFotoTutup: boolean;
   };
+  /** Teks kartu WhatsApp v3.0 — satu sumber untuk salin dan kirim. */
+  wa: { teks: string; tautan: string };
   opsi: { status: string[] };
   admin: boolean;
-  tautan: { kembali: string; tindak: string; hapus: string };
+  tautan: { kembali: string; tindak: string; hapus: string; cetak: string };
 }
 
 export interface HalamanEvaluasiBahaya {
@@ -1418,7 +1478,13 @@ export interface HalamanEvaluasiBahaya {
 export interface HalamanMonitorBahaya {
   judul: string;
   subjudul: string;
-  stat: { total: number; open: number; proses: number; closed: number; tinggi: number };
+  stat: {
+    total: number; open: number; proses: number; closed: number; tinggi: number;
+    /** Belum tutup dan batas akhirnya sudah lewat (hari ini waktu tambang). */
+    lewat: number;
+    /** Jumlah perusahaan berbeda yang pernah dituju laporan. */
+    perusahaan: number;
+  };
   saring: SaringanBahaya;
   adaSaringan: boolean;
   opsi: OpsiBahaya;

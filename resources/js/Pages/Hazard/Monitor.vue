@@ -39,6 +39,8 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import type { HalamanMonitorBahaya } from '../../types';
 import GaleriFoto from '../../Components/GaleriFoto.vue';
 import DialogRegister from '../../Components/DialogRegister.vue';
+import DialogTutupBahaya from '../../Components/DialogTutupBahaya.vue';
+import type { LaporanBahaya } from '../../types';
 
 const props = defineProps<HalamanMonitorBahaya>();
 
@@ -84,12 +86,32 @@ function reset() {
 }
 
 const kartu = [
-  { kunci: 'total'  as const, label: 'Total laporan',              kelas: 'text-cam-ink' },
-  { kunci: 'open'   as const, label: 'Open',                        kelas: 'text-red-500' },
-  { kunci: 'proses' as const, label: 'In Progress',                 kelas: 'text-amber-500' },
-  { kunci: 'closed' as const, label: 'Closed',                      kelas: 'text-emerald-600' },
-  { kunci: 'tinggi' as const, label: 'Risiko tinggi belum tutup',   kelas: 'text-red-600' },
+  { kunci: 'total'      as const, label: 'Total laporan',              kelas: 'text-cam-ink' },
+  { kunci: 'open'       as const, label: 'Open',                        kelas: 'text-red-500' },
+  { kunci: 'proses'     as const, label: 'In Progress',                 kelas: 'text-amber-500' },
+  { kunci: 'closed'     as const, label: 'Closed',                      kelas: 'text-emerald-600' },
+  { kunci: 'tinggi'     as const, label: 'Risiko tinggi belum tutup',   kelas: 'text-red-600' },
+  { kunci: 'lewat'      as const, label: 'Lewat batas akhir',           kelas: 'text-red-700' },
+  { kunci: 'perusahaan' as const, label: 'Perusahaan terlapor',         kelas: 'text-sky-700' },
 ];
+
+/* ── Aksi cepat v3.0: ▶ proses dan ✓ tutup dari barisnya ──
+
+   ▶ langsung mengubah status (tidak butuh bukti apa pun). ✓ membuka
+   dialog, karena menutup menuntut foto tindak lanjut — tombol yang
+   langsung menutup akan selalu ditolak server bagi laporan tanpa foto. */
+const memproses = ref<number | null>(null);
+const ditutup = ref<LaporanBahaya | null>(null);
+
+function proses(r: LaporanBahaya) {
+  memproses.value = r.id;
+  router.post(r.tindak, { status: 'In Progress' }, {
+    only: HANYA,
+    preserveState: true,
+    preserveScroll: true,
+    onFinish: () => { memproses.value = null; },
+  });
+}
 
 /* Register punya dialognya sendiri, terpisah dari deretan ekspor di
    sebelahnya. Ketiga tombol di bilah itu — CSV, PDF, WA — mengambil
@@ -124,7 +146,7 @@ const pilihan =
        justru paling dicari. -->
   <div class="space-y-5">
 
-    <div class="grid gap-3 grid-cols-2 lg:grid-cols-5">
+    <div class="grid gap-3 grid-cols-2 sm:grid-cols-4 xl:grid-cols-7">
       <div v-for="k in kartu" :key="k.kunci"
            class="bg-white rounded-2xl shadow-card border border-stone-100 p-4">
         <div class="stat stat-sm" :class="k.kelas">{{ stat[k.kunci] }}</div>
@@ -256,6 +278,7 @@ const pilihan =
 
               <td data-kolom="Risiko">
                 <span class="eq-pil" :style="{ background: r.warnaRisiko }">{{ r.risiko }}</span>
+                <span v-if="r.level" class="eq-level">{{ r.level }}</span>
               </td>
 
               <td data-kolom="Kategori">
@@ -265,6 +288,10 @@ const pilihan =
 
               <td data-kolom="Status">
                 <span class="eq-pil" :style="{ background: r.warnaStatus }">{{ r.status }}</span>
+                <span v-if="r.batasAkhir && r.status !== 'Closed'" class="eq-tenggat"
+                      :class="r.lewatTenggat ? 'is-lewat' : ''">
+                  {{ r.lewatTenggat ? 'lewat ' : 's.d. ' }}{{ r.batasAkhir }}
+                </span>
               </td>
 
               <td data-kolom="Foto Temuan">
@@ -278,7 +305,17 @@ const pilihan =
               </td>
 
               <td data-kolom="Aksi">
-                <Link :href="r.url" class="eq-detail">Detail</Link>
+                <div class="eq-aksi">
+                  <Link :href="r.url" class="eq-detail">Detail</Link>
+                  <button v-if="r.status !== 'In Progress' && r.status !== 'Closed'" type="button"
+                          class="eq-aksi-cepat is-proses" :disabled="memproses === r.id"
+                          :title="`Tandai ${r.kode} sedang diproses`" :aria-label="`Proses ${r.kode}`"
+                          @click="proses(r)">▶</button>
+                  <button v-if="r.status !== 'Closed'" type="button"
+                          class="eq-aksi-cepat is-tutup"
+                          :title="`Tutup ${r.kode} dengan foto tindak lanjut`" :aria-label="`Tutup ${r.kode}`"
+                          @click="ditutup = r">✓</button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -318,6 +355,8 @@ const pilihan =
   <DialogRegister :terbuka="registerTerbuka" :opsi="opsi"
                   :url-unduh="tautan.register" :url-jumlah="tautan.registerJumlah"
                   @tutup="registerTerbuka = false" />
+
+  <DialogTutupBahaya :laporan="ditutup" :hanya="HANYA" @tutup="ditutup = null" />
 </template>
 
 <style scoped>
@@ -462,6 +501,48 @@ const pilihan =
 }
 
 .eq-detail:hover { border-color: var(--eq-aksen); background: var(--eq-aksen-tipis); color: #C2410C; }
+
+/* Aksi cepat v3.0 — ▶ proses, ✓ tutup. Satu baris dengan Detail;
+   dibiarkan turun baris bila kolomnya sempit. */
+.eq-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+
+.eq-aksi-cepat {
+  display: inline-grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.7rem;
+  border-radius: .5rem;
+  border: 1px solid #E7E5E4;
+  background: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all .15s;
+}
+.eq-aksi-cepat:disabled { opacity: .4; cursor: progress; }
+.eq-aksi-cepat.is-proses { color: #B45309; }
+.eq-aksi-cepat.is-proses:hover { border-color: #F59E0B; background: #FFFBEB; }
+.eq-aksi-cepat.is-tutup { color: #15803D; }
+.eq-aksi-cepat.is-tutup:hover { border-color: #22C55E; background: #F0FDF4; }
+
+/* Kelas AAA/AA/A di samping risiko, dan tenggat di bawah status. */
+.eq-level {
+  display: inline-block;
+  margin-left: .25rem;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: #57534E;
+}
+
+.eq-tenggat {
+  display: block;
+  margin-top: .2rem;
+  font-size: 10.5px;
+  color: #A8A29E;
+  white-space: nowrap;
+}
+.eq-tenggat.is-lewat { color: #DC2626; font-weight: 700; }
 
 /* ══ layar sedang: tabel yang sama, dirapatkan supaya MUAT ══
 
@@ -612,5 +693,7 @@ const pilihan =
 [data-tema='gelap'] .eq-pil-abu { background: #1E2E42; color: #A8A29E; }
 [data-tema='gelap'] .eq-detail { border-color: #1E2E42; color: #A8A29E; }
 [data-tema='gelap'] .eq-detail:hover { background: #1E2E42; color: #FDBA74; }
+[data-tema='gelap'] .eq-aksi-cepat { background: transparent; border-color: #1E2E42; }
+[data-tema='gelap'] .eq-level { color: #A8A29E; }
 [data-tema='gelap'] .eq-tabel tbody tr { border-color: #1E2E42; }
 </style>

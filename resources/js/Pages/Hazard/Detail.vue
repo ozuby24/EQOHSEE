@@ -6,14 +6,18 @@
  * penghapusan. Di Blade keduanya harus benar-benar dipisah karena form
  * bersarang tidak sah di HTML — di sini keduanya sekadar dua pemanggilan,
  * dan pemisahannya tetap dipertahankan supaya perilakunya sama.
+ *
+ * Tombol bagikan mengikuti kartu Hazard Report v3.0: salin teks WA,
+ * kirim ke WA, dan cetak/simpan PDF. Teksnya disusun server
+ * (Hazard::teksWa) — tombol salin dan kirim memakai SATU teks yang sama.
  */
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import type { HalamanDetailBahaya } from '../../types';
 import Dialog from '../../Components/Dialog.vue';
 import { useDialog } from '../../dialog';
+import { salinTeks } from '../../salin';
 const { dialog, tanya, batal, lanjut } = useDialog();
-
 
 const props = defineProps<HalamanDetailBahaya>();
 
@@ -24,13 +28,31 @@ const form = useForm({
   foto_tindaklanjut: [] as File[],
 });
 
+const inputFoto = ref<HTMLInputElement | null>(null);
+
+/* Menutup tanpa foto tindak lanjut ditolak server. Dikatakan di sini
+   SEBELUM tombol ditekan, bukan sesudah formulirnya kembali bergalat. */
+const fotoKurang = computed(() =>
+  form.status === 'Closed' && props.r.perluFotoTutup && form.foto_tindaklanjut.length === 0);
+
 function simpan() {
-  form.post(props.tautan.tindak, { forceFormData: true, preserveScroll: true });
+  form.post(props.tautan.tindak, {
+    forceFormData: true,
+    preserveScroll: true,
+    onSuccess: () => {
+      form.reset('foto_tindaklanjut');
+      if (inputFoto.value) inputFoto.value.value = '';
+    },
+  });
 }
 
 function pilihFoto(e: Event) {
   form.foto_tindaklanjut = Array.from((e.target as HTMLInputElement).files ?? []);
 }
+
+const galatFoto = computed(() =>
+  form.errors.foto_tindaklanjut
+  ?? Object.entries(form.errors).find(([k]) => k.startsWith('foto_tindaklanjut.'))?.[1]);
 
 const menghapus = ref(false);
 
@@ -39,6 +61,14 @@ async function hapus() {
 
   menghapus.value = true;
   router.delete(props.tautan.hapus, { onFinish: () => { menghapus.value = false; } });
+}
+
+/* ── bagikan ── */
+const tersalin = ref<'ya' | 'gagal' | null>(null);
+
+async function salinWa() {
+  tersalin.value = (await salinTeks(props.wa.teks)) ? 'ya' : 'gagal';
+  window.setTimeout(() => { tersalin.value = null; }, 2500);
 }
 
 const rinci: Array<[string, string | null]> = [
@@ -53,6 +83,10 @@ const rinci: Array<[string, string | null]> = [
   ['Perusahaan pelapor', props.r.pelapor.perusahaan],
   ['Ditujukan kepada',   props.r.tujuan],
 ];
+
+const label = 'block text-[11.5px] font-bold uppercase tracking-wide text-stone-500 mb-1.5';
+const tombolLain = 'inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 '
+  + 'text-[12px] font-bold text-stone-600 hover:border-stone-300 hover:text-cam-ink transition';
 </script>
 
 <template>
@@ -66,15 +100,39 @@ const rinci: Array<[string, string | null]> = [
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-[10px] font-bold bg-cam-ink text-white px-2 py-0.5 rounded num">{{ r.kode }}</span>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white"
-                  :style="{ background: r.warnaRisiko }">{{ r.risiko }}</span>
+                  :style="{ background: r.warnaRisiko }">{{ r.risiko }}<template v-if="r.level"> · {{ r.level }}</template></span>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white"
                   :style="{ background: r.warnaStatus }">{{ r.status }}</span>
+            <span v-if="r.lewatTenggat"
+                  class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Lewat tenggat</span>
           </div>
           <p class="text-[15px] font-bold text-cam-ink mt-2.5 leading-snug">{{ r.deskripsi }}</p>
+          <p v-if="r.sla || r.batasAkhir" class="text-[12px] text-stone-500 mt-1.5">
+            <template v-if="r.sla">{{ r.sla }}</template>
+            <template v-if="r.sla && r.batasAkhir"> · </template>
+            <template v-if="r.batasAkhir">batas akhir <b :class="r.lewatTenggat ? 'text-red-600' : 'text-cam-ink'">{{ r.batasAkhir }}</b></template>
+          </p>
         </div>
 
         <a :href="tautan.kembali"
            class="text-[12px] font-semibold text-stone-500 hover:text-cam-ink shrink-0">← Kembali</a>
+      </div>
+
+      <!-- Bagikan: tiga jalan keluar laporan, seperti kartu v3.0. -->
+      <div class="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-stone-100">
+        <button type="button" :class="tombolLain" @click="salinWa">
+          {{ tersalin === 'ya' ? '✓ Tersalin' : tersalin === 'gagal' ? 'Gagal menyalin' : '📋 Salin teks WA' }}
+        </button>
+        <a :href="wa.tautan" target="_blank" rel="noopener" :class="tombolLain">💬 Kirim ke WhatsApp</a>
+        <a :href="tautan.cetak" target="_blank" rel="noopener" :class="tombolLain">🖨 Cetak / PDF</a>
+
+        <details class="w-full mt-1">
+          <summary class="cursor-pointer text-[11.5px] font-semibold text-stone-400 hover:text-cam-ink">
+            Lihat teks WhatsApp
+          </summary>
+          <pre class="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-stone-50 border border-stone-100
+                      p-3 text-[11.5px] leading-relaxed text-stone-700 font-sans">{{ wa.teks }}</pre>
+        </details>
       </div>
     </div>
 
@@ -109,17 +167,17 @@ const rinci: Array<[string, string | null]> = [
           <span class="text-stone-400">Hirarki pengendalian:</span>
           <span class="font-semibold text-cam-ink">{{ r.hirarki }}</span>
         </p>
-        <p v-if="r.rekomendasi" class="text-[12.5px] text-cam-ink mt-1.5 leading-relaxed">
+        <p v-if="r.rekomendasi" class="text-[12.5px] text-cam-ink mt-1.5 leading-relaxed whitespace-pre-line">
           <span class="text-stone-400">Rekomendasi:</span> {{ r.rekomendasi }}
         </p>
       </div>
     </div>
 
     <div v-if="r.foto.length" class="bg-white rounded-2xl shadow-card border border-stone-100 p-5">
-      <h3 class="text-[13px] font-bold text-cam-ink mb-3">Foto</h3>
+      <h3 class="text-[13px] font-bold text-cam-ink mb-3">Foto temuan</h3>
       <div class="grid gap-3 grid-cols-2 sm:grid-cols-3">
         <a v-for="(f, i) in r.foto" :key="i" :href="f" target="_blank" rel="noopener">
-          <img :src="f" alt="" class="w-full h-36 object-cover rounded-xl border border-stone-200">
+          <img :src="f" :alt="`Foto temuan ${i + 1}`" class="w-full h-36 object-cover rounded-xl border border-stone-200">
         </a>
       </div>
     </div>
@@ -135,24 +193,22 @@ const rinci: Array<[string, string | null]> = [
 
       <div v-if="r.fotoTindakLanjut.length" class="grid gap-3 grid-cols-2 sm:grid-cols-3 mb-4">
         <a v-for="(f, i) in r.fotoTindakLanjut" :key="i" :href="f" target="_blank" rel="noopener">
-          <img :src="f" alt="" class="w-full h-32 object-cover rounded-xl border border-stone-200">
+          <img :src="f" :alt="`Foto tindak lanjut ${i + 1}`" class="w-full h-32 object-cover rounded-xl border border-stone-200">
         </a>
       </div>
 
       <div class="grid gap-3 sm:grid-cols-[200px_200px_1fr]">
         <div>
-          <label class="block text-[11.5px] font-bold uppercase tracking-wide text-stone-500 mb-1.5">Status</label>
-          <select v-model="form.status"
+          <label :class="label" for="t-status">Status</label>
+          <select id="t-status" v-model="form.status"
                   class="ring-focus w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-[13px]" aria-label="Status">
             <option v-for="s in opsi.status" :key="s" :value="s">{{ s }}</option>
           </select>
         </div>
 
         <div>
-          <label class="block text-[11.5px] font-bold uppercase tracking-wide text-stone-500 mb-1.5">
-            Batas akhir
-          </label>
-          <input v-model="form.batas_akhir" type="date" aria-label="Batas akhir perbaikan"
+          <label :class="label" for="t-batas">Batas akhir</label>
+          <input id="t-batas" v-model="form.batas_akhir" type="date" aria-label="Batas akhir perbaikan"
                  class="ring-focus w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-[13px]">
           <p v-if="r.lewatTenggat" class="text-[11px] font-bold text-red-600 mt-1.5">
             Lewat tenggat sejak {{ r.batasAkhir }}.
@@ -160,26 +216,29 @@ const rinci: Array<[string, string | null]> = [
         </div>
 
         <div>
-          <label class="block text-[11.5px] font-bold uppercase tracking-wide text-stone-500 mb-1.5">
-            Catatan penutupan
-          </label>
-          <textarea v-model="form.catatan_penutupan" rows="3"
+          <label :class="label" for="t-catatan">Tindakan yang dilakukan / catatan penutupan</label>
+          <textarea id="t-catatan" v-model="form.catatan_penutupan" rows="3"
                     class="ring-focus w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-[13px] resize-none"></textarea>
         </div>
       </div>
 
-      <div class="mt-3">
-        <label class="block text-[11.5px] font-bold uppercase tracking-wide text-stone-500 mb-1.5">
-          Foto tindak lanjut
+      <div class="mt-3" :class="fotoKurang ? 'rounded-xl border border-amber-200 bg-amber-50/60 p-3' : ''">
+        <label :class="label" for="t-foto">
+          Foto tindak lanjut<span v-if="form.status === 'Closed' && r.perluFotoTutup" class="text-red-500"> *</span>
         </label>
-        <input type="file" multiple accept="image/*" @change="pilihFoto"
-               class="text-[12px] text-stone-500">
+        <p v-if="fotoKurang" class="text-[11.5px] font-semibold text-amber-700 mb-1.5">
+          ⚠ Foto tindak lanjut wajib dilampirkan untuk menutup laporan.
+        </p>
+        <input id="t-foto" ref="inputFoto" type="file" multiple accept="image/*" capture="environment"
+               class="text-[12px] text-stone-500" @change="pilihFoto">
+        <p v-if="galatFoto" class="text-[11.5px] text-red-600 mt-1">{{ galatFoto }}</p>
       </div>
 
       <p v-if="form.errors.status" class="text-[11.5px] text-red-600 mt-2">{{ form.errors.status }}</p>
+      <p v-if="form.errors.batas_akhir" class="text-[11.5px] text-red-600 mt-2">{{ form.errors.batas_akhir }}</p>
 
       <div class="flex flex-wrap items-center gap-2 mt-4">
-        <button type="button" :disabled="form.processing" @click="simpan"
+        <button type="button" :disabled="form.processing || fotoKurang" @click="simpan"
                 class="eq-btn-utama disabled:opacity-40" style="flex:none;padding:10px 20px">
           {{ form.processing ? 'Menyimpan…' : 'Simpan Tindak Lanjut' }}
         </button>

@@ -1,3 +1,64 @@
+# Update 38 — Hazard Report v3.0: isian, alur penutupan, dan analitik
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset; TIDAK ada migrasi baru
+```
+Tanpa migrasi dan tanpa penjadwal baru: seluruh kolom yang dipakai sudah ada
+di `hazard_reports`. Laporan lama tetap terbaca apa adanya — aturan wajib
+hanya berlaku untuk laporan baru, dan laporan lama yang belum bertenggat
+tidak diisi ulang.
+
+**Surel risiko tinggi memakai setelan `MAIL_*` yang sudah ada.** Laporan
+berisiko **Tinggi** — dari formulir, temuan inspeksi yang dinaikkan, atau Mode
+Lapangan — mengirim surel *HAZARD RISIKO TINGGI - &lt;ID&gt;* ke petugas OHSE
+(`ohse_role = ohse`) dan administrator yang aktif dan beremail di perusahaan
+terlapor serta perusahaan pelapor, bukan ke pelapornya sendiri. Tidak
+diantrekan. Bila surel belum disetel atau servernya mati, laporannya **tetap
+tersimpan**; kegagalannya dicatat di log (`Peringatan risiko tinggi gagal
+terkirim`).
+
+**Sesudah deploy, yang harus terlihat** (menu Hazard Report):
+- **Buat Laporan Bahaya** — empat bagian bernomor (Pelapor · Temuan ·
+  Penyebab · Tindak lanjut) dengan penunjuk langkah. Isian wajib seperti
+  formulir v3.0: Nama, Employee ID/NRP, Perusahaan pelapor, Departemen,
+  Jabatan, Ditujukan kepada, Tanggal, Jam, Lokasi, Kategori, Tingkat risiko,
+  Deskripsi, Hirarki pengendalian, Rekomendasi perbaikan. Tingkat risiko
+  **tidak lagi terisi "Sedang"** — harus dipilih (kartu AAA/AA/A). Lokasi
+  berkelompok (Mining Area, Coal Processing, Infrastruktur, Fasilitas) plus
+  "Pernah dilaporkan" dari data sendiri; "Lainnya" wajib disebutkan.
+- **Kategori mengunci daftar penyebab**: Unsafe Action → hanya tindakan,
+  Unsafe Condition → hanya kondisi, gabungan → keduanya, Near Miss / Bahaya
+  Lingkungan → tidak ada. Centang yang tidak sesuai dibuang di server juga.
+- **Tenggat otomatis dari tanggal temuan**: Tinggi = AAA 1 × 24 jam, Sedang =
+  AA 3 × 24 jam, Rendah = A 7 × 24 jam — formulir dan temuan inspeksi yang
+  dinaikkan (Mode Lapangan sudah). Batas akhir yang diisi manual tidak
+  ditimpa.
+- **Menutup selalu menuntut foto tindak lanjut** — saat melapor langsung
+  berstatus Closed, dari halaman rincian, maupun dari aksi cepat monitor. Foto
+  yang sudah dilampirkan sebelumnya cukup. Dibuka kembali → jejak penutupan
+  (ditutup oleh/pada) dihapus.
+- **Monitor**: kartu *Lewat tenggat* dan *Perusahaan*; tiap baris berlabel
+  AAA/AA/A beserta tenggatnya; aksi cepat ▶ Proses dan ✓ Tutup (dialog foto +
+  catatan, tanpa pindah halaman). Cari juga mencocokkan departemen.
+- **Rincian laporan**: *Salin teks WA*, *Kirim ke WhatsApp* (format kartu
+  v3.0, berikut tautan laporannya) dan *Cetak / PDF* — lembar satu laporan
+  lengkap dengan foto temuan dan foto tindak lanjut, kode dokumen
+  OHSE-IV.032 (`/hazard/{id}/cetak`).
+- **Analitik & KPI**: saringan perusahaan terlapor dan perusahaan pelapor
+  (selain bulan; CSV ikut tersaring), panel *Tren Jenis Temuan 6 Bulan*, panel
+  *Temuan Berulang* (12 bulan: rate, jumlah pola, arah bulan ini, enam
+  teratas, rekomendasi), *Reminder KPI* siap tempel ke grup WA (✅ ≥ 100%,
+  ⚠️ ≥ 60%, ❌ < 60%), dan **Statistik lengkap (.xlsx)** 14 lembar
+  (`/hazard/analitik/statistik`). Teks isian di xlsx ditulis sebagai teks,
+  sehingga deskripsi berawalan `=` tidak menjadi rumus.
+
+Rute baru: `hazard.cetak` dan `hazard.analitik.xlsx`. Yang sengaja **tidak**
+dibawa dari aplikasi Apps Script: halaman login/OTP dan akun bawaannya
+(EQOHSEE memakai akun dan perannya sendiri), serta nama perusahaan yang
+tertanam di teks pengingat — di sini diambil dari saringan atau perusahaan
+pengguna.
+
 # Update 37 — Aplikasi baru: OHSEC Statistik · Keselamatan & Kesehatan Pertambangan
 
 ```bash

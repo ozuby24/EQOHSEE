@@ -241,6 +241,10 @@ class LapanganController extends Controller
 
         ActivityLog::write('Buat hazard report (lapangan)', $r->kode.' — '.($r->lokasi ?: 'tanpa lokasi'), 'hazrep');
 
+        /* Risiko tinggi dari lapangan memicu surel yang sama dengan
+           formulir web — pintu masuknya tidak mengubah urgensinya. */
+        \App\Support\AlurBahaya::peringatkan($r);
+
         return $this->jawabLaporan($request, $r, true);
     }
 

@@ -2215,7 +2215,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
            seluruh halaman monitor pada tiap pilihan yang digeser. */
         Route::get('register',           [HazardExportController::class,'register'])->name('register');
         Route::get('register/jumlah',    [HazardExportController::class,'registerJumlah'])->name('register.jumlah');
+        Route::get('analitik/statistik', [HazardController::class,'analitikXlsx'])->name('analitik.xlsx');
         Route::get('{hazard}',           [HazardController::class,'show'])->name('show');
+        Route::get('{hazard}/cetak',     [HazardController::class,'cetak'])->name('cetak');
         Route::post('{hazard}/tindak',   [HazardController::class,'follow'])->name('follow');
         Route::delete('{hazard}',        [HazardController::class,'destroy'])->middleware('can:admin')->name('destroy');
     });
