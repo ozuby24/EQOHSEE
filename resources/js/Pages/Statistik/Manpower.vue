@@ -31,6 +31,7 @@ const app = computed(() => props.aplikasi);
 const izin = computed(() => props.izin ?? {});
 const setelan = computed(() => props.setelan ?? { durasi: {}, batas_jam_shift: 14, batas_jam_minggu: 60, jam_tenggat: '09:00' });
 const pilihan = computed(() => props.pilihan ?? { perusahaan: [], area: [], kategori: [], shift: [] });
+const kelelahan = computed<any[]>(() => props.kelelahan ?? []);
 const { dialog, tanya, minta, batal, lanjut } = useDialog();
 
 const STATUS: Record<string, { label: string; kelas: string }> = {
@@ -202,39 +203,39 @@ function simpanSetelan() {
               <template v-for="(b, i) in isian.baris" :key="i">
                 <tr>
                   <td class="min-w-[150px]">
-                    <label class="st-label"><span class="sr-only">Area baris {{ i + 1 }}</span>
+                    <label class="st-label"><span class="sr-only block">Area baris {{ i + 1 }}</span>
                       <input v-model="b.area" type="text" class="st-isian kecil" list="st-area" maxlength="120" placeholder="Pit / area">
                     </label>
                     <span v-if="galatBaris(i, 'area')" class="st-galat">{{ galatBaris(i, 'area') }}</span>
                   </td>
                   <td>
-                    <label class="st-label"><span class="sr-only">Golongan baris {{ i + 1 }}</span>
+                    <label class="st-label"><span class="sr-only block">Golongan baris {{ i + 1 }}</span>
                       <select v-model="b.kategori" class="st-isian kecil"><option v-for="k in pilihan.kategori" :key="k" :value="k">{{ k }}</option></select>
                     </label>
                   </td>
                   <td>
-                    <label class="st-label"><span class="sr-only">Shift baris {{ i + 1 }}</span>
+                    <label class="st-label"><span class="sr-only block">Shift baris {{ i + 1 }}</span>
                       <select v-model="b.shift" class="st-isian kecil"><option v-for="s in pilihan.shift" :key="s" :value="s">{{ s }}</option></select>
                     </label>
                   </td>
                   <td class="w-[92px]">
-                    <label class="st-label"><span class="sr-only">Hadir baris {{ i + 1 }}</span>
+                    <label class="st-label"><span class="sr-only block">Hadir baris {{ i + 1 }}</span>
                       <input v-model="b.hadir" type="number" min="0" step="1" class="st-isian kecil num text-right" required>
                     </label>
                     <span v-if="galatBaris(i, 'hadir')" class="st-galat">{{ galatBaris(i, 'hadir') }}</span>
                   </td>
                   <td class="w-[92px]">
-                    <label class="st-label"><span class="sr-only">Durasi shift baris {{ i + 1 }}</span>
+                    <label class="st-label"><span class="sr-only block">Durasi shift baris {{ i + 1 }}</span>
                       <input v-model="b.durasi_shift" type="number" min="0" max="24" step="0.5" class="st-isian kecil num text-right" :placeholder="String(setelan.durasi[b.shift] ?? '')">
                     </label>
                   </td>
                   <td class="w-[92px]">
-                    <label class="st-label"><span class="sr-only">Jam lembur baris {{ i + 1 }}</span>
+                    <label class="st-label"><span class="sr-only block">Jam lembur baris {{ i + 1 }}</span>
                       <input v-model="b.jam_lembur" type="number" min="0" step="0.5" class="st-isian kecil num text-right" placeholder="0">
                     </label>
                   </td>
                   <td class="w-[92px]">
-                    <label class="st-label"><span class="sr-only">Jam izin baris {{ i + 1 }}</span>
+                    <label class="st-label"><span class="sr-only block">Jam izin baris {{ i + 1 }}</span>
                       <input v-model="b.jam_izin" type="number" min="0" step="0.5" class="st-isian kecil num text-right" placeholder="0">
                     </label>
                   </td>
@@ -279,7 +280,7 @@ function simpanSetelan() {
           <thead>
             <tr>
               <th v-if="izin.verifikasi || izin.setujui" class="w-8">
-                <label class="st-label"><span class="sr-only">Pilih semua yang menunggu</span><input type="checkbox" @change="centangSemua(barisTanggal, ['diajukan', 'diverifikasi'])"></label>
+                <label class="st-label"><span class="sr-only block">Pilih semua yang menunggu</span><input type="checkbox" @change="centangSemua(barisTanggal, ['diajukan', 'diverifikasi'])"></label>
               </th>
               <th>Perusahaan</th><th>Area</th><th>Golongan · Shift</th><th class="text-right">Hadir</th><th class="text-right">Jam total</th><th class="text-right">Jam/orang</th><th>Status</th><th />
             </tr>
@@ -287,7 +288,7 @@ function simpanSetelan() {
           <tbody>
             <tr v-for="b in barisTanggal" :key="b.id">
               <td v-if="izin.verifikasi || izin.setujui">
-                <label v-if="['diajukan', 'diverifikasi'].includes(b.status)" class="st-label"><span class="sr-only">Pilih baris {{ b.id }}</span><input v-model="pilih" type="checkbox" :value="b.id"></label>
+                <label v-if="['diajukan', 'diverifikasi'].includes(b.status)" class="st-label"><span class="sr-only block">Pilih baris {{ b.id }}</span><input v-model="pilih" type="checkbox" :value="b.id"></label>
               </td>
               <td class="font-bold text-cam-ink">{{ b.perusahaan }}</td>
               <td>{{ b.area || '—' }}</td>
@@ -320,7 +321,7 @@ function simpanSetelan() {
           <thead><tr><th class="w-8" /><th>Tanggal</th><th>Perusahaan</th><th>Golongan · Shift · Area</th><th class="text-right">Hadir</th><th class="text-right">Jam</th><th>Status</th></tr></thead>
           <tbody>
             <tr v-for="b in antrean" :key="b.id">
-              <td><label class="st-label"><span class="sr-only">Pilih antrean {{ b.id }}</span><input v-model="pilih" type="checkbox" :value="b.id"></label></td>
+              <td><label class="st-label"><span class="sr-only block">Pilih antrean {{ b.id }}</span><input v-model="pilih" type="checkbox" :value="b.id"></label></td>
               <td class="num whitespace-nowrap"><button type="button" class="st-tautan" @click="keTanggal(b.tanggal)">{{ b.tanggal }}</button></td>
               <td class="font-bold text-cam-ink">{{ b.perusahaan }}</td>
               <td>{{ b.kategori }} · {{ b.shift }}<template v-if="b.area"> · {{ b.area }}</template></td>
@@ -333,11 +334,11 @@ function simpanSetelan() {
       </div>
     </Kartu>
 
-    <Kartu v-if="(props.kelelahan ?? []).length" judul="Peringatan kelelahan mingguan" :ket="`Rata-rata jam per orang tujuh hari terakhir melebihi ${n(setelan.batas_jam_minggu, 0)} jam`" ikon="triangle-alert" warna="merah" rapat>
+    <Kartu v-if="kelelahan.length" judul="Peringatan kelelahan mingguan" :ket="`Rata-rata jam per orang tujuh hari terakhir melebihi ${n(setelan.batas_jam_minggu, 0)} jam`" ikon="triangle-alert" warna="merah" rapat>
       <table class="st-tabel">
         <thead><tr><th>Perusahaan</th><th>Area</th><th>Golongan</th><th class="text-right">Jam/orang (7 hari)</th><th class="text-right">Hari terlapor</th></tr></thead>
         <tbody>
-          <tr v-for="(k, i) in props.kelelahan" :key="i">
+          <tr v-for="k in kelelahan" :key="`${k.perusahaan}|${k.area}|${k.kategori}`">
             <td class="font-bold text-cam-ink">{{ k.perusahaan }}</td><td>{{ k.area || '—' }}</td><td>{{ k.kategori }}</td>
             <td class="text-right num text-red-600 font-black">{{ n(k.jam_orang, 1) }}</td><td class="text-right num">{{ k.hari }}</td>
           </tr>

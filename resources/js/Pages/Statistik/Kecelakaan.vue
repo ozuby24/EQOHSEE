@@ -36,6 +36,7 @@ const seri = computed<any[]>(() => props.seri ?? []);
 const insiden = computed<any[]>(() => props.insiden ?? []);
 const buku = computed<any[]>(() => props.buku ?? []);
 const kategori = computed<Record<string, string>>(() => props.kategori ?? {});
+const kondisiBerat = computed(() => Object.entries((props.kondisi ?? {}) as Record<string, string>).map(([kunci, label]) => ({ kunci, label })));
 
 const namaBulan = (ym: string, panjang = false) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('id-ID', { month: panjang ? 'long' : 'short', year: panjang ? 'numeric' : undefined });
 function gantiBulan(e: Event) {
@@ -347,7 +348,7 @@ const totalBuku = (k: any) => Object.values(k.per_bulan ?? {}).reduce((a: number
           <div class="mt-4">
             <p class="text-[11.5px] font-bold text-stone-500 mb-1">Kondisi medis berat — menjadikan cedera berat walau hari hilang &lt; 21</p>
             <div class="grid gap-1 sm:grid-cols-2">
-              <label v-for="(l, k) in props.kondisi" :key="k" class="st-label"><span class="flex items-center gap-2 font-medium"><input v-model="kor[k]" type="checkbox"> {{ l }}</span></label>
+              <label v-for="c in kondisiBerat" :key="c.kunci" class="st-label"><span class="flex items-center gap-2 font-medium"><input v-model="kor[c.kunci]" type="checkbox"> {{ c.label }}</span></label>
             </div>
           </div>
           <label class="st-label mt-4">Catatan<textarea v-model="kor.catatan" class="st-isian" rows="2" maxlength="500" /></label>
