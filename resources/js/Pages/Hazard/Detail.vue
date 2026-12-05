@@ -15,6 +15,7 @@ import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import type { HalamanDetailBahaya } from '../../types';
 import Dialog from '../../Components/Dialog.vue';
+import Ikon from '../../Components/Energi/Ikon.vue';
 import { useDialog } from '../../dialog';
 import { salinTeks } from '../../salin';
 const { dialog, tanya, batal, lanjut } = useDialog();
@@ -65,6 +66,7 @@ async function hapus() {
 
 /* ── bagikan ── */
 const tersalin = ref<'ya' | 'gagal' | null>(null);
+const tekswaTerbuka = ref(false);
 
 async function salinWa() {
   tersalin.value = (await salinTeks(props.wa.teks)) ? 'ya' : 'gagal';
@@ -85,8 +87,6 @@ const rinci: Array<[string, string | null]> = [
 ];
 
 const label = 'block text-[11.5px] font-bold uppercase tracking-wide text-stone-500 mb-1.5';
-const tombolLain = 'inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 '
-  + 'text-[12px] font-bold text-stone-600 hover:border-stone-300 hover:text-cam-ink transition';
 </script>
 
 <template>
@@ -114,21 +114,32 @@ const tombolLain = 'inline-flex items-center gap-1.5 rounded-xl border border-st
           </p>
         </div>
 
-        <a :href="tautan.kembali"
-           class="text-[12px] font-semibold text-stone-500 hover:text-cam-ink shrink-0">← Kembali</a>
+        <!-- -mr-3 / -ml-3: tombol hantu tidak berbidang, jadi bantalan
+             12 px-nya terbaca sebagai jarak salah; ikonnya disejajarkan
+             dengan tepi isi kartu. -->
+        <a :href="tautan.kembali" class="eq-tombol eq-tombol-kecil eq-tombol-hantu shrink-0 -mr-3">
+          <Ikon nama="arrow-left" />Kembali
+        </a>
       </div>
 
-      <!-- Bagikan: tiga jalan keluar laporan, seperti kartu v3.0. -->
-      <div class="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-stone-100">
-        <button type="button" :class="tombolLain" @click="salinWa">
-          {{ tersalin === 'ya' ? '✓ Tersalin' : tersalin === 'gagal' ? 'Gagal menyalin' : '📋 Salin teks WA' }}
+      <!-- Bagikan: tiga jalan keluar laporan, seperti kartu v3.0 — tiga
+           tombol 34 px berikon, bukan emoji yang tingginya berbeda tiap
+           perangkat. -->
+      <div class="eq-tombol-deret mt-4 pt-4 border-t border-stone-100">
+        <button type="button" class="eq-tombol eq-tombol-kecil eq-tombol-garis" @click="salinWa">
+          <Ikon :nama="tersalin === 'ya' ? 'check' : 'copy'" />
+          {{ tersalin === 'ya' ? 'Tersalin' : tersalin === 'gagal' ? 'Gagal menyalin' : 'Salin teks WA' }}
         </button>
-        <a :href="wa.tautan" target="_blank" rel="noopener" :class="tombolLain">💬 Kirim ke WhatsApp</a>
-        <a :href="tautan.cetak" target="_blank" rel="noopener" :class="tombolLain">🖨 Cetak / PDF</a>
+        <a :href="wa.tautan" target="_blank" rel="noopener" class="eq-tombol eq-tombol-kecil eq-tombol-wa">
+          <Ikon nama="message-circle" />Kirim ke WhatsApp
+        </a>
+        <a :href="tautan.cetak" target="_blank" rel="noopener" class="eq-tombol eq-tombol-kecil eq-tombol-garis">
+          <Ikon nama="printer" />Cetak / PDF
+        </a>
 
-        <details class="w-full mt-1">
-          <summary class="cursor-pointer text-[11.5px] font-semibold text-stone-400 hover:text-cam-ink">
-            Lihat teks WhatsApp
+        <details class="w-full mt-1" @toggle="tekswaTerbuka = ($event.target as HTMLDetailsElement).open">
+          <summary class="eq-tombol eq-tombol-kecil eq-tombol-hantu w-fit -ml-3">
+            <Ikon :nama="tekswaTerbuka ? 'eye-off' : 'eye'" />{{ tekswaTerbuka ? 'Sembunyikan teks WhatsApp' : 'Lihat teks WhatsApp' }}
           </summary>
           <pre class="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-stone-50 border border-stone-100
                       p-3 text-[11.5px] leading-relaxed text-stone-700 font-sans">{{ wa.teks }}</pre>
@@ -164,7 +175,7 @@ const tombolLain = 'inline-flex items-center gap-1.5 rounded-xl border border-st
 
       <div v-if="r.rekomendasi || r.hirarki" class="mt-4 pt-4 border-t border-stone-100">
         <p v-if="r.hirarki" class="text-[12.5px]">
-          <span class="text-stone-400">Hirarki pengendalian:</span>
+          <span class="text-stone-400">Hirarki pengendalian: </span>
           <span class="font-semibold text-cam-ink">{{ r.hirarki }}</span>
         </p>
         <p v-if="r.rekomendasi" class="text-[12.5px] text-cam-ink mt-1.5 leading-relaxed whitespace-pre-line">
@@ -237,16 +248,19 @@ const tombolLain = 'inline-flex items-center gap-1.5 rounded-xl border border-st
       <p v-if="form.errors.status" class="text-[11.5px] text-red-600 mt-2">{{ form.errors.status }}</p>
       <p v-if="form.errors.batas_akhir" class="text-[11.5px] text-red-600 mt-2">{{ form.errors.batas_akhir }}</p>
 
-      <div class="flex flex-wrap items-center gap-2 mt-4">
+      <div class="eq-tombol-deret mt-4">
         <button type="button" :disabled="form.processing || fotoKurang" @click="simpan"
-                class="eq-btn-utama disabled:opacity-40" style="flex:none;padding:10px 20px">
+                class="eq-tombol eq-tombol-utama">
+          <Ikon :nama="form.status === 'Closed' ? 'circle-check' : 'save'" />
           {{ form.processing ? 'Menyimpan…' : 'Simpan Tindak Lanjut' }}
         </button>
 
+        <!-- Hapus tetap jauh di kanan dan berbentuk garis merah, bukan
+             bidang merah: tindakan yang jarang dan tidak dapat dibatalkan
+             tidak boleh lebih menonjol daripada Simpan di sebelahnya. -->
         <button v-if="admin" type="button" :disabled="menghapus" @click="hapus"
-                class="ml-auto rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[12px]
-                       font-bold text-red-700 hover:bg-red-100 transition disabled:opacity-40">
-          Hapus laporan
+                class="eq-tombol eq-tombol-kecil eq-tombol-hapus ml-auto">
+          <Ikon nama="x" />Hapus laporan
         </button>
       </div>
     </div>

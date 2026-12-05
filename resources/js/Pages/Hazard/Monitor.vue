@@ -38,6 +38,7 @@ import { onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import type { HalamanMonitorBahaya } from '../../types';
 import GaleriFoto from '../../Components/GaleriFoto.vue';
+import Ikon from '../../Components/Energi/Ikon.vue';
 import DialogRegister from '../../Components/DialogRegister.vue';
 import DialogTutupBahaya from '../../Components/DialogTutupBahaya.vue';
 import type { LaporanBahaya } from '../../types';
@@ -189,43 +190,41 @@ const pilihan =
           {{ memuat ? 'memuat…' : `${halaman.total} laporan` }}
         </span>
 
-        <button type="button" @click="reset"
-                class="px-3 py-2.5 text-[12.5px] font-semibold text-stone-400 hover:text-cam-ink">
-          Reset
+        <!-- 40 px, setinggi kotak saringan di sebelahnya. -->
+        <button type="button" class="eq-tombol eq-tombol-hantu" @click="reset">
+          <Ikon nama="rotate-ccw" />Reset
         </button>
 
-        <a :href="tautan.buat"
-           class="lime-gradient shadow-glow rounded-xl text-white px-4 py-2.5 text-[12.5px]
-                  font-bold hover:brightness-105 transition">+ Buat Laporan</a>
+        <a :href="tautan.buat" class="eq-tombol eq-tombol-utama">
+          <Ikon nama="plus" :tebal="2.4" />Buat Laporan
+        </a>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 mt-2.5 pt-2.5 border-t border-stone-100">
+      <div class="eq-tombol-deret mt-2.5 pt-2.5 border-t border-stone-100">
         <span class="text-[11px] font-bold uppercase tracking-wide text-stone-400 px-1">
           Ekspor hasil saringan
         </span>
-        <a :href="tautan.csv"
-           class="rounded-lg border border-stone-200 px-3 py-1.5 text-[11.5px] font-bold text-stone-600
-                  hover:border-cam-lime hover:bg-cam-lime-soft transition">⤓ Excel (CSV)</a>
-        <a :href="tautan.cetak" target="_blank" rel="noopener"
-           class="rounded-lg border border-stone-200 px-3 py-1.5 text-[11.5px] font-bold text-stone-600
-                  hover:border-cam-lime hover:bg-cam-lime-soft transition">⎙ PDF</a>
-        <a :href="tautan.wa" target="_blank" rel="noopener"
-           class="rounded-lg bg-[#25D366] text-white px-3 py-1.5 text-[11.5px] font-bold
-                  hover:brightness-105 transition">Bagikan ke Grup WA</a>
-        <a :href="tautan.pengingat"
-           class="ml-auto rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11.5px]
-                  font-bold text-amber-700 hover:bg-amber-100 transition">Pengingat PIC →</a>
+        <a :href="tautan.csv" class="eq-tombol eq-tombol-kecil eq-tombol-garis">
+          <Ikon nama="file-spreadsheet" />Excel (CSV)
+        </a>
+        <a :href="tautan.cetak" target="_blank" rel="noopener" class="eq-tombol eq-tombol-kecil eq-tombol-garis">
+          <Ikon nama="printer" />PDF
+        </a>
+        <a :href="tautan.wa" target="_blank" rel="noopener" class="eq-tombol eq-tombol-kecil eq-tombol-wa">
+          <Ikon nama="message-circle" />Bagikan ke Grup WA
+        </a>
+        <a :href="tautan.pengingat" class="eq-tombol eq-tombol-kecil eq-tombol-kuning sm:ml-auto">
+          <Ikon nama="bell-ring" />Pengingat PIC<Ikon nama="arrow-right" />
+        </a>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 mt-2.5 pt-2.5 border-t border-stone-100">
+      <div class="eq-tombol-deret mt-2.5 pt-2.5 border-t border-stone-100">
         <span class="text-[11px] font-bold uppercase tracking-wide text-stone-400 px-1">
           Lembar terkendali
         </span>
 
-        <button type="button" @click="registerTerbuka = true"
-                class="rounded-lg border border-cam-lime bg-cam-lime-soft px-3 py-1.5 text-[11.5px]
-                       font-bold text-cam-lime-deep hover:brightness-95 transition">
-          ⤓ Register Tindakan Perbaikan (.xlsx)
+        <button type="button" class="eq-tombol eq-tombol-kecil eq-tombol-lembut" @click="registerTerbuka = true">
+          <Ikon nama="file-down" />Register Tindakan Perbaikan (.xlsx)
         </button>
 
         <span class="text-[11px] text-stone-400">
@@ -305,16 +304,23 @@ const pilihan =
               </td>
 
               <td data-kolom="Aksi">
+                <!-- Tiga tombol mini 30 px: Detail bertulisan, Proses dan Tutup
+                     bujur sangkar berikon — sama tinggi, berjarak sama.
+
+                     Detail sengaja TANPA ikon panah. Lebar terkecil kolom
+                     Aksi ditentukan tombol terlebarnya, dan panah 14 px itu
+                     membuat tabel 2 px lebih lebar daripada wadahnya pada
+                     layar 1440 — tabelPas.ts lalu menumpuknya menjadi kartu. -->
                 <div class="eq-aksi">
-                  <Link :href="r.url" class="eq-detail">Detail</Link>
+                  <Link :href="r.url" class="eq-tombol eq-tombol-mini eq-tombol-garis">Detail</Link>
                   <button v-if="r.status !== 'In Progress' && r.status !== 'Closed'" type="button"
-                          class="eq-aksi-cepat is-proses" :disabled="memproses === r.id"
+                          class="eq-tombol eq-tombol-mini eq-tombol-ikon eq-tombol-kuning" :disabled="memproses === r.id"
                           :title="`Tandai ${r.kode} sedang diproses`" :aria-label="`Proses ${r.kode}`"
-                          @click="proses(r)">▶</button>
+                          @click="proses(r)"><Ikon nama="play" /></button>
                   <button v-if="r.status !== 'Closed'" type="button"
-                          class="eq-aksi-cepat is-tutup"
+                          class="eq-tombol eq-tombol-mini eq-tombol-ikon eq-tombol-hijau"
                           :title="`Tutup ${r.kode} dengan foto tindak lanjut`" :aria-label="`Tutup ${r.kode}`"
-                          @click="ditutup = r">✓</button>
+                          @click="ditutup = r"><Ikon nama="check" :tebal="2.6" /></button>
                 </div>
               </td>
             </tr>
@@ -325,15 +331,14 @@ const pilihan =
       <div v-if="!laporan.length" class="p-14 text-center">
         <template v-if="adaSaringan">
           <p class="text-[13px] text-stone-400">Tidak ada laporan yang cocok dengan saringan.</p>
-          <button type="button" @click="reset"
-                  class="inline-block mt-3 text-[12.5px] font-bold text-cam-lime-deep hover:underline">
-            Hapus saringan →
+          <button type="button" class="eq-tombol eq-tombol-kecil eq-tombol-garis mt-3" @click="reset">
+            <Ikon nama="rotate-ccw" />Hapus saringan
           </button>
         </template>
         <template v-else>
           <p class="text-[13px] text-stone-400">Belum ada laporan bahaya.</p>
-          <a :href="tautan.buat" class="inline-block mt-3 text-[12.5px] font-bold text-cam-lime-deep hover:underline">
-            Buat laporan pertama →
+          <a :href="tautan.buat" class="eq-tombol eq-tombol-kecil eq-tombol-utama mt-3">
+            <Ikon nama="plus" :tebal="2.4" />Buat laporan pertama
           </a>
         </template>
       </div>
@@ -343,7 +348,8 @@ const pilihan =
       <component v-for="(t, i) in halaman.tautan" :key="i"
                  :is="t.url ? Link : 'span'" :href="t.url ?? undefined"
                  :only="HANYA" preserve-state preserve-scroll
-                 class="min-w-[36px] text-center rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition"
+                 class="inline-flex h-[34px] min-w-[34px] items-center justify-center rounded-[10px] border px-3
+                        text-[12px] font-semibold transition"
                  :class="t.aktif
                    ? 'bg-[color:var(--eq-aksen,#13806B)] text-white border-transparent'
                    : t.url ? 'bg-white text-stone-600 border-stone-200 hover:border-stone-400'
@@ -486,44 +492,11 @@ const pilihan =
   white-space: nowrap;
 }
 
-/* ── aksi ── */
-.eq-detail {
-  display: inline-block;
-  padding: .3rem .7rem;
-  border: 1px solid #E7E5E4;
-  border-radius: .5rem;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #57534E;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: all .15s;
-}
-
-.eq-detail:hover { border-color: var(--eq-aksen); background: var(--eq-aksen-tipis); color: #C2410C; }
-
-/* Aksi cepat v3.0 — ▶ proses, ✓ tutup. Satu baris dengan Detail;
-   dibiarkan turun baris bila kolomnya sempit. */
-.eq-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
-
-.eq-aksi-cepat {
-  display: inline-grid;
-  place-items: center;
-  width: 1.85rem;
-  height: 1.7rem;
-  border-radius: .5rem;
-  border: 1px solid #E7E5E4;
-  background: #FFFFFF;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: all .15s;
-}
-.eq-aksi-cepat:disabled { opacity: .4; cursor: progress; }
-.eq-aksi-cepat.is-proses { color: #B45309; }
-.eq-aksi-cepat.is-proses:hover { border-color: #F59E0B; background: #FFFBEB; }
-.eq-aksi-cepat.is-tutup { color: #15803D; }
-.eq-aksi-cepat.is-tutup:hover { border-color: #22C55E; background: #F0FDF4; }
+/* ── aksi ──
+   Detail, Proses, dan Tutup memakai tombol bersama eq-tombol-mini
+   (eq-visual.css). Satu baris; dibiarkan turun baris bila kolomnya
+   sempit, dan pada mode kartu tetap sebaris di samping labelnya. */
+.eq-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 /* Kelas AAA/AA/A di samping risiko, dan tenggat di bawah status. */
 .eq-level {
@@ -691,9 +664,6 @@ const pilihan =
 [data-tema='gelap'] .eq-tabel tbody tr:hover td { background: #101A26; }
 [data-tema='gelap'] .eq-uraian { color: #F5F5F4; }
 [data-tema='gelap'] .eq-pil-abu { background: #1E2E42; color: #A8A29E; }
-[data-tema='gelap'] .eq-detail { border-color: #1E2E42; color: #A8A29E; }
-[data-tema='gelap'] .eq-detail:hover { background: #1E2E42; color: #FDBA74; }
-[data-tema='gelap'] .eq-aksi-cepat { background: transparent; border-color: #1E2E42; }
 [data-tema='gelap'] .eq-level { color: #A8A29E; }
 [data-tema='gelap'] .eq-tabel tbody tr { border-color: #1E2E42; }
 </style>

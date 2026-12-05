@@ -22,6 +22,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import type { HalamanBuatBahaya } from '../../types';
+import Ikon from '../../Components/Energi/Ikon.vue';
 
 const props = defineProps<HalamanBuatBahaya>();
 
@@ -374,8 +375,8 @@ const kartu = 'bg-white rounded-2xl shadow-card border border-stone-100 p-5 scro
             <img :src="p.url" :alt="`Foto temuan ${i + 1}`"
                  class="w-20 h-20 object-cover rounded-lg border border-stone-200">
             <button type="button" :aria-label="`Buang foto ${i + 1}`"
-                    class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white text-[11px] font-bold"
-                    @click="buangFoto('foto', i)">×</button>
+                    class="absolute -top-1.5 -right-1.5 grid w-5 h-5 place-items-center rounded-full bg-red-600 text-white shadow"
+                    @click="buangFoto('foto', i)"><Ikon nama="x" :ukuran="12" :tebal="3" /></button>
           </figure>
         </div>
         <p v-if="galat('foto')" class="text-[11.5px] text-red-600 mt-1">{{ galat('foto') }}</p>
@@ -501,22 +502,19 @@ const kartu = 'bg-white rounded-2xl shadow-card border border-stone-100 p-5 scro
             <img :src="p.url" :alt="`Foto tindak lanjut ${i + 1}`"
                  class="w-20 h-20 object-cover rounded-lg border border-stone-200">
             <button type="button" :aria-label="`Buang foto tindak lanjut ${i + 1}`"
-                    class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white text-[11px] font-bold"
-                    @click="buangFoto('foto_tindaklanjut', i)">×</button>
+                    class="absolute -top-1.5 -right-1.5 grid w-5 h-5 place-items-center rounded-full bg-red-600 text-white shadow"
+                    @click="buangFoto('foto_tindaklanjut', i)"><Ikon nama="x" :ukuran="12" :tebal="3" /></button>
           </figure>
         </div>
         <p v-if="galat('foto_tindaklanjut')" class="text-[11.5px] text-red-600 mt-1">{{ galat('foto_tindaklanjut') }}</p>
       </div>
     </section>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <button type="submit" :disabled="form.processing"
-              class="eq-btn-utama disabled:opacity-40" style="flex:none;padding:11px 22px">
-        {{ form.processing ? 'Mengirim…' : 'Kirim Laporan' }}
+    <div class="eq-tombol-deret">
+      <button type="submit" :disabled="form.processing" class="eq-tombol eq-tombol-utama">
+        <Ikon nama="send" />{{ form.processing ? 'Mengirim…' : 'Kirim Laporan' }}
       </button>
-      <a :href="tautan.batal" class="px-4 py-2.5 text-[12.5px] font-semibold text-stone-400 hover:text-cam-ink">
-        Batal
-      </a>
+      <a :href="tautan.batal" class="eq-tombol eq-tombol-hantu">Batal</a>
       <p v-if="form.risiko === 'Tinggi'" class="text-[11.5px] text-red-600 font-semibold sm:ml-auto">
         Risiko TINGGI — petugas OHSE akan menerima surel peringatan.
       </p>

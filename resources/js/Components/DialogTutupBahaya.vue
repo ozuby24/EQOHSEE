@@ -12,6 +12,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import type { LaporanBahaya } from '../types';
+import Ikon from './Energi/Ikon.vue';
 
 const props = defineProps<{
   laporan: LaporanBahaya | null;
@@ -136,14 +137,11 @@ const label = 'block text-[11px] font-bold uppercase tracking-wide text-stone-50
 
         <p v-if="form.errors.status" class="text-[11.5px] text-red-600 mt-2">{{ form.errors.status }}</p>
 
-        <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
-          <button type="button" class="px-4 py-2.5 text-[12.5px] font-semibold text-stone-400 hover:text-cam-ink"
-                  @click="batal">Batal</button>
+        <div class="eq-tombol-deret mt-4 justify-end">
+          <button type="button" class="eq-tombol eq-tombol-hantu" @click="batal">Batal</button>
           <button type="button" :disabled="form.processing || fotoKurang"
-                  class="rounded-xl bg-emerald-600 px-4 py-2.5 text-[12.5px] font-bold text-white
-                         hover:bg-emerald-700 transition disabled:opacity-40"
-                  @click="simpan">
-            {{ form.processing ? 'Menyimpan…' : '✓ Tutup laporan' }}
+                  class="eq-tombol eq-tombol-sukses" @click="simpan">
+            <Ikon nama="circle-check" />{{ form.processing ? 'Menyimpan…' : 'Tutup laporan' }}
           </button>
         </div>
       </div>

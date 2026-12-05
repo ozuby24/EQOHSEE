@@ -683,18 +683,21 @@ class HazardController extends Controller
             'donat' => [
                 ['judul' => 'Status Penanganan',
                  'potong' => $analitik->donat('status', [
-                     'Closed' => '#16A34A', 'In Progress' => '#CA9A04', 'Open' => '#DC2626',
+                     'Closed' => '#16A34A', 'In Progress' => '#F59E0B', 'Open' => '#EF4444',
                  ])],
                 ['judul' => 'Tingkat Risiko',
-                 'potong' => $analitik->donat('risiko', [
-                     'Rendah' => '#2563EB', 'Sedang' => '#CA9A04', 'Tinggi' => '#DC2626',
-                 ])],
+                 /* Warna risiko yang SAMA dengan pil Monitor dan grafik
+                    Evaluasi (Hazard::WARNA_RISIKO). Sebelumnya Rendah biru di
+                    sini dan hijau limau di sana, sehingga warna yang sama
+                    berarti dua hal berbeda di dua halaman satu modul. */
+                 'potong' => $analitik->donat('risiko', Hazard::WARNA_RISIKO)],
             ],
 
             'golongan' => $golongan,
 
             'tren' => collect($tren)->map(fn ($v, $k) => [
                 'label'  => \Carbon\Carbon::parse($k.'-01')->translatedFormat('M'),
+                'panjang' => \Carbon\Carbon::parse($k.'-01')->translatedFormat('F Y'),
                 'nilai'  => $v,
                 'maks'   => $maksTren,
                 'tumpuk' => $trenTumpuk[$k],
@@ -874,7 +877,8 @@ class HazardController extends Controller
            dari yang terisi, urutan warnanya berubah dari bulan ke bulan
            — dan batang bertumpuk yang warnanya berpindah tempat tidak
            dapat dibaca sebagai perbandingan antar bulan. */
-        $warna = ['Tinggi' => '#DC2626', 'Sedang' => '#CA9A04', 'Rendah' => '#2563EB'];
+        $warna = ['Tinggi' => Hazard::WARNA_RISIKO['Tinggi'], 'Sedang' => Hazard::WARNA_RISIKO['Sedang'],
+                  'Rendah' => Hazard::WARNA_RISIKO['Rendah']];
 
         foreach ($kunci as $k) {
             $tumpuk[$k] = array_map(

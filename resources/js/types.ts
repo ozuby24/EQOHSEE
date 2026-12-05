@@ -1199,6 +1199,8 @@ export interface BarisGolongan {
 
 export interface BatangTren {
   label: string;
+  /** Label lengkap untuk keterangan grafik, mis. "Desember 2026". */
+  panjang?: string;
   nilai: number;
   /** Nilai tertinggi sepanjang tren, untuk menskalakan tinggi batang. */
   maks: number;
@@ -1527,6 +1529,8 @@ export interface HalamanEvaluasiBahaya {
   /** Selalu dua belas bulan, lama ke baru; maks/maksSisa sama di tiap baris. */
   tren: Array<{
     kunci: string; label: string; bulan: string;
+    /** Bulan kalender yang sedang berjalan (belum selesai) — diarsir. */
+    berjalan?: boolean;
     hazard: number; inspeksi: number; ditutup: number; sisa: number;
     maks: number; maksSisa: number;
   }>;

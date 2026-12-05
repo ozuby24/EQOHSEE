@@ -3627,3 +3627,109 @@ html:has(.jual-lugas){scroll-behavior:smooth;scroll-padding-top:5.5rem}
 .eq-chip-hak:focus-visible{outline:3px solid #A9CF5E;outline-offset:2px}
 @media (max-width:639px){.eq-chip-hak{display:none}}
 :root[data-tema="gelap"] .eq-chip-hak-uji{background:#123A34;color:#A9CF5E}
+
+/* ══════════════════════════════════════════════════════════════════
+   Tombol bersama v2 — .eq-tombol
+
+   Satu bentuk tombol untuk seluruh modul Hazard & Inspeksi. Sebelumnya
+   satu bilah alat memuat lima tombol dengan lima tinggi berbeda (30 px
+   sampai 42 px), sebagian berikon teks (⤓ ⎙ ▶ ✓), sebagian tidak — dan
+   deretan yang tingginya tidak sama terbaca sebagai susunan yang belum
+   selesai, bukan sebagai pilihan yang setara.
+
+   Ukurannya tiga dan hanya tiga, masing-masing dengan pasangan huruf,
+   ikon, sudut, dan bantalan yang tetap — supaya tombol di baris mana
+   pun selalu sebanding:
+     .eq-tombol           40 px  tindakan utama halaman
+     .eq-tombol-kecil     34 px  bilah alat, ekspor, saringan
+     .eq-tombol-mini      30 px  aksi per baris tabel
+   Bentuknya selebar isinya (min-width:fit-content, flex:none): tombol
+   tidak pernah memuai menjadi bilah, dan tidak pernah menyusut sampai
+   tulisannya keluar dari kotaknya.
+   ══════════════════════════════════════════════════════════════════ */
+.eq-tombol{--t-tinggi:40px;--t-pad:16px;--t-sudut:12px;--t-huruf:13px;--t-ikon:16px;
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  flex:0 0 auto;min-width:fit-content;height:var(--t-tinggi);padding:0 var(--t-pad);
+  border-radius:var(--t-sudut);border:1px solid transparent;
+  font-size:var(--t-huruf);font-weight:600;line-height:1;letter-spacing:-.005em;white-space:nowrap;
+  text-decoration:none;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;
+  transition:background-color .18s,border-color .18s,color .18s,box-shadow .2s,filter .18s,
+             transform .18s cubic-bezier(.21,.6,.35,1)}
+.eq-tombol svg{width:var(--t-ikon);height:var(--t-ikon);flex:none}
+.eq-tombol:hover{transform:translateY(-1px)}
+.eq-tombol:active{transform:translateY(0) scale(.98)}
+.eq-tombol:focus-visible{outline:none;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--eq-aksen,#13806B) 35%,transparent)}
+.eq-tombol:disabled,.eq-tombol[aria-disabled="true"]{opacity:.5;cursor:not-allowed;transform:none;filter:none}
+.eq-tombol-kecil{--t-tinggi:34px;--t-pad:12px;--t-sudut:10px;--t-huruf:12.5px;--t-ikon:15px;gap:6px}
+.eq-tombol-mini{--t-tinggi:30px;--t-pad:10px;--t-sudut:9px;--t-huruf:12px;--t-ikon:14px;gap:5px}
+/* Tombol ikon saja: bujur sangkar setinggi ukurannya. */
+.eq-tombol-ikon{width:var(--t-tinggi);padding:0}
+/* Baris tombol dengan jarak yang sama di mana pun. */
+.eq-tombol-deret{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+
+/* Utama — gradien aksen dengan kilau tipis di tepi atas. */
+.eq-tombol-utama{color:#fff;
+  background:linear-gradient(135deg,var(--eq-aksen-terang,#3A9A86) 0%,var(--eq-aksen,#13806B) 50%,var(--eq-aksen-gelap,#0F6656) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 6px 16px -8px color-mix(in srgb,var(--eq-aksen,#13806B) 85%,transparent),
+             0 1px 2px rgba(16,24,40,.12)}
+.eq-tombol-utama:hover{filter:brightness(1.06);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 12px 24px -12px color-mix(in srgb,var(--eq-aksen,#13806B) 90%,transparent),
+             0 1px 2px rgba(16,24,40,.12)}
+/* Garis — putih bergaris, ikonnya berwarna aksen. */
+.eq-tombol-garis{color:#344049;background:#fff;border-color:#E0E3DF;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.eq-tombol-garis svg{color:var(--eq-aksen,#13806B)}
+.eq-tombol-garis:hover{color:var(--eq-aksen-gelap,#0F6656);
+  border-color:color-mix(in srgb,var(--eq-aksen,#13806B) 50%,#E0E3DF);box-shadow:0 8px 18px -12px rgba(16,24,40,.4)}
+/* Lembut — latar aksen muda, untuk tindakan sekunder yang tetap menonjol. */
+.eq-tombol-lembut{color:var(--eq-aksen-gelap,#0F6656);
+  background:color-mix(in srgb,var(--eq-aksen,#13806B) 9%,#fff);border-color:color-mix(in srgb,var(--eq-aksen,#13806B) 24%,#fff)}
+.eq-tombol-lembut:hover{background:color-mix(in srgb,var(--eq-aksen,#13806B) 15%,#fff)}
+/* WhatsApp — hijau khasnya, supaya dikenali sebelum dibaca. */
+.eq-tombol-wa{color:#fff;background:linear-gradient(135deg,#2FD66E 0%,#1DAA52 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 16px -8px rgba(29,170,82,.8)}
+.eq-tombol-wa:hover{filter:brightness(1.05)}
+/* Sukses — penutupan / penyelesaian. */
+.eq-tombol-sukses{color:#fff;background:linear-gradient(135deg,#2BC163 0%,#15803D 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 6px 14px -8px rgba(21,128,61,.75)}
+.eq-tombol-sukses:hover{filter:brightness(1.06)}
+/* Kuning — tindakan yang mengingatkan (pengingat, proses). */
+.eq-tombol-kuning{color:#8A4B08;background:#FFF6E2;border-color:#F7D58F}
+.eq-tombol-kuning svg{color:#D97706}
+.eq-tombol-kuning:hover{background:#FFEDC2;border-color:#F0B54C}
+/* Hijau lembut — penutupan pada aksi per baris. Gradien penuh
+   .eq-tombol-sukses di lima belas baris sekaligus terlalu ramai; versi
+   lembut ini tetap terbaca "selesai" tanpa menenggelamkan isi tabel. */
+.eq-tombol-hijau{color:#166534;background:#ECFDF3;border-color:#B7EBC9}
+.eq-tombol-hijau svg{color:#16A34A}
+.eq-tombol-hijau:hover{background:#D9F8E5;border-color:#86D9A6}
+/* Hapus — garis merah: tindakan yang jarang dan tidak dapat dibatalkan,
+   sengaja kalah menonjol dari tindakan utama di sebelahnya. */
+.eq-tombol-hapus{color:#B91C1C;background:#fff;border-color:#F3C4C4}
+.eq-tombol-hapus svg{color:#DC2626}
+.eq-tombol-hapus:hover{background:#FEF2F2;border-color:#EBA0A0}
+/* Bahaya — tindakan yang tidak dapat dibatalkan. */
+.eq-tombol-bahaya{color:#fff;background:linear-gradient(135deg,#EF5350 0%,#C62828 100%);
+  box-shadow:0 6px 14px -8px rgba(198,40,40,.7)}
+.eq-tombol-bahaya:hover{filter:brightness(1.06)}
+/* Hantu — tanpa bidang sampai disentuh. */
+.eq-tombol-hantu{color:#66727A;background:transparent}
+.eq-tombol-hantu:hover{color:#1B2024;background:#F1F2EE;transform:none}
+
+:root[data-tema="gelap"] .eq-tombol-garis{color:#D3DEE2;background:#16232A;border-color:#2A3B42;box-shadow:none}
+:root[data-tema="gelap"] .eq-tombol-garis svg{color:var(--eq-aksen-lembut,#7FC8B6)}
+:root[data-tema="gelap"] .eq-tombol-garis:hover{color:#fff;border-color:color-mix(in srgb,var(--eq-aksen,#13806B) 60%,#2A3B42)}
+:root[data-tema="gelap"] .eq-tombol-lembut{color:#BFE9DC;
+  background:color-mix(in srgb,var(--eq-aksen,#13806B) 20%,#16232A);border-color:color-mix(in srgb,var(--eq-aksen,#13806B) 40%,#16232A)}
+:root[data-tema="gelap"] .eq-tombol-lembut:hover{background:color-mix(in srgb,var(--eq-aksen,#13806B) 30%,#16232A)}
+:root[data-tema="gelap"] .eq-tombol-kuning{color:#F6C76B;background:#2A2112;border-color:#5C4316}
+:root[data-tema="gelap"] .eq-tombol-kuning svg{color:#F6C76B}
+:root[data-tema="gelap"] .eq-tombol-kuning:hover{background:#33281A;border-color:#7A5A1F}
+:root[data-tema="gelap"] .eq-tombol-hijau{color:#86EFAC;background:#0F2419;border-color:#1E4A30}
+:root[data-tema="gelap"] .eq-tombol-hijau svg{color:#4ADE80}
+:root[data-tema="gelap"] .eq-tombol-hijau:hover{background:#143020;border-color:#2B6A44}
+:root[data-tema="gelap"] .eq-tombol-hapus{color:#FCA5A5;background:transparent;border-color:#5F2326}
+:root[data-tema="gelap"] .eq-tombol-hapus svg{color:#F87171}
+:root[data-tema="gelap"] .eq-tombol-hapus:hover{background:#2C1315;border-color:#8A2F33}
+:root[data-tema="gelap"] .eq-tombol-hantu{color:#9FB0B6}
+:root[data-tema="gelap"] .eq-tombol-hantu:hover{color:#E8F0F2;background:#1A272C}

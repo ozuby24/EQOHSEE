@@ -16,6 +16,7 @@ import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import type { HalamanTemuanBerulang } from '../../types';
 import DonatKategori from '../../Components/DonatKategori.vue';
+import Ikon from '../../Components/Energi/Ikon.vue';
 
 const props = defineProps<HalamanTemuanBerulang>();
 
@@ -175,8 +176,21 @@ const pilih = 'ring-focus rounded-xl border border-stone-200 bg-white pl-3 pr-9 
               <tr class="border-b border-stone-50 hover:bg-stone-50/60 cursor-pointer"
                   @click="buka = buka === i ? null : i">
                 <td class="px-4 py-3">
-                  <span class="block font-bold text-cam-ink">{{ g.perihal }}</span>
-                  <span class="block text-[11px] text-stone-400 mt-0.5">{{ g.lokasi }}</span>
+                  <!-- Baris tetap dapat diklik di mana saja; tombol ini yang
+                       membuatnya terjangkau papan ketik dan pembaca layar, dan
+                       memberi tanda bahwa barisnya dapat dibuka. -->
+                  <div class="flex items-start gap-2.5">
+                    <button type="button" class="eq-tombol eq-tombol-mini eq-tombol-ikon eq-tombol-garis blg-buka"
+                            :class="{ 'blg-buka-aktif': buka === i }" :aria-expanded="buka === i"
+                            :aria-label="`${buka === i ? 'Tutup' : 'Buka'} rincian ${g.perihal} di ${g.lokasi}`"
+                            @click.stop="buka = buka === i ? null : i">
+                      <Ikon nama="chevron-down" />
+                    </button>
+                    <div class="min-w-0">
+                      <span class="block font-bold text-cam-ink">{{ g.perihal }}</span>
+                      <span class="block text-[11px] text-stone-400 mt-0.5">{{ g.lokasi }}</span>
+                    </div>
+                  </div>
                 </td>
                 <td v-if="banyakPerusahaan" class="px-4 py-3 text-stone-500">
                   {{ g.perusahaan ?? '—' }}
@@ -201,8 +215,8 @@ const pilih = 'ring-focus rounded-xl border border-stone-200 bg-white pl-3 pr-9 
                 <td class="px-4 py-3">
                   <div class="flex items-end gap-[2px] h-6" aria-hidden="true">
                     <span v-for="(b, j) in g.bulanan" :key="j" class="blg-titik-bulan"
-                          :style="{ height: tinggiTitik(b.nilai),
-                                    background: b.nilai ? 'var(--eq-aksen-gelap)' : '#E7E5E4' }"></span>
+                          :class="b.nilai ? 'blg-titik-isi' : 'blg-titik-kosong'"
+                          :style="{ height: tinggiTitik(b.nilai) }"></span>
                   </div>
                   <span class="sr-only">
                     {{ g.bulanan.map((b) => `${b.label} ${b.nilai}`).join(', ') }}
@@ -279,5 +293,12 @@ const pilih = 'ring-focus rounded-xl border border-stone-200 bg-white pl-3 pr-9 
 .blg-hz { background: #FEF3C7; color: #92400E; }
 .blg-in { background: #E0F2FE; color: #075985; }
 
-.blg-titik-bulan { width: 5px; border-radius: 2px 2px 0 0; flex: none; }
+.blg-titik-bulan { width: 6px; border-radius: 3px 3px 1px 1px; flex: none; }
+.blg-titik-isi { background: linear-gradient(180deg, var(--eq-aksen-terang, #3A9A86), var(--eq-aksen-gelap, #0F6656)); }
+.blg-titik-kosong { background: #E7E5E4; }
+
+.blg-buka svg { transition: transform .2s cubic-bezier(.21, .6, .35, 1); }
+.blg-buka-aktif svg { transform: rotate(180deg); }
+
+[data-tema='gelap'] .blg-titik-kosong { background: #2A3A40; }
 </style>

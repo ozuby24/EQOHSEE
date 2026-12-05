@@ -10,6 +10,7 @@
 import { ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import type { HalamanPengingat } from '../../types';
+import Ikon from '../../Components/Energi/Ikon.vue';
 
 defineProps<HalamanPengingat>();
 
@@ -62,29 +63,32 @@ function alih(id: number) {
           </div>
         </div>
 
-        <div class="flex flex-wrap gap-2 min-w-0 max-w-full">
-          <a :href="p.wa" target="_blank" rel="noopener"
-             class="rounded-xl bg-[#25D366] text-white px-4 py-2.5 text-[12px] font-bold
-                    hover:brightness-105 transition">
-            WhatsApp<template v-if="!p.punyaNomor"> (pilih grup)</template>
+        <!-- Tiga jalan, satu ukuran (34 px): WA hijau khasnya, email
+             bergaris, dan "isi email" kuning karena itu pekerjaan yang
+             belum selesai, bukan jalan kirim. -->
+        <div class="eq-tombol-deret min-w-0 max-w-full">
+          <a :href="p.wa" target="_blank" rel="noopener" class="eq-tombol eq-tombol-kecil eq-tombol-wa">
+            <Ikon nama="message-circle" />WhatsApp<template v-if="!p.punyaNomor"> (pilih grup)</template>
           </a>
 
-          <a v-if="p.mail" :href="p.mail"
-             class="rounded-xl border border-stone-200 px-4 py-2.5 text-[12px] font-bold text-stone-600
-                    hover:bg-stone-50 transition">Email PIC</a>
-          <a v-else :href="p.urlEdit"
-             class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[12px] font-bold
-                    text-amber-700 hover:bg-amber-100 transition">Isi email PIC</a>
+          <a v-if="p.mail" :href="p.mail" class="eq-tombol eq-tombol-kecil eq-tombol-garis">
+            <Ikon nama="mail" />Email PIC
+          </a>
+          <a v-else :href="p.urlEdit" class="eq-tombol eq-tombol-kecil eq-tombol-kuning">
+            <Ikon nama="pencil" />Isi email PIC
+          </a>
 
-          <a :href="p.urlLihat"
-             class="rounded-xl border border-stone-200 px-4 py-2.5 text-[12px] font-bold text-stone-600
-                    hover:bg-stone-50 transition">Lihat</a>
+          <a :href="p.urlLihat" class="eq-tombol eq-tombol-kecil eq-tombol-garis">
+            <Ikon nama="eye" />Lihat
+          </a>
         </div>
       </div>
 
       <div class="mt-4 pt-3.5 border-t border-stone-100">
-        <button type="button" @click="alih(p.id)"
-                class="text-[12px] font-bold text-cam-lime-deep hover:underline">
+        <!-- -ml-3: ikon tombol hantu sejajar dengan tepi isi kartu. -->
+        <button type="button" class="eq-tombol eq-tombol-kecil eq-tombol-hantu -ml-3" :aria-expanded="terbentang === p.id"
+                @click="alih(p.id)">
+          <Ikon :nama="terbentang === p.id ? 'chevron-up' : 'chevron-down'" />
           {{ terbentang === p.id ? 'Sembunyikan isi pesan' : 'Lihat isi pesan pengingat' }}
         </button>
 

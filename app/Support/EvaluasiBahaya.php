@@ -1044,10 +1044,15 @@ final class EvaluasiBahaya
         $maks = max(1, ...array_map(fn ($v) => max($v['hazard'], $v['ditutup'], $v['inspeksi']), array_values($isi)));
         $maksSisa = max(1, ...array_column($isi, 'sisa'));
 
+        /* Bulan yang belum selesai diarsir di grafiknya: kolomnya selalu
+           tampak turun karena bulannya baru berjalan sebagian. */
+        $bulanIni = Waktu::kini()->format('Y-m');
+
         return array_map(fn ($k) => [
             'kunci'    => $k,
             'label'    => Carbon::parse($k.'-01')->translatedFormat('M'),
             'bulan'    => Carbon::parse($k.'-01')->translatedFormat('F Y'),
+            'berjalan' => $k === $bulanIni,
             'hazard'   => $isi[$k]['hazard'],
             'inspeksi' => $isi[$k]['inspeksi'],
             'ditutup'  => $isi[$k]['ditutup'],
