@@ -28,7 +28,7 @@
  *
  * ── Di layar sempit tabelnya menumpuk, tidak menggeser ──
  *
- * Satu markup, dua rupa: di bawah 64rem tiap baris menjadi kartu
+ * Satu markup, dua rupa: sampai 72rem tiap baris menjadi kartu
  * berlabel lewat CSS. Tabel sebelas kolom yang digeser mendatar di
  * ponsel berarti kode laporan hilang dari layar tepat ketika orangnya
  * menggulir untuk melihat statusnya — dan laporan bahaya memang
@@ -314,11 +314,11 @@ const pilihan =
                 <div class="eq-aksi">
                   <Link :href="r.url" class="eq-tombol eq-tombol-mini eq-tombol-garis">Detail</Link>
                   <button v-if="r.status !== 'In Progress' && r.status !== 'Closed'" type="button"
-                          class="eq-tombol eq-tombol-mini eq-tombol-ikon eq-tombol-kuning" :disabled="memproses === r.id"
+                          class="eq-tombol eq-tombol-mini eq-tombol-ikon eq-tombol-kuning eq-aksi-ikon" :disabled="memproses === r.id"
                           :title="`Tandai ${r.kode} sedang diproses`" :aria-label="`Proses ${r.kode}`"
                           @click="proses(r)"><Ikon nama="play" /></button>
                   <button v-if="r.status !== 'Closed'" type="button"
-                          class="eq-tombol eq-tombol-mini eq-tombol-ikon eq-tombol-hijau"
+                          class="eq-tombol eq-tombol-mini eq-tombol-ikon eq-tombol-hijau eq-aksi-ikon"
                           :title="`Tutup ${r.kode} dengan foto tindak lanjut`" :aria-label="`Tutup ${r.kode}`"
                           @click="ditutup = r"><Ikon nama="check" :tebal="2.6" /></button>
                 </div>
@@ -461,6 +461,14 @@ const pilihan =
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+
+  /* Selalu boleh patah baris, apa pun kelas selnya. tabelPas.ts
+     menandai sel yang diawali kode dan berteks total ≤ 40 huruf sebagai
+     sel angka (nowrap) — "HR-2026-0238" + "APAR di Port kedaluwarsa."
+     lolos ambang itu, dan satu uraian pendek yang dilarang patah membuat
+     kolom pertama 172 px alih-alih 100 px: tabelnya tidak muat lagi di
+     tablet mendatar 1194 px dan seluruhnya ditumpuk menjadi kartu. */
+  white-space: normal;
 }
 
 .eq-terlapor {
@@ -494,9 +502,26 @@ const pilihan =
 
 /* ── aksi ──
    Detail, Proses, dan Tutup memakai tombol bersama eq-tombol-mini
-   (eq-visual.css). Satu baris; dibiarkan turun baris bila kolomnya
-   sempit, dan pada mode kartu tetap sebaris di samping labelnya. */
-.eq-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+   (eq-visual.css). Di tabel kolom Aksi sesempit tombol Detail, jadi
+   ketiganya bersusun: grid satu kolom meregangkan ▶ dan ✓ selebar
+   Detail sehingga tumpukannya rata dan sama lebar, bukan tiga tombol
+   beda lebar yang rata kiri. Lebar terkecil grid = tombol terlebar,
+   sama dengan susunan flex sebelumnya, jadi lebar tabel tidak berubah.
+   Pada mode kartu (tabel-tumpuk) ketiganya sebaris selebar isinya. */
+/* Lajur `auto`, bukan minmax(0, 1fr): batas bawah nol membuat lebar
+   terkecil sel ini 30 px sementara Detail tetap 55 px (min-width
+   fit-content) — tabel terukur 16 px kelebaran dan ditumpuk. */
+.eq-aksi { display: grid; grid-template-columns: auto; gap: 6px; }
+/* Tombol ikon membawa lebar tetap (bujur sangkar) yang menahan
+   peregangan grid; dilepas di tabel, dikembalikan di mode kartu. */
+.eq-aksi > * { width: auto; }
+.tabel-tumpuk .eq-aksi {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: start;
+}
+.tabel-tumpuk .eq-aksi > .eq-aksi-ikon { width: var(--t-tinggi); }
 
 /* Kelas AAA/AA/A di samping risiko, dan tenggat di bawah status. */
 .eq-level {
@@ -519,8 +544,8 @@ const pilihan =
 
 /* ══ layar sedang: tabel yang sama, dirapatkan supaya MUAT ══
 
-   Antara 64rem dan 84rem tabel sebelas kolom ini lebih lebar daripada
-   ruang yang tersedia — 1028 piksel berbanding 852 pada layar 1150.
+   Antara 72rem dan 90rem tabel sebelas kolom ini lebih lebar daripada
+   ruang yang tersedia (1122 piksel berbanding 896 pada layar 1194).
    Yang dikurangi adalah KEPADATANNYA, bukan kolomnya: tepian sel,
    ukuran huruf, dan ukuran petak fotonya. Membuang kolom akan
    menghilangkan justru yang dicari orang di halaman ini, sementara
@@ -529,8 +554,16 @@ const pilihan =
 
    Lencana dibiarkan turun baris di sini. "In Progress" dan "Unsafe
    Condition" yang tidak boleh terpotong sendirian memaksa dua kolom
-   selebar 209 piksel untuk teks yang, dalam dua baris, cukup 130. */
-@media (min-width: 65.5625rem) and (max-width: 84rem) {
+   selebar 209 piksel untuk teks yang, dalam dua baris, cukup 130.
+
+   Batas atasnya 89,9375rem (1439 px), dinaikkan dari 84rem sesudah
+   v3.0 menambah tingkat AAA/AA/A, tenggat, dan aksi cepat: lebar
+   terkecil tabel berukuran penuh kini 1122 px, sedangkan ruangnya
+   lebar layar − 298 px. Dengan batas 84rem, layar 1345–1419 px — laptop
+   1366 di antaranya — tidak mendapat tabel penuh maupun tabel rapat,
+   dan tabelPas.ts menumpuk seluruhnya menjadi kartu. Tabel penuh mulai
+   1440 px (1142 px ruang, longgar 20 px). */
+@media (min-width: 72.0625rem) and (max-width: 89.9375rem) {
   .eq-tabel { font-size: 11px; }
 
   .eq-tabel thead th { padding: .5rem .3rem; font-size: 9px; }
@@ -568,7 +601,7 @@ const pilihan =
    melihat status — dan laporan bahaya memang dibaca dari ponsel di
    lapangan.
 
-   Ambangnya 64rem (1024px) — dan angka itu sempat dinaikkan ke 84rem,
+   Ambang kartu ini sempat dinaikkan ke 84rem,
    lalu DIKEMBALIKAN.
 
    Alasan menaikkannya terdengar benar: lebar terkecil tabel ini 1029px
@@ -586,18 +619,20 @@ const pilihan =
    perangkat paling lazim dipakai pengawas di ruang rapat, itu
    pertukaran yang salah arah.
 
-   Ambang tepatnya 65,5rem (1048px), dan angka itu DITURUNKAN dari
-   pengukuran, bukan dipilih dari daftar ambang yang lazim. Sesudah
-   dirapatkan, lebar terkecil tabel ini 744px; ruang yang tersedia
-   adalah lebar layar dikurangi bilah samping dan tepian kartunya,
-   sekitar 298px. Keduanya bertemu tepat di 1042px. Ambang 64rem
-   (1024px) menyisakan pita 1024–1042 yang tetap harus digeser dua
-   piksel — selisih yang terlalu kecil untuk terlihat saat diperiksa
-   sekilas, dan justru karena itu tidak akan pernah diperbaiki.
+   Ambangnya DITURUNKAN dari pengukuran, bukan dipilih dari daftar
+   ambang yang lazim: ruang yang tersedia adalah lebar layar dikurangi
+   bilah samping dan tepian kartunya, sekitar 298px, dan ambangnya
+   adalah titik temu ruang itu dengan lebar terkecil tabel rapat.
+   Semula 744px → 65,5rem (1048px). Sesudah v3.0 (tingkat AAA/AA/A,
+   tenggat di bawah status, aksi cepat) lebar terkecilnya 834px →
+   bertemu di 1132px, dan ambangnya kini 72rem (1152px) dengan longgar
+   20px. Ambang lama menyisakan pita 1048–1132 tempat tabelnya tidak
+   muat dan tabelPas.ts menumpuknya menjadi kartu GENERIK — rupa kartu
+   yang berbeda dari kartu di bawah ini, bergantung lebar layar.
 
    Di bawahnya kartu, tempat tabel sebelas kolom memang tidak dapat
    dibaca dengan cara apa pun. */
-@media (max-width: 65.5rem) {
+@media (max-width: 72rem) {
   .eq-gulung { overflow-x: visible; }
 
   .eq-tabel, .eq-tabel tbody, .eq-tabel tr, .eq-tabel td { display: block; width: 100%; }
@@ -657,6 +692,14 @@ const pilihan =
   .eq-tabel tbody td.eq-sel-kode::before { display: none; }
 
   .eq-uraian { -webkit-line-clamp: 3; }
+
+  /* Di kartu ada ruang: Detail, Proses, Tutup sebaris selebar isinya. */
+  .eq-aksi {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+  }
+  .eq-aksi > .eq-aksi-ikon { width: var(--t-tinggi); }
 }
 
 /* ══ mode gelap ══ */
