@@ -1,3 +1,37 @@
+# Update 40 — Hazard: grafik lebih hidup, tombol seragam, tabel Monitor pas di setiap layar
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset; TIDAK ada migrasi baru
+```
+Tanpa migrasi, tanpa penjadwal, tanpa setelan baru. Update 38, 39, dan 40
+cukup dipasang dengan satu kali deploy.
+
+**Sesudah deploy, yang harus terlihat** (menu Hazard Report):
+- **Grafik**: Analitik → *Tren Jenis Temuan 6 Bulan* dan Evaluasi → *Arus
+  Temuan 12 Bulan* memakai kolom bertumpuk/berkelompok dengan garis "sisa
+  terbuka"; bulan berjalan diberi arsir. Arahkan kursor ke satu bulan:
+  muncul rincian per jenis beserta jumlahnya.
+- **Cincin Indeks Kinerja** bergradasi dengan penanda ambang 50/70/90;
+  batang *Umur Temuan yang Masih Terbuka* bertumpuk per tingkat risiko dengan
+  angka di dalamnya. Donat Status, Risiko, Saluran, dan Hirarki tumbuh saat
+  tampil; menyorot satu potongan menukar angka di tengahnya.
+- **Warna risiko satu sumber**: Tinggi merah, Sedang kuning-oranye, Rendah
+  hijau — sama di Analitik, pil Monitor, dan Evaluasi.
+- **Tombol**: seluruh tombol modul Hazard (Monitor, Rincian, Buat, Berulang,
+  Pengingat, dialog Tutup) dan bilah tombol 27 halaman cetak memakai ukuran
+  yang sama — 40 px biasa, 34 px kecil, 30 px mini — dengan ikon dan jarak
+  seragam.
+- **Monitor, kolom Aksi**: Detail, Proses, dan Tutup sama lebar dan rata
+  dalam satu lajur; di tampilan kartu (ponsel/tablet tegak) ketiganya sebaris.
+- **Monitor, tabel**: lebar ≤ 1152 px (72rem) tampil sebagai kartu;
+  1153–1439 px tabel rapat; ≥ 1440 px tabel penuh. Laptop 1366 px dan tablet
+  mendatar kini mendapat tabel, bukan kartu. Uraian bahaya yang pendek tidak
+  lagi melebarkan kolom pertama.
+
+Uji cepat: buka `/hazard` di lebar 1194, 1366, dan 1440 px — tabel tidak
+berubah menjadi kartu dan tidak bergulir ke samping; tombol aksi sama lebar.
+
 # Update 39 — Evaluasi Temuan: evaluasi data yang komprehensif
 
 ```bash
