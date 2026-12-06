@@ -1154,6 +1154,16 @@ export interface LaporanBahaya {
   fotoTindak: string[];
 
   url: string;
+
+  /** Rute tindak lanjut — aksi cepat ▶ proses dan ✓ tutup di monitor. */
+  tindak: string;
+  /** AAA / AA / A menurut risiko. */
+  level: string | null;
+  batasAkhir: string | null;
+  /** Dihitung server dengan hari ini waktu tambang. */
+  lewatTenggat: boolean;
+  /** Sudah ada foto tindak lanjut — menutup tidak perlu foto baru. */
+  adaFotoTindak: boolean;
 }
 
 export interface SaringanBahaya {
@@ -1189,6 +1199,8 @@ export interface BarisGolongan {
 
 export interface BatangTren {
   label: string;
+  /** Label lengkap untuk keterangan grafik, mis. "Desember 2026". */
+  panjang?: string;
   nilai: number;
   /** Nilai tertinggi sepanjang tren, untuk menskalakan tinggi batang. */
   maks: number;
@@ -1260,6 +1272,36 @@ export interface HalamanAnalitikBahaya {
   teratas: BarisPelaporBahaya[];
   pelapor: BarisPelaporBahaya[];
   ekspor: string;
+
+  /** Saringan aktif — bulan, perusahaan terlapor (id), perusahaan pelapor (nama). */
+  saring: { bulan: string | null; terlapor: string | null; pelapor: string | null };
+  opsiTerlapor: PilihanPerusahaan[];
+  opsiPelapor: string[];
+
+  /** Tren jenis temuan enam bulan, bertumpuk per kategori. */
+  trenJenis: Array<{
+    kunci: string; label: string; total: number; maks: number;
+    tumpuk: Array<{ label: string; nilai: number; warna: string }>;
+  }>;
+
+  /** Ringkasan temuan berulang 12 bulan — mesin yang sama dengan halaman Temuan Berulang. */
+  berulang: {
+    total: number; terlibat: number; rate: number; pola: number; kambuh: number;
+    kini: number; lalu: number; arah: -1 | 0 | 1;
+    dominan: { jenis: string; jumlah: number; pct: number } | null;
+    teratas: Array<{
+      perusahaan: string | null; lokasi: string; perihal: string; jumlah: number;
+      bulan: number; kambuh: number; tinggi: number; terakhir: string;
+    }>;
+    rekomendasi: string;
+    tautan: string;
+  };
+
+  /** Teks pengingat KPI untuk grup WhatsApp — null bila belum ada pelapor. */
+  pengingat: { teks: string; tautan: string } | null;
+
+  /** Unduhan statistik lengkap (.xlsx). */
+  statistik: string;
 }
 
 /** Satu kelompok temuan berulang — lokasi dan perihal yang sama. */
@@ -1355,6 +1397,18 @@ export interface HalamanBuatBahaya {
     risiko: string[]; kategori: string[]; lokasi: string[]; hirarki: string[];
     unsafeAction: string[]; unsafeCondition: string[];
     perusahaan: PilihanPerusahaan[];
+
+    /** Lokasi berkelompok per area, ditambah yang pernah dilaporkan. */
+    lokasiKelompok: Array<{ grup: string; lokasi: string[] }>;
+    jabatan: string[];
+    departemen: string[];
+    status: string[];
+    /** Perusahaan pelapor — saran, bukan daftar tertutup. */
+    perusahaanPelapor: string[];
+    /** Kategori → bagian penyebab yang boleh diisi (Hazard::bagianUnsafe). */
+    bagianUnsafe: Record<string, { action: boolean; condition: boolean }>;
+    /** Tingkat risiko dari yang tertinggi, beserta kelas dan tenggatnya. */
+    tingkat: Array<{ nilai: string; level: string; hari: number; warna: string }>;
   };
   manpower: OrangManpower[];
   tautan: { simpan: string; batal: string };
@@ -1390,35 +1444,187 @@ export interface HalamanDetailBahaya {
     catatanPenutupan: string | null;
     penutup: string | null;
     ditutup: string | null;
+
+    /** AAA / AA / A dan tenggatnya, mis. "AAA · diproses 1 × 24 jam". */
+    level: string | null;
+    sla: string | null;
+    /** Belum ada foto tindak lanjut — menutup wajib melampirkannya. */
+    perluFotoTutup: boolean;
   };
+  /** Teks kartu WhatsApp v3.0 — satu sumber untuk salin dan kirim. */
+  wa: { teks: string; tautan: string };
   opsi: { status: string[] };
   admin: boolean;
-  tautan: { kembali: string; tindak: string; hapus: string };
+  tautan: { kembali: string; tindak: string; hapus: string; cetak: string };
+}
+
+/** Nada pita penilaian — sama dengan halaman Temuan Berulang. */
+export type NadaEvaluasi = 'baik' | 'perhatian' | 'bahaya' | 'netral';
+
+/** Persen satu desimal; null = belum dapat dinilai (penyebutnya nol), BUKAN nol. */
+type PersenAtauKosong = number | null;
+
+export interface KartuEvaluasiBahaya {
+  kunci: string;
+  label: string;
+  nilai: string;
+  satuan: string;
+  ket: string;
+  /** null bila tidak ada periode pembanding atau salah satu nilainya kosong. */
+  delta: { teks: string; arah: 'naik' | 'turun' | 'tetap'; nada: NadaEvaluasi; lalu: string } | null;
+}
+
+export interface BarisIsianEvaluasi {
+  kunci: string;
+  label: string;
+  terisi: number;
+  dasar: number;
+  kurang: number;
+  pct: PersenAtauKosong;
 }
 
 export interface HalamanEvaluasiBahaya {
   judul: string;
   subjudul: string;
-  saring: { bulan: string | null; perusahaan: string | null };
+  saring: { periode: string; perusahaan: number | null };
   opsi: {
+    periode: Array<{ nilai: string; label: string }>;
     bulan: Array<{ nilai: string; label: string }>;
     perusahaan: PilihanPerusahaan[];
   };
-  ringkas: {
-    hazard: number; inspeksi: number; itemDiperiksa: number; temuanInspeksi: number;
-    totalTemuan: number; belumTutup: number; risikoTinggi: number; naikJadiHazard: number;
+  periode: { label: string; rentang: string; lalu: string | null; hariIni: string };
+
+  kartu: KartuEvaluasiBahaya[];
+  indeks: {
+    skor: PersenAtauKosong;
+    grade: string | null;
+    predikat: string;
+    nada: NadaEvaluasi;
+    komponen: Array<{ kunci: string; label: string; ket: string; bobot: number; nilai: PersenAtauKosong }>;
+    bobotTerpakai: number;
+    /** Skor periode pembanding; null bila tidak ada atau tidak dapat dinilai. */
+    lalu: PersenAtauKosong;
   };
-  rerataHari: number | null;
-  sebaran: SebaranBahaya[];
-  perPerusahaan: Array<{ nama: string; total: number; tutup: number; tinggi: number }>;
-  /** maks dibawa per batang agar skalanya sama untuk hazard dan inspeksi. */
-  tren: Array<{ label: string; hazard: number; inspeksi: number; maks: number }>;
+  kesimpulan: Array<{ nada: NadaEvaluasi; judul: string; teks: string; aksi: string | null }>;
+
+  sla: Array<{
+    risiko: string; level: string | null; hari: number | null; warna: string | null;
+    total: number; ditutup: number; penutupan: PersenAtauKosong;
+    dinilai: number; tepat: number; terlambat: number; tepatPct: PersenAtauKosong;
+    rerataHari: number | null; medianHari: number | null; terbuka: number; lewat: number;
+  }>;
+  umur: {
+    terbuka: number;
+    maks: number;
+    baris: Array<{
+      label: string; total: number; lewat: number;
+      tumpuk: Array<{ label: string; nilai: number; warna: string }>;
+    }>;
+  };
+  prioritas: Array<{
+    kode: string; url: string; risiko: string | null; level: string | null; warna: string;
+    status: string; lokasi: string; perusahaan: string; deskripsi: string;
+    umur: number | null; lewatHari: number; batasAkhir: string | null;
+  }>;
+  /** Selalu dua belas bulan, lama ke baru; maks/maksSisa sama di tiap baris. */
+  tren: Array<{
+    kunci: string; label: string; bulan: string;
+    /** Bulan kalender yang sedang berjalan (belum selesai) — diarsir. */
+    berjalan?: boolean;
+    hazard: number; inspeksi: number; ditutup: number; sisa: number;
+    maks: number; maksSisa: number;
+  }>;
+
+  matriks: {
+    kolom: Array<{ label: string; level: string; warna: string }>;
+    baris: Array<{ kategori: string; sel: number[]; total: number }>;
+    maks: number;
+  };
+  pareto: {
+    total: number; ta: number; kta: number; ragam: number; penentu: number; maks: number;
+    baris: Array<{
+      label: string; jenis: 'TA' | 'KTA'; nilai: number;
+      pct: PersenAtauKosong; kumulatif: PersenAtauKosong; penentu: boolean;
+    }>;
+  };
+  lokasi: {
+    jumlahLokasi: number;
+    maks: number;
+    baris: Array<{
+      lokasi: string; hazard: number; inspeksi: number; tinggi: number; terbuka: number;
+      lewat: number; ditutup: number; bobot: number; penutupan: PersenAtauKosong;
+    }>;
+  };
+  rapor: Array<{
+    peringkat: number; nama: string; total: number; tinggi: number; terbuka: number; lewat: number;
+    penutupan: PersenAtauKosong; tepat: PersenAtauKosong; rerataHari: number | null;
+    kepatuhan: PersenAtauKosong; skor: PersenAtauKosong; grade: string | null; nada: NadaEvaluasi;
+  }>;
+
+  partisipasi: {
+    pelapor: number;
+    rerata: number | null;
+    maksDept: number;
+    departemen: Array<{ label: string; laporan: number; pelapor: number; tinggi: number }>;
+    golongan: Array<{ label: string; laporan: number; pelapor: number; tinggi: number }>;
+    saluran: Array<{ label: string; nilai: number; pct: number; warna: string }>;
+  };
+  waktu: {
+    blok: Array<{ label: string; rentang: string; nilai: number }>;
+    hari: Array<{ label: string; nilai: number }>;
+    /** Tujuh baris Senin–Minggu; tiap `sel` berurut Dini hari, Pagi, Siang, Malam. */
+    matriks: Array<{ hari: string; sel: number[] }>;
+    maksHari: number; maksBlok: number; maksSel: number; tanpaJam: number;
+    puncak: { hari: string; blok: string | null } | null;
+  };
+  pengendalian: {
+    total: number; kosong: number;
+    potong: Array<{ label: string; nilai: number; pct: number; warna: string }>;
+    kuatPct: PersenAtauKosong; kuatTinggiPct: PersenAtauKosong; tinggi: number; lemahTinggi: number;
+  };
+  kualitas: {
+    skor: PersenAtauKosong;
+    lengkap: number;
+    laporan: number;
+    terlemah: BarisIsianEvaluasi | null;
+    baris: BarisIsianEvaluasi[];
+  };
+  inspeksi: {
+    dijalankan: number; diperiksa: number; sesuai: number; tidakSesuai: number; na: number;
+    kepatuhan: PersenAtauKosong; dinaikkan: number; dinaikkanPct: PersenAtauKosong; tinggiBelumNaik: number;
+    perJenis: Array<{ jenis: string; inspeksi: number; butir: number; tidakSesuai: number; kepatuhan: PersenAtauKosong }>;
+    maksParameter: number;
+    parameter: Array<{ label: string; nilai: number }>;
+  };
+  berulang: {
+    bulan: number; kelompok: number; terlibat: number; kambuh: number; menahun: number;
+    teratas: Array<{
+      sumber: string; perusahaan: string | null; lokasi: string; perihal: string;
+      jumlah: number; bulan: number; kambuh: number; tinggi: number;
+    }>;
+    tautan: string;
+  };
+  tautan: { cetak: string; monitor: string; analitik: string; berulang: string };
+}
+
+/** Lembar cetak evaluasi — data yang sama persis dengan layarnya, ditambah kop. */
+export interface HalamanCetakEvaluasiBahaya extends HalamanEvaluasiBahaya {
+  dok: Record<string, unknown> | null;
+  lingkup: string;
+  dicetak: string;
+  kembali: string;
 }
 
 export interface HalamanMonitorBahaya {
   judul: string;
   subjudul: string;
-  stat: { total: number; open: number; proses: number; closed: number; tinggi: number };
+  stat: {
+    total: number; open: number; proses: number; closed: number; tinggi: number;
+    /** Belum tutup dan batas akhirnya sudah lewat (hari ini waktu tambang). */
+    lewat: number;
+    /** Jumlah perusahaan berbeda yang pernah dituju laporan. */
+    perusahaan: number;
+  };
   saring: SaringanBahaya;
   adaSaringan: boolean;
   opsi: OpsiBahaya;

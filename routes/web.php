@@ -2204,6 +2204,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('analitik',           [HazardController::class,'analytics'])->name('analytics');
         Route::get('analitik/ekspor',    [HazardController::class,'analitikEkspor'])->name('analitik.ekspor');
         Route::get('evaluasi',           [EvaluasiTemuanController::class,'index'])->name('evaluasi');
+        Route::get('evaluasi/cetak',     [EvaluasiTemuanController::class,'cetak'])->name('evaluasi.cetak');
         Route::get('berulang',           [EvaluasiTemuanController::class,'berulang'])->name('berulang');
         Route::get('pengingat',          [HazardExportController::class,'pengingat'])->name('pengingat');
         Route::get('ekspor/csv',         [HazardExportController::class,'hazardCsv'])->name('ekspor.csv');
@@ -2215,7 +2216,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
            seluruh halaman monitor pada tiap pilihan yang digeser. */
         Route::get('register',           [HazardExportController::class,'register'])->name('register');
         Route::get('register/jumlah',    [HazardExportController::class,'registerJumlah'])->name('register.jumlah');
+        Route::get('analitik/statistik', [HazardController::class,'analitikXlsx'])->name('analitik.xlsx');
         Route::get('{hazard}',           [HazardController::class,'show'])->name('show');
+        Route::get('{hazard}/cetak',     [HazardController::class,'cetak'])->name('cetak');
         Route::post('{hazard}/tindak',   [HazardController::class,'follow'])->name('follow');
         Route::delete('{hazard}',        [HazardController::class,'destroy'])->middleware('can:admin')->name('destroy');
     });

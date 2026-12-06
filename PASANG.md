@@ -1,3 +1,150 @@
+# Update 40 — Hazard: grafik lebih hidup, tombol seragam, tabel Monitor pas di setiap layar
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset; TIDAK ada migrasi baru
+```
+Tanpa migrasi, tanpa penjadwal, tanpa setelan baru. Update 38, 39, dan 40
+cukup dipasang dengan satu kali deploy.
+
+**Sesudah deploy, yang harus terlihat** (menu Hazard Report):
+- **Grafik**: Analitik → *Tren Jenis Temuan 6 Bulan* dan Evaluasi → *Arus
+  Temuan 12 Bulan* memakai kolom bertumpuk/berkelompok dengan garis "sisa
+  terbuka"; bulan berjalan diberi arsir. Arahkan kursor ke satu bulan:
+  muncul rincian per jenis beserta jumlahnya.
+- **Cincin Indeks Kinerja** bergradasi dengan penanda ambang 50/70/90;
+  batang *Umur Temuan yang Masih Terbuka* bertumpuk per tingkat risiko dengan
+  angka di dalamnya. Donat Status, Risiko, Saluran, dan Hirarki tumbuh saat
+  tampil; menyorot satu potongan menukar angka di tengahnya.
+- **Warna risiko satu sumber**: Tinggi merah, Sedang kuning-oranye, Rendah
+  hijau — sama di Analitik, pil Monitor, dan Evaluasi.
+- **Tombol**: seluruh tombol modul Hazard (Monitor, Rincian, Buat, Berulang,
+  Pengingat, dialog Tutup) dan bilah tombol 27 halaman cetak memakai ukuran
+  yang sama — 40 px biasa, 34 px kecil, 30 px mini — dengan ikon dan jarak
+  seragam.
+- **Monitor, kolom Aksi**: Detail, Proses, dan Tutup sama lebar dan rata
+  dalam satu lajur; di tampilan kartu (ponsel/tablet tegak) ketiganya sebaris.
+- **Monitor, tabel**: lebar ≤ 1152 px (72rem) tampil sebagai kartu;
+  1153–1439 px tabel rapat; ≥ 1440 px tabel penuh. Laptop 1366 px dan tablet
+  mendatar kini mendapat tabel, bukan kartu. Uraian bahaya yang pendek tidak
+  lagi melebarkan kolom pertama.
+
+Uji cepat: buka `/hazard` di lebar 1194, 1366, dan 1440 px — tabel tidak
+berubah menjadi kartu dan tidak bergulir ke samping; tombol aksi sama lebar.
+
+# Update 39 — Evaluasi Temuan: evaluasi data yang komprehensif
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset; TIDAK ada migrasi baru
+```
+Tanpa migrasi, tanpa penjadwal, tanpa setelan baru. Dipasang bersama Update 38
+(cukup satu kali deploy untuk keduanya).
+
+**Sesudah deploy, yang harus terlihat** (Hazard Report → *Evaluasi Temuan*,
+`/hazard/evaluasi`). Halaman ini tidak lagi sekadar menghitung "berapa dan di
+mana" — ia menilai apakah bahaya yang ditemukan **benar-benar dikendalikan**:
+- **Saringan periode**: 12/6/3 bulan terakhir, tahun berjalan, seluruh data,
+  atau satu bulan — selalu **dibandingkan dengan periode sebelumnya** yang sama
+  panjang. Tautan lama `?bulan=YYYY-MM` tetap berlaku. Saringan perusahaan
+  terlapor kini ikut menyaring tren 12 bulan (sebelumnya tidak).
+- **Indeks Kinerja Pengendalian Bahaya** (0–100, grade A/B/C/D) dari enam
+  komponen berbobot: penyelesaian temuan jatuh tempo 25, ketepatan tenggat 25,
+  risiko tinggi tuntas ≤ 1 × 24 jam 15, pengendalian kuat (eliminasi/
+  substitusi/rekayasa) 15, penutupan berbukti foto 10, kelengkapan data 10.
+  Komponen tanpa data tidak dinilai nol — dikeluarkan dan bobotnya dibagi
+  ulang. Rinciannya selalu ditampilkan.
+- **Kesimpulan & Rekomendasi otomatis**, berurut dari yang mendesak: lewat
+  tenggat (terlama disebut), AAA tidak tuntas 1 × 24 jam, ketepatan dan
+  penyelesaian rendah, risiko tinggi yang hanya administratif/APD, temuan
+  kambuh, temuan inspeksi tinggi yang belum dinaikkan, kepatuhan inspeksi,
+  kelengkapan data, penutupan tanpa foto, perubahan terhadap periode lalu,
+  lokasi paling berisiko, dan penyebab Pareto teratas.
+- **Delapan indikator** dengan panah perubahan (jumlah temuan sengaja netral —
+  naiknya laporan bisa berarti budaya melapor membaik).
+- **Tindak lanjut & tenggat**: arus 12 bulan (masuk, ditutup, temuan inspeksi,
+  dan **sisa terbuka** di akhir tiap bulan), kinerja per tingkat risiko
+  AAA/AA/A (tepat tenggat, rerata & median hari), umur temuan terbuka, dan
+  daftar prioritas yang harus dikejar.
+- **Pola temuan**: matriks kategori × risiko, Pareto penyebab TA/KTA dengan
+  batas 80%, lokasi paling berbobot risiko (hazard + inspeksi).
+- **Rapor perusahaan terlapor** berperingkat, **partisipasi** (saluran,
+  departemen, golongan), **peta waktu** hari × blok jam, **hirarki
+  pengendalian**, **kelengkapan data** per isian, **inspeksi** (kepatuhan tanpa
+  N/A, per jenis, parameter tersering), dan ringkasan **temuan berulang**.
+- **Cetak laporan evaluasi** (`/hazard/evaluasi/cetak`) — lembar A4 berkop
+  *LAPORAN EVALUASI TEMUAN BAHAYA DAN INSPEKSI*, kode OHSE-IV.033 (slot
+  laporan urut 14), dengan kolom tanda tangan; datanya sama persis dengan layar.
+
+Cara menghitung yang perlu diketahui pembaca: tenggat dibandingkan sebagai
+**tanggal WITA** (ditutup 23.30 WITA pada hari tenggatnya = tepat). Laporan
+terbuka yang tenggatnya belum tiba **tidak** dihitung terlambat maupun belum
+selesai. Laporan Closed lama tanpa waktu tutup dianggap selesai pada tanggal
+temuannya untuk perhitungan sisa terbuka.
+
+Rute baru: `hazard.evaluasi.cetak`.
+
+# Update 38 — Hazard Report v3.0: isian, alur penutupan, dan analitik
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset; TIDAK ada migrasi baru
+```
+Tanpa migrasi dan tanpa penjadwal baru: seluruh kolom yang dipakai sudah ada
+di `hazard_reports`. Laporan lama tetap terbaca apa adanya — aturan wajib
+hanya berlaku untuk laporan baru, dan laporan lama yang belum bertenggat
+tidak diisi ulang.
+
+**Surel risiko tinggi memakai setelan `MAIL_*` yang sudah ada.** Laporan
+berisiko **Tinggi** — dari formulir, temuan inspeksi yang dinaikkan, atau Mode
+Lapangan — mengirim surel *HAZARD RISIKO TINGGI - &lt;ID&gt;* ke petugas OHSE
+(`ohse_role = ohse`) dan administrator yang aktif dan beremail di perusahaan
+terlapor serta perusahaan pelapor, bukan ke pelapornya sendiri. Tidak
+diantrekan. Bila surel belum disetel atau servernya mati, laporannya **tetap
+tersimpan**; kegagalannya dicatat di log (`Peringatan risiko tinggi gagal
+terkirim`).
+
+**Sesudah deploy, yang harus terlihat** (menu Hazard Report):
+- **Buat Laporan Bahaya** — empat bagian bernomor (Pelapor · Temuan ·
+  Penyebab · Tindak lanjut) dengan penunjuk langkah. Isian wajib seperti
+  formulir v3.0: Nama, Employee ID/NRP, Perusahaan pelapor, Departemen,
+  Jabatan, Ditujukan kepada, Tanggal, Jam, Lokasi, Kategori, Tingkat risiko,
+  Deskripsi, Hirarki pengendalian, Rekomendasi perbaikan. Tingkat risiko
+  **tidak lagi terisi "Sedang"** — harus dipilih (kartu AAA/AA/A). Lokasi
+  berkelompok (Mining Area, Coal Processing, Infrastruktur, Fasilitas) plus
+  "Pernah dilaporkan" dari data sendiri; "Lainnya" wajib disebutkan.
+- **Kategori mengunci daftar penyebab**: Unsafe Action → hanya tindakan,
+  Unsafe Condition → hanya kondisi, gabungan → keduanya, Near Miss / Bahaya
+  Lingkungan → tidak ada. Centang yang tidak sesuai dibuang di server juga.
+- **Tenggat otomatis dari tanggal temuan**: Tinggi = AAA 1 × 24 jam, Sedang =
+  AA 3 × 24 jam, Rendah = A 7 × 24 jam — formulir dan temuan inspeksi yang
+  dinaikkan (Mode Lapangan sudah). Batas akhir yang diisi manual tidak
+  ditimpa.
+- **Menutup selalu menuntut foto tindak lanjut** — saat melapor langsung
+  berstatus Closed, dari halaman rincian, maupun dari aksi cepat monitor. Foto
+  yang sudah dilampirkan sebelumnya cukup. Dibuka kembali → jejak penutupan
+  (ditutup oleh/pada) dihapus.
+- **Monitor**: kartu *Lewat tenggat* dan *Perusahaan*; tiap baris berlabel
+  AAA/AA/A beserta tenggatnya; aksi cepat ▶ Proses dan ✓ Tutup (dialog foto +
+  catatan, tanpa pindah halaman). Cari juga mencocokkan departemen.
+- **Rincian laporan**: *Salin teks WA*, *Kirim ke WhatsApp* (format kartu
+  v3.0, berikut tautan laporannya) dan *Cetak / PDF* — lembar satu laporan
+  lengkap dengan foto temuan dan foto tindak lanjut, kode dokumen
+  OHSE-IV.032 (`/hazard/{id}/cetak`).
+- **Analitik & KPI**: saringan perusahaan terlapor dan perusahaan pelapor
+  (selain bulan; CSV ikut tersaring), panel *Tren Jenis Temuan 6 Bulan*, panel
+  *Temuan Berulang* (12 bulan: rate, jumlah pola, arah bulan ini, enam
+  teratas, rekomendasi), *Reminder KPI* siap tempel ke grup WA (✅ ≥ 100%,
+  ⚠️ ≥ 60%, ❌ < 60%), dan **Statistik lengkap (.xlsx)** 14 lembar
+  (`/hazard/analitik/statistik`). Teks isian di xlsx ditulis sebagai teks,
+  sehingga deskripsi berawalan `=` tidak menjadi rumus.
+
+Rute baru: `hazard.cetak` dan `hazard.analitik.xlsx`. Yang sengaja **tidak**
+dibawa dari aplikasi Apps Script: halaman login/OTP dan akun bawaannya
+(EQOHSEE memakai akun dan perannya sendiri), serta nama perusahaan yang
+tertanam di teks pengingat — di sini diambil dari saringan atau perusahaan
+pengguna.
+
 # Update 37 — Aplikasi baru: OHSEC Statistik · Keselamatan & Kesehatan Pertambangan
 
 ```bash

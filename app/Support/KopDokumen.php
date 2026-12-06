@@ -260,6 +260,17 @@ final class KopDokumen
                 'kode'  => 'OHSE-IV.031',
                 'urut'  => 8,
 ],
+            /* Lembar SATU laporan bahaya lengkap dengan fotonya —
+               padanan "Download PDF" pada kartu Hazard Report v3.0.
+               Register di atas mendaftar temuannya; lembar ini yang
+               dilampirkan ke berkas perbaikan satu temuan. Urut 27:
+               nomor formulir 1–26 sudah terpakai. */
+            'lembar-hazard' => [
+                'jenis' => 'FORM & CHECKLIST',
+                'judul' => 'LAPORAN BAHAYA (HAZARD REPORT)',
+                'kode'  => 'OHSE-IV.032',
+                'urut'  => 27,
+],
             /* Lembar yang diserahkan kepada perusahaan terlapor dan
                dibawa ke rapat bulanan. BERBEDA dari register laporan
                bahaya di atas: yang itu mendaftar temuannya, yang ini
@@ -317,6 +328,18 @@ final class KopDokumen
                 'judul' => 'LAPORAN PEMANTAUAN PERUSAHAAN JASA PERTAMBANGAN',
                 'kode'  => 'OHSE-IV.051a',
                 'urut'  => 13,
+],
+            /* Laporan evaluasi satu periode atas hazard report dan
+               temuan inspeksi — yang dibawa ke rapat P2K3 / tinjauan
+               manajemen. Berbeda dari register laporan bahaya
+               (OHSE-IV.031) yang mendaftar temuannya: yang ini menilai
+               apakah temuan itu benar-benar dikendalikan. Urut 14:
+               slot LAPORAN berikutnya yang belum pernah dipakai. */
+            'evaluasi-hazard' => [
+                'jenis' => 'LAPORAN',
+                'judul' => 'LAPORAN EVALUASI TEMUAN BAHAYA DAN INSPEKSI',
+                'kode'  => 'OHSE-IV.033',
+                'urut'  => 14,
 ],
             'laporan-konservasi' => [
                 'jenis' => 'LAPORAN',

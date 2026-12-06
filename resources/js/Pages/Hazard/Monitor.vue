@@ -28,7 +28,7 @@
  *
  * ── Di layar sempit tabelnya menumpuk, tidak menggeser ──
  *
- * Satu markup, dua rupa: di bawah 64rem tiap baris menjadi kartu
+ * Satu markup, dua rupa: sampai 72rem tiap baris menjadi kartu
  * berlabel lewat CSS. Tabel sebelas kolom yang digeser mendatar di
  * ponsel berarti kode laporan hilang dari layar tepat ketika orangnya
  * menggulir untuk melihat statusnya — dan laporan bahaya memang
@@ -38,7 +38,10 @@ import { onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import type { HalamanMonitorBahaya } from '../../types';
 import GaleriFoto from '../../Components/GaleriFoto.vue';
+import Ikon from '../../Components/Energi/Ikon.vue';
 import DialogRegister from '../../Components/DialogRegister.vue';
+import DialogTutupBahaya from '../../Components/DialogTutupBahaya.vue';
+import type { LaporanBahaya } from '../../types';
 
 const props = defineProps<HalamanMonitorBahaya>();
 
@@ -84,12 +87,32 @@ function reset() {
 }
 
 const kartu = [
-  { kunci: 'total'  as const, label: 'Total laporan',              kelas: 'text-cam-ink' },
-  { kunci: 'open'   as const, label: 'Open',                        kelas: 'text-red-500' },
-  { kunci: 'proses' as const, label: 'In Progress',                 kelas: 'text-amber-500' },
-  { kunci: 'closed' as const, label: 'Closed',                      kelas: 'text-emerald-600' },
-  { kunci: 'tinggi' as const, label: 'Risiko tinggi belum tutup',   kelas: 'text-red-600' },
+  { kunci: 'total'      as const, label: 'Total laporan',              kelas: 'text-cam-ink' },
+  { kunci: 'open'       as const, label: 'Open',                        kelas: 'text-red-500' },
+  { kunci: 'proses'     as const, label: 'In Progress',                 kelas: 'text-amber-500' },
+  { kunci: 'closed'     as const, label: 'Closed',                      kelas: 'text-emerald-600' },
+  { kunci: 'tinggi'     as const, label: 'Risiko tinggi belum tutup',   kelas: 'text-red-600' },
+  { kunci: 'lewat'      as const, label: 'Lewat batas akhir',           kelas: 'text-red-700' },
+  { kunci: 'perusahaan' as const, label: 'Perusahaan terlapor',         kelas: 'text-sky-700' },
 ];
+
+/* ── Aksi cepat v3.0: ▶ proses dan ✓ tutup dari barisnya ──
+
+   ▶ langsung mengubah status (tidak butuh bukti apa pun). ✓ membuka
+   dialog, karena menutup menuntut foto tindak lanjut — tombol yang
+   langsung menutup akan selalu ditolak server bagi laporan tanpa foto. */
+const memproses = ref<number | null>(null);
+const ditutup = ref<LaporanBahaya | null>(null);
+
+function proses(r: LaporanBahaya) {
+  memproses.value = r.id;
+  router.post(r.tindak, { status: 'In Progress' }, {
+    only: HANYA,
+    preserveState: true,
+    preserveScroll: true,
+    onFinish: () => { memproses.value = null; },
+  });
+}
 
 /* Register punya dialognya sendiri, terpisah dari deretan ekspor di
    sebelahnya. Ketiga tombol di bilah itu — CSV, PDF, WA — mengambil
@@ -124,7 +147,7 @@ const pilihan =
        justru paling dicari. -->
   <div class="space-y-5">
 
-    <div class="grid gap-3 grid-cols-2 lg:grid-cols-5">
+    <div class="grid gap-3 grid-cols-2 sm:grid-cols-4 xl:grid-cols-7">
       <div v-for="k in kartu" :key="k.kunci"
            class="bg-white rounded-2xl shadow-card border border-stone-100 p-4">
         <div class="stat stat-sm" :class="k.kelas">{{ stat[k.kunci] }}</div>
@@ -167,43 +190,41 @@ const pilihan =
           {{ memuat ? 'memuat…' : `${halaman.total} laporan` }}
         </span>
 
-        <button type="button" @click="reset"
-                class="px-3 py-2.5 text-[12.5px] font-semibold text-stone-400 hover:text-cam-ink">
-          Reset
+        <!-- 40 px, setinggi kotak saringan di sebelahnya. -->
+        <button type="button" class="eq-tombol eq-tombol-hantu" @click="reset">
+          <Ikon nama="rotate-ccw" />Reset
         </button>
 
-        <a :href="tautan.buat"
-           class="lime-gradient shadow-glow rounded-xl text-white px-4 py-2.5 text-[12.5px]
-                  font-bold hover:brightness-105 transition">+ Buat Laporan</a>
+        <a :href="tautan.buat" class="eq-tombol eq-tombol-utama">
+          <Ikon nama="plus" :tebal="2.4" />Buat Laporan
+        </a>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 mt-2.5 pt-2.5 border-t border-stone-100">
+      <div class="eq-tombol-deret mt-2.5 pt-2.5 border-t border-stone-100">
         <span class="text-[11px] font-bold uppercase tracking-wide text-stone-400 px-1">
           Ekspor hasil saringan
         </span>
-        <a :href="tautan.csv"
-           class="rounded-lg border border-stone-200 px-3 py-1.5 text-[11.5px] font-bold text-stone-600
-                  hover:border-cam-lime hover:bg-cam-lime-soft transition">⤓ Excel (CSV)</a>
-        <a :href="tautan.cetak" target="_blank" rel="noopener"
-           class="rounded-lg border border-stone-200 px-3 py-1.5 text-[11.5px] font-bold text-stone-600
-                  hover:border-cam-lime hover:bg-cam-lime-soft transition">⎙ PDF</a>
-        <a :href="tautan.wa" target="_blank" rel="noopener"
-           class="rounded-lg bg-[#25D366] text-white px-3 py-1.5 text-[11.5px] font-bold
-                  hover:brightness-105 transition">Bagikan ke Grup WA</a>
-        <a :href="tautan.pengingat"
-           class="ml-auto rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11.5px]
-                  font-bold text-amber-700 hover:bg-amber-100 transition">Pengingat PIC →</a>
+        <a :href="tautan.csv" class="eq-tombol eq-tombol-kecil eq-tombol-garis">
+          <Ikon nama="file-spreadsheet" />Excel (CSV)
+        </a>
+        <a :href="tautan.cetak" target="_blank" rel="noopener" class="eq-tombol eq-tombol-kecil eq-tombol-garis">
+          <Ikon nama="printer" />PDF
+        </a>
+        <a :href="tautan.wa" target="_blank" rel="noopener" class="eq-tombol eq-tombol-kecil eq-tombol-wa">
+          <Ikon nama="message-circle" />Bagikan ke Grup WA
+        </a>
+        <a :href="tautan.pengingat" class="eq-tombol eq-tombol-kecil eq-tombol-kuning sm:ml-auto">
+          <Ikon nama="bell-ring" />Pengingat PIC<Ikon nama="arrow-right" />
+        </a>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 mt-2.5 pt-2.5 border-t border-stone-100">
+      <div class="eq-tombol-deret mt-2.5 pt-2.5 border-t border-stone-100">
         <span class="text-[11px] font-bold uppercase tracking-wide text-stone-400 px-1">
           Lembar terkendali
         </span>
 
-        <button type="button" @click="registerTerbuka = true"
-                class="rounded-lg border border-cam-lime bg-cam-lime-soft px-3 py-1.5 text-[11.5px]
-                       font-bold text-cam-lime-deep hover:brightness-95 transition">
-          ⤓ Register Tindakan Perbaikan (.xlsx)
+        <button type="button" class="eq-tombol eq-tombol-kecil eq-tombol-lembut" @click="registerTerbuka = true">
+          <Ikon nama="file-down" />Register Tindakan Perbaikan (.xlsx)
         </button>
 
         <span class="text-[11px] text-stone-400">
@@ -256,6 +277,7 @@ const pilihan =
 
               <td data-kolom="Risiko">
                 <span class="eq-pil" :style="{ background: r.warnaRisiko }">{{ r.risiko }}</span>
+                <span v-if="r.level" class="eq-level">{{ r.level }}</span>
               </td>
 
               <td data-kolom="Kategori">
@@ -265,6 +287,10 @@ const pilihan =
 
               <td data-kolom="Status">
                 <span class="eq-pil" :style="{ background: r.warnaStatus }">{{ r.status }}</span>
+                <span v-if="r.batasAkhir && r.status !== 'Closed'" class="eq-tenggat"
+                      :class="r.lewatTenggat ? 'is-lewat' : ''">
+                  {{ r.lewatTenggat ? 'lewat ' : 's.d. ' }}{{ r.batasAkhir }}
+                </span>
               </td>
 
               <td data-kolom="Foto Temuan">
@@ -278,7 +304,24 @@ const pilihan =
               </td>
 
               <td data-kolom="Aksi">
-                <Link :href="r.url" class="eq-detail">Detail</Link>
+                <!-- Tiga tombol mini 30 px: Detail bertulisan, Proses dan Tutup
+                     bujur sangkar berikon — sama tinggi, berjarak sama.
+
+                     Detail sengaja TANPA ikon panah. Lebar terkecil kolom
+                     Aksi ditentukan tombol terlebarnya, dan panah 14 px itu
+                     membuat tabel 2 px lebih lebar daripada wadahnya pada
+                     layar 1440 — tabelPas.ts lalu menumpuknya menjadi kartu. -->
+                <div class="eq-aksi">
+                  <Link :href="r.url" class="eq-tombol eq-tombol-mini eq-tombol-garis">Detail</Link>
+                  <button v-if="r.status !== 'In Progress' && r.status !== 'Closed'" type="button"
+                          class="eq-tombol eq-tombol-mini eq-tombol-ikon eq-tombol-kuning eq-aksi-ikon" :disabled="memproses === r.id"
+                          :title="`Tandai ${r.kode} sedang diproses`" :aria-label="`Proses ${r.kode}`"
+                          @click="proses(r)"><Ikon nama="play" /></button>
+                  <button v-if="r.status !== 'Closed'" type="button"
+                          class="eq-tombol eq-tombol-mini eq-tombol-ikon eq-tombol-hijau eq-aksi-ikon"
+                          :title="`Tutup ${r.kode} dengan foto tindak lanjut`" :aria-label="`Tutup ${r.kode}`"
+                          @click="ditutup = r"><Ikon nama="check" :tebal="2.6" /></button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -288,15 +331,14 @@ const pilihan =
       <div v-if="!laporan.length" class="p-14 text-center">
         <template v-if="adaSaringan">
           <p class="text-[13px] text-stone-400">Tidak ada laporan yang cocok dengan saringan.</p>
-          <button type="button" @click="reset"
-                  class="inline-block mt-3 text-[12.5px] font-bold text-cam-lime-deep hover:underline">
-            Hapus saringan →
+          <button type="button" class="eq-tombol eq-tombol-kecil eq-tombol-garis mt-3" @click="reset">
+            <Ikon nama="rotate-ccw" />Hapus saringan
           </button>
         </template>
         <template v-else>
           <p class="text-[13px] text-stone-400">Belum ada laporan bahaya.</p>
-          <a :href="tautan.buat" class="inline-block mt-3 text-[12.5px] font-bold text-cam-lime-deep hover:underline">
-            Buat laporan pertama →
+          <a :href="tautan.buat" class="eq-tombol eq-tombol-kecil eq-tombol-utama mt-3">
+            <Ikon nama="plus" :tebal="2.4" />Buat laporan pertama
           </a>
         </template>
       </div>
@@ -306,7 +348,8 @@ const pilihan =
       <component v-for="(t, i) in halaman.tautan" :key="i"
                  :is="t.url ? Link : 'span'" :href="t.url ?? undefined"
                  :only="HANYA" preserve-state preserve-scroll
-                 class="min-w-[36px] text-center rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition"
+                 class="inline-flex h-[34px] min-w-[34px] items-center justify-center rounded-[10px] border px-3
+                        text-[12px] font-semibold transition"
                  :class="t.aktif
                    ? 'bg-[color:var(--eq-aksen,#13806B)] text-white border-transparent'
                    : t.url ? 'bg-white text-stone-600 border-stone-200 hover:border-stone-400'
@@ -318,6 +361,8 @@ const pilihan =
   <DialogRegister :terbuka="registerTerbuka" :opsi="opsi"
                   :url-unduh="tautan.register" :url-jumlah="tautan.registerJumlah"
                   @tutup="registerTerbuka = false" />
+
+  <DialogTutupBahaya :laporan="ditutup" :hanya="HANYA" @tutup="ditutup = null" />
 </template>
 
 <style scoped>
@@ -416,6 +461,14 @@ const pilihan =
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+
+  /* Selalu boleh patah baris, apa pun kelas selnya. tabelPas.ts
+     menandai sel yang diawali kode dan berteks total ≤ 40 huruf sebagai
+     sel angka (nowrap) — "HR-2026-0238" + "APAR di Port kedaluwarsa."
+     lolos ambang itu, dan satu uraian pendek yang dilarang patah membuat
+     kolom pertama 172 px alih-alih 100 px: tabelnya tidak muat lagi di
+     tablet mendatar 1194 px dan seluruhnya ditumpuk menjadi kartu. */
+  white-space: normal;
 }
 
 .eq-terlapor {
@@ -447,26 +500,52 @@ const pilihan =
   white-space: nowrap;
 }
 
-/* ── aksi ── */
-.eq-detail {
+/* ── aksi ──
+   Detail, Proses, dan Tutup memakai tombol bersama eq-tombol-mini
+   (eq-visual.css). Di tabel kolom Aksi sesempit tombol Detail, jadi
+   ketiganya bersusun: grid satu kolom meregangkan ▶ dan ✓ selebar
+   Detail sehingga tumpukannya rata dan sama lebar, bukan tiga tombol
+   beda lebar yang rata kiri. Lebar terkecil grid = tombol terlebar,
+   sama dengan susunan flex sebelumnya, jadi lebar tabel tidak berubah.
+   Pada mode kartu (tabel-tumpuk) ketiganya sebaris selebar isinya. */
+/* Lajur `auto`, bukan minmax(0, 1fr): batas bawah nol membuat lebar
+   terkecil sel ini 30 px sementara Detail tetap 55 px (min-width
+   fit-content) — tabel terukur 16 px kelebaran dan ditumpuk. */
+.eq-aksi { display: grid; grid-template-columns: auto; gap: 6px; }
+/* Tombol ikon membawa lebar tetap (bujur sangkar) yang menahan
+   peregangan grid; dilepas di tabel, dikembalikan di mode kartu. */
+.eq-aksi > * { width: auto; }
+.tabel-tumpuk .eq-aksi {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: start;
+}
+.tabel-tumpuk .eq-aksi > .eq-aksi-ikon { width: var(--t-tinggi); }
+
+/* Kelas AAA/AA/A di samping risiko, dan tenggat di bawah status. */
+.eq-level {
   display: inline-block;
-  padding: .3rem .7rem;
-  border: 1px solid #E7E5E4;
-  border-radius: .5rem;
-  font-size: 11.5px;
-  font-weight: 700;
+  margin-left: .25rem;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .04em;
   color: #57534E;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: all .15s;
 }
 
-.eq-detail:hover { border-color: var(--eq-aksen); background: var(--eq-aksen-tipis); color: #C2410C; }
+.eq-tenggat {
+  display: block;
+  margin-top: .2rem;
+  font-size: 10.5px;
+  color: #A8A29E;
+  white-space: nowrap;
+}
+.eq-tenggat.is-lewat { color: #DC2626; font-weight: 700; }
 
 /* ══ layar sedang: tabel yang sama, dirapatkan supaya MUAT ══
 
-   Antara 64rem dan 84rem tabel sebelas kolom ini lebih lebar daripada
-   ruang yang tersedia — 1028 piksel berbanding 852 pada layar 1150.
+   Antara 72rem dan 90rem tabel sebelas kolom ini lebih lebar daripada
+   ruang yang tersedia (1122 piksel berbanding 896 pada layar 1194).
    Yang dikurangi adalah KEPADATANNYA, bukan kolomnya: tepian sel,
    ukuran huruf, dan ukuran petak fotonya. Membuang kolom akan
    menghilangkan justru yang dicari orang di halaman ini, sementara
@@ -475,8 +554,16 @@ const pilihan =
 
    Lencana dibiarkan turun baris di sini. "In Progress" dan "Unsafe
    Condition" yang tidak boleh terpotong sendirian memaksa dua kolom
-   selebar 209 piksel untuk teks yang, dalam dua baris, cukup 130. */
-@media (min-width: 65.5625rem) and (max-width: 84rem) {
+   selebar 209 piksel untuk teks yang, dalam dua baris, cukup 130.
+
+   Batas atasnya 89,9375rem (1439 px), dinaikkan dari 84rem sesudah
+   v3.0 menambah tingkat AAA/AA/A, tenggat, dan aksi cepat: lebar
+   terkecil tabel berukuran penuh kini 1122 px, sedangkan ruangnya
+   lebar layar − 298 px. Dengan batas 84rem, layar 1345–1419 px — laptop
+   1366 di antaranya — tidak mendapat tabel penuh maupun tabel rapat,
+   dan tabelPas.ts menumpuk seluruhnya menjadi kartu. Tabel penuh mulai
+   1440 px (1142 px ruang, longgar 20 px). */
+@media (min-width: 72.0625rem) and (max-width: 89.9375rem) {
   .eq-tabel { font-size: 11px; }
 
   .eq-tabel thead th { padding: .5rem .3rem; font-size: 9px; }
@@ -514,7 +601,7 @@ const pilihan =
    melihat status — dan laporan bahaya memang dibaca dari ponsel di
    lapangan.
 
-   Ambangnya 64rem (1024px) — dan angka itu sempat dinaikkan ke 84rem,
+   Ambang kartu ini sempat dinaikkan ke 84rem,
    lalu DIKEMBALIKAN.
 
    Alasan menaikkannya terdengar benar: lebar terkecil tabel ini 1029px
@@ -532,18 +619,20 @@ const pilihan =
    perangkat paling lazim dipakai pengawas di ruang rapat, itu
    pertukaran yang salah arah.
 
-   Ambang tepatnya 65,5rem (1048px), dan angka itu DITURUNKAN dari
-   pengukuran, bukan dipilih dari daftar ambang yang lazim. Sesudah
-   dirapatkan, lebar terkecil tabel ini 744px; ruang yang tersedia
-   adalah lebar layar dikurangi bilah samping dan tepian kartunya,
-   sekitar 298px. Keduanya bertemu tepat di 1042px. Ambang 64rem
-   (1024px) menyisakan pita 1024–1042 yang tetap harus digeser dua
-   piksel — selisih yang terlalu kecil untuk terlihat saat diperiksa
-   sekilas, dan justru karena itu tidak akan pernah diperbaiki.
+   Ambangnya DITURUNKAN dari pengukuran, bukan dipilih dari daftar
+   ambang yang lazim: ruang yang tersedia adalah lebar layar dikurangi
+   bilah samping dan tepian kartunya, sekitar 298px, dan ambangnya
+   adalah titik temu ruang itu dengan lebar terkecil tabel rapat.
+   Semula 744px → 65,5rem (1048px). Sesudah v3.0 (tingkat AAA/AA/A,
+   tenggat di bawah status, aksi cepat) lebar terkecilnya 834px →
+   bertemu di 1132px, dan ambangnya kini 72rem (1152px) dengan longgar
+   20px. Ambang lama menyisakan pita 1048–1132 tempat tabelnya tidak
+   muat dan tabelPas.ts menumpuknya menjadi kartu GENERIK — rupa kartu
+   yang berbeda dari kartu di bawah ini, bergantung lebar layar.
 
    Di bawahnya kartu, tempat tabel sebelas kolom memang tidak dapat
    dibaca dengan cara apa pun. */
-@media (max-width: 65.5rem) {
+@media (max-width: 72rem) {
   .eq-gulung { overflow-x: visible; }
 
   .eq-tabel, .eq-tabel tbody, .eq-tabel tr, .eq-tabel td { display: block; width: 100%; }
@@ -603,6 +692,14 @@ const pilihan =
   .eq-tabel tbody td.eq-sel-kode::before { display: none; }
 
   .eq-uraian { -webkit-line-clamp: 3; }
+
+  /* Di kartu ada ruang: Detail, Proses, Tutup sebaris selebar isinya. */
+  .eq-aksi {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+  }
+  .eq-aksi > .eq-aksi-ikon { width: var(--t-tinggi); }
 }
 
 /* ══ mode gelap ══ */
@@ -610,7 +707,6 @@ const pilihan =
 [data-tema='gelap'] .eq-tabel tbody tr:hover td { background: #101A26; }
 [data-tema='gelap'] .eq-uraian { color: #F5F5F4; }
 [data-tema='gelap'] .eq-pil-abu { background: #1E2E42; color: #A8A29E; }
-[data-tema='gelap'] .eq-detail { border-color: #1E2E42; color: #A8A29E; }
-[data-tema='gelap'] .eq-detail:hover { background: #1E2E42; color: #FDBA74; }
+[data-tema='gelap'] .eq-level { color: #A8A29E; }
 [data-tema='gelap'] .eq-tabel tbody tr { border-color: #1E2E42; }
 </style>

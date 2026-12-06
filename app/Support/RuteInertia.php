@@ -136,6 +136,7 @@ final class RuteInertia
 
         /* Berkas cetak HSE */
         'hazard.ekspor.cetak',
+        'hazard.evaluasi.cetak',
         'inspeksi.ekspor.cetak',
 
         /* Energy Performance */

@@ -218,38 +218,48 @@ class BerkasTertutupTest extends TestCase
      */
     public function test_unggahan_php_ke_laporan_bahaya_ditolak(): void
     {
+        /* Isian lainnya LENGKAP, supaya yang menolak laporannya memang
+           unggahannya — bukan isian wajib yang kebetulan kosong. Tanpa
+           itu uji ini tetap hijau seandainya berkas PHP-nya diterima. */
         $this->actingAs($this->pengguna)
-             ->post(route('hazard.store'), [
-                 'tanggal'   => now()->toDateString(),
-                 'lokasi'    => 'Pit 1',
+             ->post(route('hazard.store'), $this->laporanBahaya([
                  'deskripsi' => 'Uji unggahan berbahaya',
-                 'risiko'    => 'Rendah',
-                 'kategori'  => 'Unsafe Condition',
-                 'pelapor_nama'    => 'Pelapor Uji',
-                 'pelapor_jabatan' => 'Operator',
-                 'company_id'      => $this->c->id,
                  'foto'      => [UploadedFile::fake()->create('sisip.php', 1, 'text/plain')],
-             ])
-             ->assertSessionHasErrors();
+             ]))
+             ->assertSessionHasErrors('foto.0');
 
         $this->assertSame(0, HazardReport::withoutGlobalScopes()->count(),
             'Laporan tersimpan padahal unggahannya ditolak.');
     }
 
+    /** Laporan bahaya dengan seluruh isian wajib formulir v3.0 terisi. */
+    private function laporanBahaya(array $x = []): array
+    {
+        return $x + [
+            'tanggal'            => now()->toDateString(),
+            'waktu'              => '08:30',
+            'lokasi'             => 'Pit 1',
+            'deskripsi'          => 'Uji unggahan',
+            'risiko'             => 'Rendah',
+            'kategori'           => 'Unsafe Condition',
+            'pelapor_nama'       => 'Pelapor Uji',
+            'pelapor_nrp'        => 'NRP-001',
+            'pelapor_perusahaan' => 'PT Contoh Pelapor',
+            'pelapor_departemen' => 'OHSE',
+            'pelapor_jabatan'    => 'Operator',
+            'company_id'         => $this->c->id,
+            'hirarki'            => 'Rekayasa',
+            'rekomendasi'        => 'Pasang pengaman.',
+        ];
+    }
+
     public function test_unggahan_gambar_ke_laporan_bahaya_diterima(): void
     {
         $this->actingAs($this->pengguna)
-             ->post(route('hazard.store'), [
-                 'tanggal'   => now()->toDateString(),
-                 'lokasi'    => 'Pit 1',
+             ->post(route('hazard.store'), $this->laporanBahaya([
                  'deskripsi' => 'Uji unggahan wajar',
-                 'risiko'    => 'Rendah',
-                 'kategori'  => 'Unsafe Condition',
-                 'pelapor_nama'    => 'Pelapor Uji',
-                 'pelapor_jabatan' => 'Operator',
-                 'company_id'      => $this->c->id,
                  'foto'      => [$this->gambar()],
-             ])
+             ]))
              ->assertSessionHasNoErrors();
 
         $h = HazardReport::withoutGlobalScopes()->firstOrFail();

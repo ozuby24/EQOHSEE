@@ -28,7 +28,8 @@ class HazardController extends Controller
                 ->where('kode','like',"%{$f['q']}%")
                 ->orWhere('deskripsi','like',"%{$f['q']}%")
                 ->orWhere('lokasi','like',"%{$f['q']}%")
-                ->orWhere('pelapor_nama','like',"%{$f['q']}%")))
+                ->orWhere('pelapor_nama','like',"%{$f['q']}%")
+                ->orWhere('pelapor_departemen','like',"%{$f['q']}%")))
             ->when($f['bulan'],      fn($b) => $b->whereRaw(Db::ym('tanggal') . ' = ?', [$f['bulan']]))
             ->when($f['kategori'],   fn($b) => $b->where('kategori', $f['kategori']))
             ->when($f['risiko'],     fn($b) => $b->where('risiko', $f['risiko']))
@@ -44,6 +45,15 @@ class HazardController extends Controller
             'proses' => (clone $semua)->where('status','In Progress')->count(),
             'closed' => (clone $semua)->where('status','Closed')->count(),
             'tinggi' => (clone $semua)->where('risiko','Tinggi')->where('status','<>','Closed')->count(),
+
+            /* Yang lewat tenggat — dibandingkan dengan hari ini WAKTU
+               TAMBANG, bukan tengah malam UTC; lihat HazardReport::lewatTenggat. */
+            'lewat'  => (clone $semua)->where('status','<>','Closed')->whereNotNull('batas_akhir')
+                            ->whereDate('batas_akhir', '<', \App\Support\Waktu::kini()->toDateString())->count(),
+
+            /* Perusahaan berbeda yang pernah menjadi tujuan laporan —
+               kartu keenam monitor v3.0. */
+            'perusahaan' => (clone $semua)->whereNotNull('company_id')->distinct()->count('company_id'),
         ];
 
         $bulanOpsi = HazardReport::selectRaw(Db::ym('tanggal') . ' as b')
@@ -127,6 +137,15 @@ class HazardController extends Controller
                 'fotoTemuan'  => Berkas::daftarUrl($r, 'hzd'),
                 'fotoTindak'  => Berkas::daftarUrl($r, 'hzt'),
                 'url'         => route('hazard.show', $r),
+
+                /* Aksi cepat monitor v3.0: ▶ proses dan ✓ tutup langsung
+                   dari barisnya. Menutup tetap menuntut foto tindak
+                   lanjut — aturannya dijaga di HazardController::follow. */
+                'tindak'       => route('hazard.follow', $r),
+                'level'        => Hazard::LEVEL[$r->risiko] ?? null,
+                'batasAkhir'   => $r->batas_akhir?->format('d M Y'),
+                'lewatTenggat' => $r->lewatTenggat(),
+                'adaFotoTindak'=> !empty($r->foto_tindaklanjut),
             ], $reports->items()),
 
             'halaman' => [
@@ -178,20 +197,59 @@ class HazardController extends Controller
                 'pelapor_departemen' => $me->department,
                 'pelapor_perusahaan' => $me->company?->name,
                 'company_id'         => $me->company_id ? (string) $me->company_id : '',
-                'tanggal'            => now()->toDateString(),
-                'waktu'              => now()->format('H:i'),
-                'risiko'             => 'Sedang',
+
+                /* Tanggal dan jam WAKTU TAMBANG, bukan UTC server: laporan
+                   pukul 07.00 WITA yang terisi "23.00 kemarin" membuat
+                   tenggatnya ikut mundur sehari. */
+                'tanggal'            => \App\Support\Waktu::kini()->toDateString(),
+                'waktu'              => \App\Support\Waktu::kini()->format('H:i'),
+
+                /* Risiko TIDAK diisikan. Formulir v3.0 sengaja membiarkan
+                   ketiganya kosong: pilihan bawaan "Sedang" yang terlewat
+                   menjadi tenggat 3 × 24 jam untuk bahaya yang mungkin
+                   harus ditutup hari ini. */
+                'risiko'             => '',
+                'status'             => 'Open',
             ],
 
             'opsi' => [
                 'risiko'          => Hazard::RISIKO,
                 'kategori'        => Hazard::KATEGORI,
                 'lokasi'          => Hazard::LOKASI,
+                'lokasiKelompok'  => $this->lokasiKelompok(),
                 'hirarki'         => Hazard::HIRARKI,
+                'jabatan'         => Hazard::JABATAN,
+                'departemen'      => $this->daftarTerpakai(Hazard::DEPARTEMEN, 'pelapor_departemen'),
+                'status'          => Hazard::STATUS,
                 'unsafeAction'    => Hazard::UNSAFE_ACTION,
                 'unsafeCondition' => Hazard::UNSAFE_CONDITION,
+
+                /* Kunci kategori → bagian penyebab, dari aturan yang
+                   sama dengan yang menyaring isian di server
+                   (Hazard::bagianUnsafe). Menyalin pemetaannya ke Vue
+                   berarti dua tempat yang harus sepakat. */
+                'bagianUnsafe'    => collect(Hazard::KATEGORI)
+                    ->mapWithKeys(fn ($k) => [$k => Hazard::bagianUnsafe($k)])->all(),
+
+                /* Tenggat per tingkat risiko — kartu pilihan risiko
+                   menampilkan AAA/AA/A beserta batas akhirnya. */
+                'tingkat' => array_map(fn ($r) => [
+                    'nilai' => $r,
+                    'level' => Hazard::LEVEL[$r],
+                    'hari'  => Hazard::TENGGAT_HARI[$r],
+                    'warna' => Hazard::WARNA_RISIKO[$r],
+                ], array_reverse(Hazard::RISIKO)),
+
                 'perusahaan'      => Company::query()->terlihat()->orderBy('name')->get(['id', 'name'])
                     ->map(fn ($c) => ['id' => $c->id, 'nama' => $c->name])->all(),
+
+                /* Perusahaan PELAPOR boleh di luar daftar perusahaan
+                   terdaftar (tamu, vendor) — jadi isian bebas dengan
+                   saran, bukan pilihan tertutup. */
+                'perusahaanPelapor' => Company::query()->terlihat()->orderBy('name')->pluck('name')
+                    ->concat(HazardReport::query()->whereNotNull('pelapor_perusahaan')
+                        ->where('pelapor_perusahaan', '<>', '')->distinct()->pluck('pelapor_perusahaan'))
+                    ->unique(fn ($n) => mb_strtolower(trim($n)))->sort()->values()->all(),
             ],
 
             'manpower' => $this->manpower(),
@@ -224,16 +282,84 @@ class HazardController extends Controller
         return $daftar->concat($lama)->values();
     }
 
+    /**
+     * Pilihan lokasi berkelompok seperti formulir v3.0, ditambah lokasi
+     * yang sudah pernah dipakai di pemasangan ini.
+     *
+     * Daftar baku saja tidak cukup: area kerja satu tambang tidak sama
+     * dengan tambang lain, dan lokasi yang pernah diketik lewat
+     * "Lainnya" harus dapat dipilih lagi — kalau tidak, ejaannya
+     * bervariasi dan temuan berulang di tempat yang sama tidak pernah
+     * terkumpul menjadi satu.
+     *
+     * @return array<int,array{grup:string,lokasi:array<int,string>}>
+     */
+    private function lokasiKelompok(): array
+    {
+        $baku = collect(Hazard::LOKASI_KELOMPOK)->flatten()->map(fn ($l) => mb_strtolower($l))->all();
+
+        $terpakai = HazardReport::query()->whereNotNull('lokasi')->where('lokasi', '<>', '')
+            ->distinct()->orderBy('lokasi')->pluck('lokasi')
+            ->reject(fn ($l) => $l === 'Lainnya' || in_array(mb_strtolower($l), $baku, true))
+            ->values()->all();
+
+        $grup = collect(Hazard::LOKASI_KELOMPOK)
+            ->map(fn ($lokasi, $nama) => ['grup' => $nama, 'lokasi' => $lokasi])->values();
+
+        if ($terpakai) $grup->push(['grup' => 'Pernah dilaporkan', 'lokasi' => $terpakai]);
+
+        return $grup->all();
+    }
+
+    /**
+     * Daftar baku ditambah isian yang sudah pernah dipakai, tanpa kembar
+     * beda huruf besar-kecil.
+     *
+     * @param  array<int,string>  $baku
+     * @return array<int,string>
+     */
+    private function daftarTerpakai(array $baku, string $kolom): array
+    {
+        return collect($baku)
+            ->concat(HazardReport::query()->whereNotNull($kolom)->where($kolom, '<>', '')->distinct()->pluck($kolom))
+            ->map(fn ($v) => trim((string) $v))->filter()
+            ->unique(fn ($v) => mb_strtolower($v))->values()->all();
+    }
+
     public function store(Request $request)
     {
         $d = $this->validasi($request);
         $me = auth()->user();
+
+        $status = $d['status'] ?? 'Open';
+
+        /* SEMUA berkas diperiksa sebelum satu pun disimpan. Foto temuan
+           yang sudah tertulis ke disk lalu laporan ditolak karena foto
+           tindak lanjutnya rusak meninggalkan berkas yatim yang tidak
+           pernah dirujuk siapa pun. */
+        $this->periksaFoto($request, 'foto');
+        $this->periksaFoto($request, 'foto_tindaklanjut');
+
+        /* Laporan yang langsung dinyatakan selesai harus membawa
+           buktinya — aturan yang sama dengan menutup lewat tindak
+           lanjut. Tanpa itu, jalan pintas "lapor sebagai Closed"
+           melompati satu-satunya syarat penutupan. */
+        if ($status === 'Closed' && !$request->hasFile('foto_tindaklanjut')) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'foto_tindaklanjut' => 'Lampirkan foto tindak lanjut sebagai bukti penutupan.',
+            ]);
+        }
 
         // Lokasi "Lainnya" → pakai isian bebas
         if (($d['lokasi'] ?? null) === 'Lainnya' && !empty($d['lokasi_lain'])) {
             $d['lokasi'] = $d['lokasi_lain'];
         }
         unset($d['lokasi_lain']);
+
+        /* Tenggat dari tingkat risiko (bila belum disepakati) dan centang
+           penyebab yang tidak sesuai kategorinya dibuang — aturan yang
+           sama dengan pintu Inspeksi dan Mode Lapangan. */
+        $d = \App\Support\AlurBahaya::lengkapi($d);
 
         // Daftar bentuk unsafe disimpan sebagai JSON
         $d['unsafe_action']    = !empty($d['unsafe_action'])    ? json_encode(array_values($d['unsafe_action']),    JSON_UNESCAPED_UNICODE) : null;
@@ -242,18 +368,35 @@ class HazardController extends Controller
         $d['kode']       = HazardReport::kodeBaru();
         $d['user_id']    = $me->id;
         $d['foto']       = $this->simpanFoto($request, 'foto');
-        $d['status']     = 'Open';
+        $d['status']     = $status;
+
+        if ($status === 'Closed') {
+            $d['foto_tindaklanjut'] = $this->simpanFoto($request, 'foto_tindaklanjut');
+            $d['closed_by'] = $me->id;
+            $d['closed_at'] = now();
+        }
 
         $r = HazardReport::create($d);
         ActivityLog::write('Buat hazard report', $r->kode.' — '.$r->lokasi, 'hazrep');
 
-        return redirect()->route('hazard.show', $r)->with('ok', 'Laporan '.$r->kode.' terkirim.');
+        $pesan = 'Laporan '.$r->kode.' terkirim.';
+
+        /* Risiko tinggi: surel peringatan ke petugas OHSE/administrator
+           kedua perusahaan. Gagal kirim tidak menggagalkan laporannya. */
+        if (($n = \App\Support\AlurBahaya::peringatkan($r)) > 0) {
+            $pesan .= ' Peringatan risiko tinggi terkirim ke '.$n.' petugas.';
+        }
+
+        return redirect()->route('hazard.show', $r)->with('ok', $pesan);
     }
 
     public function show(Request $request, HazardReport $hazard)
     {
         $hazard->load(['company', 'user', 'closer']);
 
+        /* Satu teks untuk tombol salin dan tombol kirim — format kartu
+           v3.0 yang biasa ditempel di grup WhatsApp evident. */
+        $teksWa = Hazard::teksWa($hazard, route('hazard.show', $hazard));
 
         return \Inertia\Inertia::render('Hazard/Detail', [
             'judul'    => 'Laporan '.$hazard->kode,
@@ -305,7 +448,22 @@ class HazardController extends Controller
 
                 'catatanPenutupan' => $hazard->catatan_penutupan,
                 'penutup'  => $hazard->closer?->name,
-                'ditutup'  => $hazard->closed_at?->format('d M Y H:i'),
+                'ditutup'  => $hazard->closed_at
+                    ? \App\Support\Waktu::lokal($hazard->closed_at)?->format('d M Y H:i').' '.\App\Support\Waktu::singkatan()
+                    : null,
+
+                'level' => Hazard::LEVEL[$hazard->risiko] ?? null,
+                'sla'   => Hazard::sla($hazard->risiko),
+
+                /* Menutup menuntut foto tindak lanjut. Bila laporan
+                   belum punya satu pun, formulir tindak lanjut harus
+                   mengatakannya SEBELUM tombolnya ditekan. */
+                'perluFotoTutup' => empty($hazard->foto_tindaklanjut),
+            ],
+
+            'wa' => [
+                'teks'   => $teksWa,
+                'tautan' => Ekspor::waLink($teksWa),
             ],
 
             'opsi'  => ['status' => Hazard::STATUS],
@@ -315,7 +473,66 @@ class HazardController extends Controller
                 'kembali' => route('hazard.index'),
                 'tindak'  => route('hazard.follow', $hazard),
                 'hapus'   => route('hazard.destroy', $hazard),
+                'cetak'   => route('hazard.cetak', $hazard),
             ],
+        ]);
+    }
+
+    /**
+     * Lembar SATU laporan bahaya — padanan "Download PDF" kartu v3.0.
+     *
+     * Register mendaftar banyak temuan tanpa gambar; lembar ini memuat
+     * satu temuan lengkap dengan foto temuan dan foto tindak lanjutnya,
+     * untuk dilampirkan ke berkas perbaikan atau dicetak ke PDF dari
+     * peramban.
+     */
+    public function cetak(HazardReport $hazard)
+    {
+        $hazard->load(['company', 'user', 'closer']);
+
+        return \Inertia\Inertia::render('Print/HazardLaporan', [
+            'dok' => \App\Support\KopDokumen::untuk('lembar-hazard', $hazard->company ?: auth()->user()?->company),
+
+            'r' => [
+                'kode'       => $hazard->kode,
+                'tanggal'    => $hazard->tanggal?->translatedFormat('l, d F Y'),
+                'waktu'      => $hazard->waktu ? substr((string) $hazard->waktu, 0, 5).' '.\App\Support\Waktu::singkatan() : null,
+                'lokasi'     => $hazard->lokasi,
+                'kategori'   => $hazard->kategori,
+                'risiko'     => $hazard->risiko,
+                'level'      => Hazard::LEVEL[$hazard->risiko] ?? null,
+                'sla'        => Hazard::sla($hazard->risiko),
+                'status'     => $hazard->status,
+                'deskripsi'  => $hazard->deskripsi,
+                'hirarki'    => $hazard->hirarki,
+                'rekomendasi'=> $hazard->rekomendasi,
+                'batasAkhir' => $hazard->batas_akhir?->translatedFormat('d F Y'),
+                'lewatTenggat' => $hazard->lewatTenggat(),
+
+                'pelapor' => [
+                    'nama'       => $hazard->pelapor_nama,
+                    'nrp'        => $hazard->pelapor_nrp,
+                    'jabatan'    => $hazard->pelapor_jabatan,
+                    'departemen' => $hazard->pelapor_departemen,
+                    'perusahaan' => $hazard->pelapor_perusahaan,
+                ],
+                'tujuan'   => $hazard->company?->name ?: ($hazard->terlapor ?: null),
+                'terlapor' => $hazard->terlapor,
+
+                'unsafeAction'    => $hazard->unsafe_action_list,
+                'unsafeCondition' => $hazard->unsafe_condition_list,
+
+                'foto'             => Berkas::daftarUrl($hazard, 'hzd'),
+                'fotoTindakLanjut' => Berkas::daftarUrl($hazard, 'hzt'),
+
+                'catatanPenutupan' => $hazard->catatan_penutupan,
+                'penutup' => $hazard->closer?->name,
+                'ditutup' => $hazard->closed_at
+                    ? \App\Support\Waktu::lokal($hazard->closed_at)?->translatedFormat('d F Y H:i').' '.\App\Support\Waktu::singkatan()
+                    : null,
+            ],
+
+            'kembali' => route('hazard.show', $hazard),
         ]);
     }
 
@@ -336,12 +553,32 @@ class HazardController extends Controller
            hanya karena seseorang mengubah statusnya. */
         if (($d['batas_akhir'] ?? '') === '') unset($d['batas_akhir']);
 
+        /* Menutup menuntut bukti — "⚠ Foto tindaklanjut wajib
+           dilampirkan" pada v3.0. Foto yang sudah terlampir pada
+           pembaruan sebelumnya (mis. saat In Progress) sudah cukup. */
+        $this->periksaFoto($request, 'foto_tindaklanjut');
+
+        if ($d['status'] === 'Closed' && empty($hazard->foto_tindaklanjut) && !$request->hasFile('foto_tindaklanjut')) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'foto_tindaklanjut' => 'Lampirkan foto tindak lanjut sebagai bukti penutupan.',
+            ]);
+        }
+
         $baru = $this->simpanFoto($request, 'foto_tindaklanjut');
         if ($baru) $d['foto_tindaklanjut'] = array_merge((array) $hazard->foto_tindaklanjut, $baru);
 
         if ($d['status'] === 'Closed' && $hazard->status !== 'Closed') {
             $d['closed_by'] = auth()->id();
             $d['closed_at'] = now();
+        }
+
+        /* Dibuka kembali: jejak penutupan lama dihapus. Tanpanya laporan
+           yang sedang dikerjakan lagi tetap menampilkan "ditutup oleh …
+           pada …", dan rekap penyelesaian menghitung tanggal tutup yang
+           sudah tidak berlaku. */
+        if ($d['status'] !== 'Closed' && $hazard->status === 'Closed') {
+            $d['closed_by'] = null;
+            $d['closed_at'] = null;
         }
 
         $hazard->update($d);
@@ -371,29 +608,29 @@ class HazardController extends Controller
      */
     public function analytics(Request $request)
     {
-        $bulan = $request->get('bulan');
+        $s = $this->saringAnalitik($request);
+        $bulan = $s['bulan'];
 
         /* user dan company dimuat sekaligus: identitas, jabatan terkini,
            dan nama perusahaannya dibaca dari sana, dan tanpa eager load
            itu menjadi dua kueri per laporan. */
-        $data = HazardReport::with(['user', 'company'])
-            ->when($bulan, fn ($b) => $b->whereRaw(Db::ym('tanggal').' = ?', [$bulan]))->get();
+        $data = $this->kueriAnalitik($s)->with(['user', 'company'])->get();
 
-        /* Jumlah bulan yang benar-benar berisi laporan — pengali target.
-           Dihitung lewat pluck, bukan ->distinct()->count(): count()
-           menimpa SELECT dengan count(*) sehingga DISTINCT atas ekspresi
-           bulan ikut hilang, dan yang terhitung menjadi jumlah BARIS.
-           Akibatnya target tiap orang ikut membesar setiap ada laporan
-           baru, dan capaian semua orang merosot tanpa sebab. */
-        $bulanAktif = $bulan ? 1 : max(1, HazardReport::selectRaw(Db::ym('tanggal').' as b')
-                        ->whereNotNull('tanggal')->distinct()->pluck('b')->count());
+        $bulanAktif = $this->bulanAktif($s);
 
         $analitik = new AnalitikBahaya($data, $bulanAktif);
 
         $perOrang = $analitik->perOrang();
         $golongan = $analitik->perGolongan($perOrang);
 
-        [$tren, $trenTumpuk] = $this->trenBahaya();
+        [$tren, $trenTumpuk] = $this->trenBahaya($s);
+
+        $berulang = \App\Support\StatistikBahaya::berulang($this->jendelaBerulang($s));
+        unset($berulang['semua']);
+
+        $pengingat = \App\Support\StatistikBahaya::pengingat(
+            $perOrang, $golongan, $this->periodeLabel($s, $bulanAktif), $this->namaPerusahaanSaring($s),
+        );
 
         $hitung = fn (string $kolom) => $data->groupBy($kolom)->map->count()->sortDesc();
 
@@ -420,6 +657,7 @@ class HazardController extends Controller
             'subjudul' => 'Capaian pelaporan bahaya terhadap targetnya',
 
             'bulan'      => $bulan,
+            'saring'     => $s,
             'bulanAktif' => $bulanAktif,
             'total'      => $data->count(),
 
@@ -430,24 +668,36 @@ class HazardController extends Controller
                     'label' => \Carbon\Carbon::parse($b.'-01')->translatedFormat('F Y'),
                 ])->all(),
 
+            /* Saringan perusahaan v3.0: "ditujukan kepada" (perusahaan
+               terlapor, company_id) dan perusahaan PELAPOR (teks pada
+               laporan, karena pelapor boleh dari luar daftar). */
+            'opsiTerlapor' => Company::query()->terlihat()->orderBy('name')->get(['id', 'name'])
+                ->map(fn ($c) => ['id' => $c->id, 'nama' => $c->name])->all(),
+            'opsiPelapor'  => HazardReport::query()->whereNotNull('pelapor_perusahaan')
+                ->where('pelapor_perusahaan', '<>', '')->distinct()->orderBy('pelapor_perusahaan')
+                ->pluck('pelapor_perusahaan')->all(),
+
             'kartu'   => $analitik->kartu($perOrang),
             'sorotan' => $analitik->insight($perOrang, $golongan, $tren),
 
             'donat' => [
                 ['judul' => 'Status Penanganan',
                  'potong' => $analitik->donat('status', [
-                     'Closed' => '#16A34A', 'In Progress' => '#CA9A04', 'Open' => '#DC2626',
+                     'Closed' => '#16A34A', 'In Progress' => '#F59E0B', 'Open' => '#EF4444',
                  ])],
                 ['judul' => 'Tingkat Risiko',
-                 'potong' => $analitik->donat('risiko', [
-                     'Rendah' => '#2563EB', 'Sedang' => '#CA9A04', 'Tinggi' => '#DC2626',
-                 ])],
+                 /* Warna risiko yang SAMA dengan pil Monitor dan grafik
+                    Evaluasi (Hazard::WARNA_RISIKO). Sebelumnya Rendah biru di
+                    sini dan hijau limau di sana, sehingga warna yang sama
+                    berarti dua hal berbeda di dua halaman satu modul. */
+                 'potong' => $analitik->donat('risiko', Hazard::WARNA_RISIKO)],
             ],
 
             'golongan' => $golongan,
 
             'tren' => collect($tren)->map(fn ($v, $k) => [
                 'label'  => \Carbon\Carbon::parse($k.'-01')->translatedFormat('M'),
+                'panjang' => \Carbon\Carbon::parse($k.'-01')->translatedFormat('F Y'),
                 'nilai'  => $v,
                 'maks'   => $maksTren,
                 'tumpuk' => $trenTumpuk[$k],
@@ -458,6 +708,20 @@ class HazardController extends Controller
                 $sebaran('Hirarki Kendali', $hitung('hirarki')),
                 $sebaran('Lokasi teratas',  $hitung('lokasi')->take(8)),
                 $sebaran('Departemen',      $hitung('pelapor_departemen')->take(8)),
+                $sebaran('Perusahaan terlapor', $data
+                    ->groupBy(fn ($r) => $r->company?->name ?: ($r->terlapor ?: '—'))
+                    ->map->count()->sortDesc()->take(8)),
+                $sebaran('Perusahaan pelapor', $hitung('pelapor_perusahaan')->take(8)),
+            ],
+
+            /* Tren JENIS temuan enam bulan — pelengkap tren risiko di
+               atasnya, bukan penggantinya. */
+            'trenJenis' => \App\Support\StatistikBahaya::trenJenis($this->kueriAnalitik($s, false)),
+
+            'berulang' => $berulang + [
+                'tautan' => route('hazard.berulang', array_filter([
+                    'sumber' => 'Hazard', 'perusahaan' => $s['terlapor'],
+                ])),
             ],
 
             /* Sepuluh teratas dipisahkan dari tabel lengkapnya. Daftar
@@ -467,7 +731,110 @@ class HazardController extends Controller
             'teratas' => array_slice($pelapor, 0, 10),
             'pelapor' => $pelapor,
 
-            'ekspor' => route('hazard.analitik.ekspor', $bulan ? ['bulan' => $bulan] : []),
+            'pengingat' => $pengingat === '' ? null : [
+                'teks'   => $pengingat,
+                'tautan' => Ekspor::waLink($pengingat),
+            ],
+
+            'ekspor'    => route('hazard.analitik.ekspor', array_filter($s)),
+            'statistik' => route('hazard.analitik.xlsx', array_filter($s)),
+        ]);
+    }
+
+    /* ---------- saringan analitik (layar, CSV, dan xlsx berbagi satu) ---------- */
+
+    /** @return array{bulan:?string,terlapor:?string,pelapor:?string} */
+    private function saringAnalitik(Request $request): array
+    {
+        $bulan = (string) $request->get('bulan');
+
+        return [
+            'bulan'    => preg_match('/^\d{4}-\d{2}$/', $bulan) ? $bulan : null,
+            'terlapor' => ctype_digit((string) $request->get('terlapor')) ? (string) $request->get('terlapor') : null,
+            'pelapor'  => trim((string) $request->get('pelapor')) ?: null,
+        ];
+    }
+
+    /**
+     * Laporan yang tersaring. $denganBulan = false untuk grafik yang
+     * memang selalu menampilkan beberapa bulan ke belakang (tren).
+     */
+    private function kueriAnalitik(array $s, bool $denganBulan = true)
+    {
+        return HazardReport::query()
+            ->when($denganBulan && $s['bulan'], fn ($b) => $b->whereRaw(Db::ym('tanggal').' = ?', [$s['bulan']]))
+            ->when($s['terlapor'], fn ($b) => $b->where('company_id', $s['terlapor']))
+            ->when($s['pelapor'], fn ($b) => $b->where('pelapor_perusahaan', $s['pelapor']));
+    }
+
+    /**
+     * Jumlah bulan yang benar-benar berisi laporan — pengali target.
+     *
+     * Dihitung lewat pluck, bukan ->distinct()->count(): count()
+     * menimpa SELECT dengan count(*) sehingga DISTINCT atas ekspresi
+     * bulan ikut hilang, dan yang terhitung menjadi jumlah BARIS.
+     * Akibatnya target tiap orang ikut membesar setiap ada laporan
+     * baru, dan capaian semua orang merosot tanpa sebab.
+     *
+     * Saringan PERUSAHAAN sengaja tidak ikut: rentang waktunya milik
+     * periode, bukan milik perusahaan. Perusahaan yang baru melapor
+     * dua bulan tidak boleh mendapat target dua bulan sementara
+     * perusahaan lain dihitung dua belas.
+     */
+    private function bulanAktif(array $s): int
+    {
+        return $s['bulan'] ? 1 : max(1, HazardReport::selectRaw(Db::ym('tanggal').' as b')
+            ->whereNotNull('tanggal')->distinct()->pluck('b')->count());
+    }
+
+    private function periodeLabel(array $s, int $bulanAktif): string
+    {
+        return $s['bulan']
+            ? \Carbon\Carbon::parse($s['bulan'].'-01')->translatedFormat('F Y')
+            : $bulanAktif.' bulan (target diakumulasikan)';
+    }
+
+    private function namaPerusahaanSaring(array $s): ?string
+    {
+        if ($s['pelapor']) return $s['pelapor'];
+        if ($s['terlapor']) return Company::query()->whereKey($s['terlapor'])->value('name');
+
+        return auth()->user()?->company?->name;
+    }
+
+    /**
+     * Jendela temuan berulang: dua belas bulan ke belakang, TIDAK
+     * mengikuti saringan bulan — pengulangan hanya terlihat pada
+     * rentang panjang (lihat EvaluasiTemuanController::berulang).
+     */
+    private function jendelaBerulang(array $s)
+    {
+        $sejak = \App\Support\Waktu::kini()->startOfMonth()
+            ->subMonths(\App\Support\TemuanBerulang::BULAN - 1)->toDateString();
+
+        return $this->kueriAnalitik($s, false)->with('company')
+            ->whereNotNull('tanggal')->where('tanggal', '>=', $sejak)->get();
+    }
+
+    /**
+     * Statistik lengkap sebagai .xlsx — padanan "Download Statistik"
+     * v3.0, dengan saringan yang sama dengan layar.
+     */
+    public function analitikXlsx(Request $request)
+    {
+        $s = $this->saringAnalitik($request);
+        $data = $this->kueriAnalitik($s)->with(['user', 'company'])->get();
+        $bulanAktif = $this->bulanAktif($s);
+
+        ActivityLog::write('Unduh statistik hazard', $this->periodeLabel($s, $bulanAktif), 'hazrep');
+
+        return \App\Support\StatistikBahaya::unduh($data, [
+            'periode'    => $this->periodeLabel($s, $bulanAktif),
+            'terlapor'   => $s['terlapor'] ? Company::query()->whereKey($s['terlapor'])->value('name') : null,
+            'pelapor'    => $s['pelapor'],
+            'bulanAktif' => $bulanAktif,
+            'berulang'   => \App\Support\StatistikBahaya::berulang($this->jendelaBerulang($s))['semua'],
+            'berkas'     => $s['bulan'] ?: 'akumulasi',
         ]);
     }
 
@@ -485,15 +852,18 @@ class HazardController extends Controller
      *
      * @return array{0:array<string,int>,1:array<string,array<int,array<string,mixed>>>}
      */
-    private function trenBahaya(): array
+    private function trenBahaya(array $s): array
     {
         $kunci = DeretBulan::kunciMundur(now(), 12);
 
         /* Julat, bukan whereIn atas ekspresi: DB::raw tidak dapat
            diimpor di berkas ini (namanya bentrok dengan App\Support\Db),
            dan julat berbanding dua nilai lebih mudah dipakai indeks
-           daripada IN atas dua belas hasil pemformatan tanggal. */
-        $baris = HazardReport::selectRaw(Db::ym('tanggal').' as b, risiko, count(*) as n')
+           daripada IN atas dua belas hasil pemformatan tanggal.
+
+           Saringan perusahaan ikut, saringan bulan tidak: grafik ini
+           memang selalu dua belas bulan ke belakang. */
+        $baris = $this->kueriAnalitik($s, false)->selectRaw(Db::ym('tanggal').' as b, risiko, count(*) as n')
             ->whereNotNull('tanggal')
             ->whereRaw(Db::ym('tanggal').' >= ?', [$kunci[0]])
             ->whereRaw(Db::ym('tanggal').' <= ?', [$kunci[count($kunci) - 1]])
@@ -507,7 +877,8 @@ class HazardController extends Controller
            dari yang terisi, urutan warnanya berubah dari bulan ke bulan
            — dan batang bertumpuk yang warnanya berpindah tempat tidak
            dapat dibaca sebagai perbandingan antar bulan. */
-        $warna = ['Tinggi' => '#DC2626', 'Sedang' => '#CA9A04', 'Rendah' => '#2563EB'];
+        $warna = ['Tinggi' => Hazard::WARNA_RISIKO['Tinggi'], 'Sedang' => Hazard::WARNA_RISIKO['Sedang'],
+                  'Rendah' => Hazard::WARNA_RISIKO['Rendah']];
 
         foreach ($kunci as $k) {
             $tumpuk[$k] = array_map(
@@ -536,13 +907,12 @@ class HazardController extends Controller
      */
     public function analitikEkspor(Request $request)
     {
-        $bulan = $request->get('bulan');
+        $s = $this->saringAnalitik($request);
+        $bulan = $s['bulan'];
 
-        $data = HazardReport::with(['user', 'company'])
-            ->when($bulan, fn ($b) => $b->whereRaw(Db::ym('tanggal').' = ?', [$bulan]))->get();
+        $data = $this->kueriAnalitik($s)->with(['user', 'company'])->get();
 
-        $bulanAktif = $bulan ? 1 : max(1, HazardReport::selectRaw(Db::ym('tanggal').' as b')
-                        ->whereNotNull('tanggal')->distinct()->pluck('b')->count());
+        $bulanAktif = $this->bulanAktif($s);
 
         $analitik = new AnalitikBahaya($data, $bulanAktif);
         $perOrang = $analitik->perOrang();
@@ -570,29 +940,48 @@ class HazardController extends Controller
     }
 
     /* ---------- bantu ---------- */
+    /**
+     * Isian wajib mengikuti formulir Hazard Report v3.0: identitas
+     * pelapor lengkap (NRP, perusahaan, departemen, jabatan), kapan dan
+     * di mana, kategori dan risiko dari daftar baku, serta rekomendasi
+     * perbaikan beserta hirarki pengendaliannya.
+     *
+     * Rekomendasi diwajibkan karena laporan tanpa usulan perbaikan
+     * berhenti di "sudah dilaporkan" — perusahaan terlapor menerima
+     * masalah tanpa arah, dan register perbaikannya kosong di kolom
+     * yang paling dibaca rapat.
+     */
     private function validasi(Request $r): array
     {
+        $in = fn (array $daftar) => \Illuminate\Validation\Rule::in($daftar);
+
         return $r->validate([
             'pelapor_nama'       => ['required','string','max:150'],
-            'pelapor_nrp'        => ['nullable','string','max:50'],
-            'pelapor_perusahaan' => ['nullable','string','max:150'],
-            'pelapor_departemen' => ['nullable','string','max:100'],
+            'pelapor_nrp'        => ['required','string','max:50'],
+            'pelapor_perusahaan' => ['required','string','max:150'],
+            'pelapor_departemen' => ['required','string','max:100'],
             'pelapor_jabatan'    => ['required','string','max:100'],
             'company_id'         => ['required','exists:companies,id'],
             'terlapor'           => ['nullable','string','max:150'],
             'tanggal'            => ['required','date'],
-            'waktu'              => ['nullable'],
-            'lokasi'             => ['nullable','string','max:200'],
-            'risiko'             => ['required','in:Rendah,Sedang,Tinggi'],
-            'kategori'           => ['required','string','max:100'],
+            'waktu'              => ['required','regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/'],
+            'lokasi'             => ['required','string','max:200'],
+            'lokasi_lain'        => ['nullable','required_if:lokasi,Lainnya','string','max:200'],
+            'risiko'             => ['required', $in(Hazard::RISIKO)],
+            'kategori'           => ['required', $in(Hazard::KATEGORI)],
             'deskripsi'          => ['required','string','max:3000'],
             'unsafe_action'      => ['nullable','array'],
             'unsafe_action.*'    => ['string','max:200'],
             'unsafe_condition'   => ['nullable','array'],
             'unsafe_condition.*' => ['string','max:200'],
-            'lokasi_lain'        => ['nullable','string','max:200'],
-            'hirarki'            => ['nullable','string','max:50'],
-            'rekomendasi'        => ['nullable','string','max:2000'],
+            'hirarki'            => ['required', $in(Hazard::HIRARKI)],
+            'rekomendasi'        => ['required','string','max:2000'],
+
+            /* Status saat melapor — temuan yang langsung diperbaiki di
+               tempat boleh dilaporkan In Progress atau Closed. Closed
+               menuntut foto tindak lanjut; dijaga di store(). */
+            'status'             => ['nullable', $in(Hazard::STATUS)],
+            'catatan_penutupan'  => ['nullable','string','max:2000'],
 
             /* after_or_equal:tanggal, bukan after_or_equal:today.
                Laporan kerap diisikan beberapa hari sesudah temuannya —
@@ -600,6 +989,25 @@ class HazardController extends Controller
                saat temuannya ditemukan. Yang tidak masuk akal adalah
                tenggat SEBELUM temuannya ada, dan itulah yang dijaga. */
             'batas_akhir'        => ['nullable','date','after_or_equal:tanggal'],
+        ], [
+            'waktu.regex'          => 'Waktu harus berformat jam:menit, mis. 08:30.',
+            'lokasi_lain.required_if' => 'Sebutkan lokasinya bila memilih "Lainnya".',
+        ], [
+            /* Nama medan yang terbaca manusia — tanpanya pesan galat
+               berbunyi "Kolom pelapor nrp wajib diisi". */
+            'pelapor_nama'       => 'nama pelapor',
+            'pelapor_nrp'        => 'Employee ID / NRP',
+            'pelapor_perusahaan' => 'perusahaan pelapor',
+            'pelapor_departemen' => 'departemen',
+            'pelapor_jabatan'    => 'jabatan',
+            'company_id'         => 'perusahaan yang dituju',
+            'lokasi_lain'        => 'lokasi lainnya',
+            'risiko'             => 'tingkat risiko',
+            'deskripsi'          => 'deskripsi bahaya',
+            'hirarki'            => 'hirarki pengendalian',
+            'rekomendasi'        => 'rekomendasi perbaikan',
+            'catatan_penutupan'  => 'tindakan yang telah dilakukan',
+            'batas_akhir'        => 'batas akhir',
         ]);
     }
 
@@ -617,12 +1025,20 @@ class HazardController extends Controller
     {
         if (!$r->hasFile($field)) return [];
 
+        $this->periksaFoto($r, $field);
+
+        return Berkas::simpanBanyak($r->file($field), 'hazard');
+    }
+
+    /** Periksa foto tanpa menyimpannya — dipanggil sebelum berkas apa pun tertulis. */
+    private function periksaFoto(Request $r, string $field): void
+    {
+        if (!$r->hasFile($field)) return;
+
         $r->validate(
             [$field.'.*' => Berkas::ATURAN_GAMBAR],
             [],
             [$field.'.*' => 'foto'],
         );
-
-        return Berkas::simpanBanyak($r->file($field), 'hazard');
     }
 }
