@@ -292,6 +292,23 @@ final class RuteInertia
         'statistik.area',
         'statistik.target',
 
+        /* MOHIS — Kesehatan Kerja Tambang */
+        'mohis.index',
+        'mohis.kohort',
+        'mohis.kalkulator',
+        'mohis.pengaturan',
+        'mohis.jejak',
+        'mohis.antrean',
+        'mohis.periksa',
+        'mohis.kelayakan',
+        'mohis.pak',
+        'mohis.surveilans',
+        'mohis.impor',
+        'mohis.log',
+        'mohis.pengguna',
+        'mohis.pajanan',
+        'mohis.pekerja',
+
         /* Konservasi Minerba */
         'konservasi.index',
         'konservasi.data',

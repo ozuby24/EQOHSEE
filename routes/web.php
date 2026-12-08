@@ -1641,6 +1641,73 @@ Route::middleware(['auth', 'verified'])->group(function () {
         }
     });
 
+    /* ================= MOHIS — Mining Occupational Health Intelligence System =================
+       Kesehatan kerja tambang: MCU dengan nilai mentah dan baku, skor
+       terversi (RAHMA 3×3, CKD-EPI 2021, FIB-4, STOP-BANG, ESS,
+       spirometri, audiometri STS), antrean tindak lanjut ber-SLA,
+       kelayakan kerja bertanda tangan dokter, PAK tujuh langkah,
+       surveilans pajanan, dan jejak audit berantai hash. Setiap aksi
+       memeriksa hak MOHIS-nya sendiri; penolakan tercatat di jejak. */
+    Route::prefix('mohis')->name('mohis.')->group(function () {
+        $M = \App\Http\Controllers\Mohis\MohisController::class;
+        $K = \App\Http\Controllers\Mohis\KlinisController::class;
+        $L = \App\Http\Controllers\Mohis\KelayakanController::class;
+        $P = \App\Http\Controllers\Mohis\PakController::class;
+        $S = \App\Http\Controllers\Mohis\SurveilansController::class;
+        $I = \App\Http\Controllers\Mohis\ImporController::class;
+        $kunci = \App\Support\Mohis\Katalog::kunci();
+
+        Route::get('/',                                [$M, 'index'])->name('index');
+        Route::get('kohort',                           [$M, 'kohort'])->name('kohort');
+        Route::get('kalkulator',                       [$M, 'kalkulator'])->name('kalkulator');
+        Route::get('pengaturan',                       [$M, 'pengaturan'])->name('pengaturan');
+        Route::put('pengaturan',                       [$M, 'simpanPengaturan'])->name('pengaturan.simpan');
+        Route::get('jejak',                            [$M, 'jejak'])->name('jejak');
+
+        Route::get('antrean',                          [$K, 'antrean'])->name('antrean');
+        Route::put('antrean/{id}',                     [$K, 'ubahTugas'])->whereNumber('id')->name('antrean.ubah');
+        Route::get('pekerja/{id}',                     [$K, 'profil'])->whereNumber('id')->name('profil');
+        Route::get('pemeriksaan/baru',                 [$K, 'formPeriksa'])->name('periksa');
+        Route::post('pemeriksaan',                     [$K, 'simpanPeriksa'])->name('periksa.simpan');
+        Route::post('pemeriksaan/{id}/hitung',         [$K, 'hitungUlang'])->whereNumber('id')->name('periksa.hitung');
+        Route::post('pemeriksaan/{id}/observasi',      [$K, 'tambahObservasi'])->whereNumber('id')->name('periksa.observasi');
+        Route::post('observasi/{id}/koreksi',          [$K, 'koreksi'])->whereNumber('id')->name('observasi.koreksi');
+
+        Route::get('kelayakan',                        [$L, 'index'])->name('kelayakan');
+        Route::post('kelayakan',                       [$L, 'tandaTangan'])->name('kelayakan.simpan');
+        Route::post('kelayakan/{id}/amandemen',        [$L, 'amandemen'])->whereNumber('id')->name('kelayakan.amandemen');
+        Route::post('kelayakan/{id}/sinkron',          [$L, 'sinkron'])->whereNumber('id')->name('kelayakan.sinkron');
+
+        Route::get('pak',                              [$P, 'index'])->name('pak');
+        Route::post('pak',                             [$P, 'buat'])->name('pak.simpan');
+        Route::get('pak/{id}',                         [$P, 'lihat'])->whereNumber('id')->name('pak.lihat');
+        Route::put('pak/{id}',                         [$P, 'ubah'])->whereNumber('id')->name('pak.ubah');
+        Route::post('pak/{id}/tetapkan',               [$P, 'tetapkan'])->whereNumber('id')->name('pak.tetapkan');
+        Route::post('pak/{id}/buka',                   [$P, 'bukaKembali'])->whereNumber('id')->name('pak.buka');
+        Route::post('pak/{id}/sinkron',                [$P, 'sinkron'])->whereNumber('id')->name('pak.sinkron');
+
+        Route::get('surveilans',                       [$S, 'index'])->name('surveilans');
+
+        Route::get('impor',                            [$I, 'index'])->name('impor');
+        Route::post('impor',                           [$I, 'unggah'])->name('impor.unggah');
+        Route::get('impor/templat',                    [$I, 'templat'])->name('impor.templat');
+        Route::post('impor/{id}/terapkan',             [$I, 'terapkan'])->whereNumber('id')->name('impor.terapkan');
+        Route::post('impor/{id}/batal',                [$I, 'batal'])->whereNumber('id')->name('impor.batal');
+
+        Route::get('log',                              [$M, 'log'])->name('log');
+        Route::get('pengguna',                         [$M, 'pengguna'])->name('pengguna');
+        Route::put('pengguna/{user}',                  [$M, 'aturPeran'])->whereNumber('user')->name('pengguna.peran');
+
+        Route::post('data/{modul}',                    [$M, 'simpan'])->whereIn('modul', $kunci)->name('simpan');
+        Route::put('data/{modul}/{id}',                [$M, 'perbarui'])->whereIn('modul', $kunci)->whereNumber('id')->name('perbarui');
+        Route::delete('data/{modul}/{id}',             [$M, 'hapus'])->whereIn('modul', $kunci)->whereNumber('id')->name('hapus');
+        Route::get('data/{modul}/csv',                 [$M, 'csv'])->whereIn('modul', $kunci)->name('csv');
+
+        foreach (\App\Support\Mohis\Katalog::semua() as $k => $m) {
+            Route::get($m['slug'], [$M, 'daftar'])->defaults('modul', $k)->name($k);
+        }
+    });
+
     /* ================= Carbon Management ================= */
     Route::prefix('karbon')->name('karbon.')->group(function () {
         Route::get('/',            [KarbonDasbor::class, 'index'])->name('index');

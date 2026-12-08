@@ -116,6 +116,17 @@ class Modules
              'ket'  => 'Statistik K3 pertambangan sesuai Kepmen 1827/2018 dan Kepdirjen 185/2019: jam kerja harian berjenjang persetujuan, FR/SR dengan hari hilang lintas bulan, spell sakit, PAK dan KAPTK, rapor IUJP, kunci periode, serta bundel laporan MINERS.',
              'ikon' => 'M3 3v18h18M7 16v-4M11.5 16V8M16 16v-6M20 16V5'],
 
+            /* MOHIS di sebelah OHSEC Statistik dan Authority: Statistik
+               menghitung angka kesehatan untuk laporan, Authority memaraf
+               kartu masuk; MOHIS yang memegang rekam klinisnya — skor
+               terversi, antrean tindak lanjut, kelayakan bertanda tangan
+               dokter, dan PAK — lalu mengirim hasil akhirnya ke
+               Statistik tanpa input ulang. */
+            ['nama' => 'MOHIS · Kesehatan Kerja Tambang', 'status' => 'aktif', 'pilar' => 'safety',
+             'rute' => 'mohis.index',
+             'ket'  => 'Rekam MCU pekerja tambang dengan skor terversi (RAHMA 3×3, CKD-EPI 2021, FIB-4, STOP-BANG, ESS, spirometri, audiometri STS), antrean tindak lanjut ber-SLA, kelayakan kerja bertanda tangan dokter, PAK tujuh langkah, surveilans pajanan, dan jejak audit berantai.',
+             'ikon' => 'M3 12h4l2-5 4 10 2-5h6M12 21s-7-4.4-9.3-9M12 21s7-4.4 9.3-9M3.5 8.5A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.5 2.5'],
+
             /* Dijual terpisah dari SMKP Audit, dan pemisahannya bukan
                soal harga. Yang satu menilai sistem keselamatan pembeli
                sendiri; yang ini menilai mitra yang dipekerjakannya.
@@ -267,6 +278,7 @@ class Modules
         'Keselamatan Operasi (KO)'               => 'ko',
         'Investigasi Insiden'                    => 'investigasi',
         'OHSEC Statistik'                        => 'statistik',
+        'MOHIS · Kesehatan Kerja Tambang'        => 'mohis',
         'Pemantauan Perusahaan Jasa (PJP)'       => 'pjp',
         'SMKP Audit'                             => 'smkp',
         'Sistem Informasi Gudang & Penyimpanan'  => 'gudang',

@@ -110,6 +110,10 @@ class IkonPadat
             ['d' => 'M3.6 12h3.6v7.2H3.6zM9.2 7.4h3.6v11.8H9.2zM14.8 10.4h3.6v8.8h-3.6z', 'evenodd' => false],
             ['d' => 'M18.6 1.8h1.8v2.4h2.4V6h-2.4v2.4h-1.8V6h-2.4V4.2h2.4z', 'evenodd' => false],
         ],
+        /* MOHIS: jantung dengan palang medis berlubang — rekam kesehatan kerja */
+        'mohis' => [
+            ['d' => 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54zM10.9 6.8h2.2v2.6h2.6v2.2h-2.6v2.6h-2.2v-2.6H8.3V9.4h2.6z', 'evenodd' => true],
+        ],
         /* ic-kontraktor */
         'pjp' => [
             ['d' => 'M9.4 2.2h5.2a2.5 2.5 0 0 1 2.5 2.5v1.5h-2.7V5.3H9.6v.9H6.9V4.7a2.5 2.5 0 0 1 2.5-2.5z', 'evenodd' => false],

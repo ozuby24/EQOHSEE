@@ -492,7 +492,7 @@ final class Diagnosa
         $kolom = self::petaKolom()['users'] ?? [];
         $berperan = $akun()->where(function ($q) use ($kolom) {
             $q->where('is_admin', true)->orWhereIn('lms_role', ['trainer', 'ktt']);
-            foreach (['audit_role', 'ohse_role', 'energi_role', 'meranti_role', 'propertia_role', 'crocolie_role', 'statistik_role'] as $peran) {
+            foreach (['audit_role', 'ohse_role', 'energi_role', 'meranti_role', 'propertia_role', 'crocolie_role', 'statistik_role', 'mohis_role'] as $peran) {
                 if (in_array($peran, $kolom, true)) $q->orWhere(fn ($w) => $w->whereNotNull($peran)->where($peran, '!=', ''));
             }
         })->count();

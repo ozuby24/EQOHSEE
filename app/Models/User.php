@@ -34,7 +34,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $fillable = [
         'name', 'email', 'password',
         // peran terpadu
-        'is_admin', 'lms_role', 'audit_role', 'ohse_role', 'energi_role', 'meranti_role', 'propertia_role', 'crocolie_role', 'statistik_role', 'company_id',
+        'is_admin', 'lms_role', 'audit_role', 'ohse_role', 'energi_role', 'meranti_role', 'propertia_role', 'crocolie_role', 'statistik_role', 'mohis_role', 'company_id',
         // profil (dulu tabel 'profiles')
         'avatar', 'employee_id', 'position', 'department', 'phone', 'active',
         'whatsapp', 'bio', 'tema',
@@ -141,13 +141,29 @@ class User extends Authenticatable implements MustVerifyEmail
         'pemantau' => 'Pemantau (direksi, auditor, Inspektur Tambang) — lihat saja',
     ];
 
-    /** Daftar peran sebuah aplikasi berkatalog (propertia, crocolie, statistik). */
+    /**
+     * Peran aplikasi MOHIS (kolom mohis_role). Hak tiap peran ditulis di
+     * App\Support\Mohis\Katalog::HAK_PERAN. Kosong = tidak ada akses sama
+     * sekali: rekam kesehatan tidak terbuka untuk peran bawaan. Peran
+     * dokter dan paramedis hanya diberikan administrator sistem.
+     */
+    public const PERAN_MOHIS = [
+        'dokter'    => 'Dokter perusahaan — rekam klinis, tanda tangan kelayakan, penetapan PAK, setelan klinis',
+        'paramedis' => 'Paramedis / perawat — input & impor MCU, rekam klinis, antrean tindak lanjut',
+        'hse'       => 'HSE — surveilans pajanan, status kelayakan, dasbor agregat',
+        'hr'        => 'HR — status kelayakan dan pembatasan kerja non-medis saja',
+        'eksekutif' => 'Manajemen — dasbor agregat tersupresi saja',
+        'pengelola' => 'Pengelola modul — register pekerja, peran non-klinis, log, setelan non-klinis',
+    ];
+
+    /** Daftar peran sebuah aplikasi berkatalog (propertia, crocolie, statistik, mohis). */
     public static function peranAplikasi(string $aplikasi): array
     {
         return match ($aplikasi) {
             'propertia' => self::PERAN_PROPERTIA,
             'crocolie' => self::PERAN_CROCOLIE,
             'statistik' => self::PERAN_STATISTIK,
+            'mohis' => self::PERAN_MOHIS,
             default => [],
         };
     }
