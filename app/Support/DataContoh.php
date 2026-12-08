@@ -123,6 +123,7 @@ final class DataContoh
     use ContohPropertia;
     use ContohCrocolie;
     use ContohStatistik;
+    use ContohMohis;
 
     /**
      * Tabel yang dibersihkan, anak lebih dulu daripada induknya.
@@ -310,6 +311,18 @@ final class DataContoh
         MaterialDiscussion::class, MaterialAttachment::class, MaterialCompletion::class,
         ModuleCompletion::class, Material::class, Module::class, Course::class,
         InspectionTemplateItem::class, InspectionTemplate::class,
+
+        /* MOHIS — anak lebih dulu. Penunjuk ke dirinya sendiri
+           (koreksi observasi, amandemen keputusan) bersifat SET NULL,
+           bukan kaskade, jadi tidak ada baris yang ikut terbuang tanpa
+           terhitung. Rekam MCU dan register PAK yang dikirimnya ke
+           OHSEC Statistik dibuang bersama tabel Statistik di bawah. */
+        \App\Models\Mohis\Jejak::class, \App\Models\Mohis\TindakLanjut::class,
+        \App\Models\Mohis\Keputusan::class, \App\Models\Mohis\Pak::class,
+        \App\Models\Mohis\Skor::class, \App\Models\Mohis\Observasi::class,
+        \App\Models\Mohis\Pemeriksaan::class, \App\Models\Mohis\Impor::class,
+        \App\Models\Mohis\Pajanan::class, \App\Models\Mohis\Pekerja::class,
+        \App\Models\Mohis\Setelan::class,
 
         /* OHSEC Statistik — SEBELUM Investigasi: stat_kejadian dan
            stat_korban menunjuk inv_insiden dan inv_insiden_orang dengan
@@ -1127,11 +1140,22 @@ final class DataContoh
             'PROPERTIA'      => $this->propertia(),
             'Crocolie'       => $this->crocolie(),
 
+            /* MOHIS dua tahap mengapit OHSEC Statistik. Tahap pertama
+               di sini: keputusan kelayakan dan PAK yang ditandatangani
+               SEBELUM periode Statistik dikunci terkirim ke Rekam MCU
+               dan register PAK, jadi ikut dalam potret kunci keras. */
+            'MOHIS'          => $this->mohis(),
+
             /* OHSEC Statistik paling akhir: lapisan statistiknya dipasang
                di atas insiden contoh modul Investigasi, dan potret periode
                yang dikunci keras dihitung dari data yang sudah dimuat. */
             'OHSEC Statistik' => $this->statistik(),
         ]);
+
+        /* Tahap kedua MOHIS: yang ditandatangani SESUDAH periodenya
+           dikunci tertahan, persis seperti di lapangan. */
+        $mohis = ($this->dibuat['MOHIS'] ?? 0) + $this->mohisSesudahKunci();
+        if ($mohis > 0) $this->dibuat['MOHIS'] = $mohis;
     }
 
     /**

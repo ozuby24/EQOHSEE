@@ -5,6 +5,7 @@ namespace App\Support\Mohis;
 use App\Models\Mohis\{Pekerja, TindakLanjut};
 use App\Models\User;
 use App\Notifications\TindakLanjutMohis;
+use App\Support\Waktu;
 use Illuminate\Support\Facades\{Log, Notification};
 
 /**
@@ -28,7 +29,8 @@ final class Pemberitahuan
             'baris' => [
                 'Ada tindak lanjut klinis baru dengan prioritas "'.$label.'".',
                 'Pekerja: '.($w?->kode ?? '-'),
-                'Tenggat: '.($t->tenggat?->format('d/m/Y H:i') ?? '-'),
+                // Tenggat tersimpan UTC; surel dibaca di lokasi kerja — jam setempat berikut zonanya.
+                'Tenggat: '.($t->tenggat ? Waktu::lokal($t->tenggat)->format('d/m/Y H:i').' '.Waktu::singkatan() : '-'),
             ],
             'tautan' => route('mohis.antrean'),
         ];

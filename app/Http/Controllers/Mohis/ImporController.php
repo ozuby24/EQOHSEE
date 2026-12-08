@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Mohis;
 
 use App\Models\Mohis\{Impor as Berkas, Jejak, Setelan};
-use App\Support\Mohis\{Impor, Pemberitahuan, Prioritas, Rahma};
+use App\Support\Mohis\{Hasil, Impor, Pemberitahuan, Prioritas, Rahma};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -51,6 +51,9 @@ class ImporController extends BasisMohis
             'kebijakan' => Setelan::untuk($c)->kebijakan_rentang,
             'labelKebijakan' => Rahma::KEBIJAKAN,
             'labelPrioritas' => Prioritas::LABEL,
+            'labelStatus' => Hasil::LABEL_STATUS,
+            // Label data yang kurang pada pratinjau — kode observasi ditampilkan dengan namanya.
+            'kamus' => MohisController::kamusObservasi(),
         ]);
     }
 

@@ -1,0 +1,164 @@
+/*
+  Gaya bersama halaman MOHIS. Awalan `mh-` — tidak bentrok dengan kelas
+  global `eq-*`, kelas `st-*` OHSEC Statistik, maupun `ap-*` katalog.
+
+  Setiap latar terang punya pasangan mode gelap pada ELEMEN YANG SAMA
+  (lihat ModeGelapLatarTest): teks sudah diterangkan tema gelap, dan
+  latar yang tertinggal putih membuat tulisannya hilang.
+*/
+.mh-label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 700; color: #57534E; }
+.mh-isian { border-radius: 10px; border: 1px solid #E7E5E4; font-size: 12.5px; padding: 7px 10px; background: #fff; color: #1C1917; width: 100%; min-height: 36px; }
+.mh-isian:focus { outline: 2px solid #0C6670; outline-offset: 0; border-color: #0C6670; }
+.mh-isian.kecil { padding: 5px 8px; font-size: 12px; min-height: 32px; }
+.mh-isian.salah { border-color: #DC2626; background: #FEF2F2; }
+.mh-petunjuk { font-size: 10.5px; font-weight: 500; color: #78716C; }
+.mh-galat { font-size: 11px; font-weight: 700; color: #B91C1C; }
+
+.mh-tabel { width: 100%; font-size: 12.5px; border-collapse: collapse; }
+.mh-tabel thead th { text-align: left; font-size: 11px; font-weight: 700; color: #78716C; padding: 8px 10px; background: #FAFAF9; white-space: nowrap; }
+.mh-tabel thead th.text-right, .mh-tabel td.text-right { text-align: right; }
+.mh-tabel thead th.text-center, .mh-tabel td.text-center { text-align: center; }
+.mh-tabel td { padding: 9px 10px; vertical-align: top; border-top: 1px solid #F5F5F4; }
+.mh-tabel th:first-child, .mh-tabel td:first-child { padding-left: 20px; }
+.mh-tabel th:last-child, .mh-tabel td:last-child { padding-right: 20px; }
+.mh-tabel tbody tr:hover { background: #F3FAF9; }
+.mh-tabel tbody tr.terpilih { background: #E8F5F3; }
+.mh-tabel th button { font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; }
+
+.mh-pita { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; line-height: 1.5; }
+.mh-pita::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: currentColor; opacity: .85; }
+.mh-pita.polos::before { display: none; }
+.mh-hijau { background: #DCFCE7; color: #166534; }
+.mh-emas { background: #FEF3C7; color: #92400E; }
+.mh-jingga { background: #FFEDD5; color: #9A3412; }
+.mh-merah { background: #FEE2E2; color: #991B1B; }
+.mh-biru { background: #DBEAFE; color: #1E40AF; }
+.mh-abu { background: #F5F5F4; color: #57534E; }
+.mh-ungu { background: #EDE9FE; color: #5B21B6; }
+.mh-toska { background: #CCFBF1; color: #115E59; }
+
+.mh-angka { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.mh-angka > div, .mh-angka > button, .mh-angka > a { border: 1px solid #E7E5E4; border-radius: 14px; padding: 11px 13px; background: #fff; text-align: left; }
+.mh-angka > button, .mh-angka > a { transition: border-color .15s, transform .15s; }
+.mh-angka > button:hover, .mh-angka > a:hover { border-color: #0C6670; transform: translateY(-1px); }
+.mh-angka > button.aktif { border-color: #0C6670; box-shadow: inset 0 0 0 1px #0C6670; }
+.mh-angka b { display: block; font-size: 20px; font-weight: 900; color: #10262E; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.mh-angka span { font-size: 11px; font-weight: 700; color: #78716C; }
+.mh-angka small { display: block; font-size: 10.5px; color: #8A847F; margin-top: 2px; }
+
+.mh-tab { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 13px; background: #F5F5F4; }
+.mh-tab button { font-size: 12px; font-weight: 800; padding: 7px 13px; border-radius: 10px; color: #57534E; min-height: 32px; }
+.mh-tab button.aktif { background: #fff; color: #0C6670; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.mh-tab button .jml { margin-left: 4px; font-size: 10.5px; opacity: .75; font-variant-numeric: tabular-nums; }
+
+.mh-latar { position: fixed; inset: 0; z-index: 80; background: rgba(6, 22, 30, .48); display: flex; justify-content: flex-end; }
+.mh-panel { width: min(660px, 100%); height: 100%; overflow-y: auto; background: #fff; padding: 22px 22px 28px; box-shadow: -12px 0 32px -12px rgba(0, 0, 0, .35); }
+.mh-x { width: 34px; height: 34px; border-radius: 10px; font-size: 22px; line-height: 1; color: #57534E; background: #F5F5F4; flex: none; }
+.mh-kepala-panel { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #0C6670; }
+
+.mh-catatan { font-size: 11.5px; color: #44403C; background: #F2F9F8; border: 1px solid #CFE7E3; border-radius: 12px; padding: 9px 12px; line-height: 1.5; }
+.mh-catatan.peringatan { background: #FFFBEB; border-color: #FDE68A; color: #78350F; }
+.mh-catatan.bahaya { background: #FEF2F2; border-color: #FECACA; color: #7F1D1D; }
+.mh-catatan.kunci { background: #F5F3FF; border-color: #DDD6FE; color: #3B2A73; }
+.mh-kosong { padding: 28px 20px; text-align: center; color: #8A847F; font-size: 12px; }
+.mh-tautan { color: #0C6670; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+.mh-kode { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 700; color: #0F4C55; }
+
+/* Sel yang disamarkan: arsir, bukan warna. Warna kosong terbaca "nol". */
+.mh-arsir { background-image: repeating-linear-gradient(135deg, rgba(120, 113, 108, .16) 0 2px, transparent 2px 7px); }
+
+/* Tooltip grafik — satu gaya untuk seluruh grafik MOHIS. */
+.mh-tip { position: absolute; z-index: 20; pointer-events: none; background: #fff; border: 1px solid #E7E5E4; border-radius: 10px;
+  box-shadow: 0 10px 28px -12px rgba(16, 38, 46, .45); padding: 8px 10px; min-width: 150px; max-width: 260px; font-size: 11px; color: #292524; line-height: 1.45; }
+.mh-tip b { font-weight: 800; color: #10262E; }
+.mh-tip .redup { color: #78716C; }
+
+/* Legenda kecil di bawah grafik. */
+.mh-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11px; color: #57534E; }
+.mh-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.mh-legenda i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+.mh-legenda i.garis { height: 2px; width: 14px; border-radius: 1px; }
+.mh-legenda button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; border: 1px solid transparent; min-height: 26px; }
+.mh-legenda button:hover { border-color: #E7E5E4; }
+.mh-legenda button.redup { opacity: .45; }
+
+/* Akses cepat. */
+.mh-akses { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border-radius: 16px; background: #fff; border: 1px solid #E7E5E4; transition: border-color .15s, transform .15s; }
+.mh-akses:hover { border-color: #0C6670; transform: translateY(-1px); }
+.mh-akses-ikon { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: #E3F3F1; color: #0C5F66; flex: none; }
+
+/* Langkah bernomor (PAK 7 langkah). */
+.mh-langkah { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; }
+.mh-langkah-no { width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; font-size: 12px; font-weight: 900; background: #F5F5F4; color: #57534E; border: 2px solid #E7E5E4; }
+.mh-langkah-no.selesai { background: #0C6670; color: #fff; border-color: #0C6670; }
+
+/* Garis bantu, sumbu, dan teks SVG — lewat kelas supaya mode gelap
+   dapat menimpanya (atribut stroke sebaris tidak dapat ditimpa). */
+.mh-g-bantu { stroke: #F1F0EE; }
+.mh-g-sumbu { stroke: #E7E5E4; }
+.mh-g-acuan { stroke: #9CC9C1; }
+.mh-g-sorot { stroke: #EFE3D6; }
+.mh-g-teks { fill: #78716C; }
+.mh-g-tinta { fill: #292524; }
+.mh-g-latar { fill: #fff; }
+.mh-g-garis { stroke: #78716C; }
+
+@media print {
+  .mh-tanpa-cetak { display: none !important; }
+}
+
+:root[data-tema="gelap"] .mh-label { color: #B4BEC3; }
+:root[data-tema="gelap"] .mh-isian { background: #101A1E; border-color: #2E373C; color: #E8EDEF; }
+:root[data-tema="gelap"] .mh-isian.salah { background: #2E1A1A; border-color: #7A3B36; }
+:root[data-tema="gelap"] .mh-isian:focus { outline-color: #5CC8B8; border-color: #5CC8B8; }
+:root[data-tema="gelap"] .mh-petunjuk { color: #93A3AA; }
+:root[data-tema="gelap"] .mh-galat { color: #FCA5A5; }
+:root[data-tema="gelap"] .mh-tabel thead th { background: #1A2428; color: #93A1A8; }
+:root[data-tema="gelap"] .mh-tabel td { border-top-color: #243035; }
+:root[data-tema="gelap"] .mh-tabel tbody tr:hover { background: #18252A; }
+:root[data-tema="gelap"] .mh-tabel tbody tr.terpilih { background: #12302F; }
+:root[data-tema="gelap"] .mh-hijau { background: #12301F; color: #86EFAC; }
+:root[data-tema="gelap"] .mh-emas { background: #3A2E12; color: #FCD34D; }
+:root[data-tema="gelap"] .mh-jingga { background: #3A2213; color: #FDBA74; }
+:root[data-tema="gelap"] .mh-merah { background: #3B1A1A; color: #FCA5A5; }
+:root[data-tema="gelap"] .mh-biru { background: #172A4A; color: #93C5FD; }
+:root[data-tema="gelap"] .mh-abu { background: #2A3034; color: #C4CDD1; }
+:root[data-tema="gelap"] .mh-ungu { background: #2A1F45; color: #C4B5FD; }
+:root[data-tema="gelap"] .mh-toska { background: #0F2E2C; color: #7EE3D3; }
+:root[data-tema="gelap"] .mh-angka > div, :root[data-tema="gelap"] .mh-angka > button, :root[data-tema="gelap"] .mh-angka > a { background: #141F23; border-color: #26363C; }
+:root[data-tema="gelap"] .mh-angka > button.aktif { border-color: #5CC8B8; box-shadow: inset 0 0 0 1px #5CC8B8; }
+:root[data-tema="gelap"] .mh-angka b { color: #E8EDEF; }
+:root[data-tema="gelap"] .mh-angka span { color: #93A3AA; }
+:root[data-tema="gelap"] .mh-angka small { color: #7E8E96; }
+:root[data-tema="gelap"] .mh-tab { background: #1A2428; }
+:root[data-tema="gelap"] .mh-tab button { color: #B4BEC3; }
+:root[data-tema="gelap"] .mh-tab button.aktif { background: #26343A; color: #8DE0D2; }
+:root[data-tema="gelap"] .mh-panel { background: #141F23; }
+:root[data-tema="gelap"] .mh-x { background: #26343A; color: #D5DDE1; }
+:root[data-tema="gelap"] .mh-kepala-panel { color: #8DE0D2; }
+:root[data-tema="gelap"] .mh-catatan { background: #132225; border-color: #1E3A3D; color: #C8D6D9; }
+:root[data-tema="gelap"] .mh-catatan.peringatan { background: #2A2412; border-color: #4A3B14; color: #F5DFA3; }
+:root[data-tema="gelap"] .mh-catatan.bahaya { background: #2E1A1A; border-color: #4B2424; color: #F5B5B5; }
+:root[data-tema="gelap"] .mh-catatan.kunci { background: #1E1A33; border-color: #3A3060; color: #D3CAF5; }
+:root[data-tema="gelap"] .mh-kosong { color: #7E8E96; }
+:root[data-tema="gelap"] .mh-tautan { color: #8DE0D2; }
+:root[data-tema="gelap"] .mh-kode { color: #8DE0D2; }
+:root[data-tema="gelap"] .mh-arsir { background-image: repeating-linear-gradient(135deg, rgba(200, 214, 217, .14) 0 2px, transparent 2px 7px); }
+:root[data-tema="gelap"] .mh-tip { background: #18252A; border-color: #2E3F45; color: #D6DEE2; }
+:root[data-tema="gelap"] .mh-tip b { color: #F0F5F6; }
+:root[data-tema="gelap"] .mh-tip .redup { color: #93A3AA; }
+:root[data-tema="gelap"] .mh-legenda { color: #B4BEC3; }
+:root[data-tema="gelap"] .mh-legenda button:hover { border-color: #2E3F45; }
+:root[data-tema="gelap"] .mh-akses { background: #141F23; border-color: #26363C; }
+:root[data-tema="gelap"] .mh-akses:hover { border-color: #5CC8B8; }
+:root[data-tema="gelap"] .mh-akses-ikon { background: #10282B; color: #8DE0D2; }
+:root[data-tema="gelap"] .mh-langkah-no { background: #1A2428; color: #B4BEC3; border-color: #2E373C; }
+:root[data-tema="gelap"] .mh-langkah-no.selesai { background: #12807A; border-color: #12807A; color: #fff; }
+:root[data-tema="gelap"] .mh-g-bantu { stroke: #1F2D32; }
+:root[data-tema="gelap"] .mh-g-sumbu { stroke: #2E3F45; }
+:root[data-tema="gelap"] .mh-g-acuan { stroke: #2F6B63; }
+:root[data-tema="gelap"] .mh-g-sorot { stroke: #3A3128; }
+:root[data-tema="gelap"] .mh-g-teks { fill: #93A3AA; }
+:root[data-tema="gelap"] .mh-g-tinta { fill: #D6DEE2; }
+:root[data-tema="gelap"] .mh-g-latar { fill: #141F23; }
+:root[data-tema="gelap"] .mh-g-garis { stroke: #93A3AA; }

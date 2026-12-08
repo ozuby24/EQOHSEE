@@ -25,7 +25,7 @@ import Ikon from './Ikon.vue';
 type Stat = { label: string; nilai: string; satuan?: string | null; ikon?: string; catatan?: string | null; arah?: { teks: string; baik: boolean } | null };
 
 const props = withDefaults(defineProps<{
-  tema?: 'energi' | 'karbon' | 'perancah' | 'lca' | 'angkat' | 'rdas' | 'meranti' | 'propertia' | 'crocolie' | 'statistik';
+  tema?: 'energi' | 'karbon' | 'perancah' | 'lca' | 'angkat' | 'rdas' | 'meranti' | 'propertia' | 'crocolie' | 'statistik' | 'mohis';
   judul: string;
   sub?: string | null;
   stat?: Stat[];
@@ -234,6 +234,24 @@ const kontur = computed(() => {
       </g>
     </svg>
 
+    <!-- Siluet MOHIS: helm tambang, garis denyut jantung yang berjalan di
+         sepanjang pita, truk angkut di jalan tambang, gelombang audiogram,
+         dan jantung bersilang medis — kesehatan pekerja di tengah operasi. -->
+    <svg v-else-if="tema === 'mohis'" class="pg-siluet" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g fill="currentColor">
+        <path d="M0 108 C160 98 300 114 470 106 S780 96 960 108 S1110 112 1200 102 V120 H0Z" />
+        <path d="M70 100 h116 v-7 h-10 a48 48 0 0 0 -96 0 h-10Z" />
+        <rect x="124" y="42" width="8" height="20" rx="3" />
+        <path d="M520 70 h86 l12 20 h-98Z" /><rect x="620" y="74" width="24" height="18" rx="3" /><rect x="514" y="90" width="134" height="8" rx="2" />
+        <circle cx="540" cy="102" r="9" /><circle cx="568" cy="102" r="9" /><circle cx="628" cy="102" r="9" />
+        <path d="M1058 98 c-30 -20 -46 -36 -46 -54 a22 22 0 0 1 46 -8 a22 22 0 0 1 46 8 c0 18 -16 34 -46 54Z" />
+      </g>
+      <path d="M0 84 H210 l14 -26 l16 48 l14 -64 l14 42 h88 M700 84 h76 l10 -18 l12 30 l10 -40 l10 28 h170"
+            fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M380 86 q18 -26 36 0 t36 0 t36 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" opacity=".8" />
+      <path d="M1050 52 h16 M1058 44 v16" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55" />
+    </svg>
+
     <svg v-else class="pg-siluet" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <g fill="currentColor">
         <!-- tanah bergelombang -->
@@ -305,6 +323,7 @@ const kontur = computed(() => {
 .pg-propertia { background: linear-gradient(118deg, #031D40 0%, #08305F 30%, #0466C8 66%, #0484FC 86%, #12BD76 100%); }
 .pg-crocolie { background: linear-gradient(118deg, #3A2330 0%, #5E3447 28%, #8E5468 60%, #A86A7B 82%, #E9AEB8 100%); }
 .pg-statistik { background: linear-gradient(118deg, #0B1B26 0%, #123447 28%, #0F5E6E 56%, #138A5A 82%, #F59E0B 100%); }
+.pg-mohis { background: linear-gradient(118deg, #0A1A2B 0%, #10344C 28%, #0C6670 56%, #23907F 80%, #E0786E 100%); }
 .pg-angkat { background: linear-gradient(118deg, #0A1628 0%, #12305A 30%, #1D4ED8 66%, #4F8EF7 100%); }
 .pg-belang { position: absolute; left: 0; right: 0; top: 0; height: 7px; z-index: -1;
   background: repeating-linear-gradient(-45deg, #F7C948 0 14px, #17181C 14px 28px); opacity: .9; }
@@ -321,6 +340,7 @@ const kontur = computed(() => {
 .pg-propertia .pg-siluet { color: rgba(2, 14, 34, .34); }
 .pg-crocolie .pg-siluet { color: rgba(40, 18, 30, .30); }
 .pg-statistik .pg-siluet { color: rgba(4, 18, 24, .34); }
+.pg-mohis .pg-siluet { color: rgba(4, 16, 26, .34); }
 
 .pg-isi { padding: 22px 24px 30px; }
 .pg-kepala { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -345,6 +365,7 @@ const kontur = computed(() => {
 .pg-propertia .pg-ikon { color: #0466C8; }
 .pg-crocolie .pg-ikon { color: #8E5468; }
 .pg-statistik .pg-ikon { color: #0F5E6E; }
+.pg-mohis .pg-ikon { color: #0C6670; }
 .pg-label { font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .85); }
 .pg-nilai { font-size: 24px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; margin-top: 2px; }
 .pg-nilai small { font-size: 12px; font-weight: 700; margin-left: 5px; color: rgba(255, 255, 255, .8); letter-spacing: 0; }

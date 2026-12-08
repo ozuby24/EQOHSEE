@@ -73,7 +73,11 @@ final class Penilai
 
     private static function berlaku(string $kode, array $x): bool
     {
-        $pemicu = self::PEMICU[$kode] ?? [];
+        // Bukan `?? []`: nilai null DI DALAM peta berarti "kode AUD_* apa pun",
+        // dan `??` memperlakukannya sama dengan kunci yang tidak ada — STS
+        // audiometri lalu tidak pernah dinilai sama sekali.
+        if (!array_key_exists($kode, self::PEMICU)) return false;
+        $pemicu = self::PEMICU[$kode];
         if ($pemicu === null) {
             // Ambang per telinga atau status kalibrasi; AUD_4K_MAKS dari impor
             // ringkas saja tidak cukup untuk STS dan tidak memicunya.
