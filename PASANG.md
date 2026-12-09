@@ -1,4 +1,4 @@
-# Update 43 — MOHIS: tampilan berwarna, dasbor semua perusahaan, data contoh di perusahaan demo
+# Update 43 — MOHIS: tampilan baru, dasbor semua perusahaan, data contoh di perusahaan demo
 
 ```bash
 # Di VPS, dari /var/www/EQOHSEE
@@ -18,7 +18,7 @@ Tidak ada migrasi atau setelan baru. Deploy kini menjalankan
    perusahaan akun, bukan perusahaan yang dipilih, sehingga administrator
    yang akunnya tanpa perusahaan tidak pernah melihatnya, bahkan sesudah
    memilih perusahaan contoh.
-3. **Tampilan berwarna belum terpasang.** Contoh pembandingnya diambil dari
+3. **Tampilan baru belum terpasang.** Contoh pembandingnya diambil dari
    salinan lokal dengan data contoh terisi dan perusahaan contoh terpilih.
 
 ## Data contoh MOHIS di perusahaan demo
@@ -82,25 +82,34 @@ mendapat sampul bersitus, dan akun milik perusahaan lain melihat geo tag
 perusahaannya sendiri di atas angka perusahaan pilihan. Sampul pengguna
 biasa tidak berubah.
 
-## Tampilan berwarna
+## Tampilan: warna membawa arti
 
-- **Latar halaman** MOHIS bermotif kontur jenjang tambang terbuka, dengan
-  cahaya toska dan koral di bagian atas.
-- **Kartu** mendapat garis aksen di tepi atas dan sapuan warna tipis di
-  kepalanya, mengikuti warna ubin ikon kartu itu.
-- **Ubin angka** berwarna menurut artinya: merah untuk yang lewat tenggat
-  atau ditolak, hijau untuk yang tepat waktu atau dapat diterapkan, ungu
-  untuk yang terkunci, jingga untuk RAHMA High & Critical. Ubin yang
-  berwarna titik prioritas mengikuti titiknya; ubin lain memakai palet
-  bergilir.
-- **Kepala profil pekerja** menjadi pita bergradasi. Tab aktif, kepala
-  tabel, label bagian halaman, dan langkah PAK yang selesai ikut berwarna.
-- **Tautan cepat** di bawah dasbor berwarna tetap per tujuan: toska untuk
+Versi pertama update ini memberi kartu garis aksen, ubin ikon bergradasi,
+dan cincin hias. Hasilnya terbaca seperti buatan mesin, jadi semuanya
+dicabut. Yang berlaku sekarang, seluruhnya di `mohis.css`:
+
+- **Latar halaman** MOHIS hanya motif kontur jenjang tambang terbuka.
+  Tanpa cahaya warna dan tanpa gradasi.
+- **Kartu dan ubin angka** berpermukaan putih polos dengan garis tipis.
+  Tanpa garis aksen di tepi kotak, tanpa sapuan warna di kepala kartu,
+  tanpa cincin hias, tanpa ubin ikon berwarna.
+- **Warna hanya bila berarti.** Angka berwarna menurut artinya: merah
+  untuk yang lewat tenggat atau ditolak, ambar untuk yang segera jatuh
+  tempo, hijau untuk yang tepat waktu atau dapat diterapkan, ungu untuk
+  yang terkunci, jingga untuk RAHMA High & Critical. Ubin yang tidak
+  punya arti warna memakai warna tinta. Titik status dan grafik tetap
+  berwarna.
+- **Ikon** judul kartu, tautan cepat, dan kartu per perusahaan tampil
+  tanpa ubin; ikonnya sendiri yang berwarna per tujuan: toska untuk
   Kohort, jingga untuk Antrean, biru untuk Input Pemeriksaan, dan
-  seterusnya.
+  seterusnya. Nomor langkah awal berupa angka polos, bukan lingkaran.
+- **Kepala profil pekerja** berlatar abu kehijauan polos dengan kontur
+  tipis. Tab aktif dan langkah PAK yang selesai memakai toska tua polos.
 - Semua aturan punya pasangan mode gelap dan hanya berlaku di bawah kelas
   akar `mh-hal`, jadi aplikasi lain tidak berubah walaupun halaman MOHIS
   pernah dibuka dalam sesi yang sama.
+- Berkas CSS ini hanya mengubah tampilan. Tidak ada migrasi, setelan, atau
+  perubahan perilaku; deploy cukup membangun ulang aset.
 
 Juga di update ini: `Prioritas::peringkat(null)` tidak lagi memakai null
 sebagai kunci larik (usang di PHP 8.5; muncul saat memuat data contoh).
