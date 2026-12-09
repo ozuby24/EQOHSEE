@@ -1,3 +1,29 @@
+# Update 43 — MOHIS: tampilan lebih berwarna
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset; tidak ada migrasi
+```
+Hanya tampilan. Tidak ada migrasi, setelan, atau data yang berubah.
+
+- **Latar halaman** MOHIS bermotif kontur jenjang tambang terbuka, dengan
+  cahaya toska dan koral di bagian atas.
+- **Kartu** mendapat garis aksen di tepi atas dan sapuan warna tipis di
+  kepalanya, mengikuti warna ubin ikon kartu itu.
+- **Ubin angka** berwarna menurut artinya: merah untuk yang lewat tenggat
+  atau ditolak, hijau untuk yang tepat waktu atau dapat diterapkan, ungu
+  untuk yang terkunci, jingga untuk RAHMA High & Critical. Ubin yang
+  berwarna titik prioritas mengikuti titiknya; ubin lain memakai palet
+  bergilir.
+- **Kepala profil pekerja** menjadi pita bergradasi. Tab aktif, kepala
+  tabel, label bagian halaman, dan langkah PAK yang selesai ikut berwarna.
+- Semua aturan punya pasangan mode gelap dan hanya berlaku di bawah kelas
+  akar `mh-hal`, jadi aplikasi lain tidak berubah walaupun halaman MOHIS
+  pernah dibuka dalam sesi yang sama.
+
+Juga di update ini: `Prioritas::peringkat(null)` tidak lagi memakai null
+sebagai kunci larik (usang di PHP 8.5; muncul saat memuat data contoh).
+
 # Update 42 — PROPERTIA & Crocolie: iklan dan media (peta satelit KMZ, galeri foto, Studio Iklan LinkedIn)
 
 ```bash

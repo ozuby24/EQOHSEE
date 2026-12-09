@@ -106,7 +106,7 @@ const PITA_STATUS: Record<string, string> = { terbuka: 'mh-emas', dijadwalkan: '
 
 <template>
   <Head title="MOHIS — Antrean Tindak Lanjut" />
-  <div class="space-y-4">
+  <div class="mh-hal space-y-4">
     <section class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p class="mh-kepala-panel">MOHIS · Klinis</p>
@@ -125,7 +125,7 @@ const PITA_STATUS: Record<string, string> = { terbuka: 'mh-emas', dijadwalkan: '
         <b class="num">{{ n(r.terbuka, 0) }}</b>
         <small :class="{ 'text-red-700 font-bold': r.lewat > 0 }">{{ r.lewat ? `${r.lewat} lewat tenggat` : 'semua dalam tenggat' }}</small>
       </button>
-      <div>
+      <div class="mh-u-hijau">
         <span>Selesai tepat waktu · 30 hari</span>
         <b class="num">{{ persenTepat === null ? '—' : n(persenTepat, 0) + '%' }}</b>
         <small>{{ n(kepatuhan.tepat, 0) }} dari {{ n(kepatuhan.selesai, 0) }} tugas selesai</small>

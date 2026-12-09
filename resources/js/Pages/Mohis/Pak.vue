@@ -145,7 +145,7 @@ function kirim() {
 
 <template>
   <Head title="MOHIS — Diagnosis PAK" />
-  <div class="space-y-4">
+  <div class="mh-hal space-y-4">
     <section class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p class="mh-kepala-panel">MOHIS · Kelayakan &amp; PAK</p>

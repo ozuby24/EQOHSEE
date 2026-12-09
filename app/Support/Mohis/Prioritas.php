@@ -34,7 +34,8 @@ final class Prioritas
 
     public static function peringkat(?string $p): int
     {
-        return self::PERINGKAT[$p] ?? 0;
+        // PHP 8.5: null sebagai kunci larik usang; prioritas kosong = peringkat 0.
+        return $p === null ? 0 : (self::PERINGKAT[$p] ?? 0);
     }
 
     /** Prioritas tertinggi dari sebuah daftar; null bila kosong. */

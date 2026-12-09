@@ -122,7 +122,7 @@ const pitaSkor = (s: any) => (s.prioritas ? PITA_PRIORITAS[s.prioritas] : PITA_T
 
 <template>
   <Head title="MOHIS — Kalkulator Skor" />
-  <div class="space-y-4">
+  <div class="mh-hal space-y-4">
     <section class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p class="mh-kepala-panel">MOHIS · Klinis</p>

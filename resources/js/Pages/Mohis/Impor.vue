@@ -207,7 +207,7 @@ const ringkasHilang = (h: string[]) => (h.length <= 3 ? h.map(labelKode).join(',
 
 <template>
   <Head title="MOHIS — Impor MCU" />
-  <div class="space-y-4">
+  <div class="mh-hal space-y-4">
     <section class="flex flex-wrap items-end justify-between gap-3">
       <div class="max-w-[760px]">
         <p class="mh-kepala-panel">MOHIS · Klinis</p>
@@ -291,8 +291,8 @@ const ringkasHilang = (h: string[]) => (h.length <= 3 ? h.map(labelKode).join(',
 
         <section class="mh-angka im-angka">
           <div><span>Baris di berkas</span><b class="num">{{ n(aktif.baris, 0) }}</b><small>{{ (ringkasan.kolom_dikenal ?? []).length }} kolom dikenali</small></div>
-          <div><span>Dapat diterapkan</span><b class="num im-hijau">{{ n(aktif.diterima, 0) }}</b><small>{{ n(persen(aktif.diterima, aktif.baris), 0) }}% dari berkas</small></div>
-          <button type="button" :disabled="!aktif.ditolak" :class="{ aktif: tab === 'ditolak' }" :aria-pressed="tab === 'ditolak'" @click="tab = 'ditolak'">
+          <div class="mh-u-hijau"><span>Dapat diterapkan</span><b class="num im-hijau">{{ n(aktif.diterima, 0) }}</b><small>{{ n(persen(aktif.diterima, aktif.baris), 0) }}% dari berkas</small></div>
+          <button type="button" :disabled="!aktif.ditolak" :class="['mh-u-merah', { aktif: tab === 'ditolak' }]" :aria-pressed="tab === 'ditolak'" @click="tab = 'ditolak'">
             <span>Ditolak</span><b class="num" :class="{ 'im-merah': aktif.ditolak > 0 }">{{ n(aktif.ditolak, 0) }}</b>
             <small>{{ aktif.ditolak ? 'lihat alasannya' : (tidakDibaca ? 'berkas tidak dibaca' : 'semua baris lolos') }}</small>
           </button>

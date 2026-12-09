@@ -93,7 +93,7 @@ function kosongkan() {
 
 <template>
   <Head title="MOHIS — Input Pemeriksaan" />
-  <form class="space-y-4" novalidate @submit.prevent="kirim">
+  <form class="mh-hal space-y-4" novalidate @submit.prevent="kirim">
     <section class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p class="mh-kepala-panel">MOHIS · Klinis</p>

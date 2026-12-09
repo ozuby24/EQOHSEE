@@ -122,7 +122,7 @@ const nomorHalaman = computed(() => (halaman.value.links ?? []).slice(1, -1));
 
 <template>
   <Head title="MOHIS — Jejak Audit" />
-  <div class="space-y-4">
+  <div class="mh-hal space-y-4">
     <section class="flex flex-wrap items-end justify-between gap-3">
       <div class="max-w-[760px]">
         <p class="mh-kepala-panel">MOHIS · Pengaturan</p>
@@ -151,7 +151,7 @@ const nomorHalaman = computed(() => (halaman.value.links ?? []).slice(1, -1));
         <b class="num">{{ n(nAksi('lihat_rekam'), 0) }}</b>
         <small>tiap pembukaan menyebut tujuannya</small>
       </button>
-      <button type="button" :class="{ aktif: saringan.aksi === 'akses_ditolak' }" :aria-pressed="saringan.aksi === 'akses_ditolak'" @click="pilihBatang('akses_ditolak')">
+      <button type="button" :class="['mh-u-merah', { aktif: saringan.aksi === 'akses_ditolak' }]" :aria-pressed="saringan.aksi === 'akses_ditolak'" @click="pilihBatang('akses_ditolak')">
         <span>Akses ditolak · 30 hari</span>
         <b class="num" :class="{ 'jj-merah': nAksi('akses_ditolak') > 0 }">{{ n(nAksi('akses_ditolak'), 0) }}</b>
         <small>{{ nAksi('akses_ditolak') > 0 ? 'klik untuk menelusuri' : 'tidak ada percobaan' }}</small>

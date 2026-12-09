@@ -141,15 +141,15 @@ function buka(p: Pekerja) {
   router.visit(u(`/mohis/pekerja/${p.id}`));
 }
 
-const UBIN: { k: Ubin; label: string; ket: string }[] = [
-  { k: '', label: 'Semua pekerja', ket: 'sesuai status kerja terpilih' },
-  { k: 'lewat', label: 'MCU lewat jatuh tempo', ket: '' },
-  { k: 'belum', label: 'Belum pernah MCU', ket: 'tanpa pemeriksaan tercatat' },
-  { k: 'segera', label: 'Segera jatuh tempo', ket: '' },
-  { k: 'tinggi', label: 'RAHMA High & Critical', ket: 'pemeriksaan terakhir' },
-  { k: 'tugas_lewat', label: 'Tugas lewat tenggat', ket: 'tindak lanjut berjalan' },
-  { k: 'kedaluwarsa', label: 'Kelayakan kedaluwarsa', ket: 'perlu keputusan baru' },
-  { k: 'kritis', label: 'Safety-critical', ket: 'operator & pengemudi' },
+const UBIN: { k: Ubin; label: string; ket: string; warna: string }[] = [
+  { k: '', warna: 'toska', label: 'Semua pekerja', ket: 'sesuai status kerja terpilih' },
+  { k: 'lewat', warna: 'merah', label: 'MCU lewat jatuh tempo', ket: '' },
+  { k: 'belum', warna: 'amber', label: 'Belum pernah MCU', ket: 'tanpa pemeriksaan tercatat' },
+  { k: 'segera', warna: 'langit', label: 'Segera jatuh tempo', ket: '' },
+  { k: 'tinggi', warna: 'oranye', label: 'RAHMA High & Critical', ket: 'pemeriksaan terakhir' },
+  { k: 'tugas_lewat', warna: 'mawar', label: 'Tugas lewat tenggat', ket: 'tindak lanjut berjalan' },
+  { k: 'kedaluwarsa', warna: 'ungu', label: 'Kelayakan kedaluwarsa', ket: 'perlu keputusan baru' },
+  { k: 'kritis', warna: 'biru', label: 'Safety-critical', ket: 'operator & pengemudi' },
 ];
 const ketUbin = (k: Ubin, ket: string) => (k === 'lewat' ? `interval ${setelan.value.interval} bulan`
   : k === 'segera' ? `≤ ${setelan.value.pengingat} hari lagi` : ket);
@@ -157,7 +157,7 @@ const ketUbin = (k: Ubin, ket: string) => (k === 'lewat' ? `interval ${setelan.v
 
 <template>
   <Head title="MOHIS — Kohort Pekerja" />
-  <div class="space-y-4">
+  <div class="mh-hal space-y-4">
     <section class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p class="mh-kepala-panel">MOHIS · Pantau</p>
@@ -168,7 +168,7 @@ const ketUbin = (k: Ubin, ket: string) => (k === 'lewat' ? `interval ${setelan.v
     </section>
 
     <section class="mh-angka" aria-label="Saring cepat">
-      <button v-for="b in UBIN" :key="b.k" type="button" :class="{ aktif: ubin === b.k }" :aria-pressed="ubin === b.k" @click="ubin = ubin === b.k && b.k !== '' ? '' : b.k">
+      <button v-for="b in UBIN" :key="b.k" type="button" :class="['mh-u-' + b.warna, { aktif: ubin === b.k }]" :aria-pressed="ubin === b.k" @click="ubin = ubin === b.k && b.k !== '' ? '' : b.k">
         <span>{{ b.label }}</span>
         <b class="num" :class="{ 'text-red-700': ['lewat', 'tugas_lewat', 'kedaluwarsa'].includes(b.k) && hitung[b.k || 'semua'] > 0 }">{{ n(hitung[b.k || 'semua'], 0) }}</b>
         <small>{{ ketUbin(b.k, b.ket) }}</small>

@@ -120,6 +120,11 @@ const UBIN = computed(() => [
   { k: 'kedaluwarsa', l: 'Masa berlaku lewat', ket: 'Perlu diperbarui' },
   { k: 'segera', l: 'Segera berakhir', ket: 'Dalam masa pengingat' },
 ]);
+/* Warna ubin saring cepat (gaya `mh-u-*` di mohis.css), searah warna status. */
+const WARNA_UBIN: Record<string, string> = {
+  '': 'toska', fit: 'hijau', fit_with_restrictions: 'amber', temporarily_unfit: 'oranye', unfit: 'merah',
+  belum: 'ungu', kedaluwarsa: 'mawar', segera: 'langit',
+};
 function pilihUbin(k: string) {
   ubin.value = ubin.value === k && k !== '' ? '' : k;
   tab.value = 'register';
@@ -306,7 +311,7 @@ async function kirimPanel() {
 
 <template>
   <Head title="MOHIS — Kelayakan Kerja" />
-  <div class="space-y-4">
+  <div class="mh-hal space-y-4">
     <section class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p class="mh-kepala-panel">MOHIS · Kelayakan &amp; PAK</p>
@@ -317,7 +322,7 @@ async function kirimPanel() {
     </section>
 
     <section class="mh-angka" aria-label="Saring cepat">
-      <button v-for="b in UBIN" :key="b.k" type="button" :class="{ aktif: ubin === b.k }" :aria-pressed="ubin === b.k" @click="pilihUbin(b.k)">
+      <button v-for="b in UBIN" :key="b.k" type="button" :class="[`mh-u-${WARNA_UBIN[b.k] ?? 'toska'}`, { aktif: ubin === b.k }]" :aria-pressed="ubin === b.k" @click="pilihUbin(b.k)">
         <span class="inline-flex items-center gap-1.5">
           <i v-if="WARNA_KELAYAKAN[b.k]" class="kl-titik" :style="{ background: WARNA_KELAYAKAN[b.k] }" />{{ b.l }}
         </span>

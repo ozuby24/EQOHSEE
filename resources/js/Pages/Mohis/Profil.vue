@@ -217,7 +217,7 @@ const PITA_TUGAS: Record<string, string> = { terbuka: 'mh-emas', dijadwalkan: 'm
 
 <template>
   <Head :title="`MOHIS — ${p.nama ?? 'Profil pekerja'}`" />
-  <div class="space-y-4">
+  <div class="mh-hal space-y-4">
     <section class="mh-kepala">
       <div class="min-w-0">
         <Link :href="u('/mohis/kohort')" class="mh-tautan text-[11.5px] inline-flex items-center gap-1"><Ikon nama="arrow-left" :ukuran="13" />Kohort pekerja</Link>

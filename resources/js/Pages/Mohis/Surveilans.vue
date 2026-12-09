@@ -84,7 +84,7 @@ const busur = (c: number | null) => (c === null ? KELILING : KELILING * (1 - Mat
 
 <template>
   <Head title="MOHIS — Surveilans Pajanan" />
-  <div class="space-y-4">
+  <div class="mh-hal space-y-4">
     <NavGrup :aplikasi="props.aplikasi?.kunci ?? 'mohis'" :nav="props.nav" grup="Surveilans" aktif="_surveilans" :tambahan="props.halaman?.Surveilans ?? []" />
 
     <section class="flex flex-wrap items-end justify-between gap-3">
@@ -112,11 +112,11 @@ const busur = (c: number | null) => (c === null ? KELILING : KELILING * (1 - Mat
     <section class="mh-angka" aria-label="Ringkasan surveilans">
       <div><span>Titik ukur</span><b class="num">{{ n(ringkas.ukur ?? 0, 0) }}</b><small>{{ saring.bulan }} bulan terakhir</small></div>
       <div><span>SEG terukur</span><b class="num">{{ n(ringkas.seg ?? 0, 0) }}</b><small>Kelompok pajanan serupa</small></div>
-      <div><span class="inline-flex items-center gap-1.5"><i class="sv-titik" :style="{ background: WARNA_KELAS.lampau }" />Melampaui NAB</span>
+      <div class="mh-u-merah"><span class="inline-flex items-center gap-1.5"><i class="sv-titik" :style="{ background: WARNA_KELAS.lampau }" />Melampaui NAB</span>
         <b class="num" :class="{ 'text-red-700': (ringkas.lampau ?? 0) > 0 }">{{ n(ringkas.lampau ?? 0, 0) }}</b><small>Pasangan SEG × agen</small></div>
-      <div><span class="inline-flex items-center gap-1.5"><i class="sv-titik" :style="{ background: WARNA_KELAS.waspada }" />Action level</span>
+      <div class="mh-u-amber"><span class="inline-flex items-center gap-1.5"><i class="sv-titik" :style="{ background: WARNA_KELAS.waspada }" />Action level</span>
         <b class="num">{{ n(ringkas.waspada ?? 0, 0) }}</b><small>50–100 % NAB</small></div>
-      <div><span>Terdaftar surveilans</span><b class="num">{{ n(ringkas.terdaftar ?? 0, 0) }}</b><small>dari {{ n(ringkas.pekerja ?? 0, 0) }} pekerja aktif</small></div>
+      <div class="mh-u-ungu"><span>Terdaftar surveilans</span><b class="num">{{ n(ringkas.terdaftar ?? 0, 0) }}</b><small>dari {{ n(ringkas.pekerja ?? 0, 0) }} pekerja aktif</small></div>
     </section>
 
     <p v-if="ringkas.tanpa_seg" class="mh-catatan peringatan flex flex-wrap items-center justify-between gap-2">

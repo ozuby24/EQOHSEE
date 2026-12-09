@@ -148,7 +148,7 @@ const aktifSkor = computed(() => registri.value.filter(s => s.status === 'aktif'
 
 <template>
   <Head title="MOHIS — Pengaturan" />
-  <div class="space-y-4">
+  <div class="mh-hal space-y-4">
     <section class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p class="mh-kepala-panel">MOHIS · Pengaturan</p>
@@ -159,11 +159,11 @@ const aktifSkor = computed(() => registri.value.filter(s => s.status === 'aktif'
     </section>
 
     <section class="mh-angka" aria-label="Ringkasan pengaturan">
-      <div>
+      <div class="mh-u-hijau">
         <span class="inline-flex items-center gap-1.5"><Ikon nama="lock-open" :ukuran="13" class="pg-ikon-buka" />Dapat diatur</span>
         <b class="num">{{ n(diatur.length, 0) }}</b><small>{{ n(jumlahBoleh, 0) }} dapat Anda ubah</small>
       </div>
-      <div>
+      <div class="mh-u-ungu">
         <span class="inline-flex items-center gap-1.5"><Ikon nama="lock" :ukuran="13" class="pg-ikon-kunci" />Terkunci</span>
         <b class="num">{{ n(terkunci.length, 0) }}</b><small>Hanya lewat versi skor baru</small>
       </div>

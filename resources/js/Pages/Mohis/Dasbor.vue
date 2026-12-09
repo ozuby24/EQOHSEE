@@ -115,7 +115,7 @@ const akses = computed(() => [
 
 <template>
   <Head title="MOHIS — Dashboard" />
-  <div class="space-y-5">
+  <div class="mh-hal space-y-5">
     <section class="flex flex-wrap items-end justify-between gap-3">
       <div class="flex flex-wrap items-end gap-3">
         <label class="mh-label">Departemen

@@ -172,7 +172,7 @@ const lompat = (i: number) => document.getElementById(`langkah-${i}`)?.scrollInt
 
 <template>
   <Head :title="`MOHIS — ${k.nomor ?? 'Kasus PAK'}`" />
-  <div class="space-y-4">
+  <div class="mh-hal space-y-4">
     <section class="flex flex-wrap items-end justify-between gap-3">
       <div class="min-w-0">
         <Link :href="u('/mohis/pak')" class="mh-tautan text-[11.5px] inline-flex items-center gap-1"><Ikon nama="arrow-left" :ukuran="13" />Diagnosis PAK</Link>
