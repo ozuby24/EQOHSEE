@@ -399,7 +399,7 @@ async function kirimPanel() {
             <tbody>
               <template v-for="b in tampil" :key="b.pekerja.id">
                 <tr>
-                  <td class="min-w-[200px]">
+                  <td class="min-w-[160px]">
                     <Link v-if="klinis" :href="profil(b.pekerja.id, b.keputusan?.pemeriksaan?.id)" class="mh-sasaran font-extrabold text-cam-ink hover:underline">{{ b.pekerja.nama }}</Link>
                     <span v-else class="font-extrabold text-cam-ink">{{ b.pekerja.nama }}</span>
                     <span class="block text-[11px] text-stone-500">
@@ -415,28 +415,28 @@ async function kirimPanel() {
                     <span v-else class="mh-pita polos mh-abu">{{ LABEL_BELUM }}</span>
                   </td>
                   <td class="max-w-[240px] text-[12px]">{{ b.keputusan?.pembatasan ?? '—' }}</td>
-                  <td class="whitespace-nowrap">
+                  <td>
                     <template v-if="b.keputusan?.berlaku_sampai">
-                      <span class="num">{{ tgl(b.keputusan.berlaku_sampai) }}</span>
-                      <span v-if="b.keputusan.masa" class="mh-pita polos block w-fit mt-0.5" :class="PITA_MASA[b.keputusan.masa]">{{ teksMasa(b.keputusan) }}</span>
+                      <span class="num block">{{ tgl(b.keputusan.berlaku_sampai) }}</span>
+                      <span v-if="b.keputusan.masa" class="mh-pita polos block mt-0.5" :class="PITA_MASA[b.keputusan.masa]">{{ teksMasa(b.keputusan) }}</span>
                     </template>
                     <span v-else class="text-stone-500">—</span>
                   </td>
-                  <td class="text-[12px] whitespace-nowrap">
+                  <td class="text-[12px]">
                     <template v-if="b.keputusan">
                       {{ b.keputusan.penanda_tangan ?? '—' }}
-                      <span class="block text-[10.5px] text-stone-500">{{ tglJam(b.keputusan.ditandatangani_pada) }}</span>
+                      <span class="block whitespace-nowrap text-[10.5px] text-stone-500">{{ tglJam(b.keputusan.ditandatangani_pada) }}</span>
                     </template>
                     <span v-else class="text-stone-500">—</span>
                   </td>
-                  <td class="whitespace-nowrap">
+                  <td>
                     <template v-if="b.keputusan?.sinkron">
                       <span class="mh-pita polos" :class="SINKRON[b.keputusan.sinkron]?.p ?? 'mh-abu'" :title="b.keputusan.sinkron_pesan ?? undefined">
                         {{ SINKRON[b.keputusan.sinkron]?.l ?? b.keputusan.sinkron }}
                       </span>
-                      <button v-if="props.bolehKirim && b.keputusan.sinkron !== 'terkirim'" type="button" class="eq-btn-mini block mt-1" :disabled="sibuk" @click="kirimUlang(b.keputusan)">
-                        Kirim ulang
-                      </button>
+                      <div v-if="props.bolehKirim && b.keputusan.sinkron !== 'terkirim'" class="mt-1">
+                        <button type="button" class="eq-btn-mini whitespace-nowrap" :disabled="sibuk" @click="kirimUlang(b.keputusan)">Kirim ulang</button>
+                      </div>
                     </template>
                     <span v-else class="text-stone-500">—</span>
                   </td>

@@ -28,6 +28,11 @@
 .mh-pita { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; line-height: 1.5; }
 .mh-pita::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: currentColor; opacity: .85; }
 .mh-pita.polos::before { display: none; }
+/* `block` pada pita berarti "satu baris sendiri". Aturan di berkas ini
+   berada di luar @layer sehingga menang atas utilitas Tailwind — tanpa
+   baris ini `block` kalah oleh inline-flex di atas dan pitanya ikut
+   sebaris dengan teks sebelumnya. */
+.mh-pita.block { display: flex; width: fit-content; }
 .mh-hijau { background: #DCFCE7; color: #166534; }
 .mh-emas { background: #FEF3C7; color: #92400E; }
 .mh-jingga { background: #FFEDD5; color: #9A3412; }

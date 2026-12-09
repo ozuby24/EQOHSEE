@@ -96,8 +96,10 @@ const labelSel = (b: Baris, i: (typeof INDIKATOR)[number]) => (b.disupresi
   <div ref="wadah" class="relative">
     <p v-if="!baris.length" class="mh-kosong">Belum ada departemen dengan pekerja yang diperiksa.</p>
     <template v-else>
+      <!-- data-tabel-tetap: peta panas. Ditumpuk menjadi kartu, warnanya dibuang
+           dan angka putih di sel terpekat lenyap di atas kartu putih. -->
       <div class="overflow-x-auto">
-        <table class="pd-tabel">
+        <table class="pd-tabel" data-tabel-tetap>
           <thead>
             <tr>
               <th class="pd-dept" :aria-sort="urut === 'departemen' ? (turun ? 'descending' : 'ascending') : 'none'">

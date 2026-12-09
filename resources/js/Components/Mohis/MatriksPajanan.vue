@@ -77,8 +77,11 @@ function lepas() {
 <template>
   <div ref="wadah" class="relative">
     <p v-if="!matriks.length" class="mh-kosong">Belum ada hasil ukur pajanan dengan SEG pada rentang ini.</p>
+    <!-- data-tabel-tetap: matriks dibaca menurut baris DAN kolom; tabelPas.ts
+         tidak boleh menumpuknya menjadi kartu. Di layar sempit ia digeser
+         di dalam wadahnya sendiri. -->
     <div v-else class="overflow-x-auto">
-      <table class="mp-tabel">
+      <table class="mp-tabel" data-tabel-tetap>
         <thead>
           <tr>
             <th class="mp-seg">SEG</th>
@@ -130,18 +133,21 @@ function lepas() {
 </template>
 
 <style scoped>
-.mp-tabel { border-collapse: separate; border-spacing: 5px; width: 100%; min-width: max-content; }
-.mp-tabel thead th { font-size: 10.5px; font-weight: 800; color: #57534E; text-align: center; padding: 0 4px 2px; white-space: nowrap; }
-.mp-seg { text-align: left !important; min-width: 150px; max-width: 220px; padding-right: 6px; vertical-align: middle; }
+/* table-layout: fixed — delapan kolom agen sama lebar; peta panas dengan
+   kolom selebar judulnya terbaca timpang. */
+.mp-tabel { border-collapse: separate; border-spacing: 5px; width: 100%; min-width: 800px; table-layout: fixed; }
+.mp-tabel thead th { font-size: 10.5px; font-weight: 800; color: #57534E; text-align: center; padding: 0 2px 2px; line-height: 1.2; vertical-align: bottom; }
+.mp-seg { text-align: left !important; width: 136px; padding-right: 6px; vertical-align: middle; }
 th.mp-seg b { display: block; font-size: 12px; font-weight: 800; color: #292524; }
 th.mp-seg small { display: block; font-size: 10px; font-weight: 500; color: #78716C; line-height: 1.3; }
-.mp-tabel td { padding: 0; min-width: 92px; }
-.mp-sel { width: 100%; min-height: 56px; border-radius: 10px; border: 1.5px solid; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px;
+.mp-tabel td { padding: 0; }
+.mp-sel { width: 100%; min-height: 56px; border-radius: 10px; border: 1.5px solid; padding: 6px 7px; display: flex; flex-direction: column; gap: 4px;
   text-align: left; transition: transform .15s, box-shadow .15s; }
 .mp-sel:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -12px rgba(16, 38, 46, .5); }
 .mp-sel:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0C6670; }
-.mp-atas { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.mp-atas b { font-size: 15px; font-weight: 900; color: #10262E; }
+.mp-atas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 4px; }
+.mp-atas b { font-size: 14px; font-weight: 900; color: #10262E; }
+.mp-atas .mh-pita { font-size: 9.5px; padding: 1px 6px; }
 .mp-satu { font-size: 9.5px; color: #78716C; }
 .mp-hampa { display: grid; place-items: center; min-height: 56px; border-radius: 10px; border: 1.5px dashed #E7E5E4; color: #A8A29E; font-size: 12px; }
 :root[data-tema="gelap"] .mp-tabel thead th { color: #B4BEC3; }

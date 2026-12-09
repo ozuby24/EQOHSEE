@@ -124,7 +124,6 @@ function geser(kini: number | null, dasar: number | null): string | null {
       <svg ref="svgEl" :viewBox="`0 0 ${L} ${T}`" class="w-full block" :style="{ height: T + 'px' }" role="img"
            aria-label="Audiogram telinga kanan dan kiri" @pointermove="arahkan" @pointerleave="lepas">
         <rect :x="P.kiri" :y="y(DB_MIN)" :width="L - P.kiri - P.kanan" :height="y(25) - y(DB_MIN)" class="ag-normal" />
-        <text :x="L - P.kanan - 4" :y="y(25) - 4" text-anchor="end" font-size="9.5" class="mh-g-teks">Normal ≤ 25 dB</text>
 
         <line v-for="db in garisDb" :key="'g' + db" :x1="P.kiri" :x2="L - P.kanan" :y1="y(db)" :y2="y(db)"
               :class="db === 25 ? 'mh-g-acuan' : 'mh-g-bantu'" stroke-width="1" />
@@ -169,7 +168,7 @@ function geser(kini: number | null, dasar: number | null): string | null {
         <span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" :stroke="KANAN" stroke-width="2" /></svg>Telinga kanan</span>
         <span><svg width="14" height="14" aria-hidden="true"><g :stroke="KIRI" stroke-width="2"><line x1="3" y1="3" x2="11" y2="11" /><line x1="3" y1="11" x2="11" y2="3" /></g></svg>Telinga kiri</span>
         <span v-if="adaDasar"><i class="garis" style="background: repeating-linear-gradient(90deg, #A8A29E 0 2px, transparent 2px 5px)" />Baseline {{ tgl(dasar!.tanggal) }}</span>
-        <span><i class="ag-pita-normal" />Rentang normal</span>
+        <span><i class="ag-pita-normal" />Rentang normal ≤ 25 dB HL</span>
       </div>
     </template>
   </div>

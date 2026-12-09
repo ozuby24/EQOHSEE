@@ -164,7 +164,7 @@ function lepas() {
 .pr-label-y { display: flex; flex-direction: column; justify-content: center; padding-right: 4px; min-width: 0; }
 .pr-label-y b, .pr-label-x b { font-size: 11.5px; font-weight: 800; color: #292524; line-height: 1.25; }
 .pr-label-y small, .pr-label-x small { font-size: 10px; color: #78716C; line-height: 1.3; }
-.pr-label-x { text-align: center; padding-top: 2px; min-width: 0; }
+.pr-label-x { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 2px; min-width: 0; }
 .pr-sel { position: relative; min-height: 88px; border-radius: 12px; border: 1.5px solid; padding: 8px 9px 10px; display: flex; flex-direction: column;
   justify-content: space-between; text-align: left; transition: transform .15s, box-shadow .15s; min-width: 0; }
 .pr-hampa { border-style: dashed; border-color: #E7E5E4; }

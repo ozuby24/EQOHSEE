@@ -220,7 +220,7 @@ const ketUbin = (k: Ubin, ket: string) => (k === 'lewat' ? `interval ${setelan.v
         <table class="mh-tabel">
           <thead>
             <tr>
-              <th v-for="k in ([['nama', 'Pekerja'], ['departemen', 'Departemen · jabatan'], ['mcu', 'MCU'], ['rahma', 'RAHMA'], ['prioritas', 'Prioritas'], ['tugas', 'Tugas'], ['kelayakan', 'Kelayakan']] as [Kolom, string][])"
+              <th v-for="k in ([['nama', 'Pekerja'], ['departemen', 'Departemen'], ['mcu', 'MCU'], ['rahma', 'RAHMA'], ['prioritas', 'Prioritas'], ['tugas', 'Tugas'], ['kelayakan', 'Kelayakan']] as [Kolom, string][])"
                   :key="k[0]" :aria-sort="urut === k[0] ? (turun ? 'descending' : 'ascending') : 'none'">
                 <button type="button" @click="aturUrut(k[0])">{{ k[1] }}<span class="text-[8px]" :class="urut === k[0] ? 'opacity-100' : 'opacity-30'">{{ urut === k[0] && !turun ? '▲' : '▼' }}</span></button>
               </th>
@@ -238,10 +238,12 @@ const ketUbin = (k: Ubin, ket: string) => (k === 'lewat' ? `interval ${setelan.v
               </td>
               <td>
                 <span class="mh-pita" :class="MCU[p.mcu].pita">{{ MCU[p.mcu].label }}</span>
-                <p class="text-[11px] text-stone-500 mt-0.5 num">
-                  <template v-if="p.periksa_akhir">{{ tgl(p.periksa_akhir) }} · tempo {{ tgl(p.jatuh_tempo) }}</template>
-                  <template v-else>—</template>
-                </p>
+                <!-- Dua baris: sebaris (nowrap, .num) membuat kolom ini 200 px dan tabelnya ditumpuk di desktop. -->
+                <template v-if="p.periksa_akhir">
+                  <p class="text-[11px] text-stone-500 mt-0.5 num">{{ tgl(p.periksa_akhir) }}</p>
+                  <p class="text-[11px] text-stone-500 num">tempo {{ tgl(p.jatuh_tempo) }}</p>
+                </template>
+                <p v-else class="text-[11px] text-stone-500 mt-0.5">—</p>
               </td>
               <td>
                 <span v-if="p.rahma" class="mh-pita" :class="PITA_RAHMA[p.rahma]">{{ p.rahma }}</span>

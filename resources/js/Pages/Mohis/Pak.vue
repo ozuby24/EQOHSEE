@@ -241,7 +241,7 @@ function kirim() {
               </td>
               <td class="whitespace-nowrap">
                 <span class="mh-pita polos" :class="PITA_STATUS[k.status] ?? 'mh-abu'">{{ labelStatus[k.status] ?? k.status }}</span>
-                <span v-if="k.keputusan_label" class="mh-pita polos block w-fit mt-1" :class="PITA_KEPUTUSAN[k.keputusan ?? ''] ?? 'mh-abu'">{{ k.keputusan_label }}</span>
+                <span v-if="k.keputusan_label" class="mh-pita polos block mt-1" :class="PITA_KEPUTUSAN[k.keputusan ?? ''] ?? 'mh-abu'">{{ k.keputusan_label }}</span>
                 <span v-if="k.penetap" class="block text-[10.5px] text-stone-500 mt-0.5">{{ k.penetap }}</span>
               </td>
               <td class="whitespace-nowrap">

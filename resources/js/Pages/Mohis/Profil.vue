@@ -278,8 +278,8 @@ const PITA_TUGAS: Record<string, string> = { terbuka: 'mh-emas', dijadwalkan: 'm
               <PetaRahma :sel="props.matriks ?? []" acuan :sorot="rahma && rahma.status === 'dihitung' ? { x: rahma.sumbu_x, y: rahma.sumbu_y } : null" />
             </div>
             <div v-if="rahma" class="mh-skor besar">
-              <div class="flex items-start justify-between gap-2">
-                <div>
+              <div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                <div class="min-w-0">
                   <p class="font-extrabold text-cam-ink">{{ rahma.nama }}</p>
                   <p class="text-[10.5px] text-stone-500"><span class="mh-kode">{{ rahma.versi }}</span> · {{ rahma.domain }}</p>
                 </div>
@@ -300,7 +300,8 @@ const PITA_TUGAS: Record<string, string> = { terbuka: 'mh-emas', dijadwalkan: 'm
 
           <div class="mt-4 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
             <div v-for="s in skorLain" :key="s.kode" class="mh-skor">
-              <div class="flex items-start justify-between gap-2">
+              <!-- flex-wrap: pita kategori yang panjang turun ke baris berikut, bukan memotong kode skor. -->
+              <div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
                 <div class="min-w-0">
                   <p class="font-extrabold text-cam-ink text-[12.5px] leading-snug">{{ s.nama }}</p>
                   <p class="text-[10.5px] text-stone-500"><span class="mh-kode">{{ s.versi }}</span> · {{ s.domain }}</p>

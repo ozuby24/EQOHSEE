@@ -185,11 +185,13 @@ const pitaSkor = (s: any) => (s.prioritas ? PITA_PRIORITAS[s.prioritas] : PITA_T
             <span class="text-[11px]">{{ tertinggi === 'LOWER_PRIORITY' ? '— pada rekam klinis tidak membuat tugas tindak lanjut.' : '— pada rekam klinis, hasil ini membuat tugas tindak lanjut di antrean.' }}</span>
           </div>
 
-          <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start">
+          <!-- Dua kolom hanya bila kartunya lebar: halaman ini sudah dua kolom
+               mulai xl, dan matriks 3×3 di bawah ~300 px memotong pitanya. -->
+          <div class="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start">
             <PetaRahma :sel="props.matriks ?? []" acuan :sorot="rahma && rahma.status === 'dihitung' ? { x: rahma.sumbu_x, y: rahma.sumbu_y } : null" />
             <div v-if="rahma" class="mh-skor">
-              <div class="flex items-start justify-between gap-2">
-                <div>
+              <div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                <div class="min-w-0">
                   <p class="font-extrabold text-cam-ink">{{ rahma.nama }}</p>
                   <p class="text-[10.5px] text-stone-500 mh-kode">{{ rahma.versi }}</p>
                 </div>
@@ -211,7 +213,9 @@ const pitaSkor = (s: any) => (s.prioritas ? PITA_PRIORITAS[s.prioritas] : PITA_T
 
         <div v-if="lain.length" class="grid gap-3 sm:grid-cols-2">
           <div v-for="s in lain" :key="s.kode" class="mh-skor">
-            <div class="flex items-start justify-between gap-2">
+            <!-- flex-wrap: pita kategori yang panjang turun ke baris berikut; tanpanya
+                 judul ber-min-w-0 terjepit sampai satu huruf per baris. -->
+            <div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
               <div class="min-w-0">
                 <p class="font-extrabold text-cam-ink text-[12.5px] leading-snug">{{ s.nama }}</p>
                 <p class="text-[10.5px] text-stone-500 mh-kode">{{ s.versi }}</p>
