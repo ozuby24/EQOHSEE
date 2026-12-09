@@ -250,7 +250,7 @@ const busur = (c: number | null) => (c === null ? KELILING : KELILING * (1 - Mat
           <ul v-if="bukaBelum === p.kunci" class="sv-belum mt-2">
             <li v-for="w in p.belum" :key="w.id">
               <span class="min-w-0">
-                <Link v-if="hak.klinis" :href="u(`/mohis/pekerja/${w.id}?tujuan=review_klinis`)" class="font-bold text-cam-ink hover:underline">{{ w.nama }}</Link>
+                <Link v-if="hak.klinis" :href="u(`/mohis/pekerja/${w.id}?tujuan=review_klinis`)" class="mh-sasaran font-bold text-cam-ink hover:underline">{{ w.nama }}</Link>
                 <b v-else class="text-cam-ink">{{ w.nama }}</b>
                 <small><span class="mh-kode">{{ w.kode }}</span> · {{ w.seg }}</small>
               </span>

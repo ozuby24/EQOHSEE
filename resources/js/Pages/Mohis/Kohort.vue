@@ -229,7 +229,7 @@ const ketUbin = (k: Ubin, ket: string) => (k === 'lewat' ? `interval ${setelan.v
           <tbody>
             <tr v-for="p in tampil" :key="p.id" class="cursor-pointer" tabindex="0" @click="buka(p)" @keydown.enter="buka(p)">
               <td>
-                <Link :href="u(`/mohis/pekerja/${p.id}`)" class="font-extrabold text-cam-ink hover:underline" @click.stop>{{ p.nama }}</Link>
+                <Link :href="u(`/mohis/pekerja/${p.id}`)" class="mh-sasaran font-extrabold text-cam-ink hover:underline" @click.stop>{{ p.nama }}</Link>
                 <p class="text-[11px] text-stone-500"><span class="mh-kode">{{ p.kode }}</span> · {{ p.jk ?? '—' }}<template v-if="p.kritis"> · <span class="mh-pita polos mh-ungu">safety-critical</span></template></p>
               </td>
               <td>

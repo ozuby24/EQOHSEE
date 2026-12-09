@@ -183,7 +183,7 @@ const lompat = (i: number) => document.getElementById(`langkah-${i}`)?.scrollInt
           <span v-if="k.keputusan" class="mh-pita" :class="PITA_KEPUTUSAN[k.keputusan] ?? 'mh-abu'">{{ labelKeputusan[k.keputusan] ?? k.keputusan }}</span>
         </h1>
         <p v-if="w" class="text-[12px] text-stone-600 mt-1 flex flex-wrap items-center gap-x-2">
-          <Link :href="u(`/mohis/pekerja/${w.id}?tujuan=pak`)" class="font-extrabold text-cam-ink hover:underline">{{ w.nama }}</Link>
+          <Link :href="u(`/mohis/pekerja/${w.id}?tujuan=pak`)" class="mh-sasaran font-extrabold text-cam-ink hover:underline">{{ w.nama }}</Link>
           <span class="mh-kode">{{ w.kode }}</span>
           <span>· {{ w.departemen ?? '—' }}<template v-if="w.jabatan"> · {{ w.jabatan }}</template></span>
           <span v-if="w.seg">· SEG {{ w.seg }}</span>

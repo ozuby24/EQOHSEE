@@ -222,7 +222,7 @@ function kirim() {
           <tbody>
             <tr v-for="k in tampil" :key="k.id">
               <td class="whitespace-nowrap">
-                <Link :href="u(`/mohis/pak/${k.id}`)" class="mh-kode font-extrabold text-cam-ink hover:underline">{{ k.nomor }}</Link>
+                <Link :href="u(`/mohis/pak/${k.id}`)" class="mh-kode mh-sasaran font-extrabold text-cam-ink hover:underline">{{ k.nomor }}</Link>
                 <span class="block text-[11px] text-stone-500 num">{{ tgl(k.tanggal) }}</span>
               </td>
               <td class="min-w-[190px]">

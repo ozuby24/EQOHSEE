@@ -478,7 +478,7 @@ const ringkasHilang = (h: string[]) => (h.length <= 3 ? h.map(labelKode).join(',
           <tbody>
             <tr v-for="b in daftar" :key="b.id" :class="{ terpilih: aktif?.id === b.id }">
               <td class="max-w-[260px]">
-                <Link :href="u(`/mohis/impor?id=${b.id}`)" class="font-bold text-cam-ink hover:underline break-all" :aria-current="aktif?.id === b.id ? 'true' : undefined">{{ b.nama }}</Link>
+                <Link :href="u(`/mohis/impor?id=${b.id}`)" class="mh-sasaran font-bold text-cam-ink hover:underline break-all" :aria-current="aktif?.id === b.id ? 'true' : undefined">{{ b.nama }}</Link>
               </td>
               <td><span class="mh-pita" :class="PITA_BERKAS[b.status] ?? 'mh-abu'">{{ LABEL_BERKAS[b.status] ?? b.status }}</span></td>
               <td class="text-right num">{{ n(b.baris, 0) }}</td>

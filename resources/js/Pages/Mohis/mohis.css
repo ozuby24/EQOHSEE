@@ -62,6 +62,11 @@
 .mh-catatan.kunci { background: #F5F3FF; border-color: #DDD6FE; color: #3B2A73; }
 .mh-kosong { padding: 28px 20px; text-align: center; color: #8A847F; font-size: 12px; }
 .mh-tautan { color: #0C6670; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+/* Sasaran sentuh ≥ 24px (WCAG 2.2, 2.5.8) tanpa menggeser tata letak:
+   padding vertikal elemen sebaris tidak menambah tinggi baris, tetapi
+   wilayahnya ikut dapat diklik. Tautan inline-flex memakai tinggi minimum. */
+.mh-tautan, .mh-sasaran { padding-block: 6px; }
+.mh-tautan.inline-flex, .mh-sasaran.inline-flex { padding-block: 0; min-height: 24px; }
 .mh-kode { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 700; color: #0F4C55; }
 
 /* Sel yang disamarkan: arsir, bukan warna. Warna kosong terbaca "nol". */

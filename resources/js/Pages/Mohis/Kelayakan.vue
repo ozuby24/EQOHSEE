@@ -400,7 +400,7 @@ async function kirimPanel() {
               <template v-for="b in tampil" :key="b.pekerja.id">
                 <tr>
                   <td class="min-w-[200px]">
-                    <Link v-if="klinis" :href="profil(b.pekerja.id, b.keputusan?.pemeriksaan?.id)" class="font-extrabold text-cam-ink hover:underline">{{ b.pekerja.nama }}</Link>
+                    <Link v-if="klinis" :href="profil(b.pekerja.id, b.keputusan?.pemeriksaan?.id)" class="mh-sasaran font-extrabold text-cam-ink hover:underline">{{ b.pekerja.nama }}</Link>
                     <span v-else class="font-extrabold text-cam-ink">{{ b.pekerja.nama }}</span>
                     <span class="block text-[11px] text-stone-500">
                       <span class="mh-kode">{{ b.pekerja.kode }}</span> · {{ b.pekerja.departemen ?? '—' }}<template v-if="b.pekerja.jabatan"> · {{ b.pekerja.jabatan }}</template>

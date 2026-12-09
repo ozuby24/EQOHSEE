@@ -166,7 +166,7 @@ const PITA_STATUS: Record<string, string> = { terbuka: 'mh-emas', dijadwalkan: '
 
           <div class="min-w-0">
             <p class="flex flex-wrap items-center gap-x-2">
-              <Link v-if="t.pekerja" :href="profil(t)" class="font-extrabold text-cam-ink hover:underline">{{ t.pekerja.nama }}</Link>
+              <Link v-if="t.pekerja" :href="profil(t)" class="mh-sasaran font-extrabold text-cam-ink hover:underline">{{ t.pekerja.nama }}</Link>
               <span v-if="t.pekerja" class="mh-kode">{{ t.pekerja.kode }}</span>
               <span v-if="t.pekerja?.kritis" class="mh-pita polos mh-ungu">safety-critical</span>
             </p>
