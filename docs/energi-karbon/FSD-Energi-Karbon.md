@@ -315,7 +315,7 @@ Tabel lama **dipertahankan**; kolom baru ditambahkan (nullable agar data lama te
 
 ### 5.7 Pelaporan
 
-**`energi_laporan`**: `templat` (kode, §10), `tahun`, `periode_mulai`, `periode_sampai`, `versi` (int, naik setiap revisi), `status` (`draf`, `diajukan`, `disetujui`, `terbit`, `perlu_revisi`, `diganti`), `nomor_dokumen` (dari `KopDokumen`/`Nomor`), `snapshot` json (lihat §7.4), `hash_snapshot` (SHA-256), `berkas` json (path PDF/XLSX/CSV), `disampaikan_pada` nullable, `bukti_penyampaian_path` nullable (tanda terima POME dsb.), `pengganti_id` nullable. Paraf memakai `PersetujuanParaf` (morph) dengan tahap: penyusun → pemeriksa → penyetuju (Manajer Energi/Petugas GRK) → pengesah (KTT/Direksi).
+**`energi_laporan`**: `templat` (kode, §10), `tahun`, `periode_mulai`, `periode_sampai`, `versi` (int, naik setiap revisi), `status` (`draf`, `diajukan`, `disetujui`, `terbit`, `perlu_revisi`, `diganti`), `nomor_dokumen` (dari `KopDokumen`/`Nomor`), `snapshot` json (lihat §7.4; di MySQL bertipe LONGTEXT, lihat §7.5), `hash_snapshot` (SHA-256 kanonik, §7.5), `berkas` json (path PDF/XLSX/CSV), `disampaikan_pada` nullable, `bukti_penyampaian_path` nullable (tanda terima POME dsb.), `pengganti_id` nullable. Paraf memakai `PersetujuanParaf` (morph) dengan tahap: penyusun → pemeriksa → penyetuju (Manajer Energi/Petugas GRK) → pengesah (KTT/Direksi).
 
 **`energi_kewajiban`** (kalender kepatuhan): `kode` (mis. `ESDM_LAPORAN_ME`, `GRK_INVENTARIS`, `AUDIT_ENERGI`, `PROPER`, `PSPK2`, `SERT_MANAJER`), `judul`, `dasar_hukum`, `tenggat`, `berulang` (`tahunan`/`3tahunan`/`sekali`), `templat` nullable, `status` (`belum`/`proses`/`selesai`/`terlambat`/`tidak_berlaku`), `laporan_id` nullable.
 
@@ -490,6 +490,16 @@ Yang mengunci: Manajer Energi/Petugas GRK/KTT. Mengunci menjalankan ulang `Hitun
   "kelengkapan": {...}, "penyusun": [...], "versi_aplikasi": "git sha"
 }
 ```
+
+### 7.5 Segel hash & penyimpanan snapshot
+`hash_snapshot` adalah SHA-256 atas `json_encode` snapshot **kanonik**: kunci objek diurutkan rekursif (`ksort`, `SORT_STRING`), urutan daftar dipertahankan (urutan baris bermakna), dengan bendera `JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION`. Hitungannya dilakukan atas snapshot yang sudah melewati `json_encode`/`json_decode`, yaitu bentuk yang benar-benar tersimpan (`100.0` tersimpan sebagai `100`). Ekspor JSON memuat `hash_metode`; auditor dapat mengulang hitungannya dari berkas ekspor tanpa aplikasi.
+
+Alasan hash kanonik dan kolom teks: kolom bertipe JSON MySQL 8 menormalkan isinya saat menyimpan. Kunci objek diurutkan ulang menurut panjang lalu byte, dan bilangan desimal panjang ditulis ulang sehingga digit terakhirnya dapat berubah (diukur pada MySQL 8.0.46: sekitar 15% bilangan berpresisi penuh berubah, 2-3% masih berubah walau dibulatkan ke 14-15 digit). Hash yang dihitung dari tulisan aslinya tidak akan cocok lagi, dan lembar laporan menampilkan "TIDAK COCOK" pada laporan yang tidak diubah siapa pun. SQLite, PostgreSQL (tipe `json`), dan MariaDB (JSON sebagai teks) menyimpan tulisannya apa adanya, sehingga masalahnya hanya muncul di MySQL. Perbaikannya:
+
+- Kolom `energi_laporan.snapshot` dijadikan LONGTEXT di MySQL (migrasi `2026_12_09_000001_energi_segel_hash_kanonik`). Mesin lain tidak berubah.
+- `Laporan::utuh()` menerima hash kanonik DAN hash cara lama (urutan kunci apa adanya), jadi laporan yang disegel di SQLite/PostgreSQL/MariaDB sebelum perubahan ini tetap cocok tanpa disentuh.
+- Migrasi menyegel ulang laporan terbit (`terbit`, `perlu_revisi`, `diganti`) yang hash-nya tidak lagi dapat dicocokkan, **hanya di MySQL sungguhan**: yaitu laporan yang disegel di sana sebelum perbaikan. Di SQLite, PostgreSQL, dan MariaDB teksnya tidak pernah berubah, jadi hash yang tidak cocok berarti isi snapshot benar-benar berubah, dan migrasi tidak menutupinya. Isi snapshot tidak diubah. Tiap penyegelan ulang dicatat di jejak aktivitas perusahaannya ("Segel ulang hash laporan energi"), dan pembuktian keutuhan laporan itu dihitung sejak tanggal penyegelan ulang, bukan tanggal terbit. Keterbatasannya: perubahan isi yang terjadi SEBELUM penyegelan ulang tidak dapat dibedakan dari penulisan ulang oleh MySQL, jadi tidak terdeteksi.
+- Pemeriksaan mandiri `segel-laporan-energi` (Pusat Kendali › Diagnosa, kelompok Keutuhan data) menghitung seluruh laporan terbit sekaligus dan berwarna *gawat* bila ada yang tidak cocok. Sesudah perbaikan ini, ketidakcocokan di mesin mana pun berarti isi snapshot berubah atau tidak terbaca.
 
 ---
 
@@ -680,13 +690,17 @@ Perintah `energi:pengingat` dijadwalkan harian 07:00 per zona waktu site.
 | Baris `diajukan` > 3 hari | Verifikator | Surel, aplikasi | Harian |
 | Anomali konsumsi | Verifikator, Manajer Energi | Aplikasi, seluler | Segera |
 | Periode bulan lalu belum dikunci | Manajer Energi | Surel | Tanggal 10 |
-| Tenggat kewajiban (`energi_kewajiban`) | PIC, Manajer Energi, KTT; BOD bila ≤7 hari & belum selesai | Surel, aplikasi | H-60, H-30, H-7, H-1, terlambat |
+| Tenggat kewajiban (`energi_kewajiban`) | PIC, Manajer Energi, KTT; BOD bila ≤7 hari & belum selesai | Surel, aplikasi | H-60, H-30, H-7, H-1; terlambat: H+1, tiap 7 hari sampai H+28, lalu tiap 30 hari |
 | Sertifikat manajer/auditor energi kedaluwarsa | Manajer Energi, HR | Surel | H-90, H-30 |
 | Rekomendasi audit mendekati tenggat 3 tahun | PIC | Lewat `KirimPengingatTindakLanjut` | H-90, H-30 |
 | Instruksi BOD baru / lewat tenggat | PIC / BOD | Surel, seluler | Segera / harian |
 | Faktor baru diajukan | Petugas GRK lain | Aplikasi | Segera |
 
 Kewajiban bawaan yang dibuat otomatis per perusahaan setiap tahun: `ESDM_ME` (30 Juni t+1, bila status WAJIB), `ESDM_MONEV`, `GRK_PU` (31 Maret t+1), `AUDIT_ENERGI` (3 tahun sejak audit terakhir), `PROPER` (tanggal diatur admin per siklus), `PSPK2` & `OJK_LK` (bila perusahaan emiten; tanggal laporan tahunan).
+
+**Kapan kewajiban laporan dianggap tuntas.** Status kewajiban diturunkan dari laporan, bukan dicentang. Kewajiban laporan (`ESDM_ME`, `GRK_PU`, `PROPER`, `OJK_LK`, `PSPK2`) menjadi *Patuh* begitu bukti penyampaian ke regulator tercatat pada versi MANA PUN, termasuk versi yang kemudian berstatus `perlu_revisi` atau `diganti`. Revisi sesudahnya memperbarui isi laporan dan tidak membuka tenggat baru; kalender tetap *Patuh* dan memberi keterangan bila versi terbaru belum disampaikan ulang. Sebelum ada penyampaian, kalender dan surel menyebut posisi laporan: belum disusun, draf, menunggu persetujuan, disetujui tetapi belum terbit, atau sudah terbit tetapi penyampaiannya belum dicatat.
+
+**Irama pengingat terlambat.** Kewajiban yang lewat tenggat diingatkan H+1, tiap 7 hari sampai H+28, lalu tiap 30 hari sampai tuntas. Pengingat harian tanpa batas ditinggalkan karena menumpuk di kotak surel dan membuat pengingat yang sungguhan diabaikan.
 
 ---
 
@@ -725,6 +739,7 @@ Seluruh migrasi skema bersifat aditif (kolom nullable/tabel baru); tidak ada kol
 | D4 | Mode selain dasbor "tampilan darurat" | `Halaman.vue` | Komponen per halaman (§8) |
 | D5 | `hapusUnit` menghapus kaskade catatan BBM (`cascadeOnDelete`) | migrasi `create_energy_tables` | Ganti menjadi nonaktifkan (`aktif=false`); hapus hanya bila tanpa catatan; data terkunci tidak boleh terhapus |
 | D6 | `laporan()` memanggil `$this->perusahaanKop($request ?? null)` | `EnergyController@laporan` | Tinjau saat refaktor ke Pusat Pelaporan (pastikan perusahaan kop = perusahaan terpilih) |
+| D7 | Laporan terbit (termasuk laporan data contoh) tampil "TIDAK COCOK" di MySQL 8 walau tidak diubah | `Laporan::hash()`/`utuh()`, kolom `energi_laporan.snapshot` | Hash kanonik, kolom LONGTEXT di MySQL, penyegelan ulang oleh migrasi (§7.5) |
 
 ---
 
@@ -741,6 +756,7 @@ Seluruh migrasi skema bersifat aditif (kolom nullable/tabel baru); tidak ada kol
 - Batas perusahaan: pengguna perusahaan A tidak melihat baris/agregat/laporan perusahaan B pada semua rute baru (termasuk BOD, ekspor, API).
 - Alur: draf → diajukan → terverifikasi → terkunci; perubahan baris terkunci ditolak (403/422); koreksi disetujui → laporan `perlu_revisi`.
 - Snapshot: ubah faktor setelah laporan terbit → PDF/angka laporan tidak berubah; hash cocok.
+- Hash snapshot: tidak bergantung pada urutan kunci; tetap utuh sesudah urutan kunci ala MySQL; hash cara lama masih dikenali; penyegelan ulang idempoten dan tercatat; ekspor JSON memuat `hash_metode` dan hash-nya dapat dihitung ulang (`EnergiSegelSnapshotTest`). Di MySQL/MariaDB sungguhan, ujinya juga memeriksa bahwa kolom `snapshot` bukan `json` dan bilangan berpresisi penuh kembali persis.
 - Kunci periode ditolak bila syarat §7.2 tidak terpenuhi.
 - Ingest API: idempoten, batas baris, token kedaluwarsa ditolak.
 - BOD: angka kartu = angka laporan untuk filter sama; instruksi membuat `TindakLanjut`.

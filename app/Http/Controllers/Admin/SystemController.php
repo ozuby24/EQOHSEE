@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\{ActivityLog, Certificate, Company, Course, Enrollment, Material, Module, News,
     PostTrainingEvaluation, Procedure, Quiz, QuizAttempt, Signatory, SopEvaluation,
     SopEvaluationAttempt, TpkkpAssessment, TpkkpResponse, User};
-use App\Support\{Ai, DataContoh, Diagnosa, Ikon, Kesesuaian};
+use App\Support\{Ai, DataContoh, Diagnosa, Ikon, Kesesuaian, RingkasGalat};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -466,10 +466,12 @@ class SystemController extends Controller
      */
     public function muatContoh(Company $company)
     {
+        $this->longgarkanBatasWaktu();
+
         try {
             $hasil = DB::transaction(fn () => DataContoh::muat($company, auth()->user()));
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['demo' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            return $this->galatContoh($e, 'Muat ulang data contoh '.$company->name);
         }
 
         Diagnosa::lupakanRingkas();
@@ -500,10 +502,12 @@ class SystemController extends Controller
      */
     public function hapusContoh(Company $company)
     {
+        $this->longgarkanBatasWaktu();
+
         try {
             $hasil = DB::transaction(fn () => DataContoh::buang($company));
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['demo' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            return $this->galatContoh($e, 'Pembuangan data contoh '.$company->name);
         }
 
         Diagnosa::lupakanRingkas();
@@ -518,6 +522,57 @@ class SystemController extends Controller
         return back()->with('ok',
             $hasil['dihapus'].' baris data contoh '.$company->name.' dibuang dari '
             .count($hasil['rincian']).' tabel. Modulnya kini kosong.');
+    }
+
+    /**
+     * Memuat atau membuang data contoh menyentuh puluhan tabel dan puluhan
+     * ribu baris: 13 sampai 17 detik di SQLite dan MariaDB, 20 sampai 29 detik
+     * di MySQL 8, lebih lama di server bersama. Batas bawaan PHP-FPM 30 detik
+     * terlalu dekat. 115 detik mengikuti fastcgi_read_timeout 120 detik di
+     * deploy/nginx-eqohsee-ssl.conf, seperti di KepatuhanController.
+     *
+     * Hanya menaikkan, tidak pernah menurunkan atau memasang batas baru. Nol
+     * berarti tanpa batas (CLI, sebagian pemasangan); memasang 115 di sana
+     * justru mengikat sisa prosesnya, termasuk proses uji yang berjalan
+     * jauh lebih lama dari itu.
+     *
+     * ignore_user_abort: menutup tab di tengah jalan tidak boleh meninggalkan
+     * pekerjaan separuh. Transaksinya selesai, atau dibatalkan seluruhnya.
+     */
+    private function longgarkanBatasWaktu(): void
+    {
+        $batas = (int) ini_get('max_execution_time');
+
+        if ($batas > 0 && $batas < 115 && function_exists('set_time_limit')) {
+            @set_time_limit(115);
+        }
+
+        ignore_user_abort(true);
+    }
+
+    /**
+     * Jawaban atas pemuatan atau pembuangan data contoh yang gagal.
+     *
+     * Kalimat yang ditulis pemuatnya sendiri ("bukan perusahaan contoh")
+     * tampil apa adanya. Selebihnya galat sungguhan, hampir selalu dari basis
+     * data: pesan aslinya memuat SQL lengkap dan isi kolom, jadi yang
+     * ditampilkan hanya ringkasannya (tahap, tabel, alasan dari mesin basis
+     * data). Rincian lengkapnya ke log.
+     *
+     * Pemanggilnya membungkus kerjanya dalam transaksi, jadi sesudah galat apa
+     * pun data perusahaan itu kembali ke keadaan sebelum tombolnya ditekan.
+     */
+    private function galatContoh(\Throwable $e, string $aksi)
+    {
+        if ($e instanceof \RuntimeException && !$e instanceof \PDOException) {
+            return back()->withErrors(['demo' => $e->getMessage()]);
+        }
+
+        report($e);
+
+        return back()->withErrors(['demo' => $aksi.' gagal '.RingkasGalat::dari($e).'. '
+            .'Semua perubahan dibatalkan dan data sebelumnya tetap utuh. '
+            .'Rincian lengkap ada di storage/logs/laravel.log.']);
     }
 
     private function human(float $b): string

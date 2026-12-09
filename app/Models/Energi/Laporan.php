@@ -5,6 +5,7 @@ namespace App\Models\Energi;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\{Company, User};
 use App\Models\Scopes\MilikPerusahaan;
+use App\Support\Energi\SegelSnapshot;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,15 +46,20 @@ class Laporan extends Model
 
     public function terbit(): bool { return in_array($this->status, ['terbit', 'perlu_revisi', 'diganti'], true); }
 
-    /** Hash SHA-256 isi snapshot — pembuktian bahwa angka laporan tidak berubah sejak terbit. */
+    /**
+     * Hash SHA-256 isi snapshot — pembuktian bahwa angka laporan tidak berubah sejak terbit.
+     *
+     * Dihitung dari susunan kanonik (kunci objek terurut): kolom JSON MySQL
+     * mengurutkan ulang kunci waktu menyimpan, dan hash yang bergantung pada
+     * urutan menandai laporan yang tidak diubah sebagai "TIDAK COCOK".
+     */
     public static function hash(array $snapshot): string
     {
-        return hash('sha256', json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION));
+        return SegelSnapshot::hash($snapshot);
     }
 
     public function utuh(): bool
     {
-        return $this->hash_snapshot !== null && $this->snapshot !== null
-            && hash_equals($this->hash_snapshot, self::hash($this->snapshot));
+        return SegelSnapshot::cocok($this->hash_snapshot, $this->snapshot);
     }
 }

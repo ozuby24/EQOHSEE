@@ -57,7 +57,8 @@ Schedule::command('smkp:pengingat-tindak-lanjut')
  * Pengingat kalender kepatuhan energi & GRK (FSD Energi-Karbon §12):
  * laporan ESDM 30 Juni, inventarisasi GRK Maret, audit energi 3-tahunan,
  * sertifikat manajer energi. Kewajiban diturunkan dari data, jadi aman
- * diulang — yang sudah selesai tidak diingatkan lagi.
+ * diulang — yang sudah selesai tidak diingatkan lagi. Yang terlambat
+ * diingatkan H+1, mingguan sampai H+28, lalu bulanan.
  */
 Schedule::command('energi:pengingat')
     ->dailyAt('07:10')

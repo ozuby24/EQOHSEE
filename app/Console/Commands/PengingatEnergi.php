@@ -12,14 +12,17 @@ use Illuminate\Console\Command;
 /**
  * Pengingat kalender kepatuhan energi & GRK (FSD §12).
  *
- * Kewajiban yang jatuh H-60, H-30, H-7, H-1, atau sudah terlambat disurati
- * ke Manajer Energi, Petugas GRK, dan KTT perusahaan itu; direksi ikut
- * disurati bila tinggal ≤7 hari dan belum selesai. Sertifikat manajer &
- * auditor energi diingatkan H-90 dan H-30.
+ * Kewajiban yang jatuh H-60, H-30, H-7, H-1 disurati ke Manajer Energi,
+ * Petugas GRK, dan KTT perusahaan itu; direksi ikut disurati bila tinggal
+ * ≤7 hari dan belum selesai. Yang sudah lewat tenggat diingatkan H+1, tiap
+ * 7 hari sampai H+28, lalu tiap 30 hari (Kewajiban::hariIngat), bukan
+ * setiap hari. Sertifikat manajer & auditor energi diingatkan H-90 dan H-30.
  *
  * Kewajibannya diturunkan dari kenyataan (App\Support\Energi\Kewajiban),
- * jadi tidak ada daftar yang lupa dicentang: begitu laporan terbit dan
- * bukti penyampaiannya dicatat, pengingatnya berhenti sendiri.
+ * jadi tidak ada daftar yang lupa dicentang: begitu bukti penyampaian
+ * laporan dicatat pada versi mana pun, pengingatnya berhenti sendiri. Isi
+ * surel menyebut apa yang belum ada (belum disusun, menunggu persetujuan,
+ * sudah terbit tetapi penyampaian belum dicatat).
  */
 class PengingatEnergi extends Command
 {
@@ -62,11 +65,12 @@ class PengingatEnergi extends Command
 
                 foreach ($kepada as $u) {
                     try {
-                        $u->notify(new PemberitahuanMiners('Pengingat kewajiban energi: '.$b['judul'], [
+                        $u->notify(new PemberitahuanMiners('Pengingat kewajiban energi: '.$b['judul'], array_values(array_filter([
                             $c->name.' — '.$b['judul'].'.',
                             'Tenggat: '.$b['tenggat'].' ('.$teks.').',
-                            'Status kewajiban dibaca dari laporan yang terbit & disampaikan, audit yang selesai, dan sertifikat yang berlaku.',
-                        ], '/energi/kalender'));
+                            $b['keterangan'] ?? 'Status kewajiban dibaca dari laporan yang terbit & disampaikan, audit yang selesai, dan sertifikat yang berlaku.',
+                            $b['sisa_hari'] < 0 ? 'Selama belum selesai, pengingat berikutnya dikirim mingguan sampai 28 hari sesudah tenggat, lalu bulanan.' : null,
+                        ])), '/energi/kalender'));
                         $kirim++;
                     } catch (\Throwable $e) {
                         $this->warn('Gagal mengirim ke '.$u->email.': '.$e->getMessage());

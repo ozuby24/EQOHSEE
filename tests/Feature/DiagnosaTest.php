@@ -342,6 +342,48 @@ class DiagnosaTest extends TestCase
         $this->assertSame(Diagnosa::AMAN, $this->keadaan('nomor-kembar'));
     }
 
+    /* ---------- segel laporan energi/GRK ---------- */
+
+    private function laporanEnergi(Company $c, array $lain = []): \App\Models\Energi\Laporan
+    {
+        // Lewat json_encode/json_decode dulu, seperti penerbitan laporan: hash dihitung atas bentuk yang tersimpan.
+        $snap = json_decode(json_encode(['dasar' => 'Permen ESDM 11/2020', 'ringkas' => ['gj' => 1234.5, 's1' => 100]]), true);
+
+        return \App\Models\Energi\Laporan::withoutGlobalScopes()->create($lain + [
+            'company_id' => $c->id, 'templat' => 'GRK_PU', 'tahun' => 2025, 'versi' => 1, 'status' => 'terbit',
+            'periode_mulai' => '2025-01-01', 'periode_sampai' => '2025-12-31', 'judul' => 'Inventarisasi GRK 2025',
+            'snapshot' => $snap, 'hash_snapshot' => \App\Models\Energi\Laporan::hash($snap),
+        ]);
+    }
+
+    public function test_segel_laporan_energi_terbaca_aman_bila_hash_cocok_atau_belum_ada_laporan(): void
+    {
+        $this->assertSame(Diagnosa::AMAN, $this->keadaan('segel-laporan-energi'), 'Tanpa laporan tidak ada yang tidak cocok.');
+
+        $this->laporanEnergi(Company::create(['name' => 'PT A']));
+
+        $this->assertSame(Diagnosa::AMAN, $this->keadaan('segel-laporan-energi'));
+    }
+
+    public function test_segel_laporan_energi_terbaca_gawat_bila_snapshot_berubah_sesudah_terbit(): void
+    {
+        $l = $this->laporanEnergi(Company::create(['name' => 'PT A']));
+        DB::table('energi_laporan')->where('id', $l->id)->update(['snapshot' => json_encode(['dasar' => 'diubah'])]);
+
+        $h = $this->periksa()['segel-laporan-energi'];
+
+        $this->assertSame(Diagnosa::GAWAT, $h['keadaan']);
+        $this->assertStringContainsString('Inventarisasi GRK 2025 v1', $h['nilai']);
+        $this->assertNotEmpty($h['tindakan'], 'Pemeriksaan yang merah wajib menyebut langkahnya.');
+    }
+
+    public function test_segel_laporan_energi_tidak_menghitung_draf(): void
+    {
+        $this->laporanEnergi(Company::create(['name' => 'PT A']), ['status' => 'draf', 'hash_snapshot' => str_repeat('a', 64)]);
+
+        $this->assertSame(Diagnosa::AMAN, $this->keadaan('segel-laporan-energi'), 'Draf belum dijanjikan segelnya kepada siapa pun.');
+    }
+
     public function test_baris_tanpa_perusahaan_dilaporkan(): void
     {
         DB::table('mine_operational_records')->insert([

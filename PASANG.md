@@ -1,3 +1,100 @@
+# Update 44 — Energi & Karbon: laporan tidak lagi "TIDAK COCOK" di MySQL, pengingat tenggat tidak menumpuk, galat data contoh terbaca
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi 2026_12_09_000001 (kolom snapshot + segel ulang hash)
+```
+Satu migrasi baru, tanpa setelan baru. Migrasinya hanya menyentuh MySQL
+dan hanya tabel `energi_laporan`.
+
+## Laporan Energi & GRK tampil "TIDAK COCOK" di server
+
+Lembar cetak laporan menghitung ulang SHA-256 dari snapshot yang tersimpan
+dan membandingkannya dengan hash yang dicatat saat laporan terbit. Di
+server hasilnya "TIDAK COCOK" untuk setiap laporan terbit, termasuk laporan
+data contoh yang tidak disentuh siapa pun.
+
+**Sebabnya ada di MySQL 8, bukan di data.** Kolom bertipe JSON MySQL tidak
+menyimpan teks yang ditulis. Kunci objek diurutkan ulang menurut
+panjangnya, dan bilangan desimal panjang ditulis ulang sehingga digit
+terakhirnya ikut berubah (diukur pada MySQL 8.0.46: sekitar 15% bilangan
+berpresisi penuh). Hash yang dihitung dari tulisan aslinya karena itu tidak
+pernah cocok lagi. SQLite, PostgreSQL, dan MariaDB menyimpan teksnya apa
+adanya, jadi seluruh uji otomatis lama lolos dan masalahnya baru tampak di
+server. Sebab ini direproduksi dan perbaikannya diuji di MySQL 8.0.46
+sungguhan.
+
+Perbaikannya:
+
+- Kolom `energi_laporan.snapshot` di MySQL menjadi LONGTEXT, jadi tulisannya
+  tersimpan apa adanya seperti di mesin lain.
+- Hash dihitung dari susunan kanonik (kunci objek terurut), tidak lagi dari
+  urutan penulisnya. Hash cara lama tetap diterima, jadi laporan yang sudah
+  disegel di mesin selain MySQL tidak disentuh.
+- Migrasi menyegel ulang laporan terbit yang hash lamanya tidak dapat
+  dicocokkan lagi, **hanya di MySQL sungguhan**. Di SQLite, PostgreSQL, dan
+  MariaDB teks snapshot tidak pernah berubah, jadi hash yang tidak cocok di
+  sana berarti isinya memang berubah dan tidak ditutupi. Isi snapshot tidak
+  diubah. Tiap laporan yang disegel ulang tercatat di Log Aktivitas dengan
+  tindakan "Segel ulang hash laporan energi". Pembuktian keutuhan laporan
+  itu berlaku sejak tanggal penyegelan ulang, bukan tanggal terbit.
+  Perubahan isi yang terjadi sebelum itu tidak dapat dibedakan dari
+  penulisan ulang oleh MySQL, jadi tidak terdeteksi. Laporan baru dan
+  laporan data contoh yang dimuat ulang disegel dengan benar sejak awal.
+- Pusat Kendali › Diagnosa punya pemeriksaan baru **Segel laporan energi &
+  GRK** (kelompok Keutuhan data). Hijau bila semua laporan terbit cocok;
+  merah bila ada yang tidak cocok, dengan judul laporan dan langkahnya.
+- Ekspor JSON dan XLSX laporan memuat metode hash, sehingga auditor dapat
+  menghitung ulang dari berkas ekspor.
+
+## Data contoh Energi & Karbon gagal dimuat di server
+
+Tombol muat ulang di Admin › Sistem menjalankan puluhan modul dalam satu
+transaksi: 13 sampai 17 detik di SQLite dan MariaDB, 20 sampai 29 detik di
+MySQL 8 (diukur lokal), lebih lama di server bersama. Batas bawaan PHP-FPM
+30 detik terlalu dekat. Sekarang:
+
+- Tombol muat dan buang menaikkan batas waktu ke 115 detik (sesuai
+  `fastcgi_read_timeout 120s`) dan melanjutkan walau tab ditutup. Batas yang
+  sudah lebih longgar atau tanpa batas dibiarkan.
+- Galat tidak lagi menampilkan SQL lengkap berikut isi kolom. Yang tampil:
+  tahap (mis. "saat mengisi modul energi tata kelola"), nama tabel, kode, dan
+  alasan dari mesin basis data. Rincian lengkap masuk
+  `storage/logs/laravel.log`. Semua perubahan dibatalkan dan data sebelumnya
+  tetap utuh.
+
+Teks galat asli dari server tidak pernah sampai ke kami. Bila muat ulang
+masih gagal sesudah deploy ini, kirim pesan yang tampil di layar; pesannya
+kini cukup untuk menunjuk modul dan tabelnya.
+
+## Pengingat tenggat yang terus muncul
+
+Laporan sudah diperbarui dan disampaikan, tetapi pengingat tetap datang.
+Dua sebabnya:
+
+- Status kewajiban dibaca dari versi terbaru laporan. Revisi (`perlu_revisi`
+  atau `diganti`) membuat bukti penyampaian pada versi lama tidak terhitung,
+  jadi kewajiban kembali tampak terlambat. Kini bukti penyampaian pada versi
+  mana pun menuntaskan kewajibannya. Kalender memberi keterangan bila versi
+  terbaru belum disampaikan ulang.
+- Kewajiban terlambat diingatkan setiap hari tanpa akhir. Kini H-60, H-30,
+  H-7, H-1; sesudah tenggat H+1, tiap 7 hari sampai H+28, lalu tiap 30 hari.
+  Surelnya menyebut apa yang belum ada (belum disusun, menunggu persetujuan,
+  sudah terbit tetapi penyampaian belum dicatat).
+
+## Sesudah deploy
+
+1. Buka Pusat Kendali › Diagnosa: **Segel laporan energi & GRK** harus hijau.
+   Atau buka salah satu laporan GRK atau ESDM yang terbit di Energi › Pusat
+   Pelaporan (halaman cetaknya): penanda di samping SHA-256 harus **utuh**. Log Aktivitas memuat
+   satu entri "Segel ulang hash laporan energi" untuk tiap laporan lama
+   yang disegel ulang.
+2. Bila Anda memuat ulang data contoh dari Admin › Sistem, laporan contoh
+   (GRK_PU, ESDM_ME, OJK_LK) juga **utuh**.
+3. Bila ada kewajiban yang masih diingatkan padahal laporannya sudah
+   disampaikan, catat nomor dokumen dan versi laporannya: bukti
+   penyampaiannya belum tercatat pada versi mana pun.
+
 # Update 43 — MOHIS: tampilan baru, dasbor semua perusahaan, data contoh di perusahaan demo
 
 ```bash
