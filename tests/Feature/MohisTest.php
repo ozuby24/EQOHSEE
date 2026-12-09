@@ -583,4 +583,91 @@ class MohisTest extends TestCase
             $this->assertStringNotContainsString($nama, $props, 'nama pekerja terbuka di dasbor manajemen');
         }
     }
+
+    /* ═══════════ dasbor gabungan & data contoh MOHIS saja ═══════════ */
+
+    public function test_administrator_tanpa_perusahaan_melihat_gabungan_lalu_memilih_dari_kartunya(): void
+    {
+        $contoh = Company::create(['name' => 'PT Contoh Dasbor', 'demo' => true]);
+        $this->pekerja();
+        $admin = User::factory()->create(['company_id' => null, 'is_admin' => true]);
+
+        $this->actingAs($admin)->get('/mohis')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->component('Mohis/Dasbor')
+            ->where('perusahaan', null)->where('namaPerusahaan', 'Semua perusahaan')
+            ->where('gabungan.jumlah', 2)->where('gabungan.berisi', 1)->where('gabungan.lainnya', 0)->where('gabungan.adaContoh', true)
+            // Yang berisi data lebih dulu, lalu perusahaan contoh.
+            ->where('gabungan.perusahaan.0.id', $this->c->id)->where('gabungan.perusahaan.0.pekerja', 1)->where('gabungan.perusahaan.0.contoh', false)
+            ->where('gabungan.perusahaan.1.id', $contoh->id)->where('gabungan.perusahaan.1.pekerja', 0)->where('gabungan.perusahaan.1.contoh', true)
+            ->where('tautanContoh', '/admin/system#data-contoh')->where('perusahaanContoh', false));
+
+        // Kartu perusahaan hanya membawa jumlah: nama pekerja tidak ikut.
+        $kartu = json_encode($this->get('/mohis')->viewData('page')['props']['gabungan']);
+        $this->assertStringNotContainsString('Pekerja Uji Satu', $kartu);
+
+        // Kartu memindahkan perusahaan yang dilihat, sama dengan menu kanan atas.
+        $this->post('/perusahaan-dilihat', ['perusahaan' => $contoh->id])->assertRedirect();
+        $this->get('/mohis')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('perusahaan', $contoh->id)->where('namaPerusahaan', 'PT Contoh Dasbor')
+            ->where('gabungan', null)->where('perusahaanContoh', true));
+
+        // Selain administrator: tanpa kartu gabungan dan tanpa tautan ke Admin › Sistem.
+        $this->actingAs($this->pengguna('dokter'))->get('/mohis')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('namaPerusahaan', 'PT Tambang Uji')->where('gabungan', null)
+            ->where('tautanContoh', null)->where('perusahaanContoh', false));
+    }
+
+    public function test_mohis_contoh_mengisi_perusahaan_contoh_saja_tanpa_menyentuh_modul_lain(): void
+    {
+        Notification::fake();
+        $kosong = Company::create(['name' => 'PT Contoh Kosong', 'demo' => true]);
+        User::factory()->create(['company_id' => $kosong->id, 'is_admin' => true]);
+        User::factory()->create(['company_id' => $kosong->id]);
+        $berisi = Company::create(['name' => 'PT Contoh Berisi', 'demo' => true]);
+        $lama = $this->pekerja(['company_id' => $berisi->id, 'kode' => 'LAMA-001']);
+        $nyata = $this->pekerja();
+
+        // Isi Statistik milik perusahaan contoh itu sendiri, dimuat sebelum MOHIS ada:
+        // satu Rekam MCU, periode yang sudah dikunci keras berpotret, dan kunci lunak.
+        $mcuStatistik = StatMcu::withoutGlobalScopes()->create(['company_id' => $kosong->id, 'pekerja' => 'Pekerja Statistik',
+            'nrp' => 'ST-01', 'tanggal' => '2026-08-03', 'hasil' => 'Fit', 'jenis' => 'Berkala']);
+        $keras = Periode::withoutGlobalScopes()->create(['company_id' => $kosong->id, 'bulan' => '2026-10', 'kunci' => Periode::KERAS,
+            'dikunci_pada' => '2026-11-04 02:00:00', 'potret' => ['jam' => 64436, 'kesehatan' => ['tenaga' => 1, 'pak' => 0]]]);
+        $lunak = Periode::withoutGlobalScopes()->create(['company_id' => $kosong->id, 'bulan' => '2026-11', 'kunci' => Periode::LUNAK,
+            'dikunci_pada' => '2026-12-01 00:00:00']);
+
+        $this->artisan('mohis:contoh')->assertSuccessful();
+
+        $pekerja = fn (Company $c) => M\Pekerja::withoutGlobalScopes()->where('company_id', $c->id)->count();
+        $this->assertSame(52, $pekerja($kosong));
+        $this->assertSame(1, $pekerja($berisi), 'perusahaan contoh yang sudah berisi dilewati tanpa --ulang');
+        $this->assertSame(1, $pekerja($this->c), 'perusahaan sungguhan tidak pernah tersentuh');
+        $this->assertTrue(M\Pekerja::withoutGlobalScopes()->whereKey($nyata->id)->exists());
+
+        // Statistik: baris miliknya sendiri utuh, kunci kembali seperti semula.
+        $this->assertTrue(StatMcu::withoutGlobalScopes()->whereKey($mcuStatistik->id)->exists());
+        $this->assertSame(Periode::KERAS, $keras->refresh()->kunci);
+        $this->assertSame(Periode::LUNAK, $lunak->refresh()->kunci);
+        $this->assertSame(64436, $keras->potret['jam'], 'potret kunci keras di luar indikator kesehatan tidak berubah');
+        $this->assertGreaterThan(1, $keras->potret['kesehatan']['tenaga'], 'indikator kesehatan potret dihitung ulang dengan Rekam MCU dari MOHIS');
+
+        // Urutan pemuatan penuh: yang ditandatangani sebelum kunci terkirim ke bulan terkunci,
+        // yang sesudahnya tertahan.
+        $mohis = fn () => StatMcu::withoutGlobalScopes()->where('company_id', $kosong->id)->where('asal_ref', 'like', 'mohis:%');
+        $this->assertGreaterThan(0, $mohis()->whereBetween('tanggal', ['2026-10-01', '2026-10-31'])->count());
+        $this->assertGreaterThan(0, M\Keputusan::withoutGlobalScopes()->where('company_id', $kosong->id)->where('sinkron', Sinkron::TERTAHAN)->count());
+        $this->assertTrue(M\Jejak::periksa($kosong->id)['utuh']);
+
+        // --ulang memuat ulang perusahaan yang diminta saja, dan baris lamanya dibuang.
+        $kirim = $mohis()->count();
+        $this->artisan('mohis:contoh', ['--perusahaan' => [$berisi->id], '--ulang' => true])->assertSuccessful();
+        $this->assertSame(52, $pekerja($berisi));
+        $this->assertFalse(M\Pekerja::withoutGlobalScopes()->whereKey($lama->id)->exists());
+        $this->assertSame($kirim, $mohis()->count(), 'perusahaan contoh lain tidak ikut dimuat ulang');
+
+        // Perusahaan sungguhan tidak dapat diminta.
+        $this->artisan('mohis:contoh', ['--perusahaan' => [$this->c->id], '--ulang' => true])
+            ->expectsOutputToContain('Tidak ada perusahaan contoh dengan ID itu')->assertSuccessful();
+        $this->assertSame(1, $pekerja($this->c));
+    }
 }

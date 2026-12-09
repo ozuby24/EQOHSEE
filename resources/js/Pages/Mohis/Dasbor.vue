@@ -27,7 +27,7 @@ import PetaKdigo from '../../Components/Mohis/PetaKdigo.vue';
 import PrevalensiDept from '../../Components/Mohis/PrevalensiDept.vue';
 import BatangSegmen from '../../Components/Mohis/BatangSegmen.vue';
 import { KEADAAN } from '../../Grafik/warna';
-import { n } from '../../energi';
+import { n, tgl } from '../../energi';
 import { alamat, KATEGORI_RAHMA, PITA_PRIORITAS, samar, samarPersen, SUMBU_X, SUMBU_Y, WARNA_KELAYAKAN } from './bantu';
 import './mohis.css';
 
@@ -100,17 +100,29 @@ const segmenKelayakan = computed(() => [
 /* ── antrean ── */
 const totalAntrean = computed(() => antrean.value.reduce((t, a) => t + (a.tepat ?? 0) + (a.lewat ?? 0), 0));
 
-/* ── akses cepat ── */
+/* ── akses cepat ── warna tetap per tujuan, sama dengan ubin angka di halamannya. */
 const akses = computed(() => [
-  { hak: 'klinis', jalur: '/mohis/kohort', label: 'Kohort Pekerja', ket: 'Status MCU, RAHMA, tugas', ikon: 'users' },
-  { hak: 'klinis', jalur: '/mohis/antrean', label: 'Antrean Tindak Lanjut', ket: 'Prioritas ber-SLA', ikon: 'list-checks' },
-  { hak: 'periksa', jalur: '/mohis/pemeriksaan/baru', label: 'Input Pemeriksaan', ket: 'Nilai mentah + satuan', ikon: 'stethoscope' },
-  { hak: 'periksa', jalur: '/mohis/impor', label: 'Impor MCU', ket: 'Pratinjau sebelum diterapkan', ikon: 'file-spreadsheet' },
-  { hak: 'kelayakan', jalur: '/mohis/kelayakan', label: 'Kelayakan Kerja', ket: 'Fit, pembatasan, masa berlaku', ikon: 'shield-check' },
-  { hak: 'klinis', jalur: '/mohis/pak', label: 'Diagnosis PAK', ket: 'Tujuh langkah', ikon: 'file-text' },
-  { hak: 'pajanan', jalur: '/mohis/surveilans', label: 'Surveilans Pajanan', ket: 'SEG × agen, % NAB', ikon: 'waves' },
-  { hak: 'atur', jalur: '/mohis/pengaturan', label: 'Pengaturan Modul', ket: 'Yang terkunci & dapat diubah', ikon: 'sliders-horizontal' },
+  { hak: 'klinis', jalur: '/mohis/kohort', label: 'Kohort Pekerja', ket: 'Status MCU, RAHMA, tugas', ikon: 'users', warna: 'toska' },
+  { hak: 'klinis', jalur: '/mohis/antrean', label: 'Antrean Tindak Lanjut', ket: 'Prioritas ber-SLA', ikon: 'list-checks', warna: 'oranye' },
+  { hak: 'periksa', jalur: '/mohis/pemeriksaan/baru', label: 'Input Pemeriksaan', ket: 'Nilai mentah + satuan', ikon: 'stethoscope', warna: 'biru' },
+  { hak: 'periksa', jalur: '/mohis/impor', label: 'Impor MCU', ket: 'Pratinjau sebelum diterapkan', ikon: 'file-spreadsheet', warna: 'ungu' },
+  { hak: 'kelayakan', jalur: '/mohis/kelayakan', label: 'Kelayakan Kerja', ket: 'Fit, pembatasan, masa berlaku', ikon: 'shield-check', warna: 'hijau' },
+  { hak: 'klinis', jalur: '/mohis/pak', label: 'Diagnosis PAK', ket: 'Tujuh langkah', ikon: 'file-text', warna: 'mawar' },
+  { hak: 'pajanan', jalur: '/mohis/surveilans', label: 'Surveilans Pajanan', ket: 'SEG × agen, % NAB', ikon: 'waves', warna: 'amber' },
+  { hak: 'atur', jalur: '/mohis/pengaturan', label: 'Pengaturan Modul', ket: 'Yang terkunci & dapat diubah', ikon: 'sliders-horizontal', warna: 'langit' },
 ].filter(a => hak.value[a.hak]));
+
+/* ── gabungan: administrator yang melihat "Semua perusahaan" ──
+   Dasbornya menjumlahkan semua perusahaan. Kartu perusahaan memindahkan
+   perusahaan yang dilihat di seluruh aplikasi (sama dengan menu kanan
+   atas), sehingga jam dan cuaca situsnya ikut tampil. */
+type RingkasPerusahaan = { id: number; nama: string; contoh: boolean; pekerja: number; terakhir: string | null };
+const gabungan = computed<{ perusahaan: RingkasPerusahaan[]; lainnya: number; jumlah: number; berisi: number; adaContoh: boolean } | null>(
+  () => props.gabungan ?? null);
+const WARNA_PT = ['toska', 'biru', 'ungu', 'amber', 'mawar', 'hijau', 'langit', 'oranye'];
+function lihatPerusahaan(id: number) {
+  router.post('/perusahaan-dilihat', { perusahaan: id });
+}
 </script>
 
 <template>
@@ -132,10 +144,53 @@ const akses = computed(() => [
         </label>
         <button v-if="adaSaring" type="button" class="eq-btn-lain" @click="bersihkan">Hapus penyaring</button>
       </div>
-      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" />
+      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" kosong="Semua perusahaan" />
     </section>
 
     <Panggung tema="mohis" judul="Kesehatan Kerja Tambang" :sub="`MOHIS · ${props.namaPerusahaan ?? 'Semua perusahaan'}`" :stat="tampil ? stat : []" :lencana="lencana" />
+
+    <Kartu v-if="gabungan && !tampil && !d.disupresi" judul="MOHIS belum berisi data" ikon="database" warna="amber"
+           :ket="`Belum ada pekerja MOHIS di ${n(gabungan.jumlah, 0)} perusahaan yang terdaftar`">
+      <p class="mh-catatan">
+        Grafik dasbor ini terisi dari data contoh: 52 pekerja rekaan di enam departemen, MCU satu sampai tiga kali per orang,
+        pengukuran pajanan 24 bulan, dan lima kasus PAK. Muat sekali, lalu pilih perusahaannya.
+      </p>
+      <ol class="mh-mulai">
+        <li class="mh-ak-toska"><span class="mh-mulai-no">1</span><span>
+          <b>Muat data contoh</b>
+          <small v-if="gabungan.adaContoh">Di Admin › Sistem bagian Data Contoh, tekan Muat data contoh atau Muat ulang pada perusahaan contoh.</small>
+          <small v-else>Di Admin › Sistem, tandai satu perusahaan sebagai perusahaan contoh, lalu muat datanya di bagian Data Contoh.</small>
+        </span></li>
+        <li class="mh-ak-ungu"><span class="mh-mulai-no">2</span><span>
+          <b>Pilih perusahaannya</b><small>Lewat kartu di bawah atau menu perusahaan di kanan atas. Jam dan cuaca situsnya ikut tampil.</small>
+        </span></li>
+        <li class="mh-ak-amber"><span class="mh-mulai-no">3</span><span>
+          <b>Dasbor terisi</b><small>Matriks RAHMA, antrean tindak lanjut ber-SLA, kelayakan kerja, dan surveilans pajanan.</small>
+        </span></li>
+      </ol>
+      <Link v-if="props.tautanContoh" :href="props.tautanContoh" class="eq-btn-utama mt-4 inline-flex">Buka Admin › Sistem</Link>
+    </Kartu>
+
+    <Kartu v-if="gabungan" judul="Dasbor per perusahaan" ikon="building-2" warna="biru"
+           :ket="`${n(gabungan.berisi, 0)} dari ${n(gabungan.jumlah, 0)} perusahaan berisi data MOHIS`">
+      <p v-if="tampil" class="mh-catatan mb-3">
+        Angka di bawah menjumlahkan semua perusahaan dan memakai setelan umum modul. Dasbor satu perusahaan memakai setelannya sendiri
+        (SLA, interval MCU, masa pengingat), jadi angkanya bisa berbeda. Pilih perusahaan untuk melihatnya, lengkap dengan jam dan cuaca situs.
+      </p>
+      <div class="mh-pt-grid">
+        <button v-for="(p, i) in gabungan.perusahaan" :key="p.id" type="button" class="mh-pt" :title="`Buka dasbor ${p.nama}`"
+                :class="[`mh-ak-${WARNA_PT[i % WARNA_PT.length]}`, { kosong: !p.pekerja }]" @click="lihatPerusahaan(p.id)">
+          <span class="mh-pt-ikon"><Ikon nama="building-2" :ukuran="17" :tebal="2.1" /></span>
+          <span class="min-w-0 flex-1">
+            <b class="mh-pt-nama">{{ p.nama }}</b>
+            <small v-if="p.pekerja">{{ n(p.pekerja, 0) }} pekerja aktif<template v-if="p.terakhir"> · MCU terakhir {{ tgl(p.terakhir) }}</template></small>
+            <small v-else>Belum ada data MOHIS</small>
+          </span>
+          <span v-if="p.contoh" class="mh-pt-contoh">Contoh</span>
+        </button>
+      </div>
+      <p v-if="gabungan.lainnya" class="mh-petunjuk mt-3">{{ n(gabungan.lainnya, 0) }} perusahaan lain dapat dipilih dari menu perusahaan di kanan atas.</p>
+    </Kartu>
 
     <Kartu v-if="d.disupresi" judul="Kohort terlalu kecil untuk ditampilkan" ikon="lock" warna="ungu">
       <p class="mh-catatan kunci">
@@ -145,15 +200,30 @@ const akses = computed(() => [
       <button v-if="adaSaring" type="button" class="eq-btn-utama mt-3" @click="bersihkan">Tampilkan seluruh kohort</button>
     </Kartu>
 
-    <Kartu v-else-if="!tampil" judul="Belum ada pekerja di kohort ini" ikon="users" warna="toska">
-      <p class="text-[12.5px] text-stone-600">Dasbor terisi setelah pekerja terdaftar dan pemeriksaan pertamanya masuk.</p>
-      <div class="flex flex-wrap gap-2 mt-3">
-        <Link v-if="hak.tambah" :href="u('/mohis/pekerja')" class="eq-btn-utama">Daftarkan pekerja</Link>
+    <Kartu v-else-if="!tampil && !gabungan" judul="Belum ada pekerja di kohort ini" ikon="users" warna="toska">
+      <p class="mh-catatan">Dasbor terisi setelah pekerja terdaftar dan pemeriksaan pertamanya masuk.</p>
+      <p v-if="props.perusahaanContoh" class="mh-catatan mt-2">
+        <b>{{ props.namaPerusahaan }}</b> adalah perusahaan contoh, tetapi data contoh MOHIS-nya belum dimuat. Muat dari Admin › Sistem, bagian Data Contoh.
+      </p>
+      <ol class="mh-mulai">
+        <li class="mh-ak-toska"><span class="mh-mulai-no">1</span><span>
+          <b>Daftarkan pekerja</b><small>Satu per satu di Kohort, atau sekaligus bersama hasil MCU lewat impor.</small>
+        </span></li>
+        <li class="mh-ak-biru"><span class="mh-mulai-no">2</span><span>
+          <b>Masukkan hasil MCU</b><small>Ketik angka seperti di hasil lab dan pilih satuannya. Skor dihitung saat disimpan.</small>
+        </span></li>
+        <li class="mh-ak-amber"><span class="mh-mulai-no">3</span><span>
+          <b>Dasbor terisi</b><small>Matriks RAHMA, antrean ber-SLA, dan kelayakan kerja muncul sesudah pemeriksaan pertama.</small>
+        </span></li>
+      </ol>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <Link v-if="props.perusahaanContoh && props.tautanContoh" :href="props.tautanContoh" class="eq-btn-utama">Buka Admin › Sistem</Link>
+        <Link v-if="hak.tambah" :href="u('/mohis/pekerja')" :class="props.perusahaanContoh ? 'eq-btn-lain' : 'eq-btn-utama'">Daftarkan pekerja</Link>
         <Link v-if="hak.periksa" :href="u('/mohis/impor')" class="eq-btn-lain">Impor hasil MCU</Link>
       </div>
     </Kartu>
 
-    <template v-else>
+    <template v-else-if="tampil">
       <section class="grid gap-4 xl:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] items-start">
         <KartuGrafik judul="Matriks RAHMA 3×3" :angka="`${s(rahma.dinilai)} dinilai`"
                      :catatan="`Risiko kardiovaskular (JCS) × tingkat metabolik pada pemeriksaan terakhir tiap pekerja${hak.klinis ? ' — klik sel untuk membuka pekerjanya' : ''}`">
@@ -297,7 +367,7 @@ const akses = computed(() => [
     </template>
 
     <section v-if="akses.length" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Link v-for="a in akses" :key="a.jalur" :href="u(a.jalur)" class="mh-akses">
+      <Link v-for="a in akses" :key="a.jalur" :href="u(a.jalur)" class="mh-akses" :class="`mh-ak-${a.warna}`">
         <span class="mh-akses-ikon"><Ikon :nama="a.ikon" :ukuran="18" :tebal="2.1" /></span>
         <span class="min-w-0">
           <b class="block text-[13px] font-extrabold text-cam-ink">{{ a.label }}</b>

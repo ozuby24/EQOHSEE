@@ -132,7 +132,7 @@ const nomorHalaman = computed(() => (halaman.value.links ?? []).slice(1, -1));
           tiap catatan mengunci catatan sebelumnya dengan hash SHA-256, jadi perubahan di luar aplikasi langsung kelihatan.
         </p>
       </div>
-      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" />
+      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" kosong="Semua perusahaan" />
     </section>
 
     <section class="mh-angka">

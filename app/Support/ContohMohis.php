@@ -3,10 +3,13 @@
 namespace App\Support;
 
 use App\Models\Mohis as M;
-use App\Models\Statistik\{Mcu as StatMcu, Pak as StatPak};
+use App\Models\Statistik\{Mcu as StatMcu, Pak as StatPak, Periode as StatPeriode};
 use App\Models\User;
 use App\Support\Mohis\{Impor as MhImpor, Klinis as MhKlinis, Konfigurasi as MhKonfigurasi, Observasi as MhObs, Penilai as MhPenilai, Prioritas as MhPrioritas, Rahma as MhRahma, Sinkron as MhSinkron};
+use App\Support\Statistik\Mesin as StatMesin;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Casts\Json;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Data contoh MOHIS — kesehatan kerja tambang.
@@ -278,6 +281,64 @@ trait ContohMohis
         $n = 0;
         foreach ([...self::KELAS_MOHIS, StatMcu::class, StatPak::class] as $k) {
             $n += $k::withoutGlobalScopes()->where('company_id', $this->c->id)->count();
+        }
+
+        return $n;
+    }
+
+    /**
+     * Buang data MOHIS perusahaan contoh ini SAJA, untuk DataContoh::muatMohis.
+     *
+     * Yang dibuang: seluruh tabel MOHIS milik perusahaan itu (anak lebih
+     * dulu; penunjuk ke dirinya sendiri bersifat SET NULL), lalu Rekam
+     * MCU dan register PAK OHSEC Statistik yang DIKIRIM MOHIS, dikenali
+     * dari asal_ref berawalan "mohis:". Baris Statistik yang dimuat data
+     * contoh Statistik sendiri tidak tersentuh.
+     */
+    private function bersihkanMohis(): int
+    {
+        $n = 0;
+        foreach ([StatMcu::class, StatPak::class] as $k) {
+            $n += $k::withoutGlobalScopes()->where('company_id', $this->c->id)->where('asal_ref', 'like', 'mohis:%')->delete();
+        }
+        foreach (self::KELAS_MOHIS as $k) {
+            $n += $k::withoutGlobalScopes()->where('company_id', $this->c->id)->delete();
+        }
+
+        return $n;
+    }
+
+    /**
+     * Jalankan tahap 1 MOHIS seolah periode Statistik perusahaan ini
+     * belum dikunci, untuk DataContoh::muatMohis.
+     *
+     * Pemuatan penuh mengerjakan tahap 1 SEBELUM OHSEC Statistik mengunci
+     * periodenya (lihat DataContoh::isi). Pada muatMohis periodenya sudah
+     * terkunci, dan tanpa langkah ini keputusan yang semestinya terkirim
+     * ikut tertahan, sementara Rekam MCU bulan terkunci kehilangan baris
+     * MOHIS-nya. Kunci perusahaan ini dilepas selama tahap 1, lalu
+     * dipasang lagi persis seperti semula. Potret kunci keras hanya
+     * diperbarui indikator kesehatannya, satu-satunya bagian potret yang
+     * dihitung dari Rekam MCU dan register PAK. Kunci perusahaan induk
+     * tidak disentuh: kiriman yang ditahannya tetap tertahan.
+     */
+    private function mohisMendahuluiKunci(): int
+    {
+        $kunci = StatPeriode::withoutGlobalScopes()->where('company_id', $this->c->id)
+            ->whereIn('kunci', [StatPeriode::LUNAK, StatPeriode::KERAS])->get(['id', 'bulan', 'kunci', 'potret']);
+        $tabel = fn () => DB::table((new StatPeriode)->getTable());
+        if ($kunci->isNotEmpty()) $tabel()->whereIn('id', $kunci->modelKeys())->update(['kunci' => StatPeriode::TERBUKA]);
+
+        $n = $this->mohis();
+
+        foreach ($kunci as $p) {
+            $ubah = ['kunci' => $p->kunci];
+            if ($p->kunci === StatPeriode::KERAS && is_array($p->potret)) {
+                $potret = $p->potret;
+                $potret['kesehatan'] = StatMesin::untuk($this->c->id)->bulan($p->bulan, true)['kesehatan'] ?? $potret['kesehatan'] ?? null;
+                $ubah['potret'] = Json::encode($potret);
+            }
+            $tabel()->where('id', $p->id)->update($ubah);
         }
 
         return $n;

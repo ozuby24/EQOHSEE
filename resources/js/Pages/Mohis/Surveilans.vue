@@ -105,7 +105,7 @@ const busur = (c: number | null) => (c === null ? KELILING : KELILING * (1 - Mat
             <option v-for="d in props.departemenOpsi ?? []" :key="d" :value="d">{{ d }}</option>
           </select>
         </label>
-        <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" />
+        <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" kosong="Semua perusahaan" />
       </div>
     </section>
 

@@ -74,7 +74,17 @@ final class KondisiSitus
      */
     public static function untuk(?User $pengguna): ?array
     {
-        $perusahaan = $pengguna?->company;
+        /* Situs yang sedang DILIHAT, bukan situs akunnya. Administrator yang
+           memilih perusahaan di kepala halaman membaca data perusahaan itu,
+           dan sampul yang tetap menyebut lokasi serta hujan perusahaan
+           akunnya memasangkan angka satu situs dengan cuaca situs lain.
+           Administrator tanpa perusahaan bahkan tidak mendapat sampul
+           bersitus sama sekali, walau sudah memilih perusahaannya.
+           `terpilih()` selalu null bagi pengguna biasa. */
+        $dilihat = Perusahaan::terpilih($pengguna);
+        $perusahaan = $dilihat
+            ? Company::withoutGlobalScopes()->find($dilihat)
+            : $pengguna?->company;
 
         $lokasi = self::lokasi($perusahaan);
         $cuaca  = self::cuaca($perusahaan);

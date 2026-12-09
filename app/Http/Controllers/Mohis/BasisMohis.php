@@ -96,12 +96,19 @@ abstract class BasisMohis extends KatalogController
     protected function bersama(Request $request, ?int $c): array
     {
         $u = $request->user();
-
-        return parent::bersama($request, $c) + [
+        $data = parent::bersama($request, $c) + [
             'hak' => $this->hak(),
             'peranSaya' => $u?->isAdmin() ? 'Administrator' : (User::PERAN_MOHIS[$u?->mohis_role ?? ''] ?? 'Tanpa peran MOHIS'),
             'hariIni' => Waktu::kini()->toDateString(),
         ];
+
+        /* Administrator tanpa perusahaan terpilih melihat GABUNGAN semua
+           perusahaan: lingkup datanya tidak menyaring apa pun. Label
+           "Tanpa perusahaan" di situ membuat dasbor yang menjumlahkan
+           seluruh perusahaan tampak seperti dasbor milik tak seorang pun. */
+        if ($c === null && $u?->isAdmin()) $data['namaPerusahaan'] = 'Semua perusahaan';
+
+        return $data;
     }
 
     /** Teks kueri sederhana — larik dan teks kepanjangan diabaikan. */

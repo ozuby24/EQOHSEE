@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\{Company, MineMapLayer, User, WaterLog, WaterSump};
-use App\Support\{KondisiSitus, Media, Menu, SampulModul, Waktu};
+use App\Support\{KondisiSitus, Media, Menu, Perusahaan, SampulModul, Waktu};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -413,6 +413,40 @@ class SampulModulTest extends TestCase
 
         $this->get(route('pjp.index'))
             ->assertInertia(fn (Assert $page) => $page->has('sampul.kondisi'));
+    }
+
+    /**
+     * Sampul mengikuti perusahaan yang DILIHAT, bukan perusahaan akunnya.
+     *
+     * Administrator tanpa perusahaan yang memilih satu perusahaan di kepala
+     * halaman membaca data perusahaan itu. Dulu sampulnya tetap tanpa
+     * lokasi dan jam, dan administrator yang akunnya milik perusahaan lain
+     * melihat geo tag perusahaannya sendiri di atas angka perusahaan pilihan.
+     */
+    public function test_sampul_mengikuti_perusahaan_yang_dipilih_administrator(): void
+    {
+        config(['cuaca.aktif' => false]);   // yang diuji lokasinya, bukan perkiraan cuaca dari luar
+        $pilihan = Company::create(['name' => 'PT Situs Pilihan', 'code' => 'PSP', 'location' => 'Sangatta, Kutai Timur']);
+        $milikAkun = Company::create(['name' => 'PT Situs Akun', 'code' => 'PSA', 'location' => 'Tanjung, Tabalong']);
+
+        $this->actingAs(User::factory()->create(['is_admin' => true, 'company_id' => null]));
+        $this->get(route('pjp.index'))->assertInertia(fn (Assert $page) => $page->where('sampul.kondisi', null));
+
+        $this->post(route('perusahaan.dilihat'), ['perusahaan' => $pilihan->id])->assertRedirect();
+        $this->get(route('pjp.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('sampul.kondisi.lokasi.perusahaan', 'PT Situs Pilihan')
+            ->where('sampul.kondisi.lokasi.nama', 'Sangatta, Kutai Timur')
+            ->has('sampul.kondisi.waktu.jam'));
+
+        // Administrator yang akunnya milik perusahaan lain: pilihan tetap menang.
+        $this->actingAs(User::factory()->create(['is_admin' => true, 'company_id' => $milikAkun->id]));
+        $this->get(route('pjp.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('sampul.kondisi.lokasi.perusahaan', 'PT Situs Pilihan'));
+
+        // Pengguna biasa tidak dapat memilih; nilai sesi yang diwarisinya tidak berarti apa-apa.
+        $this->assertSame($pilihan->id, (int) session(Perusahaan::KUNCI));
+        $biasa = User::factory()->create(['is_admin' => false, 'company_id' => $milikAkun->id]);
+        $this->assertSame('PT Situs Akun', KondisiSitus::untuk($biasa)['lokasi']['perusahaan']);
     }
 
     /**

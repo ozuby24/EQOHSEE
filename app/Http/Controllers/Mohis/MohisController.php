@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Mohis;
 
+use App\Models\Company;
 use App\Models\Mohis\{Jejak, Keputusan, Pekerja, Pemeriksaan, Setelan, Skor, TindakLanjut};
 use App\Models\User;
 use App\Support\Mohis\{Agregat, Hasil, Katalog, Klinis, Konfigurasi, Observasi, Penilai, Prioritas, Privasi, Rahma, Registri};
@@ -38,11 +39,54 @@ class MohisController extends BasisMohis
 
         $c = $this->perusahaanAktif($request);
         $saring = ['departemen' => $this->teksKueri($request, 'departemen'), 'site' => $this->teksKueri($request, 'site')];
+        $admin = (bool) $request->user()?->isAdmin();
 
         return Inertia::render('Mohis/Dasbor', $this->bersama($request, $c) + [
             'dasbor' => Agregat::untuk($c, $this->boleh('klinis'), $saring)->dasbor(),
             'statistik' => $this->panelStatistik($c),
+            'gabungan' => $c === null && $admin ? $this->ringkasGabungan() : null,
+            /* Data contoh dimuat dari Admin › Sistem; tautannya hanya untuk administrator. */
+            'tautanContoh' => $admin ? route('admin.system', absolute: false).'#data-contoh' : null,
+            'perusahaanContoh' => $admin && $c !== null && (bool) Company::withoutGlobalScopes()->whereKey($c)->value('demo'),
         ]);
+    }
+
+    /** Batas kartu perusahaan pada dasbor gabungan. */
+    private const KARTU_GABUNGAN = 12;
+
+    /**
+     * Ringkasan per perusahaan bagi administrator yang melihat "Semua
+     * perusahaan". Dasbor gabungan menjumlahkan kohort seluruh perusahaan,
+     * tetapi jam dan cuaca situs, setelan SLA, dan input pemeriksaan
+     * selalu milik satu perusahaan. Dari kartu ini administrator memilihnya,
+     * dan melihat perusahaan mana yang belum berisi data MOHIS sama sekali.
+     * Hanya jumlah: tidak ada nama pekerja atau angka klinis.
+     */
+    private function ringkasGabungan(): array
+    {
+        $pekerja = Pekerja::withoutGlobalScopes()->where('status', 'Aktif')->whereNotNull('company_id')
+            ->selectRaw('company_id, count(*) as n')->groupBy('company_id')->pluck('n', 'company_id');
+        $terakhir = Pemeriksaan::withoutGlobalScopes()->whereNotNull('company_id')
+            ->selectRaw('company_id, max(tanggal) as t')->groupBy('company_id')->pluck('t', 'company_id');
+
+        /* Yang berisi data lebih dulu, lalu perusahaan contoh (tempat data
+           contoh dimuat), lalu menurut nama. */
+        $baris = Company::withoutGlobalScopes()->get(['id', 'name', 'demo'])
+            ->map(fn (Company $p) => [
+                'id' => $p->id, 'nama' => $p->name, 'contoh' => (bool) $p->demo,
+                'pekerja' => (int) ($pekerja[$p->id] ?? 0),
+                'terakhir' => isset($terakhir[$p->id]) ? substr((string) $terakhir[$p->id], 0, 10) : null,
+            ])
+            ->sort(fn ($a, $b) => [$b['pekerja'], $b['contoh'], mb_strtolower($a['nama'])] <=> [$a['pekerja'], $a['contoh'], mb_strtolower($b['nama'])])
+            ->values();
+
+        return [
+            'perusahaan' => $baris->take(self::KARTU_GABUNGAN)->all(),
+            'lainnya' => max(0, $baris->count() - self::KARTU_GABUNGAN),
+            'jumlah' => $baris->count(),
+            'berisi' => $baris->where('pekerja', '>', 0)->count(),
+            'adaContoh' => $baris->contains('contoh', true),
+        ];
     }
 
     /**

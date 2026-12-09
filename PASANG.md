@@ -1,10 +1,88 @@
-# Update 43 — MOHIS: tampilan lebih berwarna
+# Update 43 — MOHIS: tampilan berwarna, dasbor semua perusahaan, data contoh di perusahaan demo
 
 ```bash
 # Di VPS, dari /var/www/EQOHSEE
-bash deploy/deploy.sh          # build ulang aset; tidak ada migrasi
+bash deploy/deploy.sh          # build ulang aset dan isi data contoh MOHIS; tidak ada migrasi
 ```
-Hanya tampilan. Tidak ada migrasi, setelan, atau data yang berubah.
+Tidak ada migrasi atau setelan baru. Deploy kini menjalankan
+`php artisan mohis:contoh` sesudah `anggota:selaraskan`.
+
+## Kenapa MOHIS di server tampak kosong dan polos
+
+1. **Belum ada data MOHIS.** Perusahaan contoh di server dipasang sebelum
+   MOHIS ada (Update 41), dan data contohnya belum pernah dimuat ulang.
+   Dasbor tanpa pekerja hanya berisi kartu "Belum ada pekerja".
+2. **Administrator melihat semua perusahaan.** Tanpa perusahaan terpilih
+   di menu kanan atas, dasbor menjumlahkan seluruh perusahaan dan labelnya
+   tertulis "Tanpa perusahaan". Lokasi, jam, dan cuaca di sampul mengikuti
+   perusahaan akun, bukan perusahaan yang dipilih, sehingga administrator
+   yang akunnya tanpa perusahaan tidak pernah melihatnya, bahkan sesudah
+   memilih perusahaan contoh.
+3. **Tampilan berwarna belum terpasang.** Contoh pembandingnya diambil dari
+   salinan lokal dengan data contoh terisi dan perusahaan contoh terpilih.
+
+## Data contoh MOHIS di perusahaan demo
+
+`php artisan mohis:contoh` mengisi 52 pekerja rekaan, MCU satu sampai tiga
+kali per orang, pengukuran pajanan 24 bulan, dan lima kasus PAK ke setiap
+perusahaan bertanda contoh yang belum berisi MOHIS. Yang tersentuh hanya
+tabel MOHIS dan baris Rekam MCU serta register PAK yang dikirim MOHIS.
+Data contoh modul lain, suntingan peragaan, dan perusahaan sungguhan tetap
+utuh. Perusahaan yang sudah berisi dilewati, jadi aman diulang tiap deploy.
+
+```bash
+php artisan mohis:contoh                          # semua perusahaan contoh yang belum berisi MOHIS
+php artisan mohis:contoh --perusahaan=3           # satu perusahaan contoh saja
+php artisan mohis:contoh --perusahaan=3 --ulang   # muat ulang walau sudah berisi
+```
+
+Periode OHSEC Statistik yang sudah dikunci di perusahaan itu dilepas
+selama tahap pertama lalu dipasang lagi, jadi hasilnya sama dengan
+pemuatan penuh: keputusan yang ditandatangani sebelum kunci terkirim,
+yang sesudahnya tertahan. Dari potret kunci keras hanya indikator
+kesehatannya yang dihitung ulang. Gagalnya perintah ini tidak
+menghentikan deploy.
+
+Untuk peragaan seluruh modul dengan tanggal yang serempak, muat ulang data
+contoh dari Admin › Sistem. Tombol itu membuang suntingan di semua modul
+perusahaan contoh.
+
+## Sesudah deploy
+
+1. Buka MOHIS sebagai administrator. Kartu **Dasbor per perusahaan**
+   menunjukkan perusahaan contoh yang kini berisi 52 pekerja.
+2. Pilih perusahaan itu lewat kartunya atau menu kanan atas. Dasbornya
+   terisi, dan sampulnya membawa lokasi, jam, serta cuaca situs itu.
+3. Bila deploy mencetak "Data contoh MOHIS gagal dimuat", jalankan
+   `php artisan mohis:contoh` dan baca pesannya.
+
+## Dasbor semua perusahaan
+
+- Administrator tanpa perusahaan terpilih melihat label **Semua
+  perusahaan** dan kartu per perusahaan: jumlah pekerja aktif, tanggal MCU
+  terakhir, dan penanda Contoh. Kartu memindahkan perusahaan yang dilihat,
+  sama dengan menu kanan atas. Isinya hanya jumlah, tanpa nama pekerja,
+  dan peran lain tidak menerimanya.
+- Bila belum ada data MOHIS sama sekali, dasbor menampilkan tiga langkah
+  dan tautan ke Admin › Sistem. Perusahaan contoh yang dipilih tetapi
+  masih kosong mendapat petunjuk yang sama.
+- Pilihan kosong di pemilih perusahaan halaman MOHIS tertulis "Semua
+  perusahaan".
+- Angka gabungan memakai setelan umum modul, sedangkan dasbor satu
+  perusahaan memakai setelannya sendiri. Jumlah "segera jatuh tempo",
+  misalnya, berbeda karena perusahaan contoh memakai pengingat 45 hari dan
+  setelan umum 30 hari. Kartu gabungan menyebut hal ini.
+
+## Sampul mengikuti perusahaan yang dipilih
+
+Lokasi, jam, dan cuaca di sampul halaman awal setiap modul kini milik
+perusahaan yang dipilih administrator di menu kanan atas. Sebelumnya
+sampul memakai perusahaan akun administrator: akun tanpa perusahaan tidak
+mendapat sampul bersitus, dan akun milik perusahaan lain melihat geo tag
+perusahaannya sendiri di atas angka perusahaan pilihan. Sampul pengguna
+biasa tidak berubah.
+
+## Tampilan berwarna
 
 - **Latar halaman** MOHIS bermotif kontur jenjang tambang terbuka, dengan
   cahaya toska dan koral di bagian atas.
@@ -17,6 +95,9 @@ Hanya tampilan. Tidak ada migrasi, setelan, atau data yang berubah.
   bergilir.
 - **Kepala profil pekerja** menjadi pita bergradasi. Tab aktif, kepala
   tabel, label bagian halaman, dan langkah PAK yang selesai ikut berwarna.
+- **Tautan cepat** di bawah dasbor berwarna tetap per tujuan: toska untuk
+  Kohort, jingga untuk Antrean, biru untuk Input Pemeriksaan, dan
+  seterusnya.
 - Semua aturan punya pasangan mode gelap dan hanya berlaku di bawah kelas
   akar `mh-hal`, jadi aplikasi lain tidak berubah walaupun halaman MOHIS
   pernah dibuka dalam sesi yang sama.

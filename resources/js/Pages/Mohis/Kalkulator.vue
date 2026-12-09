@@ -129,7 +129,7 @@ const pitaSkor = (s: any) => (s.prioritas ? PITA_PRIORITAS[s.prioritas] : PITA_T
         <h1 class="text-[20px] font-black text-cam-ink leading-tight">Kalkulator Skor</h1>
         <p class="text-[12px] text-stone-500">Mesin skor yang sama dengan rekam klinis. Tidak menyimpan apa pun dan tidak membuat tugas.</p>
       </div>
-      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" />
+      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" kosong="Semua perusahaan" />
     </section>
 
     <section class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] items-start">

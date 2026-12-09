@@ -318,7 +318,7 @@ async function kirimPanel() {
         <h1 class="text-[20px] font-black text-cam-ink leading-tight">Kelayakan Kerja</h1>
         <p class="text-[12px] text-stone-500">Status fit/unfit hanya lahir dari keputusan bertanda tangan dokter. Skor risiko tidak pernah mengubahnya.</p>
       </div>
-      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" />
+      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" kosong="Semua perusahaan" />
     </section>
 
     <section class="mh-angka" aria-label="Saring cepat">

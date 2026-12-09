@@ -397,7 +397,10 @@ function lepasTanda(c: Perusahaan) {
          lagi di dalam tabel perusahaan: tombol ini membuang seluruh data
          satu perusahaan, dan tombol semacam itu tidak sepatutnya duduk
          sebaris dengan tombol "Kelola". -->
-    <section class="bg-white rounded-2xl shadow-card border border-stone-100 p-5">
+    <!-- Tujuan tautan "Buka Admin › Sistem" dari dasbor MOHIS yang masih kosong:
+         tombol muatnya di sini, dan tanpa perusahaan contoh petunjuknya
+         menunjuk tabel tepat di atas. -->
+    <section id="data-contoh" class="scroll-mt-24 bg-white rounded-2xl shadow-card border border-stone-100 p-5">
       <div class="flex items-center justify-between mb-1">
         <h3 class="text-[14px] font-bold text-cam-ink">Data Contoh</h3>
         <span class="text-[11px] font-bold text-cam-lime-deep">

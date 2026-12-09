@@ -155,7 +155,7 @@ const aktifSkor = computed(() => registri.value.filter(s => s.status === 'aktif'
         <h1 class="text-[20px] font-black text-cam-ink leading-tight">Pengaturan Modul</h1>
         <p class="text-[12px] text-stone-500">Setelan operasional dapat diatur. Aturan yang menentukan arti angka klinis terkunci — beserta alasannya.</p>
       </div>
-      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" />
+      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" kosong="Semua perusahaan" />
     </section>
 
     <section class="mh-angka" aria-label="Ringkasan pengaturan">

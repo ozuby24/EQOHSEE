@@ -100,7 +100,7 @@ function kosongkan() {
         <h1 class="text-[20px] font-black text-cam-ink leading-tight">Input Pemeriksaan</h1>
         <p class="text-[12px] text-stone-500">Ketik nilai seperti di lembar hasil beserta satuannya. Skor dihitung otomatis setelah disimpan.</p>
       </div>
-      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" />
+      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" kosong="Semua perusahaan" />
     </section>
 
     <div v-if="galatUmum.length" class="mh-catatan bahaya" role="alert">

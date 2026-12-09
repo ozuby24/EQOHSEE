@@ -676,6 +676,15 @@ echo "==> Syncing workspace owner roles (Cloud)"
 # dibuat sebelum aturan ini ada. Tidak melakukan apa pun di mode dedicated.
 php artisan anggota:selaraskan
 
+echo "==> MOHIS sample data for demo companies"
+# Perusahaan contoh yang dipasang sebelum MOHIS ada belum berisi satu pun
+# pekerja MOHIS, sehingga dasbornya kosong. Perintah ini mengisi HANYA
+# tabel MOHIS perusahaan bertanda contoh (52 pekerja rekaan, MCU, pajanan,
+# PAK); data contoh modul lain dan perusahaan sungguhan tidak disentuh.
+# Perusahaan yang sudah berisi MOHIS dilewati, jadi aman diulang. Gagalnya
+# tidak menghentikan deploy: data contoh bukan alasan situs tetap mati.
+php artisan mohis:contoh || echo "    Data contoh MOHIS gagal dimuat; jalankan ulang: php artisan mohis:contoh"
+
 echo "==> Linking public storage"
 # `--quiet` menekan ERROR merah "link already exists" yang muncul pada
 # SETIAP deploy sesudah yang pertama. Tautannya memang sudah ada dan

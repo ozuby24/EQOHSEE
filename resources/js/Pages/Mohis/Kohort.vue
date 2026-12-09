@@ -164,7 +164,7 @@ const ketUbin = (k: Ubin, ket: string) => (k === 'lewat' ? `interval ${setelan.v
         <h1 class="text-[20px] font-black text-cam-ink leading-tight">Kohort Pekerja</h1>
         <p class="text-[12px] text-stone-500">Status MCU, kategori risiko, tugas tindak lanjut, dan kelayakan kerja setiap pekerja.</p>
       </div>
-      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" />
+      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" kosong="Semua perusahaan" />
     </section>
 
     <section class="mh-angka" aria-label="Saring cepat">

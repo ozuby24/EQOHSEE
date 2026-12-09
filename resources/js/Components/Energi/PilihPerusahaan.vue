@@ -6,7 +6,10 @@
  */
 import { router } from '@inertiajs/vue3';
 
-const props = defineProps<{ daftar?: Array<{ id: number; nama: string }>; terpilih?: number | null; nama?: string | null }>();
+/* `kosong`: label pilihan tanpa perusahaan. Bawaannya "— tanpa perusahaan —"
+   (baris bersama); modul yang menjumlahkan semua perusahaan di situ,
+   seperti MOHIS, menamainya "Semua perusahaan". */
+const props = defineProps<{ daftar?: Array<{ id: number; nama: string }>; terpilih?: number | null; nama?: string | null; kosong?: string }>();
 
 function pilih(e: Event) {
   const v = (e.target as HTMLSelectElement).value;
@@ -19,7 +22,7 @@ function pilih(e: Event) {
   <label v-if="props.daftar?.length" class="text-[11px] font-semibold text-stone-500 flex items-center gap-2">
     Perusahaan
     <select class="rounded-lg border-stone-200 text-[12px]" :value="props.terpilih ?? ''" @change="pilih">
-      <option value="">— tanpa perusahaan —</option>
+      <option value="">{{ props.kosong ?? '— tanpa perusahaan —' }}</option>
       <option v-for="c in props.daftar" :key="c.id" :value="c.id">{{ c.nama }}</option>
     </select>
   </label>

@@ -154,7 +154,7 @@ function kirim() {
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button v-if="bolehBuat" type="button" class="eq-btn-utama inline-flex items-center gap-1.5" @click="bukaBaru"><Ikon nama="plus" :ukuran="15" />Kasus baru</button>
-        <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" />
+        <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" kosong="Semua perusahaan" />
       </div>
     </section>
 

@@ -219,7 +219,7 @@ const ringkasHilang = (h: string[]) => (h.length <= 3 ? h.map(labelKode).join(',
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <a :href="u('/mohis/impor/templat')" class="eq-btn-lain" download><Ikon nama="file-down" :ukuran="15" />Unduh templat CSV</a>
-        <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" />
+        <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" kosong="Semua perusahaan" />
       </div>
     </section>
 

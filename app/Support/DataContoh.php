@@ -536,6 +536,56 @@ final class DataContoh
     }
 
     /**
+     * Muat ulang data contoh MOHIS saja pada satu perusahaan contoh.
+     *
+     * Untuk pemasangan yang perusahaan contohnya sudah terisi sebelum
+     * MOHIS ada. `muat()` membuang lalu mengisi SELURUH modul, termasuk
+     * apa pun yang sengaja disunting di perusahaan contoh untuk peragaan
+     * (foto, peta KMZ, catatan). Yang ini hanya menyentuh tabel MOHIS
+     * dan baris OHSEC Statistik yang dikirim MOHIS.
+     *
+     * Kedua tahap MOHIS berjalan berurutan. Pada `muat()` keduanya
+     * mengapit pemuatan OHSEC Statistik: tahap 1 terkirim sebelum
+     * periode dikunci, tahap 2 tertahan kunci. Di sini periodenya sudah
+     * ada, jadi tahap 1 dikerjakan dengan kunci perusahaan ini dilepas
+     * sebentar (ContohMohis::mohisMendahuluiKunci) dan hasilnya sama
+     * dengan pemuatan penuh pada hari yang sama. Seluruhnya satu
+     * transaksi: gagal di tengah, kunci dan data lama utuh.
+     *
+     * @return array{dihapus:int,dibuat:int,catatan:list<string>}
+     *
+     * @throws \RuntimeException bila perusahaan itu bukan perusahaan contoh
+     */
+    public static function muatMohis(Company $c, ?User $peninjau = null): array
+    {
+        if (!$c->demo) {
+            throw new \RuntimeException(
+                'Perusahaan "'.$c->name.'" bukan perusahaan contoh. '
+                .'Tandai dulu sebagai perusahaan contoh bila datanya memang boleh dibuang.'
+            );
+        }
+
+        $pengaju = User::withoutGlobalScopes()
+            ->where('company_id', $c->id)
+            ->when($peninjau, fn ($q) => $q->where('id', '!=', $peninjau->getKey()))
+            ->orderBy('id')->first();
+
+        $diri = new self($c, $pengaju, $peninjau, Carbon::now());
+
+        return DB::transaction(function () use ($diri, $pengaju, $peninjau) {
+            $dihapus = $diri->bersihkanMohis();
+            if (!$pengaju && !$peninjau) {
+                $diri->catatan[] = 'Perusahaan ini belum punya pengguna, jadi tanda tangan dan jejak audit '
+                    .'MOHIS contohnya tidak bernama. Tambahkan pengguna berperan dokter, lalu muat ulang.';
+            }
+            $dibuat = $diri->mohisMendahuluiKunci();
+            $dibuat += $diri->mohisSesudahKunci();
+
+            return ['dihapus' => $dihapus, 'dibuat' => $dibuat, 'catatan' => $diri->catatan];
+        });
+    }
+
+    /**
      * Buang seluruh data contoh satu perusahaan, tanpa mengisinya lagi.
      *
      * Dipisahkan dari `muat()` karena keduanya menjawab kebutuhan yang

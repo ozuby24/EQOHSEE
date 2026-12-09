@@ -116,7 +116,7 @@ const PITA_STATUS: Record<string, string> = { terbuka: 'mh-emas', dijadwalkan: '
           <Link v-if="hak.atur" :href="u('/mohis/pengaturan')" class="mh-tautan ml-1">ubah</Link>
         </p>
       </div>
-      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" />
+      <PilihPerusahaan :daftar="props.daftarPerusahaan" :terpilih="props.perusahaan" kosong="Semua perusahaan" />
     </section>
 
     <section class="mh-angka">
