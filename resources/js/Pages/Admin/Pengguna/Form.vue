@@ -163,6 +163,19 @@ const kepala = 'text-[10px] font-bold uppercase tracking-[0.15em] text-stone-400
             HSE memverifikasi; dokter memegang data medis (diagnosis, spell, PAK); pemantau hanya melihat.
           </p>
         </div>
+
+        <div>
+          <label :class="label">Peran MOHIS</label>
+          <select v-model="form.mohis_role" :class="isian" aria-label="Peran MOHIS">
+            <option value="">— tanpa akses —</option>
+            <option v-for="o in (opsi.mohis ?? [])" :key="o.nilai" :value="o.nilai">{{ o.label }}</option>
+          </select>
+          <p class="text-[11px] text-stone-500 mt-1">
+            Kesehatan kerja tambang. Data medis pekerja hanya terbuka bagi dokter dan paramedis; HSE, HR,
+            dan manajemen melihat status kelayakan atau angka agregat. Beri peran seperlunya — tanpa peran,
+            akun ini tidak dapat membuka MOHIS sama sekali.
+          </p>
+        </div>
         <div>
           <label :class="label">Perusahaan</label>
           <select v-model="form.company_id" :class="isian" aria-label="Perusahaan" :required="auditi">

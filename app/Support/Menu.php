@@ -400,6 +400,49 @@ final class Menu
         ],
       ],
     ],
+    /* MOHIS — Mining Occupational Health Intelligence System. Rekam
+       kesehatan kerja pekerja tambang: MCU berskor terversi, antrean
+       tindak lanjut ber-SLA, kelayakan kerja bertanda tangan dokter,
+       PAK tujuh langkah, dan surveilans pajanan. Setiap butir bergerbang
+       hak MOHIS-nya sendiri (minimum necessary): HR hanya melihat
+       Kelayakan Kerja, manajemen hanya Dashboard agregat. */
+    'mohis' => [
+      'label' => 'MOHIS',
+      'semboyan' => 'Every Worker Fit, Every Finding Followed Up',
+      'kutipan' => 'Angka di dasbor hanya berarti bila setiap temuan sampai ke meja dokter tepat waktu.',
+      'tema'  => 'mohis',
+      'icon'  => 'M3 12h4l2-5 4 10 2-5h6M12 21s-7-4.4-9.3-9M12 21s7-4.4 9.3-9M3.5 8.5A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.5 2.5',
+      'groups' => [
+        'Pantau' => [
+          ['Dashboard',              'mohis.index',      'mohis',               'mohis.agregat'],
+          // Profil pekerja (mohis/pekerja/{id}) dibuka dari kohort — butir itulah yang menyala.
+          ['Kohort Pekerja',         'mohis.kohort',     ['mohis/kohort', 'mohis/pekerja/*'], 'mohis.klinis'],
+        ],
+        'Klinis' => [
+          ['Antrean Tindak Lanjut',  'mohis.antrean',    'mohis/antrean*',      'mohis.klinis'],
+          ['Input Pemeriksaan',      'mohis.periksa',    'mohis/pemeriksaan*',  'mohis.periksa'],
+          ['Impor MCU',              'mohis.impor',      'mohis/impor*',        'mohis.periksa'],
+          ['Kalkulator Skor',        'mohis.kalkulator', 'mohis/kalkulator',    'mohis.klinis'],
+        ],
+        'Kelayakan & PAK' => [
+          ['Kelayakan Kerja',        'mohis.kelayakan',  'mohis/kelayakan*',    'mohis.kelayakan'],
+          ['Diagnosis PAK',          'mohis.pak',        'mohis/pak*',          'mohis.klinis'],
+        ],
+        'Surveilans' => [
+          ['Surveilans Pajanan',     'mohis.surveilans', 'mohis/surveilans',    'mohis.pajanan'],
+          ['Pengukuran Pajanan',     'mohis.pajanan',    'mohis/pajanan',       'mohis.pajanan'],
+        ],
+        'Data Master' => [
+          ['Data Pekerja',           'mohis.pekerja',    'mohis/pekerja',       'mohis.tambah'],
+        ],
+        'Pengaturan' => [
+          ['Pengaturan Modul',       'mohis.pengaturan', 'mohis/pengaturan',    'mohis.atur'],
+          ['Jejak Audit',            'mohis.jejak',      'mohis/jejak',         'mohis.atur'],
+          ['Pengguna & Peran',       'mohis.pengguna',   'mohis/pengguna',      'mohis.master'],
+          ['Log Aktivitas',          'mohis.log',        'mohis/log',           'mohis.master'],
+        ],
+      ],
+    ],
     /* Perusahaan Jasa berdiri sendiri, BUKAN di bawah SMKP Audit.
        SMKP Audit menilai sistem keselamatan pemegang IUP atas
        pekerjaannya sendiri; yang ini menilai PIHAK LAIN yang
@@ -1183,6 +1226,7 @@ final class Menu
         [['propertia*'],                           'propertia'],
         [['crocolie*'],                            'crocolie'],
         [['statistik*'],                           'statistik'],
+        [['mohis*'],                               'mohis'],
         [['konservasi*'],                          'konservasi'],
         [['operasi-tambang*'],                     'operasi'],
         [['penirisan*'],                           'air'],

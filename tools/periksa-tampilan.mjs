@@ -153,7 +153,13 @@ for (const [nama, opsi] of [
   await p.goto(`${ALAMAT}/login`, { waitUntil: 'networkidle' });
   await p.fill('input[type=email]', SUREL);
   await p.fill('input[type=password]', SANDI);
-  await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.click('button[type=submit]')]);
+  /* Login dijawab Inertia::location (409 → muat penuh ke beranda).
+     waitForNavigation sudah selesai pada replaceState riwayat SEBELUM
+     pengalihan itu, sehingga kunjungan pertama berikutnya dibatalkan
+     peramban (net::ERR_ABORTED) — bergantung pada waktu, jadi hanya
+     pada sebagian lebar layar. Tunggu sampai alamat meninggalkan /login. */
+  await p.click('button[type=submit]');
+  await p.waitForURL((u) => !u.pathname.startsWith('/login'), { waitUntil: 'networkidle', timeout: 30000 });
 
   console.log(`\n═══════════ ${nama} (${p.viewportSize().width}px)`);
 

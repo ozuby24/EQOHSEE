@@ -25,7 +25,7 @@ import Ikon from './Ikon.vue';
 type Stat = { label: string; nilai: string; satuan?: string | null; ikon?: string; catatan?: string | null; arah?: { teks: string; baik: boolean } | null };
 
 const props = withDefaults(defineProps<{
-  tema?: 'energi' | 'karbon' | 'perancah' | 'lca' | 'angkat' | 'rdas' | 'meranti' | 'propertia' | 'crocolie' | 'statistik';
+  tema?: 'energi' | 'karbon' | 'perancah' | 'lca' | 'angkat' | 'rdas' | 'meranti' | 'propertia' | 'crocolie' | 'statistik' | 'mohis';
   judul: string;
   sub?: string | null;
   stat?: Stat[];
@@ -234,6 +234,27 @@ const kontur = computed(() => {
       </g>
     </svg>
 
+    <!-- Siluet MOHIS: helm tambang, garis denyut jantung yang berjalan di
+         sepanjang pita, truk angkut di jalan tambang, gelombang audiogram,
+         dan jantung bersilang medis — kesehatan pekerja di tengah operasi.
+         Semuanya RENDAH (≤ 34 satuan dari dasar, garis denyut ≤ 34): pada
+         panel lebar skala `slice` naik sampai ±1,4×, dan bentuk yang lebih
+         tinggi duduk di belakang teks kartu angka (helm di belakang
+         catatan kartu pertama, jantung di belakang kartu keempat). -->
+    <svg v-else-if="tema === 'mohis'" class="pg-siluet" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g fill="currentColor">
+        <path d="M0 108 C160 98 300 114 470 106 S780 96 960 108 S1110 112 1200 102 V120 H0Z" />
+        <path d="M92 106 h60 v-4 h-6 a24 15 0 0 0 -48 0 h-6Z" />
+        <path d="M526 90 h54 l8 10 h-62Z" /><rect x="590" y="92" width="15" height="9" rx="2" /><rect x="522" y="99" width="88" height="4" rx="1.5" />
+        <circle cx="538" cy="106" r="5" /><circle cx="556" cy="106" r="5" /><circle cx="598" cy="106" r="5" />
+        <path d="M1058 108 c-8 -5 -12 -9 -12 -13 a6 6 0 0 1 12 -1.5 a6 6 0 0 1 12 1.5 c0 4 -4 8 -12 13Z" />
+      </g>
+      <path d="M0 98 H214 l8 -8 l10 14 l8 -18 l8 12 h96 M700 98 h80 l8 -8 l10 14 l8 -18 l8 12 h170"
+            fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M380 98 q14 -14 28 0 t28 0 t28 0 t28 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".8" />
+      <path d="M1054.5 99 h7 M1058 95.5 v7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55" />
+    </svg>
+
     <svg v-else class="pg-siluet" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <g fill="currentColor">
         <!-- tanah bergelombang -->
@@ -305,6 +326,7 @@ const kontur = computed(() => {
 .pg-propertia { background: linear-gradient(118deg, #031D40 0%, #08305F 30%, #0466C8 66%, #0484FC 86%, #12BD76 100%); }
 .pg-crocolie { background: linear-gradient(118deg, #3A2330 0%, #5E3447 28%, #8E5468 60%, #A86A7B 82%, #E9AEB8 100%); }
 .pg-statistik { background: linear-gradient(118deg, #0B1B26 0%, #123447 28%, #0F5E6E 56%, #138A5A 82%, #F59E0B 100%); }
+.pg-mohis { background: linear-gradient(118deg, #0A1A2B 0%, #10344C 28%, #0C6670 56%, #23907F 80%, #E0786E 100%); }
 .pg-angkat { background: linear-gradient(118deg, #0A1628 0%, #12305A 30%, #1D4ED8 66%, #4F8EF7 100%); }
 .pg-belang { position: absolute; left: 0; right: 0; top: 0; height: 7px; z-index: -1;
   background: repeating-linear-gradient(-45deg, #F7C948 0 14px, #17181C 14px 28px); opacity: .9; }
@@ -321,6 +343,7 @@ const kontur = computed(() => {
 .pg-propertia .pg-siluet { color: rgba(2, 14, 34, .34); }
 .pg-crocolie .pg-siluet { color: rgba(40, 18, 30, .30); }
 .pg-statistik .pg-siluet { color: rgba(4, 18, 24, .34); }
+.pg-mohis .pg-siluet { color: rgba(4, 16, 26, .34); }
 
 .pg-isi { padding: 22px 24px 30px; }
 .pg-kepala { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -345,6 +368,7 @@ const kontur = computed(() => {
 .pg-propertia .pg-ikon { color: #0466C8; }
 .pg-crocolie .pg-ikon { color: #8E5468; }
 .pg-statistik .pg-ikon { color: #0F5E6E; }
+.pg-mohis .pg-ikon { color: #0C6670; }
 .pg-label { font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .85); }
 .pg-nilai { font-size: 24px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; margin-top: 2px; }
 .pg-nilai small { font-size: 12px; font-weight: 700; margin-left: 5px; color: rgba(255, 255, 255, .8); letter-spacing: 0; }

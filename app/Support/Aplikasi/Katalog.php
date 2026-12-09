@@ -177,7 +177,7 @@ abstract class Katalog
             'jumlah' => $m['jumlah'] ?? [],
             'kolom' => array_map(fn ($k) => [
                 'k' => $k['k'], 'l' => $k['l'], 't' => $k['t'], 'wajib' => $k['wajib'] ?? false, 'opsi' => $k['opsi'] ?? null,
-                'des' => $k['des'] ?? null, 'satuan' => $k['satuan'] ?? null, 'lencana' => $k['lencana'] ?? false,
+                'des' => $k['des'] ?? null, 'rapat' => $k['rapat'] ?? false, 'satuan' => $k['satuan'] ?? null, 'lencana' => $k['lencana'] ?? false,
                 'petunjuk' => $k['petunjuk'] ?? null, 'saran' => $k['saran'] ?? null, 'daftar' => $k['daftar'] ?? true,
                 'panjang' => $k['panjang'] ?? null, 'min' => $k['min'] ?? null, 'maks' => $k['maks'] ?? null, 'besar' => $k['besar'] ?? false,
                 'bawaan' => $k['bawaan'] ?? null, 'tipe' => $k['tipe'] ?? null,

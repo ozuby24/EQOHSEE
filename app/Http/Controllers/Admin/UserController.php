@@ -105,6 +105,7 @@ class UserController extends Controller
                 'propertia_role' => (string) ($u->propertia_role ?? ''),
                 'crocolie_role' => (string) ($u->crocolie_role ?? ''),
                 'statistik_role' => (string) ($u->statistik_role ?? ''),
+                'mohis_role' => (string) ($u->mohis_role ?? ''),
                 'company_id'  => $u->company_id ? (string) $u->company_id : '',
                 'employee_id' => (string) ($u->employee_id ?? ''),
                 'position'    => (string) ($u->position ?? ''),
@@ -133,6 +134,7 @@ class UserController extends Controller
                 'propertia' => collect(User::PERAN_PROPERTIA)->map(fn ($l, $k) => ['nilai' => $k, 'label' => $l])->values()->all(),
                 'crocolie' => collect(User::PERAN_CROCOLIE)->map(fn ($l, $k) => ['nilai' => $k, 'label' => $l])->values()->all(),
                 'statistik' => collect(User::PERAN_STATISTIK)->map(fn ($l, $k) => ['nilai' => $k, 'label' => $l])->values()->all(),
+                'mohis' => collect(User::PERAN_MOHIS)->map(fn ($l, $k) => ['nilai' => $k, 'label' => $l])->values()->all(),
                 'perusahaan' => Company::orderBy('name')->get()
                     ->map(fn ($c) => ['nilai' => (string) $c->id, 'label' => $c->name])->all(),
                 'jabatan'    => \App\Support\Hazard::JABATAN,
@@ -276,6 +278,10 @@ class UserController extends Controller
             'crocolie_role' => ['nullable', Rule::in(array_keys(User::PERAN_CROCOLIE))],
             /* Peran OHSEC Statistik — hak tiap peran di Statistik\Katalog::HAK_PERAN. */
             'statistik_role' => ['nullable', Rule::in(array_keys(User::PERAN_STATISTIK))],
+            /* Peran MOHIS — hak tiap peran di Mohis\Katalog::HAK_PERAN. Tanpa
+               peran berarti tanpa akses: data kesehatan pekerja tidak
+               dibuka untuk siapa pun secara bawaan. */
+            'mohis_role' => ['nullable', Rule::in(array_keys(User::PERAN_MOHIS))],
             /* Auditi audit SMKP tanpa perusahaan tidak menjangkau audit
                mana pun dan tidak menerima pengingat (Aurorasys). */
             'company_id'  => [Rule::requiredIf(fn () => $request->input('audit_role') === User::ROLE_AUDITI && !$request->boolean('is_admin')),

@@ -37,6 +37,7 @@ final class Katalog
         'hazrep'      => 'modul.hazrep',
         'investigasi' => 'modul.investigasi',
         'statistik'   => 'modul.statistik',
+        'mohis'       => 'modul.mohis',
         'izin'        => 'modul.izin',
         'perancah'    => 'modul.perancah',
         'angkat'      => 'modul.angkat',
@@ -82,7 +83,7 @@ final class Katalog
     public const PAKET_TAMBAHAN = [
         'PAKET_SAFETY' => [
             'nama' => 'Paket Safety Operations', 'harga' => 999000, 'satuan' => 'paket',
-            'kunci' => ['modul.investigasi', 'modul.statistik', 'modul.izin', 'modul.perancah', 'modul.angkat'],
+            'kunci' => ['modul.investigasi', 'modul.statistik', 'modul.mohis', 'modul.izin', 'modul.perancah', 'modul.angkat'],
         ],
         'PAKET_ESG' => [
             'nama' => 'Paket Environment & ESG', 'harga' => 999000, 'satuan' => 'paket',

@@ -10,6 +10,7 @@ use App\Models\{Pjp, PjpLaporan as LaporanPjp};
 use App\Models\Hr\Absensi as HrAbsensi;
 use App\Models\Hr\Roster as HrRoster;
 use App\Models\Miners\{Alur as MnrAlur, Pekerja as MnrPekerja, Permit as MnrPermit};
+use App\Models\Mohis\{Keputusan as MohisKeputusan, Pekerja as MohisPekerja};
 use App\Support\Miners\Keadaan;
 use App\Models\{
     AngkutMuatan, BiayaRealisasi, Document, EnvAudit, GeoBacaan, GudangBarang,
@@ -181,6 +182,22 @@ final class Dasbor
                     ->select('dokumen_id'))->count(),
                 'total' => MnrPermit::count(),
                 'rute'  => 'miners.riwayat.mine-permit', 'nada' => 'ingat',
+            ],
+
+            /* MOHIS: hanya angka yang boleh dilihat SEMUA peran MOHIS,
+               termasuk HR — status kelayakan, bukan diagnosis atau
+               skor. Rutenya dasbor MOHIS: peran tanpa hak agregat
+               dialihkan ke pintunya sendiri, jadi tidak ada yang
+               mendarat di halaman yang menolaknya. */
+            [
+                'modul' => 'mohis', 'nama' => 'Kelayakan Kerja Kedaluwarsa',
+                'ket'   => 'Masa berlaku lewat, perlu keputusan dokter baru',
+                'nilai' => MohisKeputusan::query()->where('aktif', true)
+                    ->whereDate('berlaku_sampai', '<', $kini)
+                    ->whereIn('pekerja_id', MohisPekerja::query()->where('status', 'Aktif')->select('id'))->count(),
+                'total' => MohisKeputusan::query()->where('aktif', true)
+                    ->whereIn('pekerja_id', MohisPekerja::query()->where('status', 'Aktif')->select('id'))->count(),
+                'rute'  => 'mohis.index', 'nada' => 'serius',
             ],
 
             [

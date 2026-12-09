@@ -47,6 +47,7 @@ final class SampulModul
         'hris'        => 'pengawasan-pit',
         'investigasi' => 'pengawasan-pit',
         'statistik'   => 'pengawasan-pit',
+        'mohis'       => 'pengawasan-pit',
         'pjp'         => 'pelabuhan-muat',
 
         // Mengurus bahaya di lapangan.

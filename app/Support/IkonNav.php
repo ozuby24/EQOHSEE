@@ -202,6 +202,10 @@ final class IkonNav
         'realisasi' => 'uang', 'anggaran' => 'uang', 'tagihan' => 'uang', 'monetisasi' => 'uang', 'iklan' => 'grafik', 'sponsor' => 'grafik',
         'harga' => 'tag', 'katalog' => 'kotak',
         'langganan' => 'uang', 'anggota tim' => 'orang',
+
+        // MOHIS: tiap butir bilah kesehatan kerja bersiluet sendiri.
+        'kohort' => 'orang', 'data pekerja' => 'orang', 'antrean tindak' => 'jam', 'diagnosis pak' => 'kesehatan',
+        'surveilans' => 'radar', 'pengukuran pajanan' => 'gelombang', 'jejak audit' => 'riwayat',
     ];
 
     /** Nama ikon untuk sebuah label menu. */

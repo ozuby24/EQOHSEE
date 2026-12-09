@@ -233,11 +233,19 @@ class MasukPihakKetigaController extends Controller
      */
     private function kodeGalatPenyedia(\Throwable $e): ?string
     {
-        if (!$e instanceof RequestException || !$e->hasResponse()) {
+        // Guzzle 7: getResponse() ada di RequestException dan bisa null.
+        // Guzzle 8: hanya ResponseException (turunannya) yang membawa jawaban.
+        // Pemeriksaan ini sah untuk keduanya, jadi pembaruan composer tidak
+        // diam-diam mematikan pesan galat penyedia.
+        if (!$e instanceof RequestException || !method_exists($e, 'getResponse')) {
+            return null;
+        }
+        $jawab = $e->getResponse();
+        if ($jawab === null) {
             return null;
         }
 
-        $isi = json_decode((string) $e->getResponse()->getBody(), true);
+        $isi = json_decode((string) $jawab->getBody(), true);
         $kode = is_array($isi) ? ($isi['error'] ?? null) : null;
 
         return is_string($kode) && preg_match('/^[a-z_]{3,40}$/', $kode) ? $kode : null;
