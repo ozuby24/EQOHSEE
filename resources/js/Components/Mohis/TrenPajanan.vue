@@ -8,6 +8,20 @@
  * agennya sendiri. Warna mengikuti AGEN menurut urutan tetap katalog,
  * sehingga "Bising" berwarna sama di setiap penyaring.
  *
+ * Nilai tiap bulan memakai hasil ukur TERAKHIR tiap SEG yang masih
+ * berlaku (paling lama 12 bulan, lihat SurveilansController::tren).
+ * Jadwal ukur bergilir, misalnya Crusher bulan ini dan Pit bulan depan,
+ * karenanya tidak membuat garis naik-turun palsu. "SEG terburuk" =
+ * SEG dengan persen NAB tertinggi; "Rata-rata SEG" = rerata seluruh SEG
+ * yang punya hasil berlaku.
+ *
+ * Bila satu nilai melewati 300 % NAB (bising Crusher dapat mencapai
+ * 900 %: dosis berlipat tiap 3 dB), sumbu linear menggencet agen lain
+ * ke dasar grafik dan garis AL/NAB nyaris berimpit. Sumbu lalu beralih
+ * ke skala log basis 2: tiap garis bantu dua kali lipat, AL 50 % dan
+ * NAB 100 % tetap berjarak satu langkah. Lencana "Skala log" muncul
+ * selama itu berlaku.
+ *
  * Klik nama agen pada legenda untuk menonjolkannya; klik lagi untuk
  * melepas.
  */
@@ -15,10 +29,10 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTip } from './tip';
 import { KEADAAN, REDUP, skalaRapi, warnaDeret } from '../../Grafik/warna';
 import { n as angka } from '../../energi';
-import { bulanPendek } from '../../Pages/Mohis/bantu';
+import { bulanPendek, persenNab } from '../../Pages/Mohis/bantu';
 import '../../Pages/Mohis/mohis.css';
 
-type Titik = { bulan: string; maks: number; rata: number; n: number };
+type Titik = { bulan: string; maks: number; rata: number; n: number; baru: number };
 
 const props = withDefaults(defineProps<{ tren: { agen: string; titik: Titik[] }[]; agen: string[]; tinggi?: number }>(), { tinggi: 230 });
 
@@ -61,10 +75,22 @@ const P = { atas: 12, bawah: 22, kiri: 42, kanan: 74 };
 
 const nilai = (p: Titik | null) => (p === null ? null : (mode.value === 'maks' ? p.maks : p.rata) * 100);
 
-const skala = computed(() => {
-  const v = deret.value.flatMap(d => d.titik.map(nilai)).filter((x): x is number => x !== null);
+/** Di atas ambang ini (persen NAB) sumbu memakai skala log basis 2. */
+const AMBANG_LOG = 300;
 
-  return skalaRapi(Math.max(120, ...v));
+type Skala = { log: false; batas: number; langkah: number } | { log: true; bawah: number; batas: number };
+
+const skala = computed<Skala>(() => {
+  const v = deret.value.flatMap(d => d.titik.map(nilai)).filter((x): x is number => x !== null);
+  const maks = Math.max(0, ...v);
+  if (maks <= AMBANG_LOG) return { log: false, ...skalaRapi(Math.max(120, maks)) };
+
+  // Lantai 25 %, atau 12,5 % bila ada nilai di bawahnya (yang lebih kecil
+  // lagi duduk di lantai; angka persisnya tetap di keterangan). Atap =
+  // kelipatan dua dari 100 % pertama yang memuat nilai tertinggi.
+  const terkecil = Math.min(...v.filter(x => x > 0), 100);
+
+  return { log: true, bawah: terkecil >= 25 ? 25 : 12.5, batas: 100 * Math.pow(2, Math.ceil(Math.log2(maks / 100) - 1e-9)) };
 });
 
 const x = (i: number) => {
@@ -73,16 +99,29 @@ const x = (i: number) => {
 
   return P.kiri + (i / (n - 1)) * (L.value - P.kiri - P.kanan);
 };
-const y = (v: number) => P.atas + (1 - v / skala.value.batas) * (T.value - P.atas - P.bawah);
+const y = (v: number) => {
+  const s = skala.value;
+  const r = s.log
+    ? (Math.log2(Math.max(v, s.bawah)) - Math.log2(s.bawah)) / (Math.log2(s.batas) - Math.log2(s.bawah))
+    : v / s.batas;
+
+  return P.atas + (1 - r) * (T.value - P.atas - P.bawah);
+};
 
 const tanda = computed(() => {
-  const { batas, langkah } = skala.value;
+  const s = skala.value;
+  if (s.log) {
+    const t: number[] = [];
+    for (let v = s.bawah; v <= s.batas * 1.0001; v *= 2) t.push(v);
 
-  return Array.from({ length: Math.round(batas / langkah) + 1 }, (_, i) => i * langkah);
+    return t;
+  }
+
+  return Array.from({ length: Math.round(s.batas / s.langkah) + 1 }, (_, i) => i * s.langkah);
 });
 
 /**
- * Garis dipecah pada bulan tanpa ukur. Bulan yang berdiri sendiri —
+ * Garis dipecah pada bulan tanpa hasil ukur yang berlaku. Bulan yang berdiri sendiri —
  * diukur, tetapi tetangganya tidak — digambar sebagai TITIK: penggal
  * satu titik tidak punya panjang dan tidak akan terlihat.
  */
@@ -118,7 +157,7 @@ const langkahLabel = computed(() => {
 /* ── bidikan ── */
 const bidik = ref<number | null>(null);
 const svgEl = ref<SVGSVGElement | null>(null);
-const { tip, gaya, dariTitik, tutup } = useTip();
+const { tip, gaya, dariTitik, tutup } = useTip(160); // .tp-tip: max-width 320px
 
 function arahkan(e: PointerEvent) {
   const el = svgEl.value;
@@ -156,16 +195,17 @@ const tebal = (d: { agen: string }) => (fokus.value === d.agen ? 2.6 : 2);
     <template v-else>
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div class="mh-tab" role="tablist" aria-label="Ukuran tren">
-          <button type="button" role="tab" :aria-selected="mode === 'maks'" :class="{ aktif: mode === 'maks' }" @click="mode = 'maks'">Tertinggi per bulan</button>
-          <button type="button" role="tab" :aria-selected="mode === 'rata'" :class="{ aktif: mode === 'rata' }" @click="mode = 'rata'">Rata-rata</button>
+          <button type="button" role="tab" :aria-selected="mode === 'maks'" :class="{ aktif: mode === 'maks' }" @click="mode = 'maks'">SEG terburuk</button>
+          <button type="button" role="tab" :aria-selected="mode === 'rata'" :class="{ aktif: mode === 'rata' }" @click="mode = 'rata'">Rata-rata SEG</button>
         </div>
+        <span v-if="skala.log" class="tp-log" title="Ada nilai di atas 300% NAB. Tiap garis bantu bernilai dua kali garis di bawahnya.">Skala log · tiap garis ×2</span>
       </div>
 
       <svg ref="svgEl" :viewBox="`0 0 ${L} ${T}`" class="w-full block" :style="{ height: T + 'px' }" role="img"
-           aria-label="Tren pajanan bulanan per agen dalam persen NAB" @pointermove="arahkan" @pointerleave="lepas">
-        <line v-for="t in tanda" :key="'g' + t" :x1="P.kiri" :x2="L - P.kanan" :y1="y(t)" :y2="y(t)"
-              :class="t === 0 ? 'mh-g-sumbu' : 'mh-g-bantu'" stroke-width="1" />
-        <text v-for="t in tanda" :key="'t' + t" :x="P.kiri - 6" :y="y(t) + 3.5" text-anchor="end" font-size="10" class="mh-g-teks">{{ angka(t, 0) }}%</text>
+           :aria-label="`Tren pajanan bulanan per agen dalam persen NAB${skala.log ? ', skala logaritmik' : ''}`" @pointermove="arahkan" @pointerleave="lepas">
+        <line v-for="(t, i) in tanda" :key="'g' + t" :x1="P.kiri" :x2="L - P.kanan" :y1="y(t)" :y2="y(t)"
+              :class="i === 0 ? 'mh-g-sumbu' : 'mh-g-bantu'" stroke-width="1" />
+        <text v-for="t in tanda" :key="'t' + t" :x="P.kiri - 6" :y="y(t) + 3.5" text-anchor="end" font-size="10" class="mh-g-teks">{{ angka(t, t % 1 ? 1 : 0) }}%</text>
 
         <line :x1="P.kiri" :x2="L - P.kanan" :y1="y(50)" :y2="y(50)" :stroke="KEADAAN.ingat" stroke-width="1.5" stroke-dasharray="5 4" />
         <text :x="L - P.kanan + 6" :y="y(50) + 3.5" font-size="10" font-weight="700" class="mh-g-tinta">AL 50%</text>
@@ -189,14 +229,14 @@ const tebal = (d: { agen: string }) => (fokus.value === d.agen ? 2.6 : 2);
         </g>
       </svg>
 
-      <div v-if="tip.tampil && bidik !== null" class="mh-tip" :style="gaya" role="status">
-        <p class="redup mb-0.5">{{ bulanPendek(bulan[bidik]) }} · {{ mode === 'maks' ? 'tertinggi' : 'rata-rata' }}</p>
+      <div v-if="tip.tampil && bidik !== null" class="mh-tip tp-tip" :style="gaya" role="status">
+        <p class="redup mb-0.5">{{ bulanPendek(bulan[bidik]) }} · {{ mode === 'maks' ? 'SEG terburuk' : 'rata-rata SEG' }}</p>
         <p v-for="r in isiBidik" :key="r.agen" class="flex items-baseline gap-1.5">
           <span class="inline-block w-2.5 h-0.5 rounded-full shrink-0" :style="{ background: r.warna }" />
-          <b class="num">{{ angka(r.v, 0) }}%</b>
-          <span class="redup truncate">{{ r.agen }} · {{ r.p!.n }} ukur</span>
+          <b class="num">{{ persenNab((r.v as number) / 100) }}</b>
+          <span class="redup truncate">{{ r.agen }} · {{ r.p!.n }} SEG{{ r.p!.baru ? ` · ${r.p!.baru} ukur baru` : '' }}</span>
         </p>
-        <p v-if="!isiBidik.length" class="redup">Tidak ada pengukuran bulan ini.</p>
+        <p v-if="!isiBidik.length" class="redup">Tidak ada hasil ukur yang berlaku bulan ini.</p>
       </div>
 
       <div class="mh-legenda mt-2" role="group" aria-label="Tonjolkan agen">
@@ -212,4 +252,7 @@ const tebal = (d: { agen: string }) => (fokus.value === d.agen ? 2.6 : 2);
 <style scoped>
 .tp-titik { stroke: #fff; }
 :root[data-tema="gelap"] .tp-titik { stroke: #141F23; }
+.tp-tip { max-width: 320px; }
+.tp-log { font-size: 10.5px; font-weight: 700; color: #57534E; background: #F5F5F4; border: 1px solid #E7E5E4; border-radius: 999px; padding: 3px 10px; }
+:root[data-tema="gelap"] .tp-log { color: #B4BEC3; background: #18252A; border-color: #2E3F45; }
 </style>

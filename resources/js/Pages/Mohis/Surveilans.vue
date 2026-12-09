@@ -22,7 +22,7 @@ import MatriksPajanan from '../../Components/Mohis/MatriksPajanan.vue';
 import TrenPajanan from '../../Components/Mohis/TrenPajanan.vue';
 import { AKSEN } from '../../Grafik/warna';
 import { n, tgl } from '../../energi';
-import { alamat, bulanPendek, kelasRasio, LABEL_KELAS, PITA_KELAS, samar, samarPersen, WARNA_KELAS } from './bantu';
+import { alamat, angkaNab, angkaUkur, bulanPendek, kelasRasio, LABEL_KELAS, persenNab as persen, PITA_KELAS, samar, samarPersen, WARNA_KELAS } from './bantu';
 import './mohis.css';
 
 type Seri = { t: string | null; r: number | null };
@@ -38,7 +38,7 @@ const props = propHalaman();
 const u = (jalur: string) => alamat(jalur, props.perusahaan);
 const matriks = computed<BarisMatriks[]>(() => props.matriks ?? []);
 const program = computed<Program[]>(() => props.program ?? []);
-const tren = computed<{ agen: string; titik: { bulan: string; maks: number; rata: number; n: number }[] }[]>(() => props.tren ?? []);
+const tren = computed<{ agen: string; titik: { bulan: string; maks: number; rata: number; n: number; baru: number }[] }[]>(() => props.tren ?? []);
 const ringkas = computed<Record<string, number>>(() => props.ringkas ?? {});
 const agen = computed<string[]>(() => props.agen ?? []);
 const ambang = computed<number>(() => props.ambang ?? 5);
@@ -68,8 +68,6 @@ const selPilih = computed(() => {
 function pilihSel(seg: string, a: string) {
   pilihan.value = pilihan.value?.seg === seg && pilihan.value?.agen === a ? null : { seg, agen: a };
 }
-const persen = (r: number | null | undefined) => (r === null || r === undefined ? '—' : `${n(r * 100, 0)} %`);
-const desimal = (v: number | null) => (v === null ? '—' : n(v, Math.abs(v) < 10 ? 2 : 1));
 
 /* ── tren: tabel pendamping ── */
 const bulanTren = computed(() => [...new Set(tren.value.flatMap(t => t.titik.map(p => p.bulan)))].sort());
@@ -149,7 +147,7 @@ const busur = (c: number | null) => (c === null ? KELILING : KELILING * (1 - Mat
             </div>
             <div class="grid gap-2 sm:grid-cols-4 mt-3">
               <div class="sv-sel"><span>Terakhir</span><b class="num">{{ persen(selPilih.m.rasio) }}</b><small>{{ tgl(selPilih.m.tanggal) }}</small></div>
-              <div class="sv-sel"><span>Hasil ukur</span><b class="num">{{ desimal(selPilih.m.nilai) }}</b><small>{{ selPilih.m.satuan ?? '' }} · NAB {{ desimal(selPilih.m.nab) }}</small></div>
+              <div class="sv-sel"><span>Hasil ukur</span><b class="num">{{ angkaUkur(selPilih.m.nilai) }}</b><small>{{ selPilih.m.satuan ?? '' }} · NAB {{ angkaNab(selPilih.m.nab) }}</small></div>
               <div class="sv-sel"><span>Tertinggi periode</span><b class="num">{{ persen(selPilih.m.maks) }}</b><small>{{ n(selPilih.m.n, 0) }} titik ukur</small></div>
               <div class="sv-sel"><span>Kelas</span>
                 <b><span v-if="selPilih.m.kelas" class="mh-pita polos" :class="PITA_KELAS[selPilih.m.kelas]">{{ LABEL_KELAS[selPilih.m.kelas] }}</span><template v-else>—</template></b>
@@ -177,12 +175,12 @@ const busur = (c: number | null) => (c === null ? KELILING : KELILING * (1 - Mat
           </template>
         </KartuGrafik>
 
-        <KartuGrafik judul="Tren bulanan per agen" catatan="Persen NAB — satu sumbu untuk semua agen. Klik nama agen di legenda untuk menonjolkannya.">
+        <KartuGrafik judul="Tren bulanan per agen" catatan="Persen NAB pada satu sumbu. Tiap bulan memakai hasil ukur terakhir tiap SEG yang masih berlaku (12 bulan), jadi jadwal ukur bergilir tidak membuat garis naik-turun. Klik nama agen di legenda untuk menonjolkannya.">
           <TrenPajanan :tren="tren" :agen="agen" />
           <template #tabel>
             <div class="overflow-x-auto">
               <table class="mh-tabel">
-                <thead><tr><th>Bulan</th><th v-for="t in tren" :key="t.agen" class="text-right">{{ t.agen }} (maks)</th></tr></thead>
+                <thead><tr><th>Bulan</th><th v-for="t in tren" :key="t.agen" class="text-right">{{ t.agen }} (SEG terburuk)</th></tr></thead>
                 <tbody>
                   <tr v-for="b in bulanTren" :key="b">
                     <td class="font-bold whitespace-nowrap">{{ bulanPendek(b) }}</td>

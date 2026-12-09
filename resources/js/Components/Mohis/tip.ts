@@ -12,10 +12,11 @@
  */
 import { computed, reactive } from 'vue';
 
-const SETENGAH = 125; // separuh lebar maksimum keterangan (250px)
+const SETENGAH = 130; // separuh max-width .mh-tip (260px)
 const JARAK = 10;
 
-export function useTip() {
+/** `setengah`: separuh max-width keterangan bila grafik memberinya lebar sendiri. */
+export function useTip(setengah = SETENGAH) {
   const tip = reactive({ tampil: false, x: 0, y: 0, bawah: false, lebar: 0 });
 
   function pasang(wadah: HTMLElement | null, x: number, atas: number, bawahY: number) {
@@ -48,8 +49,8 @@ export function useTip() {
   }
 
   const gaya = computed(() => {
-    const kiri = tip.lebar > SETENGAH * 2
-      ? Math.min(Math.max(tip.x, SETENGAH), tip.lebar - SETENGAH)
+    const kiri = tip.lebar > setengah * 2
+      ? Math.min(Math.max(tip.x, setengah), tip.lebar - setengah)
       : tip.lebar / 2;
 
     return {

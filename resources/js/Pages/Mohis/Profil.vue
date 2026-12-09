@@ -37,6 +37,8 @@ const props = propHalaman();
 const hak = computed<Record<string, boolean>>(() => props.hak ?? {});
 const p = computed(() => props.pekerja ?? {});
 const pilih = computed(() => props.pilih ?? null);
+/* Tujuan membuka rekam: kunci = nilai yang dikirim, LABEL datang dari server (KlinisController::TUJUAN). */
+const opsiTujuan = computed(() => Object.entries((props.tujuanOpsi ?? {}) as Record<string, string>).map(([nilai, label]) => ({ nilai, label })));
 const periksa = computed<any[]>(() => props.periksa ?? []);
 const seri = computed<any[]>(() => props.seri ?? []);
 const kamus = computed<Kamus[]>(() => props.kamus ?? []);
@@ -62,6 +64,10 @@ function kunjungi(q: Record<string, string | number>) {
 
 /* ── observasi ── */
 const urutGrup = computed(() => [...new Set(kamus.value.map(k => k.g))]);
+/* Urutan di dalam grup mengikuti katalog, bukan abjad kode: abjad menaruh
+   AUD_K_500 sesudah AUD_K_4000 dan TD_DIA sebelum TD_SIS. */
+const urutKode = computed(() => new Map(kamus.value.map((k, i) => [k.kode, i])));
+const posisiKode = (kode: string) => urutKode.value.get(kode) ?? Number.MAX_SAFE_INTEGER;
 const tampilRiwayat = ref(false);
 const obsAktif = computed<Obs[]>(() => (pilih.value?.observasi ?? []).filter((o: Obs) => o.aktif));
 const obsLama = computed<Obs[]>(() => (pilih.value?.observasi ?? []).filter((o: Obs) => !o.aktif));
@@ -74,7 +80,8 @@ const grupObs = computed(() => {
   const urut = (g: string) => { const i = urutGrup.value.indexOf(g); return i < 0 ? 999 : i; };
 
   return [...peta.entries()].sort((a, b) => urut(a[0]) - urut(b[0]))
-    .map(([g, isi]) => ({ g, isi: isi.slice().sort((a, b) => a.kode.localeCompare(b.kode) || Number(b.aktif) - Number(a.aktif) || b.id - a.id) }));
+    .map(([g, isi]) => ({ g, isi: isi.slice().sort((a, b) => posisiKode(a.kode) - posisiKode(b.kode) || a.kode.localeCompare(b.kode)
+      || Number(b.aktif) - Number(a.aktif) || b.id - a.id) }));
 });
 const pernahKoreksi = (o: Obs) => o.koreksi_dari !== null;
 
@@ -94,7 +101,7 @@ const adaAudio = computed(() => {
 });
 
 /* ── tren longitudinal ── */
-type Pita = { dari: number | null; sampai: number | null; keadaan: string; label: string };
+type Pita = { dari: number | null; sampai: number | null; keadaan: string; label: string; ket?: string };
 const laki = computed(() => p.value.jenis_kelamin === 'Laki-laki');
 const mmol = computed(() => props.satuanTampil === 'mmol/L');
 const FAKTOR: Record<string, number> = { gdp: 18.016, tg: 88.57, hdl: 38.67 };
@@ -107,7 +114,7 @@ const DERET = computed(() => {
       pita: [{ dari: null, sampai: 120, keadaan: 'baik', label: '< 120' }, { dari: 120, sampai: 140, keadaan: 'ingat', label: '120–139' }, { dari: 140, sampai: null, keadaan: 'gawat', label: '≥ 140' }],
       catatan: s => (s.td_sis !== null && s.td_dia !== null ? `TD ${n(s.td_sis, 0)}/${n(s.td_dia, 0)} mmHg` : null) },
     { k: 'lp', l: 'Lingkar perut', satuan: 'cm', des: 1, min: lp - 12, maks: lp + 8,
-      pita: [{ dari: null, sampai: lp, keadaan: 'baik', label: `< ${lp}` }, { dari: lp, sampai: null, keadaan: 'serius', label: `≥ ${lp} obesitas sentral` }] },
+      pita: [{ dari: null, sampai: lp, keadaan: 'baik', label: `< ${lp}` }, { dari: lp, sampai: null, keadaan: 'serius', label: `≥ ${lp}`, ket: 'obesitas sentral' }] },
     { k: 'bmi', l: 'Indeks massa tubuh', satuan: 'kg/m²', des: 1, min: 20, maks: 27,
       pita: [{ dari: null, sampai: 18.5, keadaan: 'ingat', label: '< 18,5' }, { dari: 18.5, sampai: 23, keadaan: 'baik', label: '18,5–22,9' },
         { dari: 23, sampai: 25, keadaan: 'ingat', label: '23–24,9' }, { dari: 25, sampai: null, keadaan: 'serius', label: '≥ 25' }] },
@@ -116,7 +123,7 @@ const DERET = computed(() => {
     { k: 'tg', l: 'Trigliserida', satuan: 'mg/dL', des: 0, min: 100, maks: 210,
       pita: [{ dari: null, sampai: 150, keadaan: 'baik', label: '< 150' }, { dari: 150, sampai: 200, keadaan: 'ingat', label: '150–199' }, { dari: 200, sampai: null, keadaan: 'serius', label: '≥ 200' }] },
     { k: 'hdl', l: 'Kolesterol HDL', satuan: 'mg/dL', des: 0, min: hdl - 10, maks: hdl + 15,
-      pita: [{ dari: null, sampai: hdl, keadaan: 'serius', label: `< ${hdl} rendah` }, { dari: hdl, sampai: null, keadaan: 'baik', label: `≥ ${hdl}` }] },
+      pita: [{ dari: null, sampai: hdl, keadaan: 'serius', label: `< ${hdl}`, ket: 'HDL rendah' }, { dari: hdl, sampai: null, keadaan: 'baik', label: `≥ ${hdl}` }] },
     { k: 'egfr', l: 'eGFR (CKD-EPI 2021)', satuan: 'mL/min/1,73 m²', des: 0, min: 55, maks: 110,
       pita: [{ dari: null, sampai: 30, keadaan: 'gawat', label: 'G4–G5' }, { dari: 30, sampai: 60, keadaan: 'serius', label: 'G3' },
         { dari: 60, sampai: 90, keadaan: 'ingat', label: 'G2' }, { dari: 90, sampai: null, keadaan: 'baik', label: 'G1' }] },
@@ -229,7 +236,7 @@ const PITA_TUGAS: Record<string, string> = { terbuka: 'mh-emas', dijadwalkan: 'm
       </div>
       <label class="mh-label mh-tujuan">Tujuan membuka rekam ini
         <select class="mh-isian kecil" :value="props.tujuan" @change="kunjungi({ tujuan: ($event.target as HTMLSelectElement).value })">
-          <option v-for="(l, k) in props.tujuanOpsi" :key="k" :value="k">{{ l }}</option>
+          <option v-for="o in opsiTujuan" :key="o.nilai" :value="o.nilai">{{ o.label }}</option>
         </select>
         <span class="mh-petunjuk inline-flex items-center gap-1"><Ikon nama="history" :ukuran="12" />Tercatat di jejak audit bersama nama Anda.</span>
       </label>

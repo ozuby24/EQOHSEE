@@ -22,7 +22,7 @@ import { n } from '../../energi';
 
 type Kolom = {
   k: string; l: string; t: 'teks' | 'panjang' | 'angka' | 'tanggal' | 'waktu' | 'pilih' | 'tautan' | 'hitung'; wajib: boolean; opsi: string[] | null;
-  des: number | null; satuan: string | null; lencana: boolean; petunjuk: string | null; saran: string | null; daftar: boolean;
+  des: number | null; rapat?: boolean; satuan: string | null; lencana: boolean; petunjuk: string | null; saran: string | null; daftar: boolean;
   panjang: number | null; min: number | null; maks: number | null; besar: boolean; bawaan: string | number | null; tipe: string | null;
 };
 type Baris = Record<string, any> & { id: number };
@@ -86,7 +86,10 @@ const total = computed(() => Object.fromEntries((m.value.jumlah ?? []).map((k: s
 function angka(k: Kolom, v: unknown): string {
   if (v === null || v === undefined || v === '') return '—';
   if (k.satuan === 'Rp') return 'Rp ' + n(v, 0);
-  return n(v, k.des ?? 2) + (k.satuan ? (k.satuan === '%' ? '%' : ' ' + k.satuan) : '');
+  // `rapat`: kolom yang barisnya berlainan satuan (hasil ukur dBA, mg/m³,
+  // m/s²) — desimal sampai `des`, tanpa nol di belakang: 87,6 · 0,021 · 85.
+  const teks = k.rapat ? Number(v).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: k.des ?? 2 }) : n(v, k.des ?? 2);
+  return teks + (k.satuan ? (k.satuan === '%' ? '%' : ' ' + k.satuan) : '');
 }
 function tanggal(v: unknown, jam = false): string {
   if (!v) return '—';

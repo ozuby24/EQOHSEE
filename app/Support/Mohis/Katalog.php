@@ -105,9 +105,12 @@ final class Katalog extends Induk
                     ['k' => 'departemen', 'l' => 'Departemen', 't' => 'teks', 'saran' => 'departemen', 'panjang' => 100],
                     ['k' => 'lokasi', 'l' => 'Lokasi', 't' => 'teks', 'panjang' => 150, 'daftar' => false],
                     ['k' => 'agen', 'l' => 'Agen', 't' => 'pilih', 'wajib' => true, 'opsi' => self::AGEN, 'lencana' => true],
-                    ['k' => 'nilai', 'l' => 'Hasil Ukur', 't' => 'angka', 'des' => 2, 'wajib' => true, 'maks' => 100000],
+                    // Tiga desimal seperti kolomnya (decimal 12,3): silika 0,021 mg/m³
+                    // tidak boleh tertolak langkah isian 0,01. `rapat` menampilkan
+                    // desimal seperlunya — 87,6 dBA tidak menjadi 87,600.
+                    ['k' => 'nilai', 'l' => 'Hasil Ukur', 't' => 'angka', 'des' => 3, 'rapat' => true, 'wajib' => true, 'maks' => 100000],
                     ['k' => 'satuan', 'l' => 'Satuan', 't' => 'pilih', 'wajib' => true, 'opsi' => self::SATUAN_AGEN],
-                    ['k' => 'nab', 'l' => 'NAB', 't' => 'angka', 'des' => 3, 'wajib' => true, 'min' => 0.001, 'maks' => 100000, 'petunjuk' => 'Nilai ambang batas yang berlaku untuk agen dan durasi kerja ini.'],
+                    ['k' => 'nab', 'l' => 'NAB', 't' => 'angka', 'des' => 3, 'rapat' => true, 'wajib' => true, 'min' => 0.001, 'maks' => 100000, 'petunjuk' => 'Nilai ambang batas yang berlaku untuk agen dan durasi kerja ini.'],
                     ['k' => 'rasio', 'l' => 'Rasio / Dosis NAB', 't' => 'hitung', 'des' => 2,
                         'petunjuk' => 'Hasil ukur ÷ NAB. Bising memakai dosis nilai tukar 3 dB: 2^((L − NAB) ÷ 3) — 88 dBA terhadap NAB 85 dBA berarti dosis 2,0.'],
                     ['k' => 'metode', 'l' => 'Metode', 't' => 'teks', 'panjang' => 150, 'daftar' => false],

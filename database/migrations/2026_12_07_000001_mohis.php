@@ -111,6 +111,7 @@ return new class extends Migration
             $t->timestamps();
 
             $t->index(['pemeriksaan_id', 'kode', 'aktif']);
+            $t->index(['company_id', 'kode']);
         });
 
         Schema::create('mohis_skor', function (Blueprint $t) {

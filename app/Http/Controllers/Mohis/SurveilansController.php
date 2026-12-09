@@ -24,6 +24,9 @@ class SurveilansController extends BasisMohis
 {
     public const ACTION = 0.5;
 
+    /** Hasil ukur mewakili SEG-nya selama 12 bulan (lazimnya pengukuran ulang tahunan). */
+    public const BERLAKU_UKUR = 12;
+
     public const KELAS = [
         'aman' => 'Di bawah action level (< 50 % NAB)',
         'waspada' => 'Action level (50–100 % NAB)',
@@ -60,10 +63,16 @@ class SurveilansController extends BasisMohis
         $batasUkur = $hari->subMonthsNoOverflow($bulan)->toDateString();
         $batasUji = $hari->subMonthsNoOverflow($s->interval_mcu_bulan)->toDateString();
 
-        $ukur = Pajanan::query()->when($c, fn ($q) => $q->where('company_id', $c))->where('tanggal', '>=', $batasUkur)
+        /* Tren membutuhkan BERLAKU_UKUR bulan sebelum periode supaya bulan
+           pertamanya sudah memuat hasil ukur terakhir setiap SEG. Diambil
+           dari yang TERBARU agar batas baris tidak membuang data terkini. */
+        $batasTren = $hari->subMonthsNoOverflow($bulan + self::BERLAKU_UKUR)->toDateString();
+        $ukurLuas = Pajanan::query()->when($c, fn ($q) => $q->where('company_id', $c))->where('tanggal', '>=', $batasTren)
             ->when($dept, fn ($q) => $q->where('departemen', $dept))
-            ->orderBy('tanggal')->orderBy('id')->limit(20000)
-            ->get(['id', 'tanggal', 'seg', 'departemen', 'lokasi', 'agen', 'nilai', 'satuan', 'nab', 'rasio']);
+            ->orderByDesc('tanggal')->orderByDesc('id')->limit(30000)
+            ->get(['id', 'tanggal', 'seg', 'departemen', 'lokasi', 'agen', 'nilai', 'satuan', 'nab', 'rasio'])
+            ->reverse()->values();
+        $ukur = $ukurLuas->filter(fn ($u) => $u->tanggal !== null && $u->tanggal->toDateString() >= $batasUkur)->values();
 
         $pekerja = Pekerja::query()->when($c, fn ($q) => $q->where('company_id', $c))->where('status', 'Aktif')
             ->when($dept, fn ($q) => $q->where('departemen', $dept))
@@ -79,7 +88,7 @@ class SurveilansController extends BasisMohis
         return Inertia::render('Mohis/Surveilans', $this->bersama($request, $c) + [
             'matriks' => $matriks,
             'program' => $program,
-            'tren' => $this->tren($ukur),
+            'tren' => $this->tren($ukurLuas, $hari->subMonthsNoOverflow($bulan - 1)->startOfMonth(), $hari),
             'ringkas' => [
                 'ukur' => $ukur->count(),
                 'seg' => count($matriks),
@@ -147,17 +156,61 @@ class SurveilansController extends BasisMohis
         return $hasil;
     }
 
-    /** Tren bulanan per agen: rasio tertinggi dan jumlah titik ukur. */
-    private function tren(Collection $ukur): array
+    /**
+     * Tren bulanan per agen: keadaan pajanan yang DIKETAHUI pada akhir
+     * tiap bulan — hasil ukur terakhir setiap SEG yang belum lewat
+     * BERLAKU_UKUR bulan (aturan pilihnya sama dengan matriks: tanggal
+     * terakhir, lalu titik tertinggi pada tanggal itu). `maks` = SEG
+     * terburuk, `rata` = rata-rata antar-SEG, `n` = SEG yang terwakili,
+     * `baru` = titik ukur yang diambil pada bulan itu.
+     *
+     * Bukan maks dari ukuran yang kebetulan diambil bulan itu: jadwal
+     * ukur bergilir (crusher bulan pertama kuartal, workshop bulan
+     * kedua, dst.) membuat deret semacam itu naik-turun seperti gergaji,
+     * dan bulan tanpa ukur di area bising tampak "aman".
+     */
+    private function tren(Collection $ukur, \Carbon\CarbonImmutable $dari, \Carbon\CarbonImmutable $sampai): array
     {
+        $bulan = [];
+        for ($b = $dari->startOfMonth(); $b->lessThanOrEqualTo($sampai); $b = $b->addMonthNoOverflow()) {
+            $bulan[] = $b;
+        }
+
         $hasil = [];
-        foreach ($ukur->groupBy('agen') as $a => $baris) {
-            $hasil[] = [
-                'agen' => $a,
-                'titik' => $baris->groupBy(fn ($u) => $u->tanggal?->format('Y-m'))->map(fn ($g, $b) => [
-                    'bulan' => $b, 'maks' => round((float) $g->max('rasio'), 3), 'rata' => round((float) $g->avg('rasio'), 3), 'n' => $g->count(),
-                ])->sortKeys()->values()->all(),
-            ];
+        $sah = $ukur->filter(fn ($u) => $u->tanggal !== null && $u->rasio !== null && self::kunciSeg($u->seg) !== '');
+        foreach ($sah->groupBy('agen') as $a => $baris) {
+            // Per SEG: [tanggal => rasio tertinggi pada tanggal itu], urut naik.
+            $seg = $baris->groupBy(fn ($u) => self::kunciSeg($u->seg))->map(function ($g) {
+                $t = [];
+                foreach ($g as $u) {
+                    $k = $u->tanggal->toDateString();
+                    $t[$k] = max($t[$k] ?? -INF, (float) $u->rasio);
+                }
+                ksort($t);
+
+                return $t;
+            });
+            $baruPerBulan = $baris->countBy(fn ($u) => $u->tanggal->format('Y-m'));
+
+            $titik = [];
+            foreach ($bulan as $b) {
+                $akhir = $b->endOfMonth()->toDateString();
+                $kedaluwarsa = $b->endOfMonth()->subMonthsNoOverflow(self::BERLAKU_UKUR)->toDateString();
+                $nilai = [];
+                foreach ($seg as $t) {
+                    $kini = null;
+                    foreach ($t as $tgl => $r) {
+                        if ($tgl > $akhir) break;
+                        $kini = $tgl > $kedaluwarsa ? $r : null;
+                    }
+                    if ($kini !== null) $nilai[] = $kini;
+                }
+                if (!$nilai) continue;
+                $kode = $b->format('Y-m');
+                $titik[] = ['bulan' => $kode, 'maks' => round(max($nilai), 3), 'rata' => round(array_sum($nilai) / count($nilai), 3),
+                    'n' => count($nilai), 'baru' => (int) ($baruPerBulan[$kode] ?? 0)];
+            }
+            if ($titik) $hasil[] = ['agen' => $a, 'titik' => $titik];
         }
 
         return $hasil;

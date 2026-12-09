@@ -101,7 +101,7 @@ const galatKisi = computed(() => Object.entries(props.galat).filter(([k]) => kis
           <div v-else class="flex gap-1.5">
             <input :id="`o-${k.kode}`" v-model="obs[k.kode].nilai" type="text" inputmode="decimal" autocomplete="off" class="mh-isian kecil num"
                    :class="{ salah: galat[k.kode] || peringatan(k) }" :placeholder="k.min !== null ? `${k.min}–${k.maks}` : ''">
-            <select v-if="k.satuan.length > 1" v-model="obs[k.kode].satuan" class="mh-isian kecil io-satuan-pilih" :aria-label="`Satuan ${k.l}`">
+            <select v-if="k.satuan[1]" v-model="obs[k.kode].satuan" class="mh-isian kecil io-satuan-pilih" :aria-label="`Satuan ${k.l}`">
               <option v-for="s in k.satuan" :key="s" :value="s">{{ s }}</option>
             </select>
             <span v-else class="io-satuan">{{ k.satuan[0] }}</span>

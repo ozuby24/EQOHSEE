@@ -166,7 +166,37 @@ export function kelasRasio(r: number | null | undefined): 'aman' | 'waspada' | '
 
   return r > 1 ? 'lampau' : (r >= 0.5 ? 'waspada' : 'aman');
 }
-export const LABEL_KELAS: Record<string, string> = { aman: '< 50 % NAB', waspada: 'Action level', lampau: 'Melampaui NAB' };
+export const LABEL_KELAS: Record<string, string> = { aman: '< 50% NAB', waspada: 'Action level', lampau: 'Melampaui NAB' };
+
+/**
+ * Rasio NAB sebagai persen, satu format untuk seluruh modul. Nilai di
+ * atas nol yang akan terbulatkan menjadi "0%" ditulis "< 1%": bising
+ * kantor 57 dBA (dosis 0,2 %) bukan pajanan nol.
+ */
+export function persenNab(r: number | null | undefined): string {
+  if (r === null || r === undefined || !isFinite(r)) return '—';
+
+  return r > 0 && r < 0.005 ? '< 1%' : `${n(r * 100, 0)}%`;
+}
+
+/**
+ * Hasil ukur pajanan: desimal mengikuti besarannya. Dua desimal tetap
+ * menulis silika 0,021 mg/m³ sebagai "0,02" di samping NAB 0,025 —
+ * pembaca lalu menghitung 80 %, padahal rasionya 84 %.
+ */
+export function angkaUkur(v: number | null | undefined): string {
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+  const a = Math.abs(v);
+
+  return n(v, a > 0 && a < 0.1 ? 3 : a < 10 ? 2 : 1);
+}
+
+/** NAB: angka ketetapan, tanpa nol di belakang (85, 3, 0,5, 0,025). */
+export function angkaNab(v: number | null | undefined): string {
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+
+  return v.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+}
 
 /**
  * Panel samping (role=dialog): saat dibuka fokus pindah ke isian

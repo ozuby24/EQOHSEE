@@ -15,7 +15,7 @@
  */
 import { computed, ref } from 'vue';
 import { useTip } from './tip';
-import { PITA_KELAS, WARNA_KELAS } from '../../Pages/Mohis/bantu';
+import { angkaNab, angkaUkur, persenNab as persen, PITA_KELAS, WARNA_KELAS } from '../../Pages/Mohis/bantu';
 import { n as angka, tgl } from '../../energi';
 import '../../Pages/Mohis/mohis.css';
 
@@ -46,7 +46,6 @@ function gayaSel(u: Ukur) {
   return { background: tinta(w, u.kelas === 'aman' ? 0.1 : 0.16), borderColor: tinta(w, 0.45) };
 }
 
-const persen = (r: number | null) => (r === null ? '—' : angka(r * 100, 0) + '%');
 
 /** Garis kecil riwayat rasio dalam kotak 56×16; garis putus = NAB. */
 function riwayat(u: Ukur): { d: string; nab: number } | null {
@@ -118,8 +117,8 @@ function lepas() {
 
     <div v-if="tip.tampil && aktif" class="mh-tip" :style="gaya" role="status">
       <p><b>{{ aktif.r.seg }}</b> <span class="redup">· {{ aktif.a }}</span></p>
-      <p class="mt-1"><b class="num">{{ angka(aktif.u.nilai, aktif.u.nilai !== null && aktif.u.nilai < 10 ? 2 : 1) }}</b> {{ aktif.u.satuan }}
-        <span class="redup">· NAB {{ angka(aktif.u.nab, aktif.u.nab !== null && aktif.u.nab < 10 ? 2 : 0) }} {{ aktif.u.satuan }}</span></p>
+      <p class="mt-1"><b class="num">{{ angkaUkur(aktif.u.nilai) }}</b> {{ aktif.u.satuan }}
+        <span class="redup">· NAB {{ angkaNab(aktif.u.nab) }} {{ aktif.u.satuan }}</span></p>
       <p>Rasio <b class="num">{{ persen(aktif.u.rasio) }}</b> NAB · {{ labelKelas[aktif.u.kelas ?? ''] ?? '—' }}</p>
       <p class="redup">{{ tgl(aktif.u.tanggal) }}<template v-if="aktif.u.lokasi"> · {{ aktif.u.lokasi }}</template></p>
       <p class="redup">{{ aktif.u.n }} hasil ukur · tertinggi {{ persen(aktif.u.maks) }}</p>
@@ -136,6 +135,10 @@ function lepas() {
 /* table-layout: fixed — delapan kolom agen sama lebar; peta panas dengan
    kolom selebar judulnya terbaca timpang. */
 .mp-tabel { border-collapse: separate; border-spacing: 5px; width: 100%; min-width: 800px; table-layout: fixed; }
+/* app.css memberi semua th `white-space: nowrap`. Pada kolom selebar tetap,
+   judul dua kata ("Getaran seluruh tubuh") lalu menabrak judul tetangganya;
+   di sini judul boleh turun baris. */
+.mp-tabel th { white-space: normal; overflow-wrap: break-word; }
 .mp-tabel thead th { font-size: 10.5px; font-weight: 800; color: #57534E; text-align: center; padding: 0 2px 2px; line-height: 1.2; vertical-align: bottom; }
 .mp-seg { text-align: left !important; width: 136px; padding-right: 6px; vertical-align: middle; }
 th.mp-seg b { display: block; font-size: 12px; font-weight: 800; color: #292524; }

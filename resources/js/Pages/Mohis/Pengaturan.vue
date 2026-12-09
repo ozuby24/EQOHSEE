@@ -223,7 +223,7 @@ const aktifSkor = computed(() => registri.value.filter(s => s.status === 'aktif'
               <div class="flex items-center gap-3">
                 <input v-model.number="f[b.kunci]" type="range" class="pg-geser" :min="b.min ?? 0" :max="b.maks ?? 100" step="1" :disabled="!b.boleh" :aria-label="`${b.l} (geser)`">
                 <label class="pg-angka">
-                  <span class="sr-only">{{ b.l }}</span>
+                  <span class="sr-only block">{{ b.l }}</span>
                   <input v-model.number="f[b.kunci]" type="number" class="mh-isian kecil num" :class="{ salah: salah(b) || galat[b.kunci] }" :min="b.min ?? undefined" :max="b.maks ?? undefined" step="1" :disabled="!b.boleh">
                   <small>{{ b.satuan }}</small>
                 </label>

@@ -21,7 +21,7 @@ import Ikon from '../../Components/Energi/Ikon.vue';
 import Dialog from '../../Components/Dialog.vue';
 import { useDialog } from '../../dialog';
 import { n, tgl } from '../../energi';
-import { alamat, hariIni, kelasRasio, LABEL_KELAS, PITA_KELAS, tglJam, WARNA_KELAS } from './bantu';
+import { alamat, angkaNab, angkaUkur, hariIni, kelasRasio, LABEL_KELAS, persenNab, PITA_KELAS, tglJam, WARNA_KELAS } from './bantu';
 import './mohis.css';
 
 type Ukur = { id: number; tanggal: string | null; seg: string | null; departemen: string | null; lokasi: string | null; agen: string | null;
@@ -89,9 +89,8 @@ function alihUkur(id: number) {
 }
 /** Lebar batang rasio pada skala 0–200 % NAB. */
 const lebarRasio = (r: number | null) => (r === null ? 0 : Math.min(r, 2) / 2 * 100);
-const persenNab = (r: number | null) => (r === null ? '—' : `${n(r * 100, 0)} %`);
 function teksUkur(m: Ukur): string {
-  return `${m.agen ?? 'Agen ?'} · ${m.nilai === null ? '—' : n(m.nilai, m.nilai < 10 ? 2 : 1)} ${m.satuan ?? ''}`.trim();
+  return `${m.agen ?? 'Agen ?'} · ${angkaUkur(m.nilai)} ${m.satuan ?? ''}`.trim();
 }
 
 /* ── simpan langkah 1–6 ── */
@@ -273,7 +272,7 @@ const lompat = (i: number) => document.getElementById(`langkah-${i}`)?.scrollInt
                              :aria-label="`Pilih ${teksUkur(m)} tanggal ${tgl(m.tanggal)}`" @change="alihUkur(m.id)">
                     </td>
                     <td class="num whitespace-nowrap">{{ tgl(m.tanggal) }}</td>
-                    <td><b class="text-cam-ink">{{ m.agen ?? '—' }}</b><span class="block text-[11px] text-stone-500 num">{{ m.nilai === null ? '—' : n(m.nilai, m.nilai < 10 ? 2 : 1) }} {{ m.satuan ?? '' }}<template v-if="m.nab !== null"> · NAB {{ n(m.nab, m.nab < 10 ? 2 : 1) }}</template></span></td>
+                    <td><b class="text-cam-ink">{{ m.agen ?? '—' }}</b><span class="block text-[11px] text-stone-500 num">{{ angkaUkur(m.nilai) }} {{ m.satuan ?? '' }}<template v-if="m.nab !== null"> · NAB {{ angkaNab(m.nab) }}</template></span></td>
                     <td class="text-[12px]">{{ m.seg ?? '—' }}<span class="block text-[11px] text-stone-500">{{ m.lokasi ?? m.departemen ?? '—' }}</span></td>
                     <td class="min-w-[170px]">
                       <span class="pr-rasio" role="img" :aria-label="`${persenNab(m.rasio)} dari NAB`">

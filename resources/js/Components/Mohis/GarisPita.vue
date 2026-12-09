@@ -10,6 +10,11 @@
  *
  * Titik yang tidak diukur pada suatu pemeriksaan membuat garisnya
  * PUTUS, tidak disambung melewatinya.
+ *
+ * Label pita tinggal di selokan kanan, DI LUAR bidang gambar: titik
+ * terakhir (yang paling penting) dan garisnya tidak pernah menimpa
+ * label. Karena itu label pita dibuat pendek (rentangnya saja);
+ * artinya (`ket`, mis. "obesitas sentral") muncul di tooltip.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useTip } from './tip';
@@ -17,7 +22,7 @@ import { AKSEN, KEADAAN } from '../../Grafik/warna';
 import { n as angka, tgl } from '../../energi';
 import '../../Pages/Mohis/mohis.css';
 
-type Pita = { dari: number | null; sampai: number | null; keadaan: keyof typeof KEADAAN; label: string };
+type Pita = { dari: number | null; sampai: number | null; keadaan: keyof typeof KEADAAN; label: string; ket?: string };
 
 const props = withDefaults(defineProps<{
   label: string[];
@@ -51,7 +56,16 @@ onBeforeUnmount(() => pengukur?.disconnect());
 
 const L = computed(() => Math.max(200, lebar.value));
 const T = computed(() => props.tinggi);
-const P = { atas: 10, bawah: 20, kiri: 38, kanan: 12 };
+
+/** Lebar kira-kira teks SVG (Inter, angka tabular) — cukup untuk menyisakan ruang. */
+const lebarTeks = (s: string, ukuran: number) => s.length * ukuran * 0.58;
+
+/* Selokan kanan selebar label pita terpanjang (+ jarak), minimal 12 px. */
+const P = computed(() => {
+  const terpanjang = Math.max(0, ...props.pita.map(p => lebarTeks(p.label, 9)));
+
+  return { atas: 10, bawah: 20, kiri: 38, kanan: terpanjang ? Math.ceil(terpanjang) + 14 : 12 };
+});
 
 const terukur = computed(() => props.nilai.filter((v): v is number => typeof v === 'number' && isFinite(v)));
 
@@ -71,12 +85,12 @@ const ranah = computed(() => {
 
 const x = (i: number) => {
   const n = props.label.length;
-  if (n <= 1) return (P.kiri + L.value - P.kanan) / 2;
+  if (n <= 1) return (P.value.kiri + L.value - P.value.kanan) / 2;
 
-  return P.kiri + (i / (n - 1)) * (L.value - P.kiri - P.kanan);
+  return P.value.kiri + (i / (n - 1)) * (L.value - P.value.kiri - P.value.kanan);
 };
-const y = (v: number) => P.atas + (1 - (v - ranah.value.lo) / (ranah.value.hi - ranah.value.lo)) * (T.value - P.atas - P.bawah);
-const yJepit = (v: number) => Math.min(T.value - P.bawah, Math.max(P.atas, y(v)));
+const y = (v: number) => P.value.atas + (1 - (v - ranah.value.lo) / (ranah.value.hi - ranah.value.lo)) * (T.value - P.value.atas - P.value.bawah);
+const yJepit = (v: number) => Math.min(T.value - P.value.bawah, Math.max(P.value.atas, y(v)));
 
 const pitaGambar = computed(() => props.pita.map(p => {
   const atas = yJepit(p.sampai ?? ranah.value.hi);
@@ -128,7 +142,7 @@ function arahkan(e: PointerEvent) {
   for (let j = 0; j < props.label.length; j++) if (Math.abs(x(j) - px) < Math.abs(x(i) - px)) i = j;
   bidik.value = i;
   const v = props.nilai[i];
-  const py = typeof v === 'number' ? y(v) : P.atas;
+  const py = typeof v === 'number' ? y(v) : P.value.atas;
   dariTitik(wadah.value, kotak.left + (x(i) / L.value) * kotak.width, kotak.top + (py / T.value) * kotak.height);
 }
 
@@ -152,10 +166,19 @@ const labelX = (i: number) => {
 const tampilLabel = (i: number) => {
   const n = props.label.length;
   if (n <= 4) return true;
-  const langkah = Math.ceil(n / Math.max(2, Math.floor((L.value - P.kiri) / 56)));
+  const langkah = Math.ceil(n / Math.max(2, Math.floor((L.value - P.value.kiri) / 56)));
 
   return i === n - 1 || (i % langkah === 0 && n - 1 - i >= langkah / 2);
 };
+
+/* Label sumbu X di tengah titiknya, tetapi tidak pernah terpotong tepi SVG. */
+const xLabel = (i: number) => {
+  const separuh = lebarTeks(labelX(i), 9.5) / 2 + 1;
+
+  return Math.min(L.value - separuh, Math.max(separuh, x(i)));
+};
+
+const teksPita = (p: Pita | null) => (p ? (p.ket ? `${p.label} · ${p.ket}` : p.label) : '');
 </script>
 
 <template>
@@ -166,12 +189,12 @@ const tampilLabel = (i: number) => {
            :aria-label="`Tren ${terukur.length} pengukuran`" @pointermove="arahkan" @pointerleave="lepas">
         <rect v-for="(p, i) in pitaGambar" :key="'p' + i" :x="P.kiri" :y="p.y" :width="L - P.kiri - P.kanan" :height="p.h"
               :fill="KEADAAN[p.keadaan]" fill-opacity=".09" />
-        <text v-for="(p, i) in pitaGambar" :key="'pl' + i" v-show="p.h >= 12" :x="L - P.kanan - 4" :y="p.y + 10" text-anchor="end"
+        <text v-for="(p, i) in pitaGambar" :key="'pl' + i" v-show="p.h >= 11" :x="L - P.kanan + 7" :y="p.y + p.h / 2 + 3"
               font-size="9" class="mh-g-teks">{{ p.label }}</text>
 
         <text v-for="t in tanda" :key="t.v" :x="P.kiri - 6" :y="y(t.v) + 3" text-anchor="end" font-size="9.5" class="mh-g-teks">{{ t.teks }}</text>
         <line :x1="P.kiri" :x2="L - P.kanan" :y1="T - P.bawah" :y2="T - P.bawah" class="mh-g-sumbu" stroke-width="1" />
-        <text v-for="(l, i) in label" v-show="tampilLabel(i)" :key="'x' + i" :x="x(i)" :y="T - 6" text-anchor="middle" font-size="9.5" class="mh-g-teks">{{ labelX(i) }}</text>
+        <text v-for="(l, i) in label" v-show="tampilLabel(i)" :key="'x' + i" :x="xLabel(i)" :y="T - 6" text-anchor="middle" font-size="9.5" class="mh-g-teks">{{ labelX(i) }}</text>
 
         <path v-for="(d, i) in penggal" :key="'g' + i" :d="d" fill="none" :stroke="AKSEN" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
         <template v-for="(v, i) in nilai" :key="'t' + i">
@@ -185,7 +208,7 @@ const tampilLabel = (i: number) => {
         <p class="redup">{{ tgl(label[bidik]) }}</p>
         <p v-if="typeof nilai[bidik] === 'number'"><b class="num">{{ angka(nilai[bidik], desimal) }}</b> {{ satuan }}</p>
         <p v-else class="redup">Tidak diukur pada pemeriksaan ini</p>
-        <p v-if="pitaUntuk(nilai[bidik] ?? null)">{{ pitaUntuk(nilai[bidik] ?? null)!.label }}</p>
+        <p v-if="pitaUntuk(nilai[bidik] ?? null)">{{ teksPita(pitaUntuk(nilai[bidik] ?? null)) }}</p>
         <p v-if="catatan[bidik]" class="redup">{{ catatan[bidik] }}</p>
       </div>
     </template>

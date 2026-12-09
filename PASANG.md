@@ -1,3 +1,116 @@
+# Update 41 — Aplikasi baru: MOHIS · Kesehatan Kerja Tambang
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+cp database/database.sqlite ~/cadangan-sebelum-update-41.sqlite   # pgsql: pg_dump
+bash deploy/deploy.sh          # migrate + build; pembelian:katalog & anggota:paket ikut dijalankan
+```
+Satu migrasi baru, hanya MENAMBAH: 11 tabel `mohis_*`, kolom
+`users.mohis_role`, dan kolom `stat_pak.asal_ref` (penanda baris PAK yang
+dikirim MOHIS). Tidak ada tabel lama yang diubah isinya. deploy.sh sudah
+menjalankan `pembelian:katalog` (menambah APP-MOHIS, Rp0, tidak aktif) dan
+`anggota:paket` (kunci hak `modul.mohis`, masuk **Paket Safety Operations**
+bersama Investigasi, OHSEC Statistik, Izin Kerja, Scaffolding, dan Lifting).
+Tidak ada penjadwal baru.
+
+**Jangan mengganti `APP_KEY` sesudah MOHIS dipakai.** Catatan klinis keputusan
+kelayakan serta diagnosis dan isian langkah PAK disimpan terenkripsi dengan
+kunci itu; kunci baru membuat isinya tidak terbaca lagi. Cadangan basis data
+hanya berguna bersama `APP_KEY`-nya.
+
+**Surel memakai setelan `MAIL_*` yang sudah ada.** Tugas tindak lanjut yang
+lahir atau naik ke *Review klinis segera* mengirim surel ke pengguna berperan
+MOHIS **dokter** yang aktif dan beremail di perusahaan itu. Isinya hanya kode
+pekerja, prioritas, tenggat (jam WITA), dan tautan antrean — tanpa nama,
+diagnosis, atau angka laboratorium. Tidak diantrekan; bila surel gagal,
+tugasnya tetap tersimpan dan kegagalannya dicatat di log (`Pemberitahuan MOHIS
+gagal terkirim`).
+
+**Peran.** Atur di Admin → Pengguna (isian *Peran MOHIS*) atau dari modul,
+`/mohis/pengguna`: dokter, paramedis, HSE, HR, manajemen, pengelola modul.
+Hak melekat pada peran. Peran dokter dan paramedis hanya dapat diberikan dan
+dicabut administrator; tak seorang pun mengubah perannya sendiri. Pengguna
+tanpa peran MOHIS tidak melihat apa pun di modul ini.
+
+**Sesudah deploy, yang harus terlihat:** modul *MOHIS · Kesehatan Kerja
+Tambang* (`/mohis`, pilar Safety, di sebelah OHSEC Statistik). Di perusahaan
+contoh, **muat ulang data contoh** mengisinya: 52 pekerja rekaan di enam
+departemen, satu sampai tiga MCU per orang, pengukuran pajanan 24 bulan, lima
+kasus PAK di berbagai langkah, dan impor CSV kontraktor. Seluruh nama rekaan.
+- **Dasbor** — empat angka utama, matriks RAHMA 3×3 (klik sel untuk membuka
+  pekerjanya), pergeseran kategori antar-pemeriksaan, tren per kuartal,
+  sebaran kelayakan, peta panas prevalensi per departemen, peta KDIGO, dan
+  angka OHSEC Statistik bulan berjalan yang diisi MOHIS.
+- **Dasbor utama EQOHSEE** mendapat ubin *Kelayakan Kerja Kedaluwarsa*
+  (keputusan aktif yang masa berlakunya lewat, khusus pekerja aktif). Hanya
+  status kelayakan, tanpa diagnosis atau skor, sehingga boleh dilihat semua
+  peran MOHIS termasuk HR.
+- **Kohort, Profil pekerja, Input pemeriksaan, Impor MCU** — nilai mentah
+  disimpan apa adanya di samping nilai baku (mmol/L, µmol/L, mmol/mol
+  dibakukan; satuan tak dikenal ditolak). Koreksi menyimpan nilai lama
+  beserta alasannya, lalu skor dihitung ulang. Impor selalu lewat pratinjau;
+  berkas yang sama tidak dapat diterapkan dua kali.
+- **Mesin skor** — 12 skor aktif: RAHMA (JCS × sindrom metabolik), JCS,
+  sindrom metabolik IDF/ATP III Asia, IMT Asia-Pasifik, rasio lingkar
+  perut-tinggi, FIB-4, eGFR CKD-EPI 2021, peta KDIGO, STS audiometri
+  (OSHA/NIOSH, notch 4 kHz), spirometri (z-score GLI dari alat, ditafsir
+  menurut ATS/ERS 2022), STOP-BANG, dan ESS. Data
+  kurang atau di luar rentang studi tidak ditebak — ditandai *tidak dihitung*.
+- **Antrean tindak lanjut** ber-SLA (segera 48 jam, tinggi 7 hari, perlu
+  ditinjau 30 hari — dapat diperketat). Review tinggi dan segera hanya dapat
+  ditutup dokter. Tenggat tidak pernah dimundurkan.
+- **Kelayakan kerja** — Fit / Fit dengan pembatasan / Unfit sementara / Unfit
+  hanya lahir dari tanda tangan dokter; amandemen menambah versi. HR melihat
+  status dan pembatasan, tidak melihat catatan klinis.
+- **Diagnosis PAK** tujuh langkah, nomor `PAK-TTTT-NNN`, ICD-10 dibakukan.
+  Kecukupan pajanan "tidak" menghentikan penetapan.
+- **Surveilans pajanan** — matriks SEG × agen dalam % NAB, tren bulanan, dan
+  tiga program (konservasi pendengaran, pernapasan, kelelahan) dengan
+  cakupan per SEG. Tren tiap bulan memakai hasil ukur terakhir tiap SEG yang
+  masih berlaku (12 bulan), jadi jadwal ukur bergilir tidak membuat garis
+  naik-turun; pilihannya *SEG terburuk* atau *Rata-rata SEG*. Bila satu nilai
+  melewati 300 % NAB (bising Crusher dapat mencapai ±900 %), sumbu beralih ke
+  skala log (tiap garis bantu ×2) dan lencana *Skala log* muncul.
+- **Kalkulator skor** — mesin yang sama dengan rekam klinis, tanpa menyimpan
+  apa pun.
+- **Pengaturan modul** — 9 butir dapat diatur (yang klinis oleh dokter, yang
+  operasional oleh pengelola, masing-masing dalam batas aman) dan 19 butir
+  terkunci beserta alasannya; matriks peran × hak; registri skor.
+- **Jejak audit** berantai hash: suntingan langsung di basis data
+  terdeteksi dan barisnya ditunjuk. Setiap akses yang ditolak ikut tercatat.
+
+**Terhubung ke OHSEC Statistik.** Keputusan kelayakan yang ditandatangani
+mengisi Rekam MCU (Rasio Kelayakan Kerja); PAK yang ditetapkan mengisi
+register PAK (FR PAK). Periode yang dikunci keras menahan pengiriman; dikunci
+lunak juga menahan, sampai HSE pemegang hak verifikasi OHSEC Statistik
+mengirimnya ulang dari Kelayakan Kerja.
+
+**Privasi agregat.** Kelompok berisi kurang dari 5 orang (ambang dapat
+dinaikkan sampai 20, tidak dapat diturunkan) disamarkan di seluruh dasbor
+bagi peran non-klinis, termasuk sel kedua yang dapat dihitung dari totalnya.
+Dasbor manajemen tidak memuat nama pekerja.
+
+Uji cepat: masuk sebagai pengguna berperan dokter, buka `/mohis/kalkulator` →
+*Isi kasus contoh* → *Hitung skor*: RAHMA **Critical** (3×3), prioritas *Review
+klinis segera*. Lalu buka `/mohis/jejak`: kartu *Integritas rantai* — server
+memeriksa ulang rantainya setiap kali halaman dibuka — menyatakan utuh.
+
+**Perapian terakhir sebelum merge.** Hasil ukur di *Pengukuran Pajanan*
+menerima tiga desimal sesuai kolomnya (silika 0,021 mg/m³ tidak lagi
+tertolak isian) dan tampil dengan desimal seperlunya: 87,6 dBA, 0,021 mg/m³,
+NAB 85. Persen NAB yang sangat kecil tertulis *< 1%*, bukan *0%*. Observasi
+di profil pekerja mengikuti urutan katalog observasi, bukan urutan kode.
+Kolom tenggat di Antrean Tindak Lanjut sejajar antarbaris, judul kolom
+matriks SEG × agen boleh terlipat, dan siluet di panel dasbor MOHIS dibuat
+rendah sehingga tidak lagi berada di belakang angka ubin.
+
+Juga di update ini: `tools/periksa-tampilan.mjs` menunggu sampai alamat
+meninggalkan `/login` sebelum membuka halaman pertama — jawaban
+`Inertia::location` dari login membuat kunjungan pertama dibatalkan peramban
+(`net::ERR_ABORTED`) pada sebagian lebar layar. Masuk dengan Google/Microsoft:
+pembaca kode galat penyedia kini sah untuk Guzzle 7 maupun 8, sehingga
+pembaruan composer tidak diam-diam menghilangkan pesan galatnya.
+
 # Update 40 — Hazard: grafik lebih hidup, tombol seragam, tabel Monitor pas di setiap layar
 
 ```bash

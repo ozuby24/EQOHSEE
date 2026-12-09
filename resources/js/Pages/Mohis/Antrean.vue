@@ -219,7 +219,11 @@ const PITA_STATUS: Record<string, string> = { terbuka: 'mh-emas', dijadwalkan: '
 
 <style scoped>
 .mh-titik { width: 8px; height: 8px; border-radius: 999px; display: inline-block; background: currentColor; }
-.mh-antrean > li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 170px auto; gap: 14px; align-items: start; padding: 13px 20px; border-top: 1px solid #F1F0EE; border-left: 3px solid transparent; }
+/* Kolom dibagi bersama (subgrid): baris yang sudah "Dijadwalkan" punya satu
+   tombol lebih sedikit, dan dengan kolom `auto` per baris kolom tenggatnya
+   bergeser ke kanan — tenggat tidak lagi sejajar dari baris ke baris. */
+.mh-antrean { display: grid; grid-template-columns: 150px minmax(0, 1fr) 170px auto; column-gap: 14px; }
+.mh-antrean > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; padding: 13px 20px; border-top: 1px solid #F1F0EE; border-left: 3px solid transparent; }
 .mh-antrean > li.nada-lewat { border-left-color: #D92D20; background: #FFFBFA; }
 .mh-antrean > li.nada-mepet { border-left-color: #D97706; }
 .mh-antrean-kiri { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
@@ -230,6 +234,7 @@ const PITA_STATUS: Record<string, string> = { terbuka: 'mh-emas', dijadwalkan: '
 .nada-mepet .mh-jatah i { background: #D97706; }
 .nada-lewat .mh-jatah i { background: #D92D20; }
 @media (max-width: 900px) {
+  .mh-antrean { display: block; }
   .mh-antrean > li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .mh-antrean-kiri { flex-direction: row; flex-wrap: wrap; }
   .mh-antrean-aksi { justify-content: flex-start; }
