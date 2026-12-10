@@ -60,8 +60,9 @@ final class PengaturanPenawaran
             'masa_berlaku_hari'     => '30',
             'kota'                  => 'Sidoarjo',
             'alamat'                => '',
-            'penandatangan_nama'    => '',
-            'penandatangan_jabatan' => 'Penjualan',
+            /* Pemilik tanda tangan dan stempel yang dibubuhkan sistem (`ttd_otomatis`). */
+            'penandatangan_nama'    => 'Eqohsee',
+            'penandatangan_jabatan' => 'Developer',
             'perihal'               => 'Penawaran Harga Platform EQOHSEE',
             'pembuka'               => 'Terima kasih atas ketertarikan {perusahaan} pada platform EQOHSEE. '
                 .'Bersama surat ini kami sampaikan penawaran harga untuk modul dan layanan yang Bapak/Ibu pilih. '
@@ -95,6 +96,9 @@ final class PengaturanPenawaran
             'tampilkan_rekening'    => '1',
             'lembar_persetujuan'    => '1',
             'sertakan_pemeliharaan' => '1',
+            /* Stempel EQOHSEE dan tanda tangan Eqohsee dibubuhkan sistem pada surat penawaran dan
+               faktur. Dimatikan bila penandatangannya orang lain: yang tercetak ruang kosong. */
+            'ttd_otomatis'          => '1',
             'ppn_persen'            => $ppn,
             'catatan_kaki'          => '',
         ];

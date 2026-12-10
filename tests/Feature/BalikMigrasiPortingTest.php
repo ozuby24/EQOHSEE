@@ -71,6 +71,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_09_000001_energi_segel_hash_kanonik',
         // Update 45: surat penawaran harga, tabel beli_penawaran dan beli_penawaran_item.
         '2026_12_10_100001_penawaran_harga',
+        // Update 46: tanda tangan dan stempel otomatis (migrasi data; down() sengaja kosong).
+        '2026_12_10_200001_penandatangan_otomatis',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void

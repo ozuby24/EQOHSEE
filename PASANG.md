@@ -1,3 +1,98 @@
+# Update 46: Tanda tangan dan stempel otomatis di surat penawaran dan faktur
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset dan jalankan migrasi 2026_12_10_200001 (hanya data)
+```
+Satu migrasi baru yang hanya menyesuaikan beberapa baris di `app_settings`.
+Tidak ada tabel atau kolom yang berubah dan tidak ada setelan `.env` baru.
+Berkas tanda tangan `public/brand/ttd-eqohsee.png` ikut terbawa lewat git.
+
+## Yang tercetak
+
+- Surat penawaran dan faktur (termasuk kwitansi pada faktur yang sudah lunas)
+  mencetak stempel dan tanda tangan Eqohsee di bagian penutup, di atas garis
+  dengan nama **Eqohsee** dan jabatan **Developer**.
+- Stempel digambar sebagai SVG, jadi tetap tajam di ukuran berapa pun. Logo di
+  tengahnya memakai logo baru (`/brand/eqohsee-icon.svg`); heksagon oranye yang
+  lama tidak dipakai lagi. Cincin dan tulisan stempel memakai warna merek (teal
+  dan zaitun), bukan abu-abu dan oranye seperti pada foto contoh.
+- Tanda tangan berupa PNG transparan berwarna biru tua, dicetak di atas bagian
+  kanan stempel. Berkasnya diambil dari foto tanda tangan yang diberikan pemilik.
+- Surat penawaran: bila nama penandatangan sama dengan nama penjual, baris
+  "EQOHSEE" di atas tanda tangan tidak dicetak supaya namanya tidak tampil dua
+  kali. Tinggi baris itu dialihkan ke ruang tanda tangan, sehingga garis tanda
+  tangan pembeli di kolom kanan tetap sejajar.
+- Faktur: blok tanda tangan di kanan bawah, catatan hukum di kiri. Kalimat
+  catatannya berubah saat tanda tangan otomatis hidup: "Dokumen ini dibuat
+  otomatis oleh sistem Eqohsee. Tanda tangan dan stempel dibubuhkan oleh sistem,
+  sehingga dokumen ini sah tanpa tanda tangan basah." Faktur yang memanjang ke
+  lembar kedua menjaga total, rincian pembayaran, dan tanda tangan tetap
+  bersama di lembar terakhir.
+- Angka tinggi dan lebar blok tanda tangan hidup di satu tempat,
+  `resources/js/tandaTangan.ts`, dan dipakai kedua halaman. Pembagi halaman
+  menghitung tinggi blok dari angka yang sama dengan CSS-nya, jadi lembar tidak
+  meluap.
+
+## Saklar dan nilai bawaan
+
+- Di **Pengaturan surat** ada saklar baru **Tanda tangan dan stempel otomatis**,
+  hidup secara bawaan. Bila dimatikan, surat penawaran kembali ke ruang kosong
+  untuk tanda tangan basah dengan nama di bawah garis, dan faktur kembali tanpa
+  blok tanda tangan dengan kalimat catatan yang lama.
+- Bawaan penandatangan berubah dari (kosong, "Penjualan") menjadi
+  ("Eqohsee", "Developer"). Kosongkan nama bila nama tidak ingin dicetak di
+  bawah garis.
+- Layar pengaturan memberi peringatan oranye bila saklar hidup tetapi nama
+  penandatangan bukan Eqohsee, karena goresan tanda tangan itu milik Eqohsee.
+- Kertas yang sudah dicetak tentu tidak berubah. Surat atau faktur lama yang
+  dicetak ulang sesudah deploy ikut mendapat stempel dan tanda tangan, karena
+  tampilan cetaknya disusun saat dibuka, bukan disimpan.
+
+## Migrasi data
+
+`2026_12_10_200001_penandatangan_otomatis` membaca nilai yang sudah tersimpan.
+Pemilik yang pernah membuka layar Pengaturan surat menyimpan semua kuncinya,
+termasuk bawaan lama, jadi bawaan baru saja tidak cukup untuk mereka.
+
+- Nama kosong atau "Eqohsee": nama kosong menjadi "Eqohsee", dan jabatan
+  "Penjualan" menjadi "Developer".
+- Nama orang lain, diisi sendiri oleh pemilik: namanya dibiarkan dan saklar
+  **dimatikan**, supaya tanda tangan Eqohsee tidak tercetak di atas nama orang
+  lain. Nyalakan lagi dari Pengaturan surat bila memang diinginkan.
+- Belum pernah disimpan: tidak ada yang ditulis, bawaan baru berlaku sendiri.
+
+Aman dijalankan berulang kali. `down()` sengaja kosong, sebab nilai sesudah
+migrasi tidak dapat dibedakan dari yang diketik pemilik. Migrasinya terdaftar
+di `BalikMigrasiPortingTest`.
+
+## Pengujian
+
+- `TandaTanganCetakTest` (8 uji): ukuran gambar pada komponen sama dengan
+  berkas PNG-nya (rasio dan transparansi), stempel memakai berkas logo resmi dan
+  tanpa gradien, kedua halaman memasang komponennya, empat skenario migrasi
+  (bawaan lama, nama orang lain, belum pernah disimpan, huruf besar kecil dan
+  diulang), dan satu uji yang menjalankan kode TypeScript lewat Node untuk
+  memastikan garis tanda tangan dua kolom selalu sejajar. Uji Node dilewati,
+  bukan gagal, bila Node 22.6 atau yang lebih baru tidak ada.
+- `PenawaranTest` (4 uji baru): penandatangan bawaan, saklar dimatikan dengan
+  nama lain, pengaturan tanpa saklar tidak mengubah nilai tersimpan, dan nama
+  yang hanya berisi spasi tercetak kosong.
+- `PengaturanMonetisasiTest` (1 uji baru): faktur membawa penandatangan yang
+  sama dengan surat penawaran.
+- `BalikMigrasiPortingTest`: daftar migrasi yang dibalik kini memuat migrasi ini.
+
+## Sesudah deploy
+
+1. Buka **Penjualan › Penawaran harga** (atau Pembelian › Penawaran), buka satu
+   surat, lalu tekan **Cetak surat**. Pada lembar persetujuan, periksa stempel,
+   tanda tangan, dan "Eqohsee / Developer".
+2. Buka satu faktur dari Penjualan › Tagihan masuk (tautan Cetak), lalu satu
+   kwitansi dari tagihan yang sudah lunas. Blok tanda tangan ada di kanan bawah.
+3. Bila sebelumnya Anda mengisi nama penandatangan sendiri, saklar kini mati dan
+   surat memakai ruang tanda tangan basah. Nyalakan di Pengaturan surat hanya
+   bila nama penandatangannya juga Anda ganti kembali ke Eqohsee.
+
 # Update 45: Surat penawaran harga, faktur bertampilan baru, dialog konfirmasi menutup dengan Esc
 
 ```bash

@@ -6,6 +6,7 @@ use App\Models\Anggota\{Langganan, Paket};
 use App\Models\Pembelian\Pesanan;
 use App\Models\Pengaturan;
 use App\Support\Anggota\Tagihan;
+use App\Support\PengaturanPenawaran;
 use App\Support\Gerbang\Gerbang;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -163,6 +164,25 @@ class PengaturanMonetisasiTest extends TestCase
                 ->where('f.lunas', true)
                 ->where('f.pembayaran.cara', 'QRIS')
                 ->where('f.pembayaran.jumlah', (int) $p->total));
+    }
+
+    #[Test]
+    public function faktur_membawa_penandatangan_yang_sama_dengan_surat_penawaran(): void
+    {
+        $p = $this->tagihan();
+
+        $this->get('/bayar/'.$p->token.'/faktur')->assertOk()
+            ->assertInertia(fn ($h) => $h
+                ->where('f.penandatangan.nama', 'Eqohsee')
+                ->where('f.penandatangan.jabatan', 'Developer')
+                ->where('f.penandatangan.otomatis', true));
+
+        PengaturanPenawaran::simpan(['ttd_otomatis' => '0', 'penandatangan_nama' => 'Dewi Lestari']);
+
+        $this->get('/bayar/'.$p->token.'/faktur')->assertOk()
+            ->assertInertia(fn ($h) => $h
+                ->where('f.penandatangan.nama', 'Dewi Lestari')
+                ->where('f.penandatangan.otomatis', false));
     }
 
     #[Test]

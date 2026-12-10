@@ -793,6 +793,76 @@ class PenawaranTest extends TestCase
                 ->where('kembali', route('pembelian.penawaran.lihat', $p)));
     }
 
+    /* ═══════════════════ tanda tangan dan stempel otomatis ═══════════════════ */
+
+    #[Test]
+    public function penandatangan_bawaan_adalah_eqohsee_developer_dengan_tanda_tangan_otomatis(): void
+    {
+        $p = $this->buat();
+
+        $this->actingAs($this->admin())->get(route('pembelian.penawaran.cetak', $p))
+            ->assertInertia(fn ($h) => $h
+                ->where('p.penandatangan.nama', 'Eqohsee')
+                ->where('p.penandatangan.jabatan', 'Developer')
+                ->where('p.penandatangan.otomatis', true));
+    }
+
+    #[Test]
+    public function tanda_tangan_otomatis_dimatikan_dari_pengaturan_dan_nama_lain_dipakai(): void
+    {
+        $dasar = [
+            'awalan_nomor' => 'EQO/PNW', 'masa_berlaku_hari' => 30, 'perihal' => 'Penawaran',
+            'tampilkan_rekening' => true, 'lembar_persetujuan' => true, 'sertakan_pemeliharaan' => true, 'ppn_persen' => 0,
+        ];
+
+        $this->actingAs($this->admin())->put(route('pembelian.penawaran.pengaturan.simpan'), $dasar + [
+            'penandatangan_nama' => 'Dewi Lestari', 'penandatangan_jabatan' => 'Penjualan', 'ttd_otomatis' => false,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('0', PengaturanPenawaran::semua()['ttd_otomatis']);
+
+        $p = $this->buat();
+
+        $this->actingAs($this->admin())->get(route('pembelian.penawaran.cetak', $p))
+            ->assertInertia(fn ($h) => $h
+                ->where('p.penandatangan.nama', 'Dewi Lestari')
+                ->where('p.penandatangan.jabatan', 'Penjualan')
+                ->where('p.penandatangan.otomatis', false));
+    }
+
+    #[Test]
+    public function kiriman_pengaturan_tanpa_sakelar_tanda_tangan_membiarkan_nilai_tersimpan(): void
+    {
+        PengaturanPenawaran::simpan(['ttd_otomatis' => '0']);
+
+        $this->actingAs($this->admin())->put(route('pembelian.penawaran.pengaturan.simpan'), [
+            'awalan_nomor' => 'EQO/PNW', 'masa_berlaku_hari' => 30, 'perihal' => 'Penawaran',
+            'tampilkan_rekening' => true, 'lembar_persetujuan' => true, 'sertakan_pemeliharaan' => true, 'ppn_persen' => 0,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('0', PengaturanPenawaran::semua()['ttd_otomatis'],
+            'Layar lama yang tidak mengirim sakelarnya tidak boleh menyalakannya diam-diam.');
+
+        $this->actingAs($this->admin())->put(route('pembelian.penawaran.pengaturan.simpan'), [
+            'awalan_nomor' => 'EQO/PNW', 'masa_berlaku_hari' => 30, 'perihal' => 'Penawaran',
+            'tampilkan_rekening' => true, 'lembar_persetujuan' => true, 'sertakan_pemeliharaan' => true, 'ppn_persen' => 0,
+            'ttd_otomatis' => true,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('1', PengaturanPenawaran::semua()['ttd_otomatis']);
+    }
+
+    #[Test]
+    public function nama_penandatangan_yang_hanya_spasi_tidak_dicetak(): void
+    {
+        PengaturanPenawaran::simpan(['penandatangan_nama' => '   ', 'penandatangan_jabatan' => '']);
+
+        $p = $this->buat();
+
+        $this->actingAs($this->admin())->get(route('pembelian.penawaran.cetak', $p))
+            ->assertInertia(fn ($h) => $h->where('p.penandatangan.nama', null)->where('p.penandatangan.jabatan', null));
+    }
+
     #[Test]
     public function kata_ganti_tak_dikenal_dibiarkan_agar_salah_ketik_terlihat(): void
     {

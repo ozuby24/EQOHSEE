@@ -19,9 +19,11 @@ import BlankLayout from '../../Layouts/BlankLayout.vue';
 import PrintShell from '../../Components/PrintShell.vue';
 import Lembar from '../../Components/Cetak/Lembar.vue';
 import KopEqohsee from '../../Components/Cetak/KopEqohsee.vue';
+import TandaTangan from '../../Components/Cetak/TandaTangan.vue';
 import { atas, bagiHalaman, jumlahBaris, type Blok } from '../../halamanCetak';
 import { kakiKontak, tinggiKopPenuh, TINGGI_KOP_RINGKAS } from '../../kopCetak';
 import { rupiah, telepon, tglPanjang, tglPendek } from '../../penawaran';
+import { BARIS_TTD, GARIS_TTD, ruangPenandatangan } from '../../tandaTangan';
 
 defineOptions({ layout: BlankLayout });
 
@@ -30,6 +32,8 @@ interface Faktur {
   periode: [string, string] | null; status: string; statusLabel: string; lunas: boolean;
   pembeli: { nama: string | null; perusahaan: string | null; email: string | null; telepon: string | null };
   penjual: { nama: string; situs: string; email: string | null; whatsapp: string | null; alamat: string | null };
+  /** Penandatangan dokumen; `otomatis` mencetak stempel dan tanda tangan Eqohsee di dasar lembar terakhir. */
+  penandatangan: { nama: string | null; jabatan: string | null; otomatis: boolean };
   items: { nama: string; jumlah: number; harga: number; subtotal: number }[];
   subtotal: number; diskon: number; kupon: string | null; dpp: number; ppn: number; total: number;
   terbilang?: string | null; pkp: boolean; bayarUrl: string | null; catatanKaki?: string | null;
@@ -116,10 +120,19 @@ const catatanBayar = computed(() => {
   }
 });
 
+/** Tanda tangan dan stempel dibubuhkan sistem (penyetelan penawaran); bila dimatikan, faktur kembali tanpa tanda tangan. */
+const ttdOtomatis = computed(() => props.f.penandatangan.otomatis);
+
+/** Ruang stempel di atas garis. Faktur tidak mencetak baris nama penjual di atas tanda tangan, jadi ruangnya selapang kolom penjual pada surat penawaran. */
+const ruangTtd = computed(() => ruangPenandatangan(true, false));
+
 const catatanHukum = computed(() => {
   const f = props.f;
+  const dasar = ttdOtomatis.value
+    ? `Dokumen ini dibuat otomatis oleh sistem ${f.penjual.nama}. Tanda tangan dan stempel dibubuhkan oleh sistem, sehingga dokumen ini sah tanpa tanda tangan basah.`
+    : `Dokumen ini dibuat otomatis oleh sistem ${f.penjual.nama} dan sah tanpa tanda tangan.`;
 
-  return `Dokumen ini dibuat otomatis oleh sistem ${f.penjual.nama} dan sah tanpa tanda tangan.`
+  return dasar
     + (f.pkp || f.ppn > 0 ? '' : ' Penjual belum dikukuhkan sebagai Pengusaha Kena Pajak; tagihan ini tidak memuat PPN.');
 });
 
@@ -166,7 +179,19 @@ function tinggiBayar(): number {
   return atas(6 + 4 + 4 + 1.2 + BARIS * jumlahBaris(catatanBayar.value, 84) + 3);
 }
 
-const tinggiCatatan = (): number => atas(6 + 4.4 * jumlahBaris(catatanHukum.value, 104) + 1);
+/**
+ * Penutup lembar terakhir: dasar hukum di kiri, tanda tangan di kanan (70 mm).
+ * Kolom kiri tinggal 92 mm, kira-kira 54 karakter per baris kecil.
+ */
+function tinggiCatatan(): number {
+  if (!ttdOtomatis.value) return atas(6 + 4.4 * jumlahBaris(catatanHukum.value, 104) + 1);
+
+  const t = props.f.penandatangan;
+  const teks = 4.4 * jumlahBaris(catatanHukum.value, 54);
+  const ttd = BARIS_TTD + ruangTtd.value + GARIS_TTD + (t.nama ? BARIS_TTD : 0) + (t.jabatan ? BARIS_TTD : 0);
+
+  return atas(6 + Math.max(teks, ttd) + 1);
+}
 
 const blok = computed<Blok<Isi>[]>(() => {
   const daftar: Blok<Isi>[] = [{ tinggi: tinggiPihak(), data: { jenis: 'pihak' } }];
@@ -176,7 +201,8 @@ const blok = computed<Blok<Isi>[]>(() => {
   /* Total dan cara bayar tidak dipisahkan: total yang jatuh sendirian di
      lembar baru, jauh dari keterangan pembayarannya, mudah disangka cacat. */
   daftar.push({ tinggi: tinggiTotal(), tahan: true, data: { jenis: 'total' } });
-  daftar.push({ tinggi: tinggiBayar(), data: { jenis: 'bayar' } });
+  /* Tanda tangan tidak boleh sendirian di lembar baru, jauh dari total yang disahkannya. */
+  daftar.push({ tinggi: tinggiBayar(), tahan: ttdOtomatis.value, data: { jenis: 'bayar' } });
   daftar.push({ tinggi: tinggiCatatan(), data: { jenis: 'catatan' } });
 
   return daftar;
@@ -333,8 +359,15 @@ const kakiKiri = computed(() => props.f.catatanKaki || kakiKontak(kontak.value))
             </template>
           </section>
 
-          <!-- ══ dasar hukum dokumen ══ -->
-          <p v-if="ada(isi, 'catatan')" class="fk-hukum cp-kecil" :data-taksir="taksir(isi, 'catatan')">{{ catatanHukum }}</p>
+          <!-- ══ penutup: dasar hukum dokumen, dan tanda tangan bila dibubuhkan sistem ══ -->
+          <div v-if="ada(isi, 'catatan')" class="fk-penutup" :class="{ 'fk-penutup-ttd': ttdOtomatis }" :data-taksir="taksir(isi, 'catatan')">
+            <p class="fk-hukum cp-kecil">{{ catatanHukum }}</p>
+
+            <div v-if="ttdOtomatis" class="fk-ttd">
+              <p>Hormat kami,</p>
+              <TandaTangan :nama="props.f.penandatangan.nama" :jabatan="props.f.penandatangan.jabatan" otomatis :ruang="ruangTtd" />
+            </div>
+          </div>
         </div>
       </Lembar>
     </div>
@@ -563,9 +596,17 @@ const kakiKiri = computed(() => props.f.catatanKaki || kakiKontak(kontak.value))
   color: var(--teal);
 }
 
-/* ── dasar hukum, menempel di dasar lembar terakhir ── */
-.fk-hukum {
+/* ── penutup, menempel di dasar lembar terakhir ── */
+.fk-penutup {
   margin-top: auto;
   padding-top: 6mm;
+}
+
+/* Dasar hukum di kiri, tanda tangan 70 mm di kanan; sisi bawahnya sejajar. */
+.fk-penutup-ttd {
+  display: grid;
+  grid-template-columns: 1fr 70mm;
+  gap: 8mm;
+  align-items: end;
 }
 </style>
