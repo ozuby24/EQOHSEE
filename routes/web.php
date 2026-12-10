@@ -32,6 +32,7 @@ use App\Http\Controllers\Hris\HrisController;
 use App\Http\Controllers\Hris\RosterController;
 use App\Http\Controllers\DasborController;
 use App\Http\Controllers\PembelianController;
+use App\Http\Controllers\PenawaranController;
 use App\Http\Controllers\{PjpAspekController, PjpChecklistController, PjpController,
     PjpEvaluasiController, PjpLaporanController};
 use App\Http\Controllers\{
@@ -977,6 +978,33 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('tagihan/{pesanan}/verifikasi', [PembelianController::class, 'verifikasi'])->name('verifikasi');
         Route::post('tagihan/{pesanan}/tolak',      [PembelianController::class, 'tolak'])->name('tolak');
         Route::post('tagihan/{pesanan}/batal',      [PembelianController::class, 'batal'])->name('batal');
+
+        /* Surat penawaran harga (Update 45): alat penjual, admin saja.
+           Rute berkata tetap ('baru', 'pengaturan') didaftarkan SEBELUM
+           'penawaran/{penawaran}', sebab kata itu bukan nomor surat. */
+        Route::get('penawaran',            [PenawaranController::class, 'daftar'])->name('penawaran.daftar');
+        Route::get('penawaran/baru',       [PenawaranController::class, 'baru'])->name('penawaran.baru');
+        Route::get('penawaran/pengaturan', [PenawaranController::class, 'pengaturan'])->name('penawaran.pengaturan');
+        Route::put('penawaran/pengaturan', [PenawaranController::class, 'simpanPengaturan'])->name('penawaran.pengaturan.simpan');
+        Route::post('penawaran',           [PenawaranController::class, 'simpan'])->name('penawaran.simpan');
+
+        Route::get('penawaran/{penawaran}',        [PenawaranController::class, 'lihat'])
+            ->whereNumber('penawaran')->name('penawaran.lihat');
+        Route::get('penawaran/{penawaran}/ubah',   [PenawaranController::class, 'ubah'])
+            ->whereNumber('penawaran')->name('penawaran.ubah');
+        Route::get('penawaran/{penawaran}/cetak',  [PenawaranController::class, 'cetak'])
+            ->whereNumber('penawaran')->name('penawaran.cetak');
+        Route::put('penawaran/{penawaran}',        [PenawaranController::class, 'perbarui'])
+            ->whereNumber('penawaran')->name('penawaran.perbarui');
+
+        /* Mengubah keadaan surat, jadi bukan GET: tautan yang dapat terpicu
+           prefetch peramban tidak boleh menandai surat sebagai terkirim. */
+        Route::post('penawaran/{penawaran}/status',   [PenawaranController::class, 'status'])
+            ->whereNumber('penawaran')->name('penawaran.status');
+        Route::post('penawaran/{penawaran}/gandakan', [PenawaranController::class, 'gandakan'])
+            ->whereNumber('penawaran')->name('penawaran.gandakan');
+        Route::delete('penawaran/{penawaran}',        [PenawaranController::class, 'hapus'])
+            ->whereNumber('penawaran')->name('penawaran.hapus');
     });
 
     Route::prefix('investigasi')->name('investigasi.')->group(function () {

@@ -1,0 +1,198 @@
+/*
+  LEMBAR CETAK EQOHSEE: kwitansi dan surat penawaran.
+
+  Setiap halaman dokumen adalah lembar A4 sendiri (210 x 297 mm), bukan
+  potongan dari satu aliran panjang. Alasannya ada di halamanCetak.ts:
+  kop selebar kertas dan nomor "Halaman 2 dari 4" tidak mungkin dengan
+  aliran halaman bawaan peramban.
+
+  Semua ukuran vertikal di dalam lembar memakai milimeter, termasuk tinggi
+  baris (line-height). Dengan begitu tinggi sebuah paragraf adalah kelipatan
+  tepat tinggi barisnya, dan perkiraan di halamanCetak.ts dapat dicocokkan
+  dengan yang digambar tanpa selisih pembulatan piksel.
+
+  Lembarnya selalu putih berhuruf gelap, baik tema aplikasi terang maupun
+  gelap: ia kertas, bukan permukaan antarmuka. Hanya batang alat di atasnya
+  (PrintShell) yang mengikuti tema.
+
+  Warna: teal tua dan tinta untuk struktur, zaitun satu-satunya aksen
+  (garis dan angka besar saja, tidak pernah tulisan kecil: kontrasnya di
+  atas putih hanya 3,1:1). Merah, hijau, dan amber muncul hanya sebagai
+  makna status.
+*/
+
+.cx-tumpukan {
+  display: block;
+}
+
+.cx-lembar {
+  --ink: #072420;
+  --teal: #0F4C45;
+  --zaitun: #7A9E3A;
+  --redam: #4A5A57;
+  --garis: #C5D0CB;
+  --garis-halus: #E1E8E4;
+
+  position: relative;
+  /* Konteks susun sendiri: gambar `.cx-latar` (z-index -1) tampil di atas
+     putihnya kertas tetapi di bawah semua tulisan. */
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 210mm;
+  /* Sedikit di bawah 297 mm: pembulatan piksel pada tepat 297 mm membuat
+     peramban menambah halaman kosong setelah setiap lembar. */
+  height: 296.4mm;
+  margin: 0 auto 18px;
+  overflow: hidden;
+  background: #fff;
+  color: var(--ink);
+  font-family: 'Inter Tajam', 'Inter', system-ui, sans-serif;
+  font-size: 10pt;
+  line-height: 5.4mm;
+  font-variant-numeric: lining-nums;
+  box-shadow: 0 0 0 1px rgba(7, 36, 32, .08), 0 12px 32px rgba(7, 36, 32, .10);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.cx-lembar *,
+.cx-lembar *::before,
+.cx-lembar *::after {
+  box-sizing: border-box;
+}
+
+/* Penyetel ulang bernilai kekhususan nol (:where): ia tidak boleh mengalahkan
+   aturan kelas mana pun, termasuk yang ada di berkas ini. */
+:where(.cx-lembar) :where(p, h1, h2, h3, ul, ol, dl, dd, figure) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.cx-lembar) :where(ul, ol) {
+  list-style: none;
+}
+
+:where(.cx-lembar) :where(table) {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+.cx-isi {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 20mm;
+  overflow: hidden;
+}
+
+/* Gambar latar selebar kertas yang menempel di tepi bawah; tingginya ditentukan pemakainya. */
+.cx-latar {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+
+/* ── kaki halaman: seni kontur di tepi bawah, teks di atasnya ── */
+
+.cx-kaki {
+  position: relative;
+  flex: 0 0 auto;
+  height: 16mm;
+}
+
+.cx-kaki-seni {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cx-kaki-baris {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 8mm;
+  padding: 5.2mm 20mm 0;
+  font-size: 8pt;
+  line-height: 4mm;
+  color: var(--redam);
+}
+
+/* ── kosakata teks bersama ── */
+
+.cp-label {
+  font-size: 8pt;
+  line-height: 4mm;
+  font-weight: 600;
+  color: var(--redam);
+}
+
+.cp-kecil {
+  font-size: 8.5pt;
+  line-height: 4.4mm;
+  color: var(--redam);
+}
+
+.cp-display {
+  font-family: 'Archivo Tajam', 'Archivo', system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -.005em;
+}
+
+.cp-angka {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.cp-mono {
+  font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── peringatan di layar (tidak ikut tercetak) ── */
+
+.cx-peringatan {
+  max-width: 210mm;
+  margin: 0 auto 14px;
+  padding: 10px 14px;
+  border: 1px solid #F1C0C0;
+  border-radius: 8px;
+  background: #FDECEC;
+  color: #9B1C1C;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+/* ── cetak: setiap lembar satu halaman, tanpa margin kertas ── */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  .cx-lembar {
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+  }
+
+  .cx-tumpukan > .cx-lembar:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .cx-peringatan {
+    display: none;
+  }
+}

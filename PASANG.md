@@ -1,3 +1,141 @@
+# Update 45: Surat penawaran harga, faktur bertampilan baru, dialog konfirmasi menutup dengan Esc
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset dan jalankan migrasi 2026_12_10_100001 (tabel beli_penawaran, beli_penawaran_item)
+```
+Satu migrasi baru yang hanya membuat dua tabel baru dan tidak menyentuh tabel
+yang ada. Tidak ada setelan `.env` yang wajib. Kop surat dan faktur memakai
+kontak serta rekening yang sudah ada di `.env` (lihat "Sesudah deploy").
+
+## Surat penawaran harga
+
+Menu: **Penjualan › Penawaran harga** di Cloud, **Pembelian › Penawaran** di
+server dedicated. Hanya administrator yang melihat menu dan layarnya; akun lain
+mendapat 403.
+
+- Satu surat memuat penerima (nama, jabatan, perusahaan, telepon, surel,
+  alamat), perihal, tanggal, masa berlaku, baris dari katalog produk atau baris
+  yang ditulis sendiri, diskon (persen, atau nominal rupiah, dengan
+  keterangannya), PPN, biaya pemeliharaan tahunan, termin pembayaran, dan
+  kalimat pembuka, penutup, serta catatan khusus surat itu.
+- Harga satuan mengikuti daftar harga saat surat disimpan. Penjual dapat
+  menimpa harga satu baris. Baris yang produknya sudah tidak dijual dilewati,
+  dan penjual diberi tahu pada permintaan yang sama.
+- Angka di layar hanya pratinjau. Saat disimpan, server menghitung ulang semuanya
+  dalam bilangan bulat (persen dalam basis poin, setengah rupiah dibulatkan ke
+  atas), jadi hasilnya sama di setiap mesin basis data. Pratinjau layar diuji
+  sama persis dengan hasil server pada 12 skenario, termasuk angka besar, diskon
+  nominal yang melebihi subtotal, dan sisa pembulatan termin.
+- Nomor surat: `NNN/EQO/PNW/<bulan romawi>/<tahun>`. Urutannya per tahun, dan
+  awalannya dapat diganti di Pengaturan surat. Dua penyimpanan yang bersamaan
+  tidak pernah menghasilkan nomor kembar.
+- Status: draf, terkirim, disetujui, ditolak. "Kedaluwarsa" tampil sendiri
+  bila masa berlaku sudah lewat (dihitung menurut tanggal kalender zona
+  tampilan). Hanya draf yang dapat diubah atau dihapus: sesudah ditandai
+  terkirim isinya dikunci, supaya surat yang sudah diterima pembeli tidak
+  berubah diam-diam. Surat terkirim dapat ditarik kembali ke draf, dan
+  "Gandakan sebagai draf baru" memakai daftar harga hari ini.
+- Surat yang disetujui belum menerbitkan tagihan. Tagihan tetap dibuat dari
+  menu Pembelian.
+- **Cetak surat** membuka lembar A4: sampul dengan daftar isi, surat pengantar,
+  isi penawaran, rincian investasi, pembayaran, jaminan dan ketentuan, penutup
+  dengan tanda tangan, dan lembar persetujuan pembeli (dapat dimatikan). Simpan
+  sebagai PDF lewat dialog cetak peramban (Ctrl+P, tujuan "Simpan sebagai PDF").
+  Pemotongan halaman dihitung dari perkiraan tinggi blok dan sengaja hati-hati,
+  jadi sebagian halaman menyisakan ruang kosong di bawah. Yang dicegah adalah
+  blok yang terpotong atau judul yang tertinggal sendirian.
+
+## Pengaturan surat
+
+Dibuka dari tombol **Pengaturan surat** di daftar penawaran. Yang dapat
+diatur: awalan nomor, masa berlaku dan PPN bawaan, kota, alamat kop, nama dan
+jabatan penandatangan, perihal, kalimat pembuka dan penutup, "Tentang
+EQOHSEE", judul sampul, panel jaminan, ruang lingkup, yang tidak termasuk,
+ketentuan (satu baris "Istilah | isi" per butir), cara pembayaran, langkah
+sesudah disetujui, catatan kaki, dan tiga sakelar (rekening bank, kolom
+persetujuan pembeli, biaya pemeliharaan otomatis). Kata ganti seperti
+`{nama}`, `{perusahaan}`, `{nomor}`, `{berlaku}`, `{total}`, dan `{jam}` diisi
+saat surat dicetak; yang salah ketik dibiarkan apa adanya supaya terlihat.
+
+- Bawaannya hanya memuat fakta yang memang dijalankan sistem. **Jaminan, ruang
+  lingkup, dan yang tidak termasuk kosong secara bawaan**, dan bagian yang
+  kosong tidak dicetak. Surat bernomor dapat ditagih penerimanya, jadi janji
+  garansi, waktu pengerjaan, dan dana kembali adalah keputusan pemilik usaha,
+  bukan teks dari kami.
+- Tombol **Isi kolom kosong dengan contoh** mengisi kolom yang masih kosong
+  dengan teks contoh, termasuk angka seperti masa garansi dan lama pengerjaan.
+  Angka itu contoh, bukan fakta tentang usaha Anda. Tidak ada yang tersimpan
+  sampai Simpan ditekan, dan kolom yang sudah terisi tidak diubah.
+- Batas: catatan kaki 160 karakter, jaminan paling banyak 4 butir, langkah
+  paling banyak 5 butir. Batas ini menjaga isi tetap muat di kertas.
+- Surat yang sudah bernomor memakai pengaturan terbaru setiap kali dicetak,
+  kecuali kalimat yang ditulis khusus pada surat itu.
+
+## Faktur dan kwitansi
+
+Halaman cetak faktur (`/bayar/{token}/faktur`) dirombak memakai kop yang sama
+dengan surat penawaran: logo, kontur tambang, kontak berlabel, alamat kantor,
+jumlah terbilang, stempel status, kode QR pembayaran, dan kaki halaman. Kop
+datang dari satu sumber (`App\Support\KopSurat`), jadi faktur dan surat tidak
+pernah menyebut kontak yang berbeda.
+
+- Alamat kantor dan catatan kaki diambil dari Pengaturan surat.
+- Surel dan WhatsApp dari `PEMBELIAN_EMAIL` dan `PEMBELIAN_WHATSAPP`; isi `-`
+  untuk menyembunyikan salah satunya.
+- Rekening dari `BANK_NAMA`, `BANK_REKENING`, `BANK_ATAS_NAMA`. Rekening pada
+  surat penawaran hanya tercetak bila `BANK_REKENING` terisi dan sakelar
+  rekening di Pengaturan surat menyala.
+- Masa berlaku tagihan tetap mengikuti `PEMBELIAN_KEDALUWARSA_JAM`.
+
+## Dialog konfirmasi menutup dengan Esc
+
+Komponen Dialog bersama (dipakai di banyak layar) tidak menutup dengan Esc
+selama dialognya tidak punya kolom isian: fokus tertinggal di tombol di balik
+latar, dan tombol itu bukan turunan dialog, jadi tekan Esc tidak sampai ke
+dialog. Kini fokus pindah ke dalam dialog saat terbuka, Tab berputar di
+dalamnya, Esc menutup, dan fokus kembali ke tombol yang membukanya. Perubahan
+ini berlaku untuk semua dialog konfirmasi di aplikasi, bukan hanya layar
+penawaran.
+
+## Pengujian
+
+- `PenawaranTest` dan `TerbilangTest` (88 uji): perhitungan, penomoran, status,
+  hak akses, pengaturan surat, dan isi cetakan.
+- `HalamanCetakTest` (13 uji) dan `PenawaranPratinjauTest` (3 uji) menjalankan
+  kode TypeScript pembagi halaman dan pratinjau harga lewat Node 22.6 atau yang
+  lebih baru. Tanpa Node itu, uji dilewati, bukan gagal.
+- Uji penjaga lama yang ikut disesuaikan: butir menu Penjualan
+  (`TagihanPelangganTest`); daftar migrasi yang dapat dibalik
+  (`BalikMigrasiPortingTest`, kini memuat migrasi Update 44 dan 45, yang
+  sebelumnya belum terdaftar); tabel yang boleh kosong pada data contoh
+  (`CakupanDataContohTest`: surat penawaran milik penjual dan nomornya resmi,
+  jadi data contoh tidak boleh menerbitkannya); kop cetak (`KopSetiapLaporanTest`:
+  faktur dan surat penawaran memakai `KopEqohsee`, dan kini dijaga tetap
+  memasangnya); pemindai label kendali (`LapanganTest`: kendali di dalam
+  `<Isian>` yang memasang `:id="id"` dianggap berlabel).
+- `BalikMigrasiPortingTest` dijalankan juga pada MySQL 8.0 dan menemukan dua
+  `down()` lama yang gagal di sana: `2026_11_28_100002_pembelian_langganan_dan_gerbang`
+  dan `2026_12_02_100001_anggota_kupon_personal` membuang indeks gabungan
+  sebelum kunci asingnya, padahal MySQL memakai indeks itu untuk kuncinya.
+  Urutannya kini kunci, indeks, kolom. Hanya `down()` yang berubah, `up()`
+  tidak, jadi deploy biasa tidak terpengaruh.
+
+## Sesudah deploy
+
+1. Buka **Penjualan › Penawaran harga** (atau Pembelian › Penawaran), buat satu
+   draf dengan satu modul, lalu tekan **Cetak surat**. Periksa sampul, rincian
+   investasi, dan lembar persetujuan, lalu simpan sebagai PDF.
+2. Di **Pengaturan surat**, isi **Alamat pada kop**, **Nama penandatangan**,
+   dan jabatannya. Nama penandatangan kosong secara bawaan.
+3. Pastikan `.env` berisi `PEMBELIAN_WHATSAPP`, `PEMBELIAN_EMAIL`, `BANK_NAMA`,
+   `BANK_REKENING`, dan `BANK_ATAS_NAMA`. Kontak yang kosong tidak dicetak, dan
+   tanpa `BANK_REKENING` rekening tidak muncul di surat.
+4. Tentukan sendiri jaminan, ruang lingkup, dan yang tidak termasuk. Tombol
+   contoh hanya titik awal: ganti angkanya dengan yang sanggup Anda penuhi.
+5. Buka satu faktur dari Penjualan › Tagihan masuk (tautan Cetak) dan periksa
+   kopnya.
+
 # Update 44 — Energi & Karbon: laporan tidak lagi "TIDAK COCOK" di MySQL, pengingat tenggat tidak menumpuk, galat data contoh terbaca
 
 ```bash

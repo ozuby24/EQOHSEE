@@ -63,7 +63,26 @@ class KopSetiapLaporanTest extends TestCase
            perusahaan pelanggan di atasnya justru salah — yang menagih
            adalah EQOHSEE, dan identitasnya sudah menjadi kepala faktur. */
         'Faktur' => 'faktur penjual EQOHSEE, kepala dokumen = identitas penjual, bukan kop perusahaan pemakai',
+
+        /* Surat penawaran harga EQOHSEE kepada calon pembeli (Update 45):
+           dokumen penjual yang sama jenisnya dengan faktur, dan membawa
+           kop yang sama (KopEqohsee). Penerimanya belum tentu pengguna
+           aplikasi, jadi tidak ada perusahaan pemakai yang kop-nya dapat
+           dipasang. */
+        'Penawaran' => 'surat penawaran penjual EQOHSEE, kepala dokumen = identitas penjual, bukan kop perusahaan pemakai',
     ];
+
+    /**
+     * Dokumen penjual dikecualikan dari KopCetak, bukan dari kop.
+     *
+     * Pengecualian di atas hanya sah selama halamannya memasang kop
+     * penjual. Tanpa pasangan ini, faktur atau surat penawaran yang
+     * kehilangan KopEqohsee akan keluar tanpa kepala dokumen sama
+     * sekali, dan tidak ada uji lain yang memberitahu.
+     *
+     * @var list<string>
+     */
+    private const DOKUMEN_PENJUAL = ['Faktur', 'Penawaran'];
 
     /* ═══════════ sisi tampilan ═══════════ */
 
@@ -86,6 +105,25 @@ class KopSetiapLaporanTest extends TestCase
         $this->assertSame([], $tanpa,
             "Halaman cetak berikut tidak memasang KopCetak:\n  ".implode("\n  ", $tanpa)
             ."\nLembar yang keluar tanpa kop tidak dapat dipakai sebagai dokumen terkendali.");
+    }
+
+    public function test_dokumen_penjual_memasang_kop_eqohsee(): void
+    {
+        $tanpa = [];
+
+        foreach (self::DOKUMEN_PENJUAL as $nama) {
+            $berkas = resource_path("js/Pages/Print/{$nama}.vue");
+
+            $this->assertFileExists($berkas, "{$nama} terdaftar sebagai dokumen penjual tetapi halamannya tidak ada.");
+
+            if (!str_contains((string) file_get_contents($berkas), 'KopEqohsee')) {
+                $tanpa[] = $nama;
+            }
+        }
+
+        $this->assertSame([], $tanpa,
+            "Dokumen penjual berikut tidak memasang KopEqohsee:\n  ".implode("\n  ", $tanpa)
+            ."\nDikecualikan dari KopCetak bukan berarti boleh tanpa kop.");
     }
 
     /**

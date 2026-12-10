@@ -3733,3 +3733,49 @@ html:has(.jual-lugas){scroll-behavior:smooth;scroll-padding-top:5.5rem}
 :root[data-tema="gelap"] .eq-tombol-hapus:hover{background:#2C1315;border-color:#8A2F33}
 :root[data-tema="gelap"] .eq-tombol-hantu{color:#9FB0B6}
 :root[data-tema="gelap"] .eq-tombol-hantu:hover{color:#E8F0F2;background:#1A272C}
+
+
+/* ═══════════════════════════════════════════════════════════
+   PENAWARAN HARGA - layar penjual
+   ═══════════════════════════════════════════════════════════
+
+   Keping status membawa ARTI: draf abu, terkirim hijau-biru merek,
+   disetujui hijau, ditolak merah, kedaluwarsa kuning tua. Katanya ikut
+   tertulis, jadi warna bukan satu-satunya penanda. Tiap nada diukur
+   terhadap latar tipisnya sendiri (teks minimal 6:1 di mode terang). */
+.pnw-keping{display:inline-flex;align-items:center;border-radius:6px;border:1px solid transparent;
+  padding:3px 8px;font-size:11px;font-weight:700;line-height:1.3;white-space:nowrap}
+.pnw-keping-draf{color:#44403C;background:#F5F5F4;border-color:#E7E5E4}
+.pnw-keping-terkirim{color:#0F5F59;background:#E6F4F1;border-color:#BFE3DD}
+.pnw-keping-disetujui{color:#166534;background:#E8F7ED;border-color:#BBE5C8}
+.pnw-keping-ditolak{color:#9B1C1C;background:#FDECEC;border-color:#F5C2C2}
+.pnw-keping-kedaluwarsa{color:#8A4A06;background:#FDF2DE;border-color:#F3D9A4}
+
+:root[data-tema="gelap"] .pnw-keping-draf{color:#C4D2D7;background:#1F2B30;border-color:#2C3C43}
+:root[data-tema="gelap"] .pnw-keping-terkirim{color:#7FE0D2;background:#12302D;border-color:#1F5A53}
+:root[data-tema="gelap"] .pnw-keping-disetujui{color:#86EFAC;background:#12341F;border-color:#1F6B3A}
+:root[data-tema="gelap"] .pnw-keping-ditolak{color:#FCA5A5;background:#3B1D21;border-color:#6B2A31}
+:root[data-tema="gelap"] .pnw-keping-kedaluwarsa{color:#FCD34D;background:#3A2D12;border-color:#6B5320}
+
+/* Tautan di daftar dan rincian. #0F766E di atas putih 5,5:1; pasangan
+   gelapnya yang lebih terang, supaya tidak jatuh di bawah 4,5:1 pada
+   kartu #141F23. */
+.pnw-tautan{color:#0F766E;font-weight:600}
+.pnw-tautan:hover{text-decoration:underline}
+:root[data-tema="gelap"] .pnw-tautan{color:#5EEAD4}
+
+/* Tautan atau tombol teks yang berdiri sendiri (bukan di dalam kalimat):
+   area sentuhnya diperluas ke sekitar 26px di layar lebar dan 44px di layar
+   sempit (WCAG 2.5.8 meminta 24px). Padding diimbangi margin negatif, jadi
+   tata letak tidak bergeser; yang bertambah hanya luas yang dapat ditekan. */
+.pnw-sentuh{display:inline-block;padding-block:5px;margin-block:-5px}
+@media (max-width:767px){.pnw-sentuh{padding-block:13px;margin-block:-13px}}
+
+/* Daftar produk yang dapat digulir di formulir: batas tingginya supaya
+   formulir tidak memanjang oleh puluhan modul, dan dapat difokus supaya
+   papan ketik dapat menggulirnya. */
+.pnw-katalog{max-height:340px;overflow-y:auto;overscroll-behavior:contain}
+.pnw-katalog:focus-visible{outline:2px solid var(--eq-aksen,#13806B);outline-offset:-2px}
+
+/* Kolom angka isian: rata kanan dan tidak melompat saat berubah. */
+.pnw-angka{text-align:right;font-variant-numeric:tabular-nums lining-nums}

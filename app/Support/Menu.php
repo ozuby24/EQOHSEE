@@ -61,6 +61,7 @@ final class Menu
         'Penjualan' => [
           ['Tagihan masuk', 'pembelian.daftar', 'pembelian/tagihan*', 'anggota.penjual'],
           ['Buat tagihan', 'pembelian.katalog', 'pembelian', 'anggota.penjual'],
+          ['Penawaran harga', 'pembelian.penawaran.daftar', 'pembelian/penawaran*', 'anggota.penjual'],
           ['Daftar harga', 'pembelian.produk', 'pembelian/produk*', 'anggota.penjual'],
         ],
       ],
@@ -1167,6 +1168,7 @@ final class Menu
         '' => [
           ['Katalog', 'pembelian.katalog', 'pembelian'],
           ['Tagihan', 'pembelian.daftar',  'pembelian/tagihan*'],
+          ['Penawaran', 'pembelian.penawaran.daftar', 'pembelian/penawaran*', true],
           /* Unsur keempat `true`: hanya untuk administrator. Tanpanya
              pengguna biasa melihat butir yang berujung 403 — halamannya
              sendiri menolak siapa pun selain admin. Bisa pula berupa nama

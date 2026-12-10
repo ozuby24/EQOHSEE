@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Anggota;
 use App\Http\Controllers\Controller;
 use App\Models\Pembelian\Pesanan;
 use App\Support\Gerbang\{EventBayar, Gerbang, ProsesBayar, Simulasi};
+use App\Support\{KopSurat, Terbilang};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -85,7 +86,6 @@ class BayarController extends Controller
         $lunas = $p->status === Pesanan::LUNAS;
         $bayar = $lunas ? $p->pembayaran->first() : null;
         $subtotal = (int) ($p->subtotal ?? $p->items->sum('subtotal'));
-        $kontak = config('pembelian.kontak');
 
         return Inertia::render('Print/Faktur', [
             'f' => [
@@ -110,12 +110,9 @@ class BayarController extends Controller
                     'email'      => $p->pembeli_email,
                     'telepon'    => $p->pembeli_telepon,
                 ],
-                'penjual' => [
-                    'nama'     => 'EQOHSEE',
-                    'situs'    => preg_replace('#^https?://#', '', rtrim((string) config('app.url'), '/')),
-                    'email'    => $kontak['email'] ?? null,
-                    'whatsapp' => $kontak['whatsapp'] ?? null,
-                ],
+                /* Kop yang sama dengan surat penawaran, dari satu sumber: dua dokumen
+                   EQOHSEE tidak boleh menyebut dua nomor WhatsApp yang berbeda. */
+                'penjual' => KopSurat::penjual(),
 
                 'items' => $p->items->map(fn ($i) => [
                     'nama' => $i->nama, 'jumlah' => (int) $i->jumlah,
@@ -127,9 +124,13 @@ class BayarController extends Controller
                 'dpp'       => (int) ($p->dpp ?? max(0, $subtotal - (int) $p->diskon)),
                 'ppn'       => (int) $p->ppn,
                 'total'     => (int) $p->total,
+                /* Nilai yang sama ditulis dengan kata, dari angka tersimpan di atas:
+                   angka yang diubah tangan sesudah dicetak tidak lolos tanpa terlihat. */
+                'terbilang' => Terbilang::rupiah((int) $p->total),
                 /* Belum PKP (anggota.ppn_aktif mati, A-07): faktur menyebut alasan
                    tidak adanya PPN, supaya bagian pajak pelanggan tidak bertanya. */
                 'pkp'       => (bool) config('anggota.ppn_aktif'),
+                'catatanKaki' => KopSurat::catatanKaki(),
                 /* Dicetak sebagai teks: faktur di atas kertas tidak dapat diklik,
                    dan bagian keuangan perlu tahu ke mana membayarnya. */
                 'bayarUrl'  => $p->bolehDibayar() ? route('pembelian.bayar', $p->token) : null,
