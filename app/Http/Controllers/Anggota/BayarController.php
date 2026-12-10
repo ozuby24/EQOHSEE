@@ -113,6 +113,9 @@ class BayarController extends Controller
                 /* Kop yang sama dengan surat penawaran, dari satu sumber: dua dokumen
                    EQOHSEE tidak boleh menyebut dua nomor WhatsApp yang berbeda. */
                 'penjual' => KopSurat::penjual(),
+                /* Penandatangan yang sama dengan surat penawaran: stempel dan tanda tangan Eqohsee
+                   dibubuhkan sistem, bukan diketik per tagihan. */
+                'penandatangan' => KopSurat::penandatangan(),
 
                 'items' => $p->items->map(fn ($i) => [
                     'nama' => $i->nama, 'jumlah' => (int) $i->jumlah,

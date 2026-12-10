@@ -602,6 +602,8 @@ class PenawaranController extends Controller
             'tampilkan_rekening'    => ['required', 'boolean'],
             'lembar_persetujuan'    => ['required', 'boolean'],
             'sertakan_pemeliharaan' => ['required', 'boolean'],
+            /* `sometimes`: kiriman dari layar yang lebih lama tidak membawanya, dan nilai tersimpan dibiarkan. */
+            'ttd_otomatis'          => ['sometimes', 'boolean'],
             'ppn_persen'            => ['required', 'numeric', 'min:0', 'max:100'],
             /* Dicetak di kaki setiap halaman, di sisi kiri nomor halaman: lebih dari
                dua baris kecil tidak muat di kaki dan akan terpotong. */
@@ -612,6 +614,10 @@ class PenawaranController extends Controller
 
         foreach (['tampilkan_rekening', 'lembar_persetujuan', 'sertakan_pemeliharaan'] as $kunci) {
             $d[$kunci] = $d[$kunci] ? '1' : '0';
+        }
+
+        if (array_key_exists('ttd_otomatis', $d)) {
+            $d['ttd_otomatis'] = $d['ttd_otomatis'] ? '1' : '0';
         }
 
         /* "11", bukan "11.00": angka ini muncul di layar dan di surat. */
@@ -740,10 +746,7 @@ class PenawaranController extends Controller
                 : null,
 
             'penjual' => KopSurat::penjual(),
-            'penandatangan' => [
-                'nama'    => $set['penandatangan_nama'] !== '' ? $set['penandatangan_nama'] : null,
-                'jabatan' => $set['penandatangan_jabatan'] !== '' ? $set['penandatangan_jabatan'] : null,
-            ],
+            'penandatangan' => KopSurat::penandatangan(),
             'catatanKaki'       => KopSurat::catatanKaki(),
             'lembarPersetujuan' => PengaturanPenawaran::aktif($set, 'lembar_persetujuan'),
         ];
