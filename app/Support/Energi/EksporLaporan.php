@@ -27,6 +27,7 @@ final class EksporLaporan
             'json' => response()->json(['laporan' => [
                 'templat' => $l->templat, 'judul' => $l->judul, 'versi' => $l->versi, 'status' => $l->status,
                 'nomor_dokumen' => $l->nomor_dokumen, 'hash_snapshot' => $l->hash_snapshot,
+                'hash_metode' => SegelSnapshot::METODE,
             ], 'snapshot' => $s], 200, ['Content-Disposition' => 'attachment; filename="'.$nama.'.json"'],
                 JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
             'csv' => Ekspor::csv($nama, ['Scope', 'Sumber', 'Kelompok', 'Energi', 'Jumlah', 'Satuan', 'GJ',
@@ -49,6 +50,7 @@ final class EksporLaporan
             ['Laporan', $l->judul], ['Nomor dokumen', $l->nomor_dokumen], ['Versi', $l->versi], ['Status', $l->status],
             ['Perusahaan', $s['perusahaan']['nama'] ?? ''], ['Periode', implode(' s.d. ', $s['periode'] ?? [])],
             ['Dasar', $s['dasar'] ?? ''], ['Set GWP', $s['gwp_set'] ?? ''], ['Hash snapshot (SHA-256)', $l->hash_snapshot],
+            ['Metode hash', SegelSnapshot::METODE],
             [],
             ['Energi total (GJ)', $r['gj'] ?? null], ['Energi total (TOE)', $r['toe'] ?? null], ['Energi (SBM)', $s['sbm'] ?? null],
             ['Scope 1 (tCO2e)', $r['s1'] ?? null], ['Scope 2 location-based (tCO2e)', $r['s2_lb'] ?? null],

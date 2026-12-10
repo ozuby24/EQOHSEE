@@ -78,11 +78,15 @@ return new class extends Migration
         });
 
         Schema::table('beli_pesanan', function (Blueprint $t) {
+            /* MySQL memakai indeks gabungan (langganan_id, ...) sebagai
+               indeks kunci asing langganan_id, jadi indeks itu tidak dapat
+               dibuang selama kuncinya masih ada. Kunci dibuang dulu, baru
+               indeks, baru kolomnya. */
+            $t->dropForeign(['langganan_id']);
             $t->dropIndex(['langganan_id', 'jenis_tagihan', 'periode_mulai']);
             $t->dropUnique(['ref_gerbang']);
-            $t->dropConstrainedForeignId('langganan_id');
             $t->dropConstrainedForeignId('user_id');
-            $t->dropColumn(['jenis_tagihan', 'periode_mulai', 'periode_akhir', 'rencana', 'subtotal',
+            $t->dropColumn(['langganan_id', 'jenis_tagihan', 'periode_mulai', 'periode_akhir', 'rencana', 'subtotal',
                 'diskon', 'dpp', 'ppn', 'gerbang', 'ref_gerbang', 'url_bayar']);
         });
 

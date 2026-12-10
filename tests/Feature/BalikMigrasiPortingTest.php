@@ -67,6 +67,10 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_04_000001_ohsec_statistik',
         // Update 41: MOHIS (kesehatan kerja tambang) — tabel mohis_*, users.mohis_role, stat_pak.asal_ref.
         '2026_12_07_000001_mohis',
+        // Update 44: hash laporan energi/GRK utuh di MySQL (migrasi data; down() sengaja kosong).
+        '2026_12_09_000001_energi_segel_hash_kanonik',
+        // Update 45: surat penawaran harga, tabel beli_penawaran dan beli_penawaran_item.
+        '2026_12_10_100001_penawaran_harga',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -81,6 +85,8 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertFalse(Schema::hasTable('mohis_jejak'));
         $this->assertFalse(Schema::hasColumn('users', 'mohis_role'));
         $this->assertFalse(Schema::hasTable('stat_pak'));
+        $this->assertFalse(Schema::hasTable('beli_penawaran_item'));
+        $this->assertFalse(Schema::hasTable('beli_penawaran'));
 
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
         $this->assertTrue(Schema::hasColumn('mnr_alur', 'ditugaskan_user_id'));
@@ -133,5 +139,8 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasTable('propertia_peta'));
         $this->assertTrue(Schema::hasColumn('propertia_foto', 'publikasi'));
         $this->assertTrue(Schema::hasTable('crocolie_iklan'));
+        $this->assertTrue(Schema::hasTable('beli_penawaran'));
+        $this->assertTrue(Schema::hasTable('beli_penawaran_item'));
+        $this->assertTrue(Schema::hasColumn('beli_penawaran_item', 'harga_disesuaikan'));
     }
 }

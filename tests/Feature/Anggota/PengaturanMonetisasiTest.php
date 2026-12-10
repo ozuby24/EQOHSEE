@@ -145,6 +145,7 @@ class PengaturanMonetisasiTest extends TestCase
                 ->where('f.judul', 'Faktur')
                 ->where('f.nomor', $p->no_pesanan)
                 ->where('f.total', (int) $p->total)
+                ->where('f.terbilang', \App\Support\Terbilang::rupiah((int) $p->total))
                 ->where('f.lunas', false)
                 ->where('f.pembayaran', null)
                 ->where('f.jenis', 'Langganan baru'));

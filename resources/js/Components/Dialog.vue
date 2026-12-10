@@ -83,13 +83,61 @@ const bolehLanjut = computed(() => {
   return true;
 });
 
+const panel = ref<HTMLElement | null>(null);
+
+/** Yang berfokus sebelum dialog dibuka: ke sanalah fokus kembali saat dialog ditutup. */
+let pemicu: HTMLElement | null = null;
+
 watch(() => props.terbuka, async (buka) => {
-  if (!buka) return;
+  if (!buka) {
+    const asal = pemicu;
+    pemicu = null;
+    await nextTick();
+    if (asal && asal.isConnected) asal.focus({ preventScroll: true });
+    return;
+  }
+
+  pemicu = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   nilai.value = props.tegasNama ? '' : (props.isianNilai ?? '');
   await nextTick();
-  kolom.value?.focus();
-  if (props.isianBaca) (kolom.value as HTMLInputElement | null)?.select();
+
+  if (kolom.value) {
+    kolom.value.focus();
+    if (props.isianBaca) (kolom.value as HTMLInputElement | null)?.select();
+  } else {
+    /* Penegasan tanpa kolom isian: fokus ke kotak dialog. Tanpa ini fokus
+       tertinggal di tombol di balik latar, dan Esc tidak pernah sampai ke
+       dialog karena tombol itu bukan turunannya. */
+    panel.value?.focus();
+  }
 });
+
+/* Tab berputar di dalam dialog (aria-modal): tidak lari ke halaman di belakangnya. */
+function putarFokus(e: KeyboardEvent) {
+  const p = panel.value;
+  if (!p) return;
+
+  /* Kolom yang hanya dibaca (isianBaca) tetap dapat difokus, jadi tetap ikut berputar. */
+  const dapat = [...p.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href]')]
+    .filter((el) => !(el as HTMLButtonElement).disabled);
+
+  if (!dapat.length) {
+    e.preventDefault();
+    return;
+  }
+
+  const awal = dapat[0];
+  const akhir = dapat[dapat.length - 1];
+  const aktif = document.activeElement;
+
+  if (e.shiftKey && (aktif === awal || aktif === p)) {
+    e.preventDefault();
+    akhir.focus();
+  } else if (!e.shiftKey && aktif === akhir) {
+    e.preventDefault();
+    awal.focus();
+  }
+}
 
 function lanjut() {
   if (!bolehLanjut.value || props.sibuk) return;
@@ -118,9 +166,10 @@ const kelasKolom =
   <div v-if="terbuka"
        class="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4"
        role="dialog" aria-modal="true" :aria-label="judul"
-       @click.self="emit('batal')" @keydown.esc="emit('batal')">
+       @click.self="emit('batal')" @keydown.esc="emit('batal')" @keydown.tab="putarFokus">
 
-    <div class="w-full max-w-md rounded-2xl bg-white shadow-xl border border-stone-100 p-5">
+    <div ref="panel" tabindex="-1"
+         class="w-full max-w-md rounded-2xl bg-white shadow-xl border border-stone-100 p-5 focus:outline-none">
       <h3 class="text-[15px] font-bold text-cam-ink">{{ judul }}</h3>
 
       <p v-if="pesan" class="mt-2 text-[12.5px] leading-relaxed text-stone-600 whitespace-pre-line">{{ pesan }}</p>

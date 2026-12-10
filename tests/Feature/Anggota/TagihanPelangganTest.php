@@ -147,7 +147,7 @@ class TagihanPelangganTest extends TestCase
         $grup = array_column($menu['grup'], 'nama');
         $this->assertContains('Penjualan', $grup);
         $this->assertNotContains('Akun & langganan', $grup);
-        $this->assertSame(['Tagihan masuk', 'Buat tagihan', 'Daftar harga'],
+        $this->assertSame(['Tagihan masuk', 'Buat tagihan', 'Penawaran harga', 'Daftar harga'],
             array_column(collect($menu['grup'])->firstWhere('nama', 'Penjualan')['butir'], 'label'));
     }
 

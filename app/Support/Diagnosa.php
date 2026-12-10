@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\{Certificate, Company, User};
+use App\Support\Energi\SegelSnapshot;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{Cache, DB, Schema};
 use Illuminate\Support\Str;
@@ -166,6 +167,7 @@ final class Diagnosa
 
             /* ── keutuhan data ── */
             'nomor-kembar'   => fn () => self::nomorKembar(),
+            'segel-laporan-energi' => fn () => self::segelLaporanEnergi(),
             'tanpa-pemilik'  => fn () => self::tanpaPemilik(),
             'pengguna-yatim' => fn () => self::penggunaYatim(),
             'tertahan'       => fn () => self::tertahan(),
@@ -1313,6 +1315,78 @@ final class Diagnosa
                   .'catat penggantiannya. Penomoran sekarang sudah melanjutkan dari yang '
                   .'tertinggi, jadi kejadian ini tidak akan berulang.',
         ];
+    }
+
+    /**
+     * Segel hash laporan energi/GRK yang sudah terbit.
+     *
+     * Laporan terbit membawa SHA-256 snapshot-nya, dan lembar cetaknya
+     * menandai "TIDAK COCOK" bila hitungan ulang berbeda. Tanda itu hanya
+     * terlihat oleh orang yang membuka lembar cetak satu per satu, dan yang
+     * melihatnya pertama adalah pembaca laporan, bukan administrator. Di sini
+     * semuanya dihitung sekaligus.
+     *
+     * Di MySQL sebelum Update 44 SEMUA laporan terbit gagal pemeriksaan ini:
+     * kolom JSON-nya menulis ulang kunci dan bilangan desimal snapshot. Di
+     * mesin lain ketidakcocokan berarti isi snapshot benar-benar berubah.
+     */
+    private static function segelLaporanEnergi(): array
+    {
+        $judul = 'Segel laporan energi & GRK';
+
+        if (!Schema::hasTable('energi_laporan')) {
+            return self::lewat('Keutuhan data', $judul, 'tabel tidak ada');
+        }
+
+        $rusak = SegelSnapshot::tidakCocok();
+
+        if ($rusak === []) {
+            return [
+                'kelompok' => 'Keutuhan data',
+                'judul'    => $judul,
+                'keadaan'  => self::AMAN,
+                'nilai'    => 'semua cocok',
+                'uraian'   => 'Hash SHA-256 setiap laporan energi/GRK yang terbit cocok dengan snapshot yang tersimpan.',
+                'tindakan' => null,
+            ];
+        }
+
+        $kolomJson = self::snapshotMasihJson();
+
+        return [
+            'kelompok' => 'Keutuhan data',
+            'judul'    => $judul,
+            'keadaan'  => self::GAWAT,
+            'nilai'    => count($rusak).' laporan · '
+                .implode(', ', array_map(fn ($r) => $r['judul'].' v'.$r['versi'], array_slice($rusak, 0, 3))),
+            'uraian'   => 'Hash yang dicatat saat terbit tidak lagi cocok dengan snapshot-nya, dan lembar cetak '
+                .'laporan itu menampilkan "TIDAK COCOK" kepada siapa pun yang membacanya. '
+                .($kolomJson
+                    ? 'Penyebabnya kolom JSON MySQL, yang menulis ulang kunci dan bilangan desimal isi snapshot '
+                      .'waktu menyimpan.'
+                    : 'Isi snapshot berubah sejak laporan terbit, atau tidak lagi terbaca.'),
+            'tindakan' => $kolomJson
+                ? 'Jalankan "php artisan migrate --force" (migrasi 2026_12_09_000001): kolom snapshot menjadi '
+                  .'teks dan laporan lama disegel ulang, tiap penyegelan tercatat di Log Aktivitas.'
+                : 'Cari tahu siapa yang mengubahnya lewat Log Aktivitas dan cadangan basis data. Bila angkanya '
+                  .'memang harus diperbarui, buat versi baru lewat "Buat versi baru"; jangan menyunting snapshot.',
+        ];
+    }
+
+    /** MySQL sungguhan yang kolom snapshot laporan energinya masih bertipe JSON. */
+    private static function snapshotMasihJson(): bool
+    {
+        if (!SegelSnapshot::mesinMenormalkanJson()) {
+            return false;
+        }
+
+        $kolom = DB::selectOne(
+            'select data_type as tipe from information_schema.columns
+              where table_schema = database() and table_name = ? and column_name = ?',
+            ['energi_laporan', 'snapshot'],
+        );
+
+        return strtolower((string) ($kolom->tipe ?? '')) === 'json';
     }
 
     /**

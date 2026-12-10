@@ -27,9 +27,13 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('anggota_kupon', function (Blueprint $t) {
+            /* MySQL memakai indeks gabungan (company_id, berakhir) sebagai
+               indeks kunci asingnya, jadi indeks itu tidak dapat dibuang
+               selama kuncinya masih ada. Kunci dibuang dulu, baru indeks,
+               baru kolomnya. */
+            $t->dropForeign(['company_id']);
             $t->dropIndex(['company_id', 'berakhir']);
-            $t->dropConstrainedForeignId('company_id');
-            $t->dropColumn('asal');
+            $t->dropColumn(['company_id', 'asal']);
         });
     }
 };

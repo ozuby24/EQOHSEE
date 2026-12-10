@@ -190,6 +190,15 @@ class CakupanDataContohTest extends TestCase
 
         'beli_produk'              => 'katalog jual, master milik penjual',
 
+        /* Surat penawaran harga (Update 45). Milik penjual, bukan milik
+           perusahaan mana pun: tabelnya tanpa company_id, jadi data contoh
+           tidak punya cara menandai mana yang miliknya untuk dihapus lagi.
+           Nomornya juga nomor surat resmi yang berurut per tahun; data
+           contoh yang menerbitkannya akan menghabiskan nomor 001 dan
+           seterusnya dari surat yang sungguh dikirim ke calon pembeli. */
+        'beli_penawaran'           => 'surat penawaran milik penjual, tanpa company_id; nomor suratnya resmi dan tidak boleh dihabiskan data contoh',
+        'beli_penawaran_item'      => 'butir surat penawaran, ikut induknya',
+
         /* Membership EQOHSEE Cloud (Update 28). Paket, matriks hak, dan
            promosi iklan bawaan diterbitkan `anggota:paket`, bukan data
            contoh; langganan, riwayat, add-on, mitra, webhook, statistik

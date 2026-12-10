@@ -307,15 +307,25 @@ class LapanganTest extends TestCase
             preg_match_all('/<(?:label\b[^>]*\bfor|Medan\b[^>]*\buntuk)="([^"]+)"/', $isi, $cocok);
             $berpasangan = array_flip($cocok[1]);
 
+            /* <Isian> (Components/Penawaran/Isian.vue) juga menggambar
+               <label :for="id"> di atas slotnya dan menyerahkan `id` itu
+               lewat slot. Kendali di dalamnya sah bila memakainya
+               (`:id="id"`); kendali yang tidak memasang id dari slot
+               tetap dilaporkan, sebab labelnya tidak terhubung ke mana
+               pun. `id` pada Isian sering dirangkai (`:id="`x-${kunci}`"`),
+               jadi dicocokkan lewat slotnya, bukan lewat nilai id statis. */
             $dalamLabel = 0;
+            $dalamIsian = 0;
             $tanda = preg_split(
-                '/(<label\b|<\/label>|<input\b[^>]*>|<select\b[^>]*>)/',
+                '/(<label\b|<\/label>|<Isian\b|<\/Isian>|<input\b[^>]*>|<select\b[^>]*>)/',
                 $isi, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_OFFSET_CAPTURE,
             );
 
             foreach ($tanda as [$potong, $pos]) {
                 if (str_starts_with($potong, '<label')) { $dalamLabel++; continue; }
                 if (str_starts_with($potong, '</label>')) { $dalamLabel = max(0, $dalamLabel - 1); continue; }
+                if (str_starts_with($potong, '<Isian')) { $dalamIsian++; continue; }
+                if (str_starts_with($potong, '</Isian>')) { $dalamIsian = max(0, $dalamIsian - 1); continue; }
 
                 $adalahInput  = str_starts_with($potong, '<input');
                 $adalahSelect = str_starts_with($potong, '<select');
@@ -324,6 +334,8 @@ class LapanganTest extends TestCase
                 if ($dalamLabel > 0) continue;
                 if ($adalahInput && !str_contains($potong, 'type="date"')) continue;
                 if (preg_match('/aria-label|placeholder=|title=/', $potong)) continue;
+
+                if ($dalamIsian > 0 && str_contains($potong, ':id="id"')) continue;
 
                 if (preg_match('/\bid="([^"]+)"/', $potong, $id)
                     && isset($berpasangan[$id[1]])) continue;

@@ -504,6 +504,9 @@ final class RuteInertia
         'pembelian.katalog',
         'pembelian.produk',
         'pembelian.daftar',
+        'pembelian.penawaran.daftar',
+        'pembelian.penawaran.baru',
+        'pembelian.penawaran.pengaturan',
 
         /* Etalase publik. Di luar grup auth, jadi uji "lupa didaftarkan"
            tidak akan menemukannya sendiri — ia hanya memeriksa rute
