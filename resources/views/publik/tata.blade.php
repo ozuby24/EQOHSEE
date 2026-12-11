@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 @php
     /* Tata letak halaman terbuka berisi bacaan: Panduan dan halaman
-       kepercayaan (PASANG Update 46).
+       kepercayaan (PASANG Update 48).
 
        Blade biasa, bukan Inertia, dengan sengaja. Halaman ini harus utuh
        dari SATU permintaan HTTP: perayap, pratinjau tautan, dan pembaca

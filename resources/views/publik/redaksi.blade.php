@@ -2,7 +2,7 @@
 
 {{-- Kebijakan redaksi. Setiap kalimat di sini adalah janji yang harus
      benar di lapangan: pemilik wajib benar-benar menyunting tulisan
-     sebelum terbit (lihat PASANG.md, Update 46). --}}
+     sebelum terbit (lihat PASANG.md, Update 48). --}}
 
 @section('isi')
 <section class="pb-sampul" aria-labelledby="pb-judul">

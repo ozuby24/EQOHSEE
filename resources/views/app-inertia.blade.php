@@ -171,7 +171,7 @@
 
 @inertia
 
-{{-- Ringkasan tanpa JavaScript (PASANG Update 46).
+{{-- Ringkasan tanpa JavaScript (PASANG Update 48).
 
      Aplikasi ini tidak punya SSR: tanpa JavaScript, <div id="app"> kosong,
      dan perayap atau pembaca yang tidak menjalankan skrip hanya melihat

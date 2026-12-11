@@ -41,10 +41,12 @@ import PrintShell from '../../Components/PrintShell.vue';
 import Lembar from '../../Components/Cetak/Lembar.vue';
 import KopEqohsee from '../../Components/Cetak/KopEqohsee.vue';
 import KonturCetak from '../../Components/Cetak/KonturCetak.vue';
+import TandaTangan from '../../Components/Cetak/TandaTangan.vue';
 import { atas, bagiHalaman, ikatSatuan, jumlahBaris, type Blok } from '../../halamanCetak';
 import { rincianBertingkat } from '../../hargaBertingkat';
 import { kakiKontak, TINGGI_KOP_RINGKAS } from '../../kopCetak';
 import { rupiah } from '../../penawaran';
+import { GARIS_TTD, susunanPenutup } from '../../tandaTangan';
 
 defineOptions({ layout: BlankLayout });
 
@@ -72,7 +74,7 @@ interface Cetak {
   ruangLingkup: string[]; syarat: Pasangan[]; pembayaran: string[]; catatan: string[];
   rekening: { bank: string | null; nomor: string; atasNama: string | null } | null;
   penjual: { nama: string; situs: string; email: string | null; whatsapp: string | null; alamat: string | null };
-  penandatangan: { nama: string | null; jabatan: string | null };
+  penandatangan: { nama: string | null; jabatan: string | null; otomatis: boolean };
   catatanKaki: string | null; lembarPersetujuan: boolean;
 }
 
@@ -357,10 +359,19 @@ const kalimatSetuju = computed(() => ikatSatuan(
   `Dengan menandatangani kolom di sebelah kanan, ${usaha.value} menyetujui penawaran ${props.p.nomor} senilai ${rupiah(props.p.total)} dan ketentuan yang tertulis di dalamnya.`,
 ));
 
+/**
+ * Susunan dua kolom penutup. Bila penandatangannya bernama sama dengan penjual
+ * ("Eqohsee" untuk EQOHSEE), baris nama penjual di atas tanda tangan hanya
+ * mengulang dan dilewati; tingginya pindah ke ruang stempel, sehingga garis
+ * kolom persetujuan pembeli di sebelahnya tetap sejajar.
+ */
+const ttd = computed(() => susunanPenutup(props.p.penandatangan, props.p.penjual.nama));
+
 function tinggiTtd(): number {
   const t = props.p.penandatangan;
-  const kiri = 3 + BARIS + BARIS + 15 + 0.3 + 1.2 + (t.nama ? BARIS : 0) + (t.jabatan ? BARIS : 0);
-  const kanan = props.p.lembarPersetujuan ? 3 + BARIS + BARIS + 15 + 0.3 + 1.2 + KECIL : 0;
+  const g = ttd.value;
+  const kiri = 3 + BARIS + (g.barisPenjual ? BARIS : 0) + g.ruangKiri + GARIS_TTD + (t.nama ? BARIS : 0) + (t.jabatan ? BARIS : 0);
+  const kanan = props.p.lembarPersetujuan ? 3 + BARIS + BARIS + g.ruangKanan + GARIS_TTD + KECIL : 0;
   /* Kalimat persetujuan: dua garis halus, jarak 3,4 mm di dalamnya, dan 3 mm sebelum kolom tanda tangan. */
   const setuju = props.p.lembarPersetujuan ? 0.26 + 3.4 + Math.max(1, baris(kalimatSetuju.value, 128)) * BARIS + 3.4 + 0.26 + 3 : 0;
 
@@ -908,18 +919,15 @@ const sel = (i: number) => cakupan.value[i];
                 <div class="pw-tanda-kolom" :class="{ 'pw-tanda-dua': props.p.lembarPersetujuan }">
                   <div>
                     <p>Hormat kami,</p>
-                    <p class="pw-ttd-org cp-display">{{ props.p.penjual.nama }}</p>
-                    <div class="pw-ttd-ruang"></div>
-                    <div class="pw-ttd-garis">
-                      <p v-if="props.p.penandatangan.nama" class="pw-tebal">{{ props.p.penandatangan.nama }}</p>
-                      <p v-if="props.p.penandatangan.jabatan">{{ props.p.penandatangan.jabatan }}</p>
-                    </div>
+                    <p v-if="ttd.barisPenjual" class="pw-ttd-org cp-display">{{ props.p.penjual.nama }}</p>
+                    <TandaTangan :nama="props.p.penandatangan.nama" :jabatan="props.p.penandatangan.jabatan"
+                                 :otomatis="props.p.penandatangan.otomatis" :ruang="ttd.ruangKiri" />
                   </div>
 
                   <div v-if="props.p.lembarPersetujuan">
                     <p>Menyetujui,</p>
                     <p class="pw-ttd-org cp-display">{{ usaha }}</p>
-                    <div class="pw-ttd-ruang"></div>
+                    <div class="pw-ttd-ruang" :style="{ height: `${ttd.ruangKanan}mm` }"></div>
                     <div class="pw-ttd-garis">
                       <p class="cp-kecil">Nama terang, jabatan, dan tanggal</p>
                     </div>

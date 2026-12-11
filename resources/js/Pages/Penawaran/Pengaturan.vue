@@ -41,6 +41,7 @@ interface Isi {
   tampilkan_rekening: boolean;
   lembar_persetujuan: boolean;
   sertakan_pemeliharaan: boolean;
+  ttd_otomatis: boolean;
 }
 
 type KunciTeks = {
@@ -77,6 +78,7 @@ const f = reactive<Isi>({
   tampilkan_rekening: tersimpan.tampilkan_rekening === '1',
   lembar_persetujuan: tersimpan.lembar_persetujuan === '1',
   sertakan_pemeliharaan: tersimpan.sertakan_pemeliharaan === '1',
+  ttd_otomatis: tersimpan.ttd_otomatis === '1',
 });
 
 /** Kolom kosong tetap kosong; angka kosong tidak diam-diam menjadi 0. */
@@ -107,6 +109,7 @@ function muatan() {
     tampilkan_rekening: f.tampilkan_rekening,
     lembar_persetujuan: f.lembar_persetujuan,
     sertakan_pemeliharaan: f.sertakan_pemeliharaan,
+    ttd_otomatis: f.ttd_otomatis,
   };
 }
 
@@ -118,6 +121,13 @@ const menyimpan = ref(false);
 const ringkasan = ref<HTMLElement | null>(null);
 
 const galat = computed<Record<string, string>>(() => props.errors ?? {});
+
+/** Nama penandatangan terisi dengan nama selain Eqohsee: goresan yang dicetak bukan milik orang itu. */
+const penandatanganLain = computed(() => {
+  const nama = f.penandatangan_nama.trim().toLocaleLowerCase('id');
+
+  return nama !== '' && nama !== 'eqohsee';
+});
 
 const LABEL: Record<string, string> = {
   awalan_nomor: 'Awalan nomor surat',
@@ -143,6 +153,7 @@ const LABEL: Record<string, string> = {
   tampilkan_rekening: 'Rekening bank',
   lembar_persetujuan: 'Kolom persetujuan pembeli',
   sertakan_pemeliharaan: 'Pemeliharaan otomatis',
+  ttd_otomatis: 'Tanda tangan dan stempel otomatis',
 };
 
 const kendala = computed(() =>
@@ -345,7 +356,7 @@ const namaKolom = computed(() => (terakhir.value ? LABEL[terakhir.value.kunci] :
                       :aria-invalid="salah" :aria-describedby="desk"></textarea>
           </Isian>
           <Isian id="pnw-set-penandatangan_nama" label="Nama penandatangan" :galat="galat.penandatangan_nama"
-                 bantuan="Kosong berarti ruang tanda tangan dicetak tanpa nama, supaya dapat ditulis tangan."
+                 bantuan="Bawaannya Eqohsee, pemilik tanda tangan dan stempel otomatis. Kosong berarti nama tidak dicetak di bawah tanda tangan."
                  v-slot="{ id, desk, salah }">
             <input :id="id" v-model="f.penandatangan_nama" class="beli-isian" maxlength="120" autocomplete="off"
                    :aria-invalid="salah" :aria-describedby="desk" />
@@ -528,6 +539,13 @@ const namaKolom = computed(() => (terakhir.value ? LABEL[terakhir.value.kunci] :
           <div class="pt-4">
             <Sakelar id="pnw-set-lembar_persetujuan" v-model="f.lembar_persetujuan" judul="Kolom persetujuan pembeli"
                      keterangan="Di akhir surat, di samping tanda tangan penjual, ada kolom tanda tangan pembeli untuk menyetujui penawaran." />
+          </div>
+          <div class="pt-4">
+            <Sakelar id="pnw-set-ttd_otomatis" v-model="f.ttd_otomatis" judul="Tanda tangan dan stempel otomatis"
+                     keterangan="Surat penawaran dan faktur mencetak stempel EQOHSEE dan tanda tangan Eqohsee di atas nama penandatangan. Dimatikan, surat mencetak ruang kosong untuk tanda tangan basah dan faktur tidak memuat tanda tangan."
+                     :peringatan="f.ttd_otomatis && penandatanganLain
+                       ? 'Tanda tangan yang dicetak adalah milik Eqohsee, sedangkan nama penandatangan di atas orang lain. Matikan sakelar ini atau ganti namanya menjadi Eqohsee.'
+                       : null" />
           </div>
           <div class="pt-4">
             <Sakelar id="pnw-set-sertakan_pemeliharaan" v-model="f.sertakan_pemeliharaan" judul="Pemeliharaan otomatis"

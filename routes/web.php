@@ -192,7 +192,7 @@ Route::view('/delete-account', 'hukum.delete-account', [
     'surel' => config('hukum.surel'),
 ])->name('hukum.delete-account');
 
-/* ── Panduan dan halaman kepercayaan (PASANG Update 46) ──
+/* ── Panduan dan halaman kepercayaan (PASANG Update 48) ──
  *
  * Bacaan terbuka yang digambar server, tanpa JavaScript: tulisan praktik
  * keselamatan di /panduan, ditambah Tentang, Hubungi kami, Kebijakan
@@ -1020,6 +1020,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
            prefetch peramban tidak boleh menandai surat sebagai terkirim. */
         Route::post('penawaran/{penawaran}/status',   [PenawaranController::class, 'status'])
             ->whereNumber('penawaran')->name('penawaran.status');
+        Route::post('penawaran/{penawaran}/tagihan',  [PenawaranController::class, 'tagih'])
+            ->whereNumber('penawaran')->name('penawaran.tagih');
         Route::post('penawaran/{penawaran}/gandakan', [PenawaranController::class, 'gandakan'])
             ->whereNumber('penawaran')->name('penawaran.gandakan');
         Route::delete('penawaran/{penawaran}',        [PenawaranController::class, 'hapus'])

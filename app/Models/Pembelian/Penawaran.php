@@ -169,22 +169,29 @@ class Penawaran extends Model
     {
         $subtotal = (int) $this->items()->sum('subtotal');
 
-        $diskon = $this->diskon_jenis === self::DISKON_NOMINAL
-            ? max(0, (int) $this->diskon_nominal)
-            : intdiv($subtotal * max(0, (int) $this->diskon_bp) + 5000, 10000);
-
-        /* Diskon tidak pernah melampaui subtotal: total negatif adalah
-           surat yang menawarkan uang kepada pembacanya. */
-        $diskon = min($subtotal, $diskon);
-
-        $dpp = $subtotal - $diskon;
-        $ppn = intdiv($dpp * max(0, (int) $this->ppn_bp) + 5000, 10000);
-
-        $this->forceFill([
-            'subtotal' => $subtotal, 'diskon' => $diskon, 'dpp' => $dpp, 'ppn' => $ppn,
-            'total' => $dpp + $ppn,
-        ])->save();
+        /* Rumus yang sama dengan tagihan: PenawaranHarga::angka. */
+        $this->forceFill(PenawaranHarga::angka(
+            $subtotal, $this->diskon_jenis, (int) $this->diskon_bp, (int) $this->diskon_nominal, (int) $this->ppn_bp,
+        ))->save();
     }
+
+    /**
+     * Tagihan yang masih hidup atas surat ini: belum dibatalkan dan belum
+     * kedaluwarsa. Yang lunas dan yang buktinya ditolak (dapat diunggah ulang)
+     * tetap hidup. Selama ada, surat tidak boleh ditagih lagi dan tidak boleh
+     * ditarik ke draf untuk disunting, sebab tagihannya sudah membawa angka
+     * yang sama.
+     */
+    public function tagihanAktif(): ?Pesanan
+    {
+        return Pesanan::query()
+            ->where('penawaran_id', $this->id)
+            ->whereNotIn('status', [Pesanan::BATAL, Pesanan::KEDALUWARSA])
+            ->latest('id')->get()
+            ->first(fn (Pesanan $t) => $t->keadaan() !== Pesanan::KEDALUWARSA);
+    }
+
+    public function tagihan() { return $this->hasMany(Pesanan::class, 'penawaran_id'); }
 
     /**
      * Status yang tampil, sudah memperhitungkan masa berlaku.

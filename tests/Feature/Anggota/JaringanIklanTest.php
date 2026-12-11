@@ -123,7 +123,7 @@ class JaringanIklanTest extends TestCase
     #[Test]
     public function pengunjung_hanya_di_tulisan_panduan_dan_dapat_dimatikan(): void
     {
-        /* Update 46: halaman depan tidak lagi beriklan. Bagi peninjau AdSense,
+        /* Update 48: halaman depan tidak lagi beriklan. Bagi peninjau AdSense,
            halaman pemasaran produk sendiri bukan isi penerbit. Yang boleh
            hanya tulisan Panduan, yang memang bacaan. */
         $artikel = '/panduan/'.\App\Support\Panduan::semua()[0]['slug'];

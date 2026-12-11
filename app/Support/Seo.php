@@ -54,7 +54,7 @@ final class Seo
      * sandi tetap berjudul (pratinjau tautannya tetap rapi), tetapi
      * ber-noindex dan tidak ada di sitemap: ia formulir, bukan isi, dan
      * perayap yang menilai situs ini sebagai penerbit hanya melihat dua
-     * halaman tipis di antara sedikit halaman lain (PASANG Update 46).
+     * halaman tipis di antara sedikit halaman lain (PASANG Update 48).
      */
     private const PUBLIK = [
         'beranda' => [

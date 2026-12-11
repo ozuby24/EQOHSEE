@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Pembelian\{Pembayaran, Pesanan, Produk};
-use App\Support\{Berkas, Media, Modules, Pembelian, Pillars, Waktu};
+use App\Models\Pembelian\{Pembayaran, Penawaran, Pesanan, Produk};
+use App\Support\{Berkas, Media, Modules, Pembelian, PengaturanPenawaran, Pillars, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -256,13 +256,43 @@ class PembelianController extends Controller
 
     /* ═══════════════════ katalog dan tagihan ═══════════════════ */
 
-    public function katalog()
+    /**
+     * Surat penawaran yang dapat ditagih sekarang: sudah dikirim atau
+     * disetujui, masih berlaku, dan belum punya tagihan yang hidup. Sama
+     * dengan syarat Pembelian::dariPenawaran, supaya pilihan di layar tidak
+     * menawarkan surat yang pasti ditolak.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function penawaranDapatDitagih(): array
+    {
+        return Penawaran::query()
+            ->whereIn('status', [Penawaran::TERKIRIM, Penawaran::DISETUJUI])
+            ->orderByDesc('id')->limit(60)->get()
+            ->filter(fn (Penawaran $s) => $s->keadaan() !== Penawaran::KEDALUWARSA && $s->tagihanAktif() === null)
+            ->take(30)
+            ->map(fn (Penawaran $s) => [
+                'id' => $s->id, 'nomor' => $s->nomor,
+                'penerima' => $s->perusahaan ?: $s->penerima_nama,
+                'total' => (int) $s->total, 'statusLabel' => $s->keadaanLabel(),
+            ])->values()->all();
+    }
+
+    public function katalog(Request $request)
     {
         $katalog = Pembelian::katalog();
+        $admin = (bool) $request->user()?->isAdmin();
 
         return Inertia::render('Pembelian/Katalog', [
             'judul'    => 'Pembelian',
             'subjudul' => 'Website EQOHSEE dan aplikasi di dalamnya',
+
+            /* Diskon dan penagihan dari surat penawaran hanya untuk admin. Di server
+               dedicated halaman ini terbuka bagi pengguna biasa, yang tidak berhak
+               memotong harganya sendiri. */
+            'bisaDiskon'   => $admin,
+            'ppnPersen'    => $admin ? (float) (PengaturanPenawaran::semua()['ppn_persen'] ?? 0) : 0,
+            'penawaran'    => $admin ? $this->penawaranDapatDitagih() : [],
 
             'website'  => $this->barisProduk($katalog[Produk::WEBSITE] ?? []),
             'layanan'  => $this->barisProduk($katalog[Produk::LAYANAN] ?? []),
@@ -316,15 +346,50 @@ class PembelianController extends Controller
         ])->values()->all();
     }
 
+    /**
+     * Diskon dan PPN tagihan buatan admin.
+     *
+     * Hanya admin. Pengguna biasa (halaman ini terbuka bagi mereka di server
+     * dedicated) dibiarkan tanpa potongan dan tanpa galat: kolom itu bukan
+     * hak mereka, bukan kesalahan mereka. PPN tidak pernah dari layar; ia
+     * mengikuti Pengaturan surat penawaran, sama dengan surat yang kelak
+     * ditagihkan.
+     *
+     * @return array<string,mixed>
+     */
+    private function penyesuaianAdmin(Request $request): array
+    {
+        if (! $request->user()?->isAdmin()) return [];
+
+        $d = $request->validate([
+            'diskon_jenis'   => ['nullable', Rule::in([Penawaran::DISKON_PERSEN, Penawaran::DISKON_NOMINAL])],
+            'diskon_persen'  => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'diskon_nominal' => ['nullable', 'integer', 'min:0', 'max:100000000000'],
+            'diskon_label'   => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $jenis = $d['diskon_jenis'] ?? Penawaran::DISKON_PERSEN;
+
+        return [
+            'diskon_jenis'   => $jenis,
+            'diskon_bp'      => $jenis === Penawaran::DISKON_PERSEN ? (int) round(((float) ($d['diskon_persen'] ?? 0)) * 100) : 0,
+            'diskon_nominal' => $jenis === Penawaran::DISKON_NOMINAL ? (int) ($d['diskon_nominal'] ?? 0) : 0,
+            'diskon_label'   => filled($d['diskon_label'] ?? null) ? trim((string) $d['diskon_label']) : null,
+            'ppn_bp'         => max(0, (int) round(((float) (PengaturanPenawaran::semua()['ppn_persen'] ?? 0)) * 100)),
+        ];
+    }
+
     public function simpan(Request $request)
     {
         $data = $this->validasiPesanan($request);
+        $penyesuaian = $this->penyesuaianAdmin($request);
 
         $pesanan = Pembelian::buat(
             $this->pembeli($data) + ['company_id' => $request->user()?->company_id],
             $data['produk'],
             $request->user(),
             $data['spesifikasi'] ?? [],
+            $penyesuaian,
         );
 
         if ($pesanan->items()->count() < 1) {
@@ -479,6 +544,22 @@ class PembelianController extends Controller
             'diverifikasiOleh' => $p->pemverifikasi?->name,
             'selesai'  => $p->selesai(),
 
+            /* Angka yang tersimpan, bukan jumlah baris: bila ada diskon atau PPN,
+               total tidak sama dengan jumlah baris dan harus diterangkan di layar. */
+            'rincian' => [
+                'subtotal' => (int) ($p->subtotal ?? $p->items->sum('subtotal')),
+                'diskon'   => (int) $p->diskon,
+                'diskonLabel' => $p->diskon_label ?: 'Diskon',
+                'dpp'      => (int) ($p->dpp ?? max(0, (int) ($p->subtotal ?? $p->items->sum('subtotal')) - (int) $p->diskon)),
+                'ppn'      => (int) $p->ppn,
+            ],
+
+            /* Surat asal tagihan ini, bila ada: tautan dua arah dengan halaman surat. */
+            'penawaran' => $p->penawaran ? [
+                'id' => $p->penawaran->id, 'nomor' => $p->penawaran->nomor,
+                'url' => route('pembelian.penawaran.lihat', $p->penawaran),
+            ] : null,
+
             'items' => $p->items->map(fn ($i) => [
                 'id' => $i->id, 'nama' => $i->nama, 'harga' => $i->harga,
                 'jumlah' => $i->jumlah, 'subtotal' => $i->subtotal,
@@ -543,8 +624,15 @@ class PembelianController extends Controller
                Midtrans aktif (QRIS, VA, e-wallet, kartu — konfirmasi
                otomatis lewat webhook bertanda tangan). */
             'membership' => $pesanan->tagihanLangganan(),
-            'pajak' => $pesanan->tagihanLangganan() && (int) $pesanan->ppn > 0
+            'pajak' => (int) $pesanan->ppn > 0
                 ? ['dpp' => (int) $pesanan->dpp, 'ppn' => (int) $pesanan->ppn] : null,
+
+            /* Diskon admin pada tagihan pembelian. Tanpa baris ini, pembeli membaca
+               daftar baris yang jumlahnya lebih besar dari total tanpa keterangan. */
+            'potongan' => (int) $pesanan->diskon > 0 && ! $pesanan->tagihanLangganan()
+                ? ['subtotal' => (int) ($pesanan->subtotal ?? $pesanan->items->sum('subtotal')),
+                   'diskon' => (int) $pesanan->diskon, 'label' => $pesanan->diskon_label ?: 'Diskon']
+                : null,
             'gerbang' => $pesanan->bolehDibayar() && \App\Support\Gerbang\Gerbang::aktif() && (int) $pesanan->total > 0
                 ? route('bayar.gerbang', $pesanan->token) : null,
 

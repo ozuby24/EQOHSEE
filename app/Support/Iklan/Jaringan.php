@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  *  - pengunjung yang belum masuk: tulisan Panduan saja (halaman Blade yang
  *    berisi bacaan penerbit), bila admin mengizinkan. Bukan halaman depan:
  *    halaman pemasaran produk sendiri bukan isi penerbit, dan unit iklan di
- *    sana menurunkan nilai situs di mata peninjau AdSense (PASANG Update 46).
+ *    sana menurunkan nilai situs di mata peninjau AdSense (PASANG Update 48).
  *
  * DI MANA tidak pernah: masuk/daftar/sandi, harga/katalog/pembayaran/
  * langganan/workspace, admin, profil & keamanan akun, halaman hukum, tautan

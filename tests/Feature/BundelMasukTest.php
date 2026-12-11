@@ -88,7 +88,7 @@ class BundelMasukTest extends TestCase
      *
      * Pemuatnya dicari di SEMUA berkas Blade, termasuk subfolder: tata
      * letak halaman bacaan terbuka (views/publik/tata.blade.php) memuat
-     * resources/css/publik.css (PASANG Update 46).
+     * resources/css/publik.css (PASANG Update 48).
      */
     public function test_setiap_titik_masuk_ada_yang_memuat(): void
     {

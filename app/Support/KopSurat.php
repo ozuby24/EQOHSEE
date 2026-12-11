@@ -35,6 +35,30 @@ final class KopSurat
     }
 
     /**
+     * Penandatangan dokumen EQOHSEE: surat penawaran dan faktur, dari satu sumber.
+     *
+     * Nama dan jabatan dibaca dari Pengaturan surat penawaran; bawaannya
+     * "Eqohsee" dan "Developer", pemilik tanda tangan yang dibubuhkan sistem.
+     * `otomatis` menyalakan stempel dan tanda tangan itu. Dimatikan, surat
+     * mencetak ruang kosong untuk tanda tangan basah, dan faktur kembali
+     * tanpa tanda tangan.
+     *
+     * @return array{nama:?string, jabatan:?string, otomatis:bool}
+     */
+    public static function penandatangan(): array
+    {
+        $set = PengaturanPenawaran::semua();
+        $nama = trim($set['penandatangan_nama']);
+        $jabatan = trim($set['penandatangan_jabatan']);
+
+        return [
+            'nama'     => $nama !== '' ? $nama : null,
+            'jabatan'  => $jabatan !== '' ? $jabatan : null,
+            'otomatis' => PengaturanPenawaran::aktif($set, 'ttd_otomatis'),
+        ];
+    }
+
+    /**
      * Satu baris kecil di kaki setiap halaman. Null bila pemiliknya tidak
      * menulisnya: halaman cetak lalu memakai baris kontak.
      */

@@ -115,7 +115,7 @@ return [
             'infeed_layout'   => env('ADSENSE_INFEED_LAYOUT'),
             'slot_artikel'    => env('ADSENSE_SLOT_ARTIKEL'),
             'domain' => env('ADSENSE_DOMAIN', 'eqohsee.id'),
-            /* Tulisan Panduan untuk pengunjung yang belum masuk (Update 46;
+            /* Tulisan Panduan untuk pengunjung yang belum masuk (Update 48;
                sebelumnya halaman depan). Bukti kepemilikan situs tidak
                bergantung pada sakelar ini: meta google-adsense-account dan
                /ads.txt tetap ada di halaman terbuka. */

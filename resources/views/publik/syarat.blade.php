@@ -4,7 +4,7 @@
      (akun perusahaan, paket gratis beriklan, langganan, data perusahaan,
      batas tanggung jawab). Isinya harus dibaca pemilik dan, sebaiknya,
      penasihat hukum sebelum situs diajukan ulang ke AdSense; lihat
-     PASANG.md, Update 46. --}}
+     PASANG.md, Update 48. --}}
 
 @section('isi')
 <section class="pb-sampul" aria-labelledby="pb-judul">

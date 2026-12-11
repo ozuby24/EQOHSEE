@@ -81,7 +81,7 @@ class BayarController extends Controller
      */
     public function faktur(string $token)
     {
-        $p = Pesanan::query()->with(['items', 'pembayaran', 'company:id,name'])->where('token', $token)->firstOrFail();
+        $p = Pesanan::query()->with(['items', 'pembayaran', 'company:id,name', 'penawaran:id,nomor'])->where('token', $token)->firstOrFail();
 
         $lunas = $p->status === Pesanan::LUNAS;
         $bayar = $lunas ? $p->pembayaran->first() : null;
@@ -113,6 +113,9 @@ class BayarController extends Controller
                 /* Kop yang sama dengan surat penawaran, dari satu sumber: dua dokumen
                    EQOHSEE tidak boleh menyebut dua nomor WhatsApp yang berbeda. */
                 'penjual' => KopSurat::penjual(),
+                /* Penandatangan yang sama dengan surat penawaran: stempel dan tanda tangan Eqohsee
+                   dibubuhkan sistem, bukan diketik per tagihan. */
+                'penandatangan' => KopSurat::penandatangan(),
 
                 'items' => $p->items->map(fn ($i) => [
                     'nama' => $i->nama, 'jumlah' => (int) $i->jumlah,
@@ -121,6 +124,10 @@ class BayarController extends Controller
                 'subtotal'  => $subtotal,
                 'diskon'    => (int) $p->diskon,
                 'kupon'     => $p->rencana['kupon'] ?? null,
+                /* Keterangan diskon admin pada tagihan pembelian ("Diskon kemitraan"). */
+                'diskonLabel' => $p->diskon_label ?: null,
+                /* Surat penawaran asal tagihan ini: pembeli membaca dua dokumen yang saling menunjuk. */
+                'penawaranNomor' => $p->penawaran?->nomor,
                 'dpp'       => (int) ($p->dpp ?? max(0, $subtotal - (int) $p->diskon)),
                 'ppn'       => (int) $p->ppn,
                 'total'     => (int) $p->total,

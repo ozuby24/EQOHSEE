@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * Panduan, halaman kepercayaan, dan iklan di halaman bacaan
- * (PASANG Update 46).
+ * (PASANG Update 48).
  *
  * Latar: AdSense menolak eqohsee.id dengan alasan "konten tanpa manfaat".
  * Penyebabnya ada di kode, bukan di akun: seluruh nilai situs berada di

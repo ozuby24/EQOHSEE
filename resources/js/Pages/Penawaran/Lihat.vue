@@ -53,6 +53,12 @@ function rincian(b: any): string | null {
     : rincianBertingkat(b.harga, b.hargaTambahan, b.jumlah, rupiah);
 }
 
+const tagihan = computed<any>(() => props.tagihan ?? null);
+
+function tagih() {
+  router.post(`/pembelian/penawaran/${p.value.id}/tagihan`, {}, { preserveScroll: true });
+}
+
 function pindah(status: string) {
   router.post(`${basis.value}/status`, { status }, { preserveScroll: true });
 }
@@ -102,6 +108,10 @@ function kelasTombol(status: string): string {
     <p v-if="props.errors?.status"
        class="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[12.5px] font-semibold text-red-700"
        role="alert">{{ props.errors.status }}</p>
+
+    <p v-if="props.errors?.penawaran"
+       class="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[12.5px] font-semibold text-red-700"
+       role="alert">{{ props.errors.penawaran }}</p>
 
     <div class="grid gap-4 lg:grid-cols-[1.3fr_.7fr] items-start">
       <div class="grid gap-4 min-w-0">
@@ -246,6 +256,16 @@ function kelasTombol(status: string): string {
             <Link :href="`${basis}/cetak`" class="eq-btn-utama w-full">Cetak surat</Link>
 
             <Link v-if="props.dapatDiubah" :href="`${basis}/ubah`" class="eq-btn-lain w-full">Ubah draf</Link>
+
+            <div v-if="tagihan" class="rounded-xl border border-stone-100 bg-stone-50 px-3.5 py-3 text-[12.5px]">
+              <p class="font-bold text-cam-ink">Sudah ditagih</p>
+              <Link :href="tagihan.url" class="text-teal-700 font-semibold underline">{{ tagihan.nomor }}</Link>
+              <p class="text-stone-500">{{ tagihan.statusLabel }}, {{ rupiah(tagihan.total) }}</p>
+              <p class="text-stone-500 mt-1">Status surat terkunci selama tagihan ini masih berlaku.</p>
+            </div>
+            <button v-else-if="props.dapatDitagih" type="button" class="eq-btn-utama w-full" @click="tagih">
+              Buat tagihan dari surat ini
+            </button>
 
             <button v-for="g in giliran" :key="g.status" type="button" class="w-full" :class="kelasTombol(g.status)"
                     @click="pindah(g.status)">

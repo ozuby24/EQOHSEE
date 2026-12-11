@@ -1,11 +1,13 @@
-# Update 46: AdSense "Konten tanpa manfaat": Panduan 18 tulisan, halaman kepercayaan, bacaan tanpa JavaScript, iklan hanya di tulisan
+# Update 48: AdSense "Konten tanpa manfaat": Panduan 18 tulisan, halaman kepercayaan, bacaan tanpa JavaScript, iklan hanya di tulisan
 
 ```bash
 # Di VPS, dari /var/www/EQOHSEE
-bash deploy/deploy.sh          # build ulang aset (CSS halaman bacaan baru); skrip ini juga membuat ulang cache rute dan tampilan. Tidak ada migrasi.
+bash deploy/deploy.sh          # build ulang aset (CSS halaman bacaan baru), cache rute dan tampilan, dan migrasi Update 46 dan 47 (update ini sendiri tanpa migrasi)
 ```
-Tidak ada migrasi dan tidak ada setelan `.env` yang wajib. Dua setelan opsional
-(`HUKUM_PENYELENGGARA`, `HUKUM_ALAMAT`) dijelaskan di "Sesudah deploy".
+Update ini sendiri tidak menambah migrasi dan tidak butuh setelan `.env` yang
+wajib. (Update 47 dan 46 di bawah menambah migrasi; satu `bash deploy/deploy.sh`
+menjalankan semuanya.) Dua setelan opsional (`HUKUM_PENYELENGGARA`,
+`HUKUM_ALAMAT`) dijelaskan di "Sesudah deploy".
 **Baca ke-18 tulisan Panduan dan draf Syarat layanan sebelum situs diajukan
 ulang.** Keduanya disusun dengan bantuan alat penulisan, dan halaman Kebijakan
 redaksi menyatakan bahwa tulisan "disunting dan diperiksa redaksi sebelum
@@ -181,6 +183,118 @@ manfaat" (low value content). Alasannya ada di situs, bukan di akun AdSense:
 - Halaman hukum mengikuti tema sistem (`prefers-color-scheme`), bukan tema yang
   tersimpan di akun, dan tidak memuat meta AdSense. Keduanya sudah demikian
   sebelum update ini.
+
+# Update 47: Diskon pada tagihan dan tagihan dari surat penawaran
+
+## Isi
+- Halaman Buat tagihan (admin) punya kolom diskon: persen atau rupiah, dengan label. Total dihitung di peladen dengan rumus yang sama dengan surat penawaran (`App\Support\PenawaranHarga::angka`). Diskon rupiah tidak pernah melebihi subtotal.
+- Pesanan publik dan pengguna non-admin tidak pernah menerima diskon dari kiriman.
+- Surat penawaran berstatus terkirim atau disetujui punya tombol "Buat tagihan dari surat ini". Baris, harga, diskon, dan PPN disalin persis, sehingga total tagihan sama dengan total surat. Bila tidak sama, tagihan dibatalkan dengan galat.
+- Surat terkirim otomatis menjadi disetujui saat ditagih. Satu surat hanya punya satu tagihan aktif, dan status surat terkunci selama tagihan itu berlaku.
+- Tagihan menautkan ke suratnya, dan faktur serta halaman bayar menampilkan rincian diskon dan PPN.
+- Termin pembayaran di surat tidak dipecah: tagihan memuat total penuh.
+
+## Deploy
+1. Cadangkan basis data.
+2. `bash deploy/deploy.sh` dari checkout yang berada di cabang `main`.
+3. Satu migrasi menambah kolom `penawaran_id`, `diskon_jenis`, `diskon_bp`, `diskon_nominal`, `diskon_label`, `ppn_bp` pada `beli_pesanan`. Tidak ada perubahan `.env`.
+
+---
+
+# Update 46: Tanda tangan dan stempel otomatis di surat penawaran dan faktur
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset dan jalankan migrasi 2026_12_10_200001 (hanya data)
+```
+Satu migrasi baru yang hanya menyesuaikan beberapa baris di `app_settings`.
+Tidak ada tabel atau kolom yang berubah dan tidak ada setelan `.env` baru.
+Berkas tanda tangan `public/brand/ttd-eqohsee.png` ikut terbawa lewat git.
+
+## Yang tercetak
+
+- Surat penawaran dan faktur (termasuk kwitansi pada faktur yang sudah lunas)
+  mencetak stempel dan tanda tangan Eqohsee di bagian penutup, di atas garis
+  dengan nama **Eqohsee** dan jabatan **Developer**.
+- Stempel digambar sebagai SVG, jadi tetap tajam di ukuran berapa pun. Logo di
+  tengahnya memakai logo baru (`/brand/eqohsee-icon.svg`); heksagon oranye yang
+  lama tidak dipakai lagi. Cincin dan tulisan stempel memakai warna merek (teal
+  dan zaitun), bukan abu-abu dan oranye seperti pada foto contoh.
+- Tanda tangan berupa PNG transparan berwarna biru tua, dicetak di atas bagian
+  kanan stempel. Berkasnya diambil dari foto tanda tangan yang diberikan pemilik.
+- Surat penawaran: bila nama penandatangan sama dengan nama penjual, baris
+  "EQOHSEE" di atas tanda tangan tidak dicetak supaya namanya tidak tampil dua
+  kali. Tinggi baris itu dialihkan ke ruang tanda tangan, sehingga garis tanda
+  tangan pembeli di kolom kanan tetap sejajar.
+- Faktur: blok tanda tangan di kanan bawah, catatan hukum di kiri. Kalimat
+  catatannya berubah saat tanda tangan otomatis hidup: "Dokumen ini dibuat
+  otomatis oleh sistem Eqohsee. Tanda tangan dan stempel dibubuhkan oleh sistem,
+  sehingga dokumen ini sah tanpa tanda tangan basah." Faktur yang memanjang ke
+  lembar kedua menjaga total, rincian pembayaran, dan tanda tangan tetap
+  bersama di lembar terakhir.
+- Angka tinggi dan lebar blok tanda tangan hidup di satu tempat,
+  `resources/js/tandaTangan.ts`, dan dipakai kedua halaman. Pembagi halaman
+  menghitung tinggi blok dari angka yang sama dengan CSS-nya, jadi lembar tidak
+  meluap.
+
+## Saklar dan nilai bawaan
+
+- Di **Pengaturan surat** ada saklar baru **Tanda tangan dan stempel otomatis**,
+  hidup secara bawaan. Bila dimatikan, surat penawaran kembali ke ruang kosong
+  untuk tanda tangan basah dengan nama di bawah garis, dan faktur kembali tanpa
+  blok tanda tangan dengan kalimat catatan yang lama.
+- Bawaan penandatangan berubah dari (kosong, "Penjualan") menjadi
+  ("Eqohsee", "Developer"). Kosongkan nama bila nama tidak ingin dicetak di
+  bawah garis.
+- Layar pengaturan memberi peringatan oranye bila saklar hidup tetapi nama
+  penandatangan bukan Eqohsee, karena goresan tanda tangan itu milik Eqohsee.
+- Kertas yang sudah dicetak tentu tidak berubah. Surat atau faktur lama yang
+  dicetak ulang sesudah deploy ikut mendapat stempel dan tanda tangan, karena
+  tampilan cetaknya disusun saat dibuka, bukan disimpan.
+
+## Migrasi data
+
+`2026_12_10_200001_penandatangan_otomatis` membaca nilai yang sudah tersimpan.
+Pemilik yang pernah membuka layar Pengaturan surat menyimpan semua kuncinya,
+termasuk bawaan lama, jadi bawaan baru saja tidak cukup untuk mereka.
+
+- Nama kosong atau "Eqohsee": nama kosong menjadi "Eqohsee", dan jabatan
+  "Penjualan" menjadi "Developer".
+- Nama orang lain, diisi sendiri oleh pemilik: namanya dibiarkan dan saklar
+  **dimatikan**, supaya tanda tangan Eqohsee tidak tercetak di atas nama orang
+  lain. Nyalakan lagi dari Pengaturan surat bila memang diinginkan.
+- Belum pernah disimpan: tidak ada yang ditulis, bawaan baru berlaku sendiri.
+
+Aman dijalankan berulang kali. `down()` sengaja kosong, sebab nilai sesudah
+migrasi tidak dapat dibedakan dari yang diketik pemilik. Migrasinya terdaftar
+di `BalikMigrasiPortingTest`.
+
+## Pengujian
+
+- `TandaTanganCetakTest` (8 uji): ukuran gambar pada komponen sama dengan
+  berkas PNG-nya (rasio dan transparansi), stempel memakai berkas logo resmi dan
+  tanpa gradien, kedua halaman memasang komponennya, empat skenario migrasi
+  (bawaan lama, nama orang lain, belum pernah disimpan, huruf besar kecil dan
+  diulang), dan satu uji yang menjalankan kode TypeScript lewat Node untuk
+  memastikan garis tanda tangan dua kolom selalu sejajar. Uji Node dilewati,
+  bukan gagal, bila Node 22.6 atau yang lebih baru tidak ada.
+- `PenawaranTest` (4 uji baru): penandatangan bawaan, saklar dimatikan dengan
+  nama lain, pengaturan tanpa saklar tidak mengubah nilai tersimpan, dan nama
+  yang hanya berisi spasi tercetak kosong.
+- `PengaturanMonetisasiTest` (1 uji baru): faktur membawa penandatangan yang
+  sama dengan surat penawaran.
+- `BalikMigrasiPortingTest`: daftar migrasi yang dibalik kini memuat migrasi ini.
+
+## Sesudah deploy
+
+1. Buka **Penjualan › Penawaran harga** (atau Pembelian › Penawaran), buka satu
+   surat, lalu tekan **Cetak surat**. Pada lembar persetujuan, periksa stempel,
+   tanda tangan, dan "Eqohsee / Developer".
+2. Buka satu faktur dari Penjualan › Tagihan masuk (tautan Cetak), lalu satu
+   kwitansi dari tagihan yang sudah lunas. Blok tanda tangan ada di kanan bawah.
+3. Bila sebelumnya Anda mengisi nama penandatangan sendiri, saklar kini mati dan
+   surat memakai ruang tanda tangan basah. Nyalakan di Pengaturan surat hanya
+   bila nama penandatangannya juga Anda ganti kembali ke Eqohsee.
 
 # Update 45: Surat penawaran harga, faktur bertampilan baru, dialog konfirmasi menutup dengan Esc
 

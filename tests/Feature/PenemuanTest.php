@@ -126,7 +126,7 @@ class PenemuanTest extends TestCase
      * Masuk, daftar, dan lupa sandi tetap berjudul (pratinjau tautannya rapi)
      * tetapi tidak diindeks: ia formulir tanpa bacaan, dan bagi perayap yang
      * menilai situs sebagai penerbit hanya menambah halaman tipis (PASANG
-     * Update 46, penolakan AdSense "konten tanpa manfaat").
+     * Update 48, penolakan AdSense "konten tanpa manfaat").
      */
     public function test_formulir_masuk_tidak_diindeks_dan_tidak_masuk_sitemap(): void
     {
