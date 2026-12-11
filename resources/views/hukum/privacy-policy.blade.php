@@ -224,13 +224,22 @@ they reach the server; screen copies are removed when you sign out.</p>
 
 <h2>6a. Advertising and third-party cookies</h2>
 
+@php($mtPublik = \App\Support\Iklan\Jaringan::multitagDi('publik'))
+@php($mtApl = \App\Support\Iklan\Jaringan::multitagDi('aplikasi'))
 <p>Free-plan accounts (Bronze workspaces on EQOHSEE Cloud and accounts in the demo
 company) and the <a href="/panduan">Panduan</a> articles for visitors who are not
 signed in may show ads. <strong>Paid plans, trials and customer company accounts
 never show ads.</strong> Ads never appear on sign-in, payment, print or
-data-entry pages, and never on the Panduan index or the About, Contact,
+data-entry pages, and never on {{ $mtPublik ? '' : 'the Panduan index or ' }}the About, Contact,
 Editorial policy and Terms of service pages. Ads inside Panduan articles are
 labelled "Iklan" (Indonesian for "Ad") and kept apart from the article text.</p>
+
+@if($mtPublik || $mtApl)
+<p>Monetag Multitag is switched on. Monetag ads may appear on
+{{ collect([$mtPublik ? 'the home page, the Panduan index, and Panduan articles that carry no Google AdSense unit' : null, $mtApl ? 'ad-eligible pages of free-plan accounts' : null])->filter()->implode(' and on ') }}.
+Sign-in, registration, pricing, payment, print and data-entry pages and the About, Contact,
+Editorial policy and Terms of service pages never show them.</p>
+@endif
 
 <ul>
   <li><strong>Google AdSense.</strong> Third-party vendors, including Google, use
@@ -242,6 +251,16 @@ labelled "Iklan" (Indonesian for "Ad") and kept apart from the article text.</p>
       <a href="https://www.aboutads.info/choices" rel="noopener">aboutads.info</a>.
       How Google uses data is explained at
       <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">policies.google.com/technologies/partner-sites</a>.</li>
+@if($mtPublik || $mtApl)
+  <li><strong>Monetag.</strong> This third-party ad network serves ads through a single
+      script: ads that open in a new tab or window when you click the page, ad messages
+      inside the page and, if you allow it in your browser, notifications. Monetag and its
+      partners may use cookies and receive your IP address, browser type and the address
+      of the page you open. You can refuse or withdraw the notification permission at any
+      time in your browser's site settings, and opt out of third-party cookies at
+      <a href="https://www.aboutads.info/choices" rel="noopener">aboutads.info</a>.
+      Data that Monetag receives is governed by Monetag's own privacy policy.</li>
+@endif
   <li><strong>Sponsored items.</strong> Cards labelled "Sponsor" open the
       advertiser's site in a new tab only when you click them; from then on that
       site's privacy policy applies. We only count clicks per day, without recording

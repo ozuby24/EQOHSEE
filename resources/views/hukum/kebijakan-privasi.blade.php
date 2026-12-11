@@ -226,14 +226,23 @@ sepenuhnya.</p>
 
 <h2>6a. Iklan dan kuki pihak ketiga</h2>
 
+@php($mtPublik = \App\Support\Iklan\Jaringan::multitagDi('publik'))
+@php($mtApl = \App\Support\Iklan\Jaringan::multitagDi('aplikasi'))
 <p>Akun paket gratis (workspace Bronze di EQOHSEE Cloud dan akun di perusahaan
 demo) serta tulisan <a href="/panduan">Panduan</a> bagi pengunjung yang belum
 masuk dapat menampilkan iklan. <strong>Paket berbayar, masa uji coba, dan akun
 perusahaan pelanggan tidak pernah menampilkan iklan.</strong> Iklan tidak pernah
 tampil di halaman masuk, pembayaran, cetak, maupun formulir isian, dan tidak
-pernah tampil di daftar tulisan Panduan, halaman Tentang, Hubungi kami,
+pernah tampil di {{ $mtPublik ? '' : 'daftar tulisan Panduan, ' }}halaman Tentang, Hubungi kami,
 Kebijakan redaksi, dan Syarat layanan. Iklan pada tulisan Panduan diberi label
 "Iklan" dan dipisahkan dari isi tulisan.</p>
+
+@if($mtPublik || $mtApl)
+<p>Monetag Multitag sedang menyala. Iklan Monetag dapat tampil di
+{{ collect([$mtPublik ? 'halaman depan, daftar Panduan, dan tulisan Panduan yang tidak memuat unit Google AdSense' : null, $mtApl ? 'halaman beriklan pada akun paket gratis' : null])->filter()->implode(' dan di ') }}.
+Halaman masuk, daftar, harga, pembayaran, cetak, formulir isian, Tentang, Hubungi kami,
+Kebijakan redaksi, dan Syarat layanan tidak pernah menampilkannya.</p>
+@endif
 
 <ul>
   <li><strong>Google AdSense.</strong> Pihak ketiga, termasuk Google, memakai kuki
@@ -245,6 +254,17 @@ Kebijakan redaksi, dan Syarat layanan. Iklan pada tulisan Panduan diberi label
       <a href="https://www.aboutads.info/choices" rel="noopener">aboutads.info</a>.
       Cara Google memakai data dijelaskan di
       <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">policies.google.com/technologies/partner-sites</a>.</li>
+@if($mtPublik || $mtApl)
+  <li><strong>Monetag.</strong> Jaringan iklan pihak ketiga ini menayangkan iklan lewat
+      satu skrip: iklan yang terbuka di tab atau jendela baru ketika Anda mengklik
+      halaman, pesan iklan di dalam halaman, dan, bila Anda mengizinkannya di
+      peramban, notifikasi. Monetag dan mitranya dapat memakai kuki serta menerima
+      alamat IP, jenis peramban, dan alamat halaman yang Anda buka. Anda dapat menolak
+      atau mencabut izin notifikasi kapan saja lewat pengaturan situs di peramban,
+      dan menonaktifkan kuki pihak ketiga melalui
+      <a href="https://www.aboutads.info/choices" rel="noopener">aboutads.info</a>.
+      Data yang diterima Monetag tunduk pada kebijakan privasi Monetag sendiri.</li>
+@endif
   <li><strong>Item bersponsor.</strong> Kartu berlabel "Sponsor" membuka situs
       pengiklan di tab baru hanya bila Anda mengkliknya; sejak itu kebijakan privasi
       situs tersebut yang berlaku. Kami hanya menghitung jumlah klik per hari, tanpa

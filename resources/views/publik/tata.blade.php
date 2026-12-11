@@ -86,6 +86,18 @@
 <script async nonce="{{ $nonce }}" src="{{ \App\Support\Iklan\Jaringan::skripAdsense() }}" crossorigin="anonymous"></script>
 @endif
 
+{{-- Monetag Multitag (PASANG Update 51): mati secara bawaan, dan hanya di
+     daftar Panduan serta tulisan Panduan yang TIDAK memuat unit AdSense
+     (admin memilih letaknya di Monetisasi → Pengaturan). Halaman kepercayaan
+     (Tentang, Hubungi kami, Kebijakan redaksi, Syarat layanan) memakai tata
+     letak yang sama, tetapi Jaringan::letakMultitag hanya mengenal rute
+     panduan.indeks dan panduan.artikel di sini, jadi mereka tidak pernah
+     dipasangi. --}}
+@php($multitag = \App\Support\Iklan\Jaringan::muatMultitag(request(), null, $iklan !== null))
+@if($multitag)
+<script async nonce="{{ $nonce }}" src="{{ $multitag['skrip'] }}" data-zone="{{ $multitag['zona'] }}" data-cfasync="false"></script>
+@endif
+
 {{-- Huruf mengikuti kerapatan layar, sama seperti app-inertia.blade.php:
      layar rapat memakai Inter dan Archivo variabel, monitor PC memakai
      berkas statis ber-hinting. Alamatnya sama persis dengan url() di
