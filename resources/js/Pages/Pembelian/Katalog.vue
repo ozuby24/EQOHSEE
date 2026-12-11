@@ -17,6 +17,7 @@ import { propHalaman } from '../../halaman';
 import {
   blokPemeliharaan, hargaServer, rincianBertingkat, subtotalBertingkat, subtotalPemeliharaan, subtotalServer,
 } from '../../hargaBertingkat';
+import { bagiBp, persenKeBp } from '../../penawaran';
 
 const props = propHalaman();
 
@@ -86,8 +87,32 @@ const blokPelihara = computed(() => (props.pemeliharaan
 const biayaPelihara = computed(() => (props.pemeliharaan
   ? subtotalPemeliharaan(props.pemeliharaan.harga, props.pemeliharaan.modulPerBlok, modulDipilih.value) : 0));
 
-const total = computed(() =>
+/** Jumlah baris sebelum diskon dan PPN. */
+const subtotalSemua = computed(() =>
   terpilih.value.reduce((n, p) => n + subtotal(p), 0) + biayaPelihara.value);
+
+/* Pratinjau diskon dan PPN, memakai pembulatan yang SAMA dengan server
+   (PenawaranHarga::angka: bagiBp = intdiv(x * bp + 5000, 10000)). Hanya
+   untuk dibaca: yang dikirim jenis dan besar diskonnya, bukan angka ini. */
+const hitung = computed(() => {
+  const subtotal = subtotalSemua.value;
+  const mentah = f.diskon_jenis === 'nominal'
+    ? Math.max(0, Math.floor(Number(f.diskon_nominal) || 0))
+    : bagiBp(subtotal, persenKeBp(f.diskon_persen));
+  const diskon = props.bisaDiskon ? Math.min(subtotal, mentah) : 0;
+  const dpp = subtotal - diskon;
+  const ppn = props.bisaDiskon ? bagiBp(dpp, persenKeBp(props.ppnPersen)) : 0;
+
+  return { subtotal, diskon, dpp, ppn, total: dpp + ppn };
+});
+
+const total = computed(() => hitung.value.total);
+
+const labelDiskon = computed(() => {
+  const nama = String(f.diskon_label ?? '').trim() || 'Diskon';
+
+  return f.diskon_jenis === 'persen' && Number(f.diskon_persen) > 0 ? `${nama} ${Number(f.diskon_persen)}%` : nama;
+});
 
 function rupiah(n: number) {
   return 'Rp\u00A0' + Number(n || 0).toLocaleString('id-ID');
@@ -101,7 +126,20 @@ const f = useForm<Record<string, any>>({
   pembeli_nama: '', pembeli_perusahaan: '', pembeli_email: '',
   pembeli_telepon: '', catatan: '', produk: {} as Record<number, number>,
   spesifikasi: {} as Record<number, { cpu: number; ram: number }>,
+  /* Diskon admin. Server mengabaikannya bagi yang bukan admin. */
+  diskon_jenis: 'persen', diskon_persen: '' as number | string, diskon_nominal: '' as number | string, diskon_label: '',
 });
+
+/* Tagihan dari surat penawaran: baris, harga, diskon, dan PPN disalin server dari surat. */
+const g = useForm({ penawaran: '' as number | string });
+
+function tagihDariSurat() {
+  if (!g.penawaran) return;
+  g.post(`/pembelian/penawaran/${g.penawaran}/tagihan`, { preserveScroll: true });
+}
+
+const suratDipilih = computed(() =>
+  (props.penawaran ?? []).find((s: any) => String(s.id) === String(g.penawaran)) ?? null);
 
 function kirim() {
   f.produk = Object.fromEntries(
@@ -135,6 +173,31 @@ function kirim() {
     </section>
 
     <template v-else>
+      <!-- Tagihan dari surat penawaran (admin). Baris, harga, diskon, dan PPN
+           disalin server dari surat, jadi totalnya pasti sama dengan yang
+           dibaca calon pembeli. Pilihan di sini hanya surat yang sah ditagih:
+           sudah dikirim atau disetujui, masih berlaku, belum punya tagihan hidup. -->
+      <section v-if="props.bisaDiskon && (props.penawaran ?? []).length"
+               class="rounded-2xl bg-white border border-stone-100 shadow-card px-5 py-4">
+        <h3 class="text-[13.5px] font-bold text-cam-ink">Tagih dari surat penawaran</h3>
+        <p class="text-[11.5px] text-stone-500 mt-0.5">
+          Baris, harga, diskon, dan PPN disalin apa adanya dari surat, jadi tagihannya sama dengan penawaran.
+        </p>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <select v-model="g.penawaran" class="beli-isian min-w-[16rem] flex-1" aria-label="Pilih surat penawaran">
+            <option value="">Pilih surat penawaran…</option>
+            <option v-for="s in props.penawaran" :key="s.id" :value="s.id">
+              {{ s.nomor }} · {{ s.penerima }} · {{ rupiah(s.total) }} ({{ s.statusLabel }})
+            </option>
+          </select>
+          <button type="button" class="eq-btn-utama justify-center" :disabled="!g.penawaran || g.processing"
+                  @click="tagihDariSurat">
+            Buat tagihan dari surat{{ suratDipilih ? ' ' + suratDipilih.nomor : '' }}
+          </button>
+        </div>
+        <p v-if="g.errors.penawaran" class="mt-2 text-[11.5px] text-red-600" role="alert">{{ g.errors.penawaran }}</p>
+      </section>
+
       <div class="grid gap-4 lg:grid-cols-[1.35fr_.65fr] items-start">
 
         <div class="grid gap-4">
@@ -297,6 +360,46 @@ function kirim() {
               {{ blokPelihara }} × {{ rupiah(props.pemeliharaan.harga) }} per {{ props.pemeliharaan.modulPerBlok }} modul · per tahun
             </span>
           </div>
+
+          <!-- Diskon: hanya admin. Layar menghitung pratinjau; yang tersimpan
+               dihitung ulang server dari jenis dan besar diskonnya. -->
+          <div v-if="props.bisaDiskon && subtotalSemua > 0" class="px-5 py-3 border-b border-stone-100 grid gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[12px] font-semibold text-stone-500">Diskon</span>
+              <span class="inline-flex gap-1" role="group" aria-label="Jenis diskon">
+                <button type="button" class="eq-saring" :class="{ aktif: f.diskon_jenis === 'persen' }"
+                        :aria-pressed="f.diskon_jenis === 'persen'" @click="f.diskon_jenis = 'persen'">Persen</button>
+                <button type="button" class="eq-saring" :class="{ aktif: f.diskon_jenis === 'nominal' }"
+                        :aria-pressed="f.diskon_jenis === 'nominal'" @click="f.diskon_jenis = 'nominal'">Rupiah</button>
+              </span>
+            </div>
+            <input v-if="f.diskon_jenis === 'persen'" v-model="f.diskon_persen" type="number" min="0" max="100"
+                   step="0.01" inputmode="decimal" placeholder="Diskon (%), boleh pecahan" class="beli-isian"
+                   aria-label="Diskon dalam persen" />
+            <input v-else v-model="f.diskon_nominal" type="number" min="0" step="1" inputmode="numeric"
+                   placeholder="Diskon (Rp)" class="beli-isian" aria-label="Diskon dalam rupiah" />
+            <input v-model="f.diskon_label" maxlength="100" autocomplete="off"
+                   placeholder="Keterangan diskon (opsional)" class="beli-isian" aria-label="Keterangan diskon" />
+            <p v-if="f.errors.diskon_persen || f.errors.diskon_nominal || f.errors.diskon_label"
+               class="text-[11.5px] text-red-600" role="alert">
+              {{ f.errors.diskon_persen || f.errors.diskon_nominal || f.errors.diskon_label }}
+            </p>
+          </div>
+
+          <!-- Selisih antara jumlah baris dan total diterangkan di tempatnya. -->
+          <dl v-if="hitung.diskon > 0 || hitung.ppn > 0"
+              class="px-5 py-3 border-b border-stone-100 text-[12px] text-stone-600 space-y-1">
+            <div class="flex items-baseline justify-between gap-3">
+              <dt>Subtotal</dt><dd class="num">{{ rupiah(hitung.subtotal) }}</dd>
+            </div>
+            <div v-if="hitung.diskon > 0" class="flex items-baseline justify-between gap-3">
+              <dt class="min-w-0 truncate">{{ labelDiskon }}</dt>
+              <dd class="num font-semibold text-emerald-700 whitespace-nowrap">&minus; {{ rupiah(hitung.diskon) }}</dd>
+            </div>
+            <div v-if="hitung.ppn > 0" class="flex items-baseline justify-between gap-3">
+              <dt>PPN {{ props.ppnPersen }}%</dt><dd class="num">{{ rupiah(hitung.ppn) }}</dd>
+            </div>
+          </dl>
 
           <div class="px-5 py-3 flex items-baseline justify-between border-b border-stone-100">
             <span class="text-[12px] font-semibold text-stone-500">Total</span>

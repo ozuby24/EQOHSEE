@@ -36,6 +36,8 @@ interface Faktur {
   penandatangan: { nama: string | null; jabatan: string | null; otomatis: boolean };
   items: { nama: string; jumlah: number; harga: number; subtotal: number }[];
   subtotal: number; diskon: number; kupon: string | null; dpp: number; ppn: number; total: number;
+  /** Keterangan diskon admin pada tagihan pembelian, dan nomor surat penawaran asal tagihan ini. */
+  diskonLabel?: string | null; penawaranNomor?: string | null;
   terbilang?: string | null; pkp: boolean; bayarUrl: string | null; catatanKaki?: string | null;
   pembayaran: { tanggal: string | null; cara: string | null; gerbang: string | null; ref: string | null; jumlah: number } | null;
 }
@@ -101,7 +103,10 @@ const barisTotal = computed(() => {
   const baris: { label: string; nilai: string; kurang?: boolean }[] = [{ label: 'Subtotal', nilai: rupiah(f.subtotal) }];
 
   if (f.diskon > 0) {
-    baris.push({ label: f.kupon ? `Diskon (kupon ${f.kupon})` : 'Diskon', nilai: rupiah(f.diskon), kurang: true });
+    baris.push({
+      label: f.kupon ? `Diskon (kupon ${f.kupon})` : (f.diskonLabel || 'Diskon'),
+      nilai: rupiah(f.diskon), kurang: true,
+    });
   }
   if (f.ppn > 0) {
     baris.push({ label: 'Dasar pengenaan pajak', nilai: rupiah(f.dpp) });

@@ -4,6 +4,7 @@ namespace App\Models\Pembelian;
 
 use App\Models\Company;
 use App\Models\User;
+use App\Support\PenawaranHarga;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -77,6 +78,9 @@ class Pesanan extends Model
             'diskon' => 'integer',
             'dpp' => 'integer',
             'ppn' => 'integer',
+            'diskon_bp' => 'integer',
+            'diskon_nominal' => 'integer',
+            'ppn_bp' => 'integer',
             'rencana' => 'array',
             'periode_mulai' => 'date',
             'periode_akhir' => 'date',
@@ -115,6 +119,7 @@ class Pesanan extends Model
     public function company()     { return $this->belongsTo(Company::class); }
     public function pembuat()     { return $this->belongsTo(User::class, 'dibuat_oleh'); }
     public function pemverifikasi() { return $this->belongsTo(User::class, 'diverifikasi_oleh'); }
+    public function penawaran()   { return $this->belongsTo(Penawaran::class, 'penawaran_id'); }
 
     /**
      * Hitung ulang total dari barisnya.
@@ -128,9 +133,13 @@ class Pesanan extends Model
     {
         $subtotal = (int) $this->items()->sum('subtotal');
 
-        /* Tagihan lama ('beli') tetap seperti semula: total = jumlah baris. */
+        /* Tagihan pembelian ('beli'): diskon admin dan PPN, lewat rumus yang
+           SAMA dengan surat penawaran (PenawaranHarga::angka). Tanpa diskon
+           dan PPN, hasilnya tetap total = jumlah baris seperti semula. */
         if (! $this->tagihanLangganan()) {
-            $this->forceFill(['total' => $subtotal])->save();
+            $this->forceFill(PenawaranHarga::angka(
+                $subtotal, $this->diskon_jenis, (int) $this->diskon_bp, (int) $this->diskon_nominal, (int) $this->ppn_bp,
+            ))->save();
 
             return;
         }

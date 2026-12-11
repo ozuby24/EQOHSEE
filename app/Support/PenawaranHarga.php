@@ -45,6 +45,33 @@ final class PenawaranHarga
      *   mendapati barisnya hilang
      * @throws ValidationException bila tidak satu baris pun dapat dipakai
      */
+    /**
+     * Subtotal menjadi diskon, DPP, PPN, dan total. SATU rumus untuk surat
+     * penawaran dan tagihan: surat yang disetujui lalu ditagih harus
+     * menghasilkan total yang sama sampai rupiah terakhir, dan dua salinan
+     * rumus pembulatan cepat atau lambat berselisih satu rupiah.
+     *
+     * Seluruhnya bilangan bulat; persen dalam basis poin, dibulatkan ke
+     * rupiah terdekat (setengah ke atas). Diskon tidak pernah melampaui
+     * subtotal: total negatif adalah dokumen yang menawarkan uang kepada
+     * pembacanya.
+     *
+     * @return array{subtotal:int,diskon:int,dpp:int,ppn:int,total:int}
+     */
+    public static function angka(int $subtotal, ?string $diskonJenis, int $diskonBp, int $diskonNominal, int $ppnBp): array
+    {
+        $diskon = $diskonJenis === Penawaran::DISKON_NOMINAL
+            ? max(0, $diskonNominal)
+            : intdiv($subtotal * max(0, $diskonBp) + 5000, 10000);
+
+        $diskon = min($subtotal, $diskon);
+
+        $dpp = $subtotal - $diskon;
+        $ppn = intdiv($dpp * max(0, $ppnBp) + 5000, 10000);
+
+        return ['subtotal' => $subtotal, 'diskon' => $diskon, 'dpp' => $dpp, 'ppn' => $ppn, 'total' => $dpp + $ppn];
+    }
+
     public static function susun(Penawaran $p, array $butir): int
     {
         $p->items()->delete();

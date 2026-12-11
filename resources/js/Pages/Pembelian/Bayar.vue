@@ -129,6 +129,15 @@ async function salin(teks: string) {
         </li>
       </ul>
 
+      <!-- Diskon admin: tanpa baris ini jumlah baris lebih besar dari total tanpa keterangan. -->
+      <div v-if="props.potongan" class="px-5 py-2 border-t border-stone-100 text-[12px] text-stone-600 space-y-1">
+        <div class="flex justify-between"><span>Subtotal</span><span class="num">{{ rupiah(props.potongan.subtotal) }}</span></div>
+        <div class="flex justify-between">
+          <span>{{ props.potongan.label }}</span>
+          <span class="num font-semibold text-emerald-700">&minus; {{ rupiah(props.potongan.diskon) }}</span>
+        </div>
+      </div>
+
       <div v-if="props.pajak" class="px-5 py-2 border-t border-stone-100 text-[12px] text-stone-600 space-y-1">
         <div class="flex justify-between"><span>DPP</span><span class="num">{{ rupiah(props.pajak.dpp) }}</span></div>
         <div class="flex justify-between"><span>PPN</span><span class="num">{{ rupiah(props.pajak.ppn) }}</span></div>
