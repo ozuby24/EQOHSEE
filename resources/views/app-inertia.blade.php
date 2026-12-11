@@ -120,6 +120,17 @@
 <script async nonce="{{ \App\Http\Middleware\TajukKeamanan::nonce() }}" src="{{ \App\Support\Iklan\Jaringan::skripAdsense() }}" crossorigin="anonymous"></script>
 @endif
 
+{{-- Monetag Multitag (PASANG Update 49). MATI secara bawaan: tercetak hanya
+     bila admin memilih letaknya di Monetisasi → Pengaturan, dan hanya di
+     halaman depan (tamu) atau halaman beriklan akun paket gratis. Tidak pernah
+     di halaman masuk, pembayaran, formulir, cetak, atau admin, dan tidak bagi
+     admin atau paket berbayar (Jaringan::letakMultitag). Tagnya persis seperti
+     yang diberikan Monetag, ditambah nonce: tanpanya CSP menolaknya. --}}
+@php($multitag = \App\Support\Iklan\Jaringan::muatMultitag(request(), $page['component'] ?? null))
+@if($multitag)
+<script async nonce="{{ \App\Http\Middleware\TajukKeamanan::nonce() }}" src="{{ $multitag['skrip'] }}" data-zone="{{ $multitag['zona'] }}" data-cfasync="false"></script>
+@endif
+
 @inertiaHead
 
 {{-- Huruf disajikan sendiri dari /fonts/, tidak lagi dari

@@ -34,15 +34,18 @@ class HandleInertiaRequests extends Middleware
     public function version(Request $request): ?string
     {
         $aset = parent::version($request);
-        $akhiran = \App\Support\Iklan\Jaringan::VERSI;
+        $iklan = \App\Support\Iklan\Jaringan::VERSI;
+        $multitag = \App\Support\Iklan\Jaringan::VERSI_MULTITAG;
 
         if ($request->inertia()) {
             $klien = (string) $request->header(\Inertia\Support\Header::VERSION, '');
-
-            return str_ends_with($klien, $akhiran) ? $aset.$akhiran : $aset;
+            $penanda = (str_contains($klien, $iklan) ? $iklan : '').(str_contains($klien, $multitag) ? $multitag : '');
+        } else {
+            $penanda = (\App\Support\Iklan\Jaringan::dokumenIklan($request) ? $iklan : '')
+                .(\App\Support\Iklan\Jaringan::dokumenMultitag($request) ? $multitag : '');
         }
 
-        return \App\Support\Iklan\Jaringan::dokumenIklan($request) ? $aset.$akhiran : $aset;
+        return $penanda === '' ? $aset : $aset.$penanda;
     }
 
     /**
@@ -60,15 +63,27 @@ class HandleInertiaRequests extends Middleware
      * pesan kilat yang terpakai oleh tanggapan yang dibuang. Akun tanpa iklan,
      * halaman uang, akun, formulir, dan pencarian tidak pernah memicunya, jadi
      * CSP ketat mereka tetap.
+     *
+     * Multitag Monetag (Update 49) memakai penanda sendiri dan berlaku dua
+     * arah: skripnya hidup selama dokumen hidup, jadi masuk ke halaman
+     * ber-Multitag DAN keluar darinya sama-sama memuat dokumen baru. Tanpa
+     * yang kedua, pop-under dan pesan iklannya ikut terbawa dari halaman depan
+     * ke halaman masuk, atau dari dasbor ke halaman pembayaran.
      */
     public function handle(Request $request, \Closure $next)
     {
-        if ($request->inertia() && $request->isMethod('GET') && ! $request->prefetch()
-            && ! str_ends_with((string) $request->header(\Inertia\Support\Header::VERSION, ''), \App\Support\Iklan\Jaringan::VERSI)
-            && \App\Support\Iklan\Jaringan::dokumenIklan($request)) {
-            if ($request->hasSession()) $request->session()->reflash();
+        if ($request->inertia() && $request->isMethod('GET') && ! $request->prefetch()) {
+            $klien = (string) $request->header(\Inertia\Support\Header::VERSION, '');
+            $masukIklan = ! str_contains($klien, \App\Support\Iklan\Jaringan::VERSI)
+                && \App\Support\Iklan\Jaringan::dokumenIklan($request);
+            $gantiMultitag = str_contains($klien, \App\Support\Iklan\Jaringan::VERSI_MULTITAG)
+                !== \App\Support\Iklan\Jaringan::dokumenMultitag($request);
 
-            return \Inertia\Inertia::location($request->fullUrl());
+            if ($masukIklan || $gantiMultitag) {
+                if ($request->hasSession()) $request->session()->reflash();
+
+                return \Inertia\Inertia::location($request->fullUrl());
+            }
         }
 
         return parent::handle($request, $next);

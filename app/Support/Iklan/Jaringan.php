@@ -33,6 +33,9 @@ use Illuminate\Support\Facades\DB;
  * Keputusan diambil sekali per permintaan di server: Blade memakainya untuk
  * memasang skrip di <head>, TajukKeamanan untuk melonggarkan CSP dokumen
  * yang sama, dan prop bersama `iklanJaringan` untuk banner di halaman Vue.
+ *
+ * Multitag Monetag (PASANG Update 49) punya gerbang sendiri, lebih sempit dan
+ * mati secara bawaan: lihat bagian "Monetag Multitag" di bawah.
  */
 final class Jaringan
 {
@@ -125,6 +128,33 @@ final class Jaringan
         'kursus'  => 'Daftar kursus',
     ];
 
+    /**
+     * Letak Multitag Monetag yang dapat dipilih admin (PASANG Update 49).
+     * Tidak ada yang terpilih = Multitag tidak dipasang di mana pun, dan itu
+     * bawaannya: satu tag ini membawa pop-under dan pesan iklan dalam halaman,
+     * yang tidak boleh sampai ke peninjau AdSense tanpa disengaja.
+     */
+    public const TEMPAT_MULTITAG = [
+        'publik'   => 'Halaman terbuka: halaman depan, daftar Panduan, dan tulisan Panduan yang tidak memuat unit AdSense',
+        'aplikasi' => 'Di dalam aplikasi: akun paket gratis, di halaman yang boleh beriklan',
+    ];
+
+    /**
+     * Tag Multitag eqohsee.id di Monetag (zona 323027). Seperti nomor unit
+     * AdSense, nomor ini bukan rahasia: ia tercetak di setiap halaman yang
+     * memasangnya. Admin dapat menggantinya bila Monetag menerbitkan tag baru.
+     */
+    public const MULTITAG_BAWAAN = ['skrip' => 'https://quge5.com/88/tag.min.js', 'zona' => '323027'];
+
+    /** Rute terbuka yang boleh memasang Multitag (letak "publik"). Halaman masuk, harga, hukum, dan kepercayaan tidak. */
+    private const RUTE_MULTITAG_PUBLIK = ['beranda', 'panduan.indeks', 'panduan.artikel'];
+
+    /** Penanda pada permintaan: dokumen ini benar-benar mencetak Multitag, jadi CSP-nya dilonggarkan (TajukKeamanan). */
+    public const MULTITAG_DIMUAT = 'iklan.multitag.dimuat';
+
+    /** Akhiran versi Inertia untuk dokumen ber-Multitag (HandleInertiaRequests::version). */
+    public const VERSI_MULTITAG = '+mt';
+
     /* ──────────────────────── Pengaturan ──────────────────────── */
 
     /**
@@ -133,7 +163,8 @@ final class Jaringan
      * @return array{adsense: array{aktif:bool, client:string, slot:string, domain:list<string>,
      *   unit: array<string, array{aktif:bool, slot:string, layout?:string}>,
      *   publik:bool, npa:bool, adsTxt:string}, monetag: array{aktif:bool, tautan:string,
-     *   tempat:list<string>, judul:string, uraian:string}}
+     *   tempat:list<string>, judul:string, uraian:string,
+     *   multitag: array{tempat:list<string>, skrip:string, zona:string}}}
      */
     public static function pengaturan(): array
     {
@@ -182,6 +213,16 @@ final class Jaringan
                 'judul'  => $teks('iklan.monetag.judul', '') ?: 'Penawaran dari sponsor',
                 'uraian' => $teks('iklan.monetag.uraian', '')
                     ?: 'Iklan ini membantu EQOHSEE tetap gratis untuk paket Bronze. Dibuka di tab baru.',
+                /* Multitag (Update 49): tanpa letak terpilih = mati. Alamat skrip
+                   dan zona kosong berarti "pakai tag eqohsee.id bawaan". */
+                'multitag' => [
+                    'tempat' => array_values(array_intersect(
+                        array_keys(self::TEMPAT_MULTITAG),
+                        array_map('trim', explode(',', $teks('iklan.monetag.multitag_tempat', ''))),
+                    )),
+                    'skrip' => $teks('iklan.monetag.multitag_skrip', '') ?: self::MULTITAG_BAWAAN['skrip'],
+                    'zona'  => $teks('iklan.monetag.multitag_zona', '') ?: self::MULTITAG_BAWAAN['zona'],
+                ],
             ],
         ];
 
@@ -593,6 +634,126 @@ final class Jaringan
         if (! in_array($tempat, self::pengaturan()['monetag']['tempat'], true)) return null;
 
         return self::pengaturan()['monetag']['tautan'];
+    }
+
+    /* ──────────────────────── Monetag Multitag (Update 49) ────────────────────────
+     *
+     * Satu skrip Monetag untuk beberapa format: OnClick (pop-under), In-Page
+     * Push, dan notifikasi push lewat /sw.js. Tidak seperti item bersponsor di
+     * atas, yang baru terbuka bila pengguna mengkliknya, skrip ini berjalan di
+     * halaman dan memunculkan iklannya sendiri. Karena itu bawaannya MATI, dan
+     * yang memasangnya hanya admin, per letak.
+     *
+     * Dipasang HANYA di:
+     *  - 'publik': halaman depan, daftar Panduan, dan tulisan Panduan yang
+     *    tidak memuat unit AdSense. Tidak pernah berbagi halaman dengan AdSense;
+     *  - 'aplikasi': akun paket gratis, di halaman yang boleh beriklan.
+     * Tidak pernah di halaman masuk, daftar, harga, pembayaran, formulir, cetak,
+     * hukum, kepercayaan (Tentang, Hubungi kami, Kebijakan redaksi, Syarat
+     * layanan), hasil pencarian, dan tidak pernah bagi admin atau paket berbayar.
+     */
+
+    /**
+     * Alamat skrip Multitag yang sah: https, nama host biasa (tanpa akun, porta,
+     * kueri, atau serpihan), dan jalur /tag.min.js atau /{angka}/tag.min.js
+     * seperti yang diberikan Monetag. Skrip ini berjalan dengan hak penuh di
+     * halaman kita, jadi isian ini tidak boleh menjadi jalan memasang skrip
+     * sembarang.
+     */
+    public static function skripMultitagSah(?string $url): bool
+    {
+        if (! is_string($url) || $url === '' || strlen($url) > 200) return false;
+
+        $p = parse_url($url);
+        if (! is_array($p) || strtolower($p['scheme'] ?? '') !== 'https') return false;
+        if (array_intersect_key($p, array_flip(['user', 'pass', 'port', 'query', 'fragment'])) !== []) return false;
+
+        return preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/iD', (string) ($p['host'] ?? '')) === 1
+            && preg_match('#^/(?:\d{1,4}/)?tag\.min\.js$#D', (string) ($p['path'] ?? '')) === 1;
+    }
+
+    /** Nomor zona Monetag (data-zone): angka saja. */
+    public static function zonaMultitagSah(?string $zona): bool
+    {
+        return is_string($zona) && preg_match('/^\d{4,12}$/D', $zona) === 1;
+    }
+
+    /** Multitag siap di server ini: ada letak terpilih, tag-nya sah, dan domainnya cocok. */
+    public static function multitagSiap(?Request $r = null): bool
+    {
+        $m = self::pengaturan()['monetag']['multitag'];
+
+        return $m['tempat'] !== [] && self::skripMultitagSah($m['skrip']) && self::zonaMultitagSah($m['zona'])
+            && self::hostDiizinkan($r);
+    }
+
+    /** Multitag dipasang di letak ini? Kebijakan privasi memakainya, supaya hanya menyebut yang benar-benar terjadi. */
+    public static function multitagDi(string $letak, ?Request $r = null): bool
+    {
+        return self::multitagSiap($r) && in_array($letak, self::pengaturan()['monetag']['multitag']['tempat'], true);
+    }
+
+    /**
+     * Letak dokumen ini bagi Multitag: 'publik', 'aplikasi', atau null.
+     *
+     * Ditentukan dari pengaturan, akun, dan RUTE saja, bukan komponennya,
+     * seperti dokumenIklan: versi Inertia, penukaran dokumen, dan CSP harus
+     * membaca keputusan yang sama.
+     */
+    public static function letakMultitag(Request $r): ?string
+    {
+        if (! $r->isMethod('GET') || ! self::multitagSiap($r)) return null;
+
+        /* Skrip pihak ketiga ikut melaporkan alamat halaman. Kata pencarian di
+           daftar pekerja adalah nama orang (lihat halamanBoleh). */
+        foreach (self::KUERI_PENCARIAN as $k) {
+            if (filled($r->query($k))) return null;
+        }
+
+        $nama = (string) $r->route()?->getName();
+        if ($nama === '') return null;
+
+        $u = $r->user();
+        $letak = in_array($nama, self::RUTE_MULTITAG_PUBLIK, true) ? 'publik'
+            : ($u !== null && self::halamanBoleh($r) ? 'aplikasi' : null);
+
+        if ($letak === null || ! in_array($letak, self::pengaturan()['monetag']['multitag']['tempat'], true)) return null;
+
+        /* Pengunjung boleh. Akun harus yang memang diperlihatkan iklan. Admin
+           tidak pernah, juga di pratinjau: iklan Monetag tidak punya mode uji,
+           dan klik pemilik pada iklannya sendiri dihitung klik palsu. */
+        if ($u !== null && ($u->isAdmin() || ! self::bolehMelihat($u))) return null;
+
+        return $letak;
+    }
+
+    /** Permintaan ini menghasilkan DOKUMEN ber-Multitag? (versi Inertia dan penukaran dokumen) */
+    public static function dokumenMultitag(Request $r): bool
+    {
+        return self::letakMultitag($r) !== null;
+    }
+
+    /**
+     * Multitag untuk dokumen penuh ini, atau null. Dipanggil Blade saat menyusun
+     * <head>, dan menandai permintaan supaya TajukKeamanan melonggarkan CSP
+     * dokumen yang sama: skrip ini memuat skrip, bingkai, dan gambar lain dari
+     * host Monetag yang berganti-ganti.
+     *
+     * @param bool $adsenseDiHalaman halaman ini memasang unit AdSense. Di letak
+     *   "publik" Multitag tidak pernah berbagi halaman dengan unit AdSense.
+     * @return array{skrip:string, zona:string}|null
+     */
+    public static function muatMultitag(Request $r, ?string $komponen = null, bool $adsenseDiHalaman = false): ?array
+    {
+        $letak = self::letakMultitag($r);
+
+        if ($letak === null || ! self::komponenBoleh($komponen)) return null;
+        if ($letak === 'publik' && $adsenseDiHalaman) return null;
+
+        $r->attributes->set(self::MULTITAG_DIMUAT, true);
+        $m = self::pengaturan()['monetag']['multitag'];
+
+        return ['skrip' => $m['skrip'], 'zona' => $m['zona']];
     }
 
     /**

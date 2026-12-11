@@ -114,6 +114,20 @@ class MonetisasiPengaturanController extends Controller
                 'siap'    => Jaringan::monetagSiap(),
                 'pilihanTempat' => collect(Jaringan::TEMPAT_MONETAG)->map(fn ($label, $kode) => ['nilai' => $kode, 'label' => $label])->values(),
                 'klik'    => Jaringan::rekapKlik(),
+                /* Update 49: Multitag (OnClick, In-Page Push, notifikasi). Tanpa
+                   letak terpilih = mati, dan itu bawaannya. */
+                'multitag' => [
+                    'tempat' => $p['monetag']['multitag']['tempat'],
+                    'skrip'  => $p['monetag']['multitag']['skrip'],
+                    'zona'   => $p['monetag']['multitag']['zona'],
+                    'bawaan' => Jaringan::MULTITAG_BAWAAN,
+                    'pilihanTempat' => collect(Jaringan::TEMPAT_MULTITAG)->map(fn ($label, $kode) => ['nilai' => $kode, 'label' => $label])->values(),
+                    'siap'   => Jaringan::multitagSiap($request),
+                    'hostCocok' => Jaringan::hostDiizinkan($request),
+                    // Berkas notifikasi Monetag di akar situs, dan zona yang tertulis di dalamnya.
+                    'swAda'  => is_file(public_path('sw.js')),
+                    'swZona' => $this->zonaSw(),
+                ],
             ],
 
             'tautan' => [
@@ -202,7 +216,17 @@ class MonetisasiPengaturanController extends Controller
             'monetag_tempat.*' => [Rule::in(array_keys(Jaringan::TEMPAT_MONETAG))],
             'monetag_judul'    => ['nullable', 'string', 'max:80'],
             'monetag_uraian'   => ['nullable', 'string', 'max:200'],
+            // Multitag (Update 49). Isian skrip dan zona dibaca ulang dari tag Monetag yang disalin.
+            'monetag_multitag_tempat'   => ['array'],
+            'monetag_multitag_tempat.*' => [Rule::in(array_keys(Jaringan::TEMPAT_MULTITAG))],
+            'monetag_multitag_skrip'    => ['nullable', 'string', 'max:200', function ($atribut, $nilai, $gagal) {
+                if (filled($nilai) && ! Jaringan::skripMultitagSah($nilai)) {
+                    $gagal('Alamat skrip harus seperti pada tag Monetag: https://domain/…/tag.min.js, tanpa porta atau kueri.');
+                }
+            }],
+            'monetag_multitag_zona'     => ['nullable', 'string', 'regex:/^\d{4,12}$/'],
         ], [
+            'monetag_multitag_zona.regex' => 'Zona hanya berisi angka (data-zone pada tag Monetag).',
             'adsense_client.regex' => 'Kode penerbit berbentuk ca-pub- diikuti 16 angka, seperti pada kode AdSense Anda.',
             'adsense_slot.regex'   => 'Nomor unit iklan hanya berisi angka (data-ad-slot pada kode unit iklan).',
             'adsense_slot_*.regex' => 'Nomor unit iklan hanya berisi angka (data-ad-slot pada kode unit iklan).',
@@ -231,7 +255,19 @@ class MonetisasiPengaturanController extends Controller
             }
         }
 
-        Pengaturan::simpan($unit + [
+        /* Multitag disimpan hanya bila formnya mengirim daftar letaknya, sama
+           seperti sakelar unit di atas: form lama tidak mematikannya diam-diam. */
+        $multitag = [];
+        $letakMultitag = $data['monetag_multitag_tempat'] ?? [];
+        if ($request->has('monetag_multitag_tempat')) {
+            $multitag = [
+                'iklan.monetag.multitag_tempat' => implode(',', $letakMultitag),
+                'iklan.monetag.multitag_skrip'  => trim((string) ($data['monetag_multitag_skrip'] ?? '')),
+                'iklan.monetag.multitag_zona'   => trim((string) ($data['monetag_multitag_zona'] ?? '')),
+            ];
+        }
+
+        Pengaturan::simpan($unit + $multitag + [
             'iklan.adsense.aktif'   => $request->boolean('adsense_aktif') ? '1' : '0',
             'iklan.adsense.client'  => trim((string) ($data['adsense_client'] ?? '')),
             'iklan.adsense.slot'    => trim((string) ($data['adsense_slot'] ?? '')),
@@ -253,15 +289,33 @@ class MonetisasiPengaturanController extends Controller
         Jaringan::lupakan();
 
         ActivityLog::write('Ubah pengaturan iklan',
-            'AdSense '.($request->boolean('adsense_aktif') ? 'menyala' : 'mati').' · Monetag '.($request->boolean('monetag_aktif') ? 'menyala' : 'mati'),
+            'AdSense '.($request->boolean('adsense_aktif') ? 'menyala' : 'mati').' · Monetag '.($request->boolean('monetag_aktif') ? 'menyala' : 'mati')
+            .($multitag ? ' · Multitag '.($letakMultitag ? implode(', ', $letakMultitag) : 'mati') : ''),
             'sistem');
 
         $pesan = 'Pengaturan iklan disimpan.';
         if ($request->boolean('adsense_aktif') && ! Jaringan::hostDiizinkan($request)) {
             $pesan .= ' Catatan: domain '.$request->getHost().' tidak ada di daftar domain AdSense, jadi skrip iklan tidak dimuat di sini.';
         }
+        if ($letakMultitag !== []) {
+            if (! Jaringan::hostDiizinkan($request)) {
+                $pesan .= ' Catatan: domain '.$request->getHost().' tidak ada di daftar domain, jadi Multitag tidak dipasang di sini.';
+            }
+            if (! is_file(public_path('sw.js'))) {
+                $pesan .= ' Berkas /sw.js tidak ada di akar situs; Monetag memintanya untuk notifikasi.';
+            }
+        }
 
         return back()->with('ok', $pesan);
+    }
+
+    /** Zona yang tertulis di /sw.js (self.options.zoneId), atau null bila berkasnya tidak ada atau tidak terbaca. */
+    private function zonaSw(): ?string
+    {
+        $berkas = public_path('sw.js');
+        if (! is_file($berkas) || filesize($berkas) > 4096) return null;
+
+        return preg_match('/"zoneId"\s*:\s*(\d+)/', (string) file_get_contents($berkas), $m) === 1 ? $m[1] : null;
     }
 
     /** @return array{terpasang:bool, ekor:?string, dariEnv:bool} */

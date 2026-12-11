@@ -1,3 +1,131 @@
+# Update 49: Monetag Multitag (mati secara bawaan), zona baru di `/sw.js`, kotak centang terbaca di mode gelap
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset (CSS mode gelap dan halaman admin); tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Setelah deploy **Multitag belum aktif di
+mana pun** sampai Anda sendiri mencentang satu letak di Admin, Monetisasi,
+Pengaturan, kartu "Monetag Multitag". Satu-satunya perubahan yang langsung
+terlihat adalah kotak centang di mode gelap (bagian terakhir "Yang berubah").
+Update 48 di bawah tetap berlaku.
+
+## Yang berubah
+
+### `public/sw.js`: zona baru
+- Berkas diganti dengan yang diunggah dari Monetag: `zoneId` 12469508 (domain
+  `5gvci.com`), menggantikan 12389575. Hanya satu `/sw.js` yang dapat ada di
+  akar situs. Bila situs Monetag yang lama belum selesai diverifikasi,
+  verifikasinya kini membaca berkas ini.
+- Berkas tetap hanya **diletakkan**. Aplikasi tidak mendaftarkannya (service
+  worker aplikasi sendiri adalah `/sw-lapangan.js`). Ia baru dipakai peramban
+  bila skrip Multitag di bawah berjalan dan pengunjung mengizinkan notifikasi.
+
+### Monetag Multitag: kartu baru di Admin, Monetisasi, Pengaturan
+- Tag dari Monetag ("Dreamy tag") membawa tiga format sekaligus: OnClick
+  (pop-under), In-Page Push, dan notifikasi lewat `/sw.js`. Berbeda dari kartu
+  sponsor, skripnya berjalan sendiri dan memunculkan iklan tanpa menunggu klik.
+- **Mati secara bawaan.** Tidak ada saklar utama: letak yang dicentang adalah
+  saklarnya, dan tanpa centang Multitag tidak dipasang di mana pun. Alamat
+  skrip dan zona bawaan: `https://quge5.com/88/tag.min.js` dan `323027`; keduanya
+  dapat diganti bila Monetag menerbitkan tag baru.
+- Dua letak:
+  - **Halaman terbuka**: halaman depan, daftar Panduan, dan tulisan Panduan yang
+    tidak memuat unit AdSense. Tulisan yang memuat unit AdSense tidak pernah
+    dipasangi Multitag, jadi keduanya tidak berbagi halaman.
+  - **Di dalam aplikasi**: akun paket gratis, di halaman yang memang boleh
+    beriklan (aturan yang sama dengan AdSense).
+- Tidak pernah dipasang di halaman masuk, daftar, harga, pembayaran, formulir,
+  cetak, admin, halaman hukum, Tentang, Hubungi kami, Kebijakan redaksi, Syarat
+  layanan, dan hasil pencarian. Tidak pernah bagi admin (juga saat pratinjau
+  iklan, sebab iklan Monetag tidak punya mode uji) dan tidak bagi paket berbayar
+  atau masa uji coba. Hanya di domain yang ada di daftar domain AdSense.
+- Skrip pihak ketiga berjalan dengan hak penuh di halaman, jadi isian admin
+  diperiksa ketat: alamat harus `https`, nama host biasa (tanpa akun, porta,
+  kueri, atau serpihan), jalur `/tag.min.js` atau `/{angka}/tag.min.js`; zona
+  hanya angka 4 sampai 12 digit. Nilai yang tersimpan tapi tidak sah tidak
+  dicetak.
+- CSP dilonggarkan **hanya pada dokumen yang benar-benar mencetak tag**
+  (`'strict-dynamic'` dan skrip bernonce, seperti halaman beriklan AdSense).
+  Halaman lain tetap dengan CSP ketat.
+- Perpindahan antarhalaman di dalam aplikasi (Inertia) memuat dokumen penuh saat
+  masuk ke halaman ber-Multitag dan saat keluar darinya. Tanpa itu, pop-under
+  dan pesan iklannya ikut terbawa ke halaman masuk atau pembayaran. Penandanya
+  (`+mt`) berdiri sendiri dari penanda AdSense (`+iklan`).
+- Kebijakan privasi (Indonesia dan Inggris): paragraf dan butir "Monetag"
+  muncul **hanya** bila Multitag menyala, dan kalimat "tidak pernah tampil di
+  daftar tulisan Panduan" menyesuaikan diri. Bila mati, teks kebijakan sama
+  persis dengan sebelumnya.
+- Kartu "Direct Link" lama tidak berubah. Kalimatnya kini menyebut bahwa
+  pop-under hanya ada di Multitag. Formulir lama yang tidak mengirim bidang
+  Multitag tidak mematikan Multitag yang sudah menyala.
+- Catatan Update 48 bahwa aplikasi hanya memakai Direct Link Monetag sebagai
+  butir sponsor tetap benar selama Multitag mati, dan mati adalah bawaannya.
+
+### Mode gelap: kotak centang dan radio
+- Aturan gelap untuk `input` memakai singkatan `background`, yang menghapus tanda
+  centang bawaan Tailwind dan menyamakan latar kotak tercentang dengan yang
+  kosong. Di mode gelap, kotak yang menyala dan yang mati tampak persis sama di
+  seluruh halaman Monetisasi, termasuk kartu AdSense dan Monetag yang sudah ada.
+- Kini kotak kosong punya garis tepi yang terbaca dan kotak tercentang terisi
+  warna aksen kartu dengan tanda gelap di atasnya (`resources/css/eq-visual.css`).
+  Berlaku untuk semua kotak centang dan radio di mode gelap, kecuali halaman
+  masuk yang punya aturan sendiri di `masuk.css` dan tidak berubah.
+
+## Saran
+- **Selama AdSense menunggu tinjauan ulang, biarkan "Halaman terbuka" tidak
+  dicentang.** Pop-under dan notifikasi dapat dinilai mengganggu pengunjung dan
+  membahayakan persetujuan atau akun AdSense. Letak "Di dalam aplikasi" tidak
+  ada di halaman yang dilihat peninjau, tetapi akun gratis yang melihatnya akan
+  mendapat Multitag di halaman yang juga memuat unit AdSense.
+- Admin tidak pernah melihat Multitag. Untuk memeriksanya, buka situs di jendela
+  tanpa masuk (halaman terbuka) atau dengan akun paket gratis. Jangan mengklik
+  iklan sendiri: Monetag menghitungnya sebagai klik palsu.
+- Mematikan Multitag menghentikan pemuatan skripnya, tetapi `/sw.js` tetap ada
+  di akar situs dan izin notifikasi yang sudah diberikan pengunjung tidak ikut
+  dicabut dari sisi kita. Pengunjung mencabutnya lewat pengaturan situs di
+  peramban.
+
+## Pengujian
+- `MultitagTest` (21 uji, baru): mati secara bawaan untuk tamu dan akun gratis;
+  tag tercetak persis seperti dari Monetag, bernonce, di `<head>`, dengan CSP
+  longgar hanya di halaman itu; tidak berbagi halaman dengan unit AdSense;
+  tidak pernah di masuk, daftar, katalog, harga, kepercayaan, hukum, dan
+  pencarian; akun gratis tidak di harga, langganan, profil, pencarian, dan
+  formulir; letak "aplikasi" untuk akun gratis di dasbor dan SMKP; paket
+  berbayar, uji coba, dan admin (juga dalam pratinjau) tidak pernah; domain di
+  luar daftar tidak dipasangi; tag tersimpan yang tidak sah tidak dicetak;
+  validator ketat (termasuk baris baru di ujung); penukaran dokumen Inertia dua
+  arah dan urutan `+iklan+mt`; perilaku AdSense saja tidak berubah; validasi
+  admin; pesan bila domain tidak cocok; zona `/sw.js` terbaca di halaman admin;
+  teks kebijakan privasi bersyarat.
+- Tes terkait yang sudah ada tetap lulus: `JaringanIklanTest` (12),
+  `DokumenIklanTest` (7), `PengaturanMonetisasiTest` (10), `UnitAdsenseTest` (5),
+  `PanduanTest` (24), `PenemuanTest` (20), `KebijakanPrivasiTest` (8),
+  `KunjunganSitusTest` (20), `TampilanHidupTest` (2), `BundelMasukTest` (3), dan
+  delapan berkas yang membaca CSS (`ModeGelapTest`, `ModeGelapLatarTest`,
+  `LandingTest`, `LapisanTampilanTest`, `PresisiTampilanTest`,
+  `IdentitasVisualTest`, `IkonBerdimensiTest`, `BobotHalamanTest`).
+  `PlayStoreTest` memuat satu galat lingkungan (`GD extension is not installed`)
+  yang sudah ada sebelum update ini.
+- `vite build` dan `vue-tsc --noEmit` bersih.
+- Pemeriksaan browser (Chromium, server lokal, host Monetag dibatalkan di jaringan
+  sehingga tidak ada permintaan sungguhan ke Monetag): admin, kartu awal "Mati";
+  alamat `http://` dan zona `abc` ditolak dengan pesan di bawah isiannya; simpan
+  sah lalu muat ulang, nilainya bertahan dan label "Menyala"; Tab dan Spasi
+  mengubah kotak centang; tema gelap menampakkan kotak tercentang; ponsel 390 px
+  tanpa gulir mendatar; satu `h1`. Tamu: tag ada di `<head>` halaman depan dan
+  `/panduan` dengan CSP `strict-dynamic`; tidak ada di `/login`, `/harga`,
+  `/tentang`, `/kebijakan-privasi`, `/panduan?q=air`; tulisan Panduan yang
+  memuat AdSense tidak memuatnya; kebijakan privasi menyebut Monetag hanya saat
+  menyala. Akun demo di aplikasi: tag ada di dasbor, tetap saat berpindah ke SMKP
+  tanpa memuat ulang, hilang lewat satu pemuatan dokumen penuh saat ke profil,
+  kembali lewat satu pemuatan saat balik ke SMKP, tanpa putaran muat ulang; sama
+  dengan AdSense menyala. Admin: tidak pernah ada, tidak ada permintaan ke host
+  iklan. Tanpa galat konsol di semua langkah.
+
+---
+
 # Update 48: AdSense "Konten tanpa manfaat": Panduan 18 tulisan, halaman kepercayaan, bacaan tanpa JavaScript, iklan hanya di tulisan
 
 ```bash

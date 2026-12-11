@@ -119,9 +119,14 @@ class TajukKeamanan
         }
 
         if (config('keamanan.csp', true) && !$tanggapan->headers->has('Content-Security-Policy')) {
+            /* Dokumen beriklan AdSense ATAU dokumen yang mencetak Multitag
+               Monetag (Update 49): keduanya memuat skrip, bingkai, dan gambar
+               dari host yang berganti-ganti, dan hanya dokumen itu yang
+               dilonggarkan. */
             $tanggapan->headers->set('Content-Security-Policy', $this->csp(
                 $nonce,
-                $request->attributes->get(\App\Support\Iklan\Jaringan::DIMUAT) === true,
+                $request->attributes->get(\App\Support\Iklan\Jaringan::DIMUAT) === true
+                    || $request->attributes->get(\App\Support\Iklan\Jaringan::MULTITAG_DIMUAT) === true,
             ));
         }
 
