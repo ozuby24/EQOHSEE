@@ -1001,6 +1001,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
            prefetch peramban tidak boleh menandai surat sebagai terkirim. */
         Route::post('penawaran/{penawaran}/status',   [PenawaranController::class, 'status'])
             ->whereNumber('penawaran')->name('penawaran.status');
+        Route::post('penawaran/{penawaran}/tagihan',  [PenawaranController::class, 'tagih'])
+            ->whereNumber('penawaran')->name('penawaran.tagih');
         Route::post('penawaran/{penawaran}/gandakan', [PenawaranController::class, 'gandakan'])
             ->whereNumber('penawaran')->name('penawaran.gandakan');
         Route::delete('penawaran/{penawaran}',        [PenawaranController::class, 'hapus'])

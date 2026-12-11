@@ -2,10 +2,12 @@
 
 namespace App\Support;
 
-use App\Models\Pembelian\{Item, Lisensi, Pesanan, Produk};
+use App\Models\Pembelian\{Item, Lisensi, Penawaran, Pesanan, Produk};
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Aturan pembelian: menyusun tagihan, dan menerbitkan lisensinya.
@@ -43,11 +45,17 @@ final class Pembelian
      * @param  array<int,int>  $jumlahPerProduk  id produk => banyaknya
      * @param  array<int,array{cpu?:int,ram?:int}>  $spesifikasi  id produk => spesifikasi
      *         server yang dipilih; hanya berlaku bagi butir yang dapat diatur
+     * @param  array<string,mixed>  $penyesuaian  diskon_jenis, diskon_bp, diskon_nominal,
+     *         diskon_label, ppn_bp. HANYA dari alat admin: tagihan publik tidak pernah
+     *         meneruskannya, jadi pembeli tidak dapat memberi diskon pada dirinya sendiri.
      */
-    public static function buat(array $pembeli, array $jumlahPerProduk, ?User $oleh = null, array $spesifikasi = []): Pesanan
+    public static function buat(array $pembeli, array $jumlahPerProduk, ?User $oleh = null, array $spesifikasi = [], array $penyesuaian = []): Pesanan
     {
         $pesanan = new Pesanan($pembeli);
         $pesanan->dibuat_oleh = $oleh?->getKey();
+        $pesanan->forceFill(array_intersect_key($penyesuaian, array_flip([
+            'diskon_jenis', 'diskon_bp', 'diskon_nominal', 'diskon_label', 'ppn_bp',
+        ])));
         $pesanan->save();
 
         /* Nomor terbit SESUDAH tersimpan supaya idnya sudah ada.
@@ -125,6 +133,105 @@ final class Pembelian
         $pesanan->hitungUlang();
 
         return $pesanan->refresh();
+    }
+
+    /**
+     * Terbitkan tagihan dari sebuah surat penawaran, apa adanya.
+     *
+     * ── DISALIN, BUKAN DIHITUNG ULANG ──
+     *
+     * Baris surat (nama, harga satuan, spesifikasi, jumlah, subtotal) disalin
+     * ke baris tagihan, termasuk harga yang ditimpa penjual dan baris
+     * ketikan sendiri. Dihitung ulang dari daftar harga hari ini, tagihannya
+     * bisa lebih mahal atau lebih murah dari yang disetujui calon pembeli.
+     * Diskon dan PPN ikut sebagai masukan yang sama, lewat rumus yang sama
+     * (PenawaranHarga::angka), dan total tagihan diperiksa SAMA dengan total
+     * surat sebelum disimpan: selisih satu rupiah menggagalkan penerbitan,
+     * bukan lolos diam-diam.
+     *
+     * ── SATU SURAT, SATU TAGIHAN HIDUP ──
+     *
+     * Surat yang sudah punya tagihan yang belum dibatalkan atau kedaluwarsa
+     * tidak ditagih lagi; kalau tidak, satu klik ganda menagih pembeli dua kali.
+     * Surat yang ditagih dianggap disetujui, sehingga yang berstatus terkirim
+     * ikut ditandai disetujui dalam transaksi yang sama.
+     *
+     * @throws ValidationException bila surat belum dapat ditagih
+     */
+    public static function dariPenawaran(Penawaran $surat, ?User $oleh = null, ?int $companyId = null): Pesanan
+    {
+        return DB::transaction(function () use ($surat, $oleh, $companyId) {
+            /* Dikunci dan dibaca ulang: status dan tagihan yang dilihat layar
+               boleh sudah berubah saat tombolnya ditekan. */
+            $p = Penawaran::query()->whereKey($surat->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! in_array($p->status, [Penawaran::TERKIRIM, Penawaran::DISETUJUI], true)) {
+                throw ValidationException::withMessages(['penawaran' => 'Hanya surat yang sudah dikirim atau disetujui yang dapat ditagih. '
+                    .'Surat '.strtolower(Penawaran::LABEL[$p->status] ?? $p->status).' belum final.']);
+            }
+
+            if ($p->keadaan() === Penawaran::KEDALUWARSA) {
+                throw ValidationException::withMessages(['penawaran' => 'Masa berlaku surat ini sudah lewat, harganya tidak dijamin lagi. '
+                    .'Tarik ke draf lalu perpanjang tanggalnya, atau gandakan.']);
+            }
+
+            if ($ada = $p->tagihanAktif()) {
+                throw ValidationException::withMessages(['penawaran' => 'Surat ini sudah ditagih sebagai '
+                    .($ada->no_pesanan ?? '#'.$ada->id).'. Batalkan tagihan itu dulu bila perlu menerbitkan yang baru.']);
+            }
+
+            $pesanan = new Pesanan([
+                'company_id'         => $companyId,
+                'pembeli_nama'       => $p->penerima_nama,
+                'pembeli_perusahaan' => $p->perusahaan,
+                'pembeli_email'      => $p->email,
+                'pembeli_telepon'    => $p->telepon,
+                'catatan'            => 'Berdasarkan surat penawaran '.$p->nomor.'.',
+            ]);
+            $pesanan->dibuat_oleh = $oleh?->getKey();
+            $pesanan->forceFill([
+                'penawaran_id'   => $p->id,
+                'diskon_jenis'   => $p->diskon_jenis,
+                'diskon_bp'      => (int) $p->diskon_bp,
+                'diskon_nominal' => (int) $p->diskon_nominal,
+                'diskon_label'   => $p->diskon_label,
+                'ppn_bp'         => (int) $p->ppn_bp,
+            ])->save();
+
+            NomorRegister::terbitkan($pesanan, 'no_pesanan',
+                fn ($x) => NomorRegister::berawalan('INV', $x->id));
+
+            /* Unik per (pesanan, produk): baris kedua untuk produk yang sama
+               tetap masuk sebagai baris biasa tanpa produk, dan lisensinya
+               memang terbit sekali per produk. */
+            $dipakai = [];
+
+            foreach ($p->items as $i) {
+                $produkId = $i->produk_id !== null && ! in_array($i->produk_id, $dipakai, true) ? $i->produk_id : null;
+                if ($produkId !== null) $dipakai[] = $produkId;
+
+                Item::create([
+                    'pesanan_id' => $pesanan->id, 'produk_id' => $produkId,
+                    'nama' => $i->nama, 'harga' => $i->harga, 'harga_tambahan' => $i->harga_tambahan,
+                    'cpu' => $i->cpu, 'ram' => $i->ram, 'masa_bulan' => $i->masa_bulan,
+                    'jumlah' => $i->jumlah, 'subtotal' => $i->subtotal,
+                ]);
+            }
+
+            $pesanan->hitungUlang();
+
+            if ((int) $pesanan->total !== (int) $p->total) {
+                throw ValidationException::withMessages(['penawaran' => 'Total tagihan ('.$pesanan->total
+                    .') berbeda dari total surat ('.$p->total.'). Penerbitan dibatalkan; hubungi pengembang.']);
+            }
+
+            /* Dibaca ulang dulu: status bawaan basis data (draf) belum ada di model. */
+            self::kirim($pesanan->refresh());
+
+            if ($p->status === Penawaran::TERKIRIM) $p->tandai(Penawaran::DISETUJUI);
+
+            return $pesanan->refresh();
+        });
     }
 
     /** Banyaknya modul dalam paket menyeluruh — daftar yang sama dengan yang dipajang etalase. */

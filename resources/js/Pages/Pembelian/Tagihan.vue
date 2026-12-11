@@ -64,6 +64,11 @@ async function salin(teks: string) {
         <p class="text-[12.5px] text-stone-500 mt-0.5">{{ p().pembeli }}
           <span v-if="p().perusahaan">· {{ p().perusahaan }}</span>
         </p>
+        <!-- Tautan dua arah dengan surat asal: tagihan ini membawa angka surat itu. -->
+        <p v-if="p().penawaran" class="text-[12px] text-stone-500 mt-0.5">
+          Dari surat penawaran
+          <Link :href="p().penawaran.url" class="num font-semibold text-emerald-700 hover:underline">{{ p().penawaran.nomor }}</Link>
+        </p>
       </div>
       <span class="rounded-lg px-3 py-2 text-[12px] font-bold shrink-0"
             style="background:#F6EEDF;color:#0F766E">{{ p().statusLabel }}</span>
@@ -85,6 +90,23 @@ async function salin(teks: string) {
               <span class="num font-semibold">{{ rupiah(i.subtotal) }}</span>
             </li>
           </ul>
+          <!-- Diskon dan PPN: tanpa ini total tidak sama dengan jumlah baris di atasnya. -->
+          <dl v-if="p().rincian && (p().rincian.diskon > 0 || p().rincian.ppn > 0)"
+              class="px-5 py-3 border-t border-stone-100 text-[12.5px] text-stone-600 space-y-1">
+            <div class="flex items-baseline justify-between gap-3">
+              <dt>Subtotal</dt><dd class="num">{{ rupiah(p().rincian.subtotal) }}</dd>
+            </div>
+            <div v-if="p().rincian.diskon > 0" class="flex items-baseline justify-between gap-3">
+              <dt>{{ p().rincian.diskonLabel }}</dt>
+              <dd class="num font-semibold text-emerald-700">&minus; {{ rupiah(p().rincian.diskon) }}</dd>
+            </div>
+            <div v-if="p().rincian.ppn > 0" class="flex items-baseline justify-between gap-3">
+              <dt>Dasar pengenaan pajak</dt><dd class="num">{{ rupiah(p().rincian.dpp) }}</dd>
+            </div>
+            <div v-if="p().rincian.ppn > 0" class="flex items-baseline justify-between gap-3">
+              <dt>PPN</dt><dd class="num">{{ rupiah(p().rincian.ppn) }}</dd>
+            </div>
+          </dl>
           <div class="px-5 py-3 flex items-baseline justify-between border-t border-stone-100"
                style="background:#FBF5EA">
             <span class="text-[12.5px] font-semibold text-stone-600">Total</span>

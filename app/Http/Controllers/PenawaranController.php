@@ -417,6 +417,16 @@ class PenawaranController extends Controller
                 ->values()->all(),
             'dapatDiubah'  => $penawaran->dapatDiubah(),
             'dapatDihapus' => $penawaran->dapatDihapus(),
+
+            /* Tagihan yang lahir dari surat ini, dan apakah surat ini boleh ditagih
+               sekarang (final, masih berlaku, belum punya tagihan hidup). */
+            'tagihan' => ($t = $penawaran->tagihanAktif()) ? [
+                'id' => $t->id, 'nomor' => $t->no_pesanan ?? '#'.$t->id,
+                'statusLabel' => $t->keadaanLabel(), 'total' => (int) $t->total,
+                'url' => route('pembelian.tagihan', $t),
+            ] : null,
+            'dapatDitagih' => in_array($penawaran->status, [Penawaran::TERKIRIM, Penawaran::DISETUJUI], true)
+                && $penawaran->keadaan() !== Penawaran::KEDALUWARSA && $t === null,
         ]);
     }
 
@@ -456,9 +466,39 @@ class PenawaranController extends Controller
             ]);
         }
 
+        /* Surat yang sudah ditagih tidak ditarik kembali ke draf atau diubah
+           statusnya: tagihannya membawa angka surat ini, dan menyunting
+           surat sesudahnya membuat dua dokumen berselisih tanpa seorang pun
+           menyadarinya. */
+        if ($ada = $penawaran->tagihanAktif()) {
+            return back()->withErrors([
+                'status' => 'Surat ini sudah ditagih sebagai '.($ada->no_pesanan ?? '#'.$ada->id)
+                    .'. Batalkan tagihan itu dulu bila statusnya perlu diubah.',
+            ]);
+        }
+
         $penawaran->tandai($data['status']);
 
         return back()->with('ok', 'Penawaran '.$penawaran->nomor.' ditandai '.strtolower(Penawaran::LABEL[$data['status']]).'.');
+    }
+
+    /**
+     * Terbitkan tagihan dari surat ini: baris, harga, diskon, dan PPN disalin
+     * apa adanya, jadi tagihan dan surat selalu sama sampai rupiah terakhir.
+     * Aturannya ada di Pembelian::dariPenawaran.
+     */
+    public function tagih(Request $request, Penawaran $penawaran)
+    {
+        $this->izin($request);
+
+        try {
+            $pesanan = Pembelian::dariPenawaran($penawaran, $request->user(), $request->user()?->company_id);
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors());
+        }
+
+        return redirect()->route('pembelian.tagihan', $pesanan)
+            ->with('ok', 'Tagihan '.$pesanan->no_pesanan.' diterbitkan dari surat '.$penawaran->nomor.'. Totalnya sama dengan surat.');
     }
 
     /**

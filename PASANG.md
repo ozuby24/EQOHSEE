@@ -1,3 +1,20 @@
+# Update 47: Diskon pada tagihan dan tagihan dari surat penawaran
+
+## Isi
+- Halaman Buat tagihan (admin) punya kolom diskon: persen atau rupiah, dengan label. Total dihitung di peladen dengan rumus yang sama dengan surat penawaran (`App\Support\PenawaranHarga::angka`). Diskon rupiah tidak pernah melebihi subtotal.
+- Pesanan publik dan pengguna non-admin tidak pernah menerima diskon dari kiriman.
+- Surat penawaran berstatus terkirim atau disetujui punya tombol "Buat tagihan dari surat ini". Baris, harga, diskon, dan PPN disalin persis, sehingga total tagihan sama dengan total surat. Bila tidak sama, tagihan dibatalkan dengan galat.
+- Surat terkirim otomatis menjadi disetujui saat ditagih. Satu surat hanya punya satu tagihan aktif, dan status surat terkunci selama tagihan itu berlaku.
+- Tagihan menautkan ke suratnya, dan faktur serta halaman bayar menampilkan rincian diskon dan PPN.
+- Termin pembayaran di surat tidak dipecah: tagihan memuat total penuh.
+
+## Deploy
+1. Cadangkan basis data.
+2. `bash deploy/deploy.sh` dari checkout yang berada di cabang `main`.
+3. Satu migrasi menambah kolom `penawaran_id`, `diskon_jenis`, `diskon_bp`, `diskon_nominal`, `diskon_label`, `ppn_bp` pada `beli_pesanan`. Tidak ada perubahan `.env`.
+
+---
+
 # Update 46: Tanda tangan dan stempel otomatis di surat penawaran dan faktur
 
 ```bash
