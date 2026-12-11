@@ -9,15 +9,15 @@
 
 @section('isi')
 
-<p>Kebijakan ini menjelaskan bagaimana <strong>EQOHSEE</strong> — aplikasi
-web di <code>eqohsee.id</code> dan aplikasi Android <code>id.eqohsee.eqohsee</code>
-— mengumpulkan, memakai, menyimpan, dan melindungi data pribadi.</p>
+<p>Kebijakan ini menjelaskan bagaimana <strong>EQOHSEE</strong> (aplikasi
+web di <code>eqohsee.id</code> dan aplikasi Android <code>id.eqohsee.eqohsee</code>)
+mengumpulkan, memakai, menyimpan, dan melindungi data pribadi.</p>
 
 <div class="kotak">
   <p><strong>Siapa yang bertanggung jawab atas data Anda</strong></p>
   <p>EQOHSEE dipakai oleh perusahaan pertambangan untuk mengelola data
   pekerjanya sendiri. Dalam hampir semua hal, <strong>perusahaan tempat Anda
-  bekerja adalah Pengendali Data</strong> — merekalah yang menentukan data apa
+  bekerja adalah Pengendali Data</strong>: merekalah yang menentukan data apa
   yang dikumpulkan dan berapa lama disimpan. EQOHSEE bertindak sebagai
   <strong>Prosesor Data</strong>: kami mengolah data itu atas perintah mereka,
   bukan untuk kepentingan kami sendiri.</p>
@@ -31,7 +31,7 @@ web di <code>eqohsee.id</code> dan aplikasi Android <code>id.eqohsee.eqohsee</co
 <h2>1. Data yang dikumpulkan</h2>
 
 <p>Yang berikut ini adalah daftar sebenarnya, disusun dari apa yang benar-benar
-disimpan aplikasi — bukan daftar umum.</p>
+disimpan aplikasi, bukan daftar umum.</p>
 
 <table>
   <tr><th>Jenis</th><th>Isinya</th><th>Dari mana</th></tr>
@@ -59,7 +59,7 @@ disimpan aplikasi — bukan daftar umum.</p>
   <tr>
     <td><strong>Penanda biometrik</strong></td>
     <td>Nomor rujukan pendaftaran sidik jari pada mesin absensi.
-        <em>Templat sidik jarinya sendiri tidak disimpan di EQOHSEE</em> —
+        <em>Templat sidik jarinya sendiri tidak disimpan di EQOHSEE</em>;
         ia tinggal di dalam mesin.</td>
     <td>Mesin absensi</td>
   </tr>
@@ -78,7 +78,7 @@ disimpan aplikasi — bukan daftar umum.</p>
   <tr>
     <td><strong>Lokasi laporan bahaya</strong></td>
     <td>Titik koordinat dan perkiraan akurasinya, dilekatkan pada laporan bahaya
-        yang Anda buat dari mode lapangan — hanya bila Anda mengizinkan lokasi</td>
+        yang Anda buat dari mode lapangan, hanya bila Anda mengizinkan lokasi</td>
     <td>Perangkat Anda, saat membuat laporan</td>
   </tr>
   <tr>
@@ -123,7 +123,7 @@ kunjungan dan kedaluwarsa dalam dua hari.</p>
   <li>Membuat dan mengelola akun serta hak aksesnya</li>
   <li>Menjalankan modul yang dipakai perusahaan: laporan bahaya, inspeksi,
       audit SMKP, izin kerja, roster, absensi, cuti, lembur, dan penggajian</li>
-  <li>Memastikan pekerja memenuhi syarat sebelum masuk area kerja —
+  <li>Memastikan pekerja memenuhi syarat sebelum masuk area kerja:
       kompetensi berlaku, MCU berlaku, izin lengkap</li>
   <li>Memverifikasi kehadiran di lokasi yang benar pada waktu yang benar</li>
   <li>Memenuhi kewajiban pelaporan kepada instansi yang berwenang</li>
@@ -139,8 +139,8 @@ tampil pada akun paket gratis dijelaskan di bagian 6a.</p>
 
 <p>Pemrosesan dilakukan atas dasar pelaksanaan kewajiban hukum di bidang
 keselamatan pertambangan, pelaksanaan hubungan kerja antara pekerja dan
-perusahaannya, dan — untuk data yang bersifat spesifik seperti kesehatan dan
-biometrik — <strong>persetujuan yang wajib diperoleh perusahaan dari pekerja
+perusahaannya, dan, untuk data yang bersifat spesifik seperti kesehatan dan
+biometrik, <strong>persetujuan yang wajib diperoleh perusahaan dari pekerja
 yang bersangkutan</strong>.</p>
 
 <h2>4. Pemantauan lokasi dan swafoto saat absen</h2>
@@ -150,7 +150,7 @@ orang yang datanya dicatat.</p>
 
 <p>Setiap kali seorang pekerja melakukan absensi melalui mesin di lapangan,
 EQOHSEE menyimpan titik koordinat kejadian itu, jarak ke batas area kerja,
-dan — bila mesinnya mengambilnya — sebuah swafoto. Tujuannya satu: memastikan
+dan, bila mesinnya mengambilnya, sebuah swafoto. Tujuannya satu: memastikan
 absensi memang dilakukan orang yang bersangkutan di lokasi kerjanya, bukan
 dititipkan.</p>
 
@@ -217,7 +217,7 @@ sepenuhnya.</p>
 <ul>
   <li><strong>Perusahaan pemilik data</strong> dan pemakai yang diberinya hak akses</li>
   <li><strong>Penyedia infrastruktur</strong> yang menjalankan server, penyimpanan,
-      dan pengiriman surel — sebatas yang diperlukan untuk menjalankan layanan</li>
+      dan pengiriman surel, sebatas yang diperlukan untuk menjalankan layanan</li>
   <li><strong>Instansi berwenang</strong>, bila diwajibkan peraturan
       perundang-undangan atau permintaan resmi yang sah</li>
 </ul>
@@ -226,11 +226,14 @@ sepenuhnya.</p>
 
 <h2>6a. Iklan dan kuki pihak ketiga</h2>
 
-<p>Akun paket gratis — workspace Bronze di EQOHSEE Cloud dan akun di perusahaan
-demo — serta halaman depan bagi pengunjung yang belum masuk dapat menampilkan
-iklan. <strong>Paket berbayar, masa uji coba, dan akun perusahaan pelanggan tidak
-pernah menampilkan iklan.</strong> Iklan tidak pernah tampil di halaman masuk,
-pembayaran, cetak, maupun formulir isian.</p>
+<p>Akun paket gratis (workspace Bronze di EQOHSEE Cloud dan akun di perusahaan
+demo) serta tulisan <a href="/panduan">Panduan</a> bagi pengunjung yang belum
+masuk dapat menampilkan iklan. <strong>Paket berbayar, masa uji coba, dan akun
+perusahaan pelanggan tidak pernah menampilkan iklan.</strong> Iklan tidak pernah
+tampil di halaman masuk, pembayaran, cetak, maupun formulir isian, dan tidak
+pernah tampil di daftar tulisan Panduan, halaman Tentang, Hubungi kami,
+Kebijakan redaksi, dan Syarat layanan. Iklan pada tulisan Panduan diberi label
+"Iklan" dan dipisahkan dari isi tulisan.</p>
 
 <ul>
   <li><strong>Google AdSense.</strong> Pihak ketiga, termasuk Google, memakai kuki
@@ -248,8 +251,8 @@ pembayaran, cetak, maupun formulir isian.</p>
       mencatat siapa yang mengklik.</li>
 </ul>
 
-<p>Yang diterima jaringan iklan adalah data teknis kunjungan — alamat halaman, jenis
-peramban, dan kuki iklan — bukan isi data yang Anda masukkan ke modul. Halaman
+<p>Yang diterima jaringan iklan adalah data teknis kunjungan (alamat halaman, jenis
+peramban, dan kuki iklan), bukan isi data yang Anda masukkan ke modul. Halaman
 hasil pencarian tidak menampilkan iklan, supaya nama orang yang dicari tidak ikut
 terkirim bersama alamat halamannya.</p>
 
@@ -270,10 +273,10 @@ bertentangan dengan kewajiban penyimpanan.</p>
 <p><strong>Cara menggunakannya:</strong></p>
 
 <ul>
-  <li><strong>Bila Anda pekerja</strong> — hubungi HRD atau Departemen HSE
+  <li><strong>Bila Anda pekerja</strong>, hubungi HRD atau Departemen HSE
       perusahaan Anda. Merekalah Pengendali Data dan merekalah yang berwenang
       memutuskan.</li>
-  <li><strong>Bila Anda pemilik akun</strong> yang mendaftar sendiri —
+  <li><strong>Bila Anda pemilik akun</strong> yang mendaftar sendiri,
       hubungi kami di alamat pada bagian 11.</li>
 </ul>
 
@@ -286,8 +289,8 @@ beserta data pribadi yang melekat padanya dapat diajukan lewat halaman
 atau melalui administrator perusahaan Anda. Permintaan diproses paling lambat
 30 hari setelah identitas pemohon dipastikan.</p>
 
-<p>Catatan yang wajib disimpan menurut peraturan — misalnya catatan kecelakaan
-kerja, pemeriksaan kesehatan, dan dokumen ketenagakerjaan — tetap disimpan
+<p>Catatan yang wajib disimpan menurut peraturan (misalnya catatan kecelakaan
+kerja, pemeriksaan kesehatan, dan dokumen ketenagakerjaan) tetap disimpan
 sampai masa wajib simpannya berakhir, meski akunnya sudah dihapus.</p>
 
 <h2>10. Anak-anak</h2>

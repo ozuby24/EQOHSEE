@@ -38,6 +38,7 @@ const ID = {
   'turnstile.halang_saran': 'Matikan pemblokirnya untuk situs ini, atau hubungi administrator jaringan Anda.',
   'kaki.depan': '← eqohsee.id',
   'kaki.privasi': 'Kebijakan privasi',
+  'kaki.syarat': 'Syarat layanan',
   'bahasa.label': 'Bahasa: {nama}. Ganti bahasa',
   'bahasa.id': 'Bahasa Indonesia',
   'bahasa.en': 'English',
@@ -165,6 +166,7 @@ const EN: Partial<Record<KunciBahasa, string>> = {
   'turnstile.halang': 'The security check could not load. This is usually caused by an ad blocker or a network filter that blocks',
   'turnstile.halang_saran': 'Turn off the blocker for this site, or contact your network administrator.',
   'kaki.privasi': 'Privacy policy',
+  'kaki.syarat': 'Terms of service (in Indonesian)',
   'bahasa.label': 'Language: {nama}. Change language',
 
   'masuk.judul_tab': 'Sign in',

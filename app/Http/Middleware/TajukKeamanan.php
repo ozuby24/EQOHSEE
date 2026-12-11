@@ -220,8 +220,8 @@ class TajukKeamanan
 
         /* Google AdSense — HANYA untuk dokumen beriklan
            (App\Support\Iklan\Jaringan::dokumenIklan, ditandai lewat
-           muatAdsense): akun paket gratis di rute yang boleh beriklan, dan
-           halaman depan pengunjung. Admin, paket berbayar, pembayaran, akun,
+           muatAdsense, atau untukBlade): akun paket gratis di rute yang boleh
+           beriklan, dan tulisan Panduan bagi pengunjung. Admin, paket berbayar, pembayaran, akun,
            formulir, dan halaman masuk tetap memakai kebijakan ketat di atas.
 
            Bentuknya mengikuti anjuran Google untuk iklan: 'strict-dynamic'

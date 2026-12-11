@@ -1,3 +1,187 @@
+# Update 46: AdSense "Konten tanpa manfaat": Panduan 18 tulisan, halaman kepercayaan, bacaan tanpa JavaScript, iklan hanya di tulisan
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset (CSS halaman bacaan baru); skrip ini juga membuat ulang cache rute dan tampilan. Tidak ada migrasi.
+```
+Tidak ada migrasi dan tidak ada setelan `.env` yang wajib. Dua setelan opsional
+(`HUKUM_PENYELENGGARA`, `HUKUM_ALAMAT`) dijelaskan di "Sesudah deploy".
+**Baca ke-18 tulisan Panduan dan draf Syarat layanan sebelum situs diajukan
+ulang.** Keduanya disusun dengan bantuan alat penulisan, dan halaman Kebijakan
+redaksi menyatakan bahwa tulisan "disunting dan diperiksa redaksi sebelum
+terbit". Pernyataan itu hanya benar bila Anda memang memeriksanya.
+
+## Penyebab penolakan
+
+AdSense menandai eqohsee.id "Perlu diperhatikan" dengan alasan "Konten tanpa
+manfaat" (low value content). Alasannya ada di situs, bukan di akun AdSense:
+
+1. Nilai situs ada di balik login. Yang dapat dibaca perayap hanya halaman
+   pemasaran, harga, dan dua formulir.
+2. `/` dan `/katalog` adalah aplikasi Vue tanpa SSR. HTML mentahnya berupa
+   kerangka kosong, jadi perayap yang tidak menjalankan JavaScript melihat
+   halaman tanpa teks.
+3. Sitemap hanya berisi 5 alamat, dua di antaranya formulir masuk dan daftar.
+   Tidak ada satu pun bacaan.
+4. Skrip iklan dipasang di halaman depan, yaitu halaman pemasaran produk
+   sendiri. Itu bukan isi penerbit, dan kebijakan AdSense melarang iklan di
+   layar tanpa isi penerbit.
+
+## Yang berubah
+
+### Panduan: `/panduan` dan `/panduan/{slug}`
+- 18 tulisan tentang praktik keselamatan, kesehatan kerja, dan lingkungan
+  tambang, masing-masing 800 kata ke atas, dikelompokkan per kategori.
+  Digambar server sebagai HTML penuh, jadi terbaca dari satu permintaan HTTP
+  tanpa JavaScript.
+- Tulisan ada di `resources/panduan/*.md`, satu berkas per tulisan. Front
+  matter-nya: `judul`, `ringkas`, `kategori`, `terbit`, `diperbarui`, `urutan`,
+  `modul` (baris `Nama | keterangan`), dan `rujukan`. Menambah tulisan berarti
+  menambah satu berkas, tanpa migrasi dan tanpa kode. Berkas yang cacat
+  dilewati, sebabnya terbaca di `App\Support\Panduan::galat()`, dan
+  `PanduanTest` gagal selama ada satu pun.
+- Tiap tulisan punya daftar isi, rujukan peraturan atau standar, kotak
+  "Di EQOHSEE" yang menyebut modul terkait, "Tulisan lain", dan tautan ke
+  katalog. Data terstruktur: `Article` dan `BreadcrumbList` (penulis
+  Organization "Redaksi EQOHSEE", tanpa rating), serta `ItemList` di indeks.
+- Kotak "Di EQOHSEE" meringkas teks katalog modul (`app/Support/Modules.php`),
+  bukan janji baru. Periksa ulang kotaknya bila katalog berubah.
+
+### Halaman kepercayaan
+- `/tentang`, `/hubungi-kami`, `/kebijakan-redaksi`, `/syarat-layanan`, di
+  samping `/kebijakan-privasi` dan `/privacy-policy` yang sudah ada. Semuanya
+  HTML penuh dan tertaut dari header dan footer (halaman depan, layout tamu,
+  halaman hukum).
+- Alamat kontak sengaja `/hubungi-kami`, bukan `/kontak`: `robots.txt` menutup
+  awalan `/ko` (modul KO) dan mencocokkan AWALAN, jadi `/kontak` ikut tertutup.
+- Hubungi kami memuat jalur penjualan, dukungan penggunaan, koreksi tulisan,
+  data pribadi, dan (bila diisi) penyelenggara. Surel dan WhatsApp diambil dari
+  `config/pembelian.php` (`PEMBELIAN_EMAIL`, `PEMBELIAN_WHATSAPP`,
+  `PEMBELIAN_WHATSAPP_2`), sama dengan kop surat dan faktur.
+- Nama penyelenggara dan alamat dicetak di Tentang dan Hubungi kami hanya bila
+  `HUKUM_PENYELENGGARA` dan `HUKUM_ALAMAT` terisi. Bila kosong, tidak ada yang
+  dicetak: nama yang dikarang lebih merugikan daripada tidak ada nama.
+- Syarat layanan adalah **draf**. Pemilik usaha atau penasihat hukum perlu
+  membacanya sebelum dipakai mengikat pelanggan.
+
+### Bacaan tanpa JavaScript, sitemap, robots
+- `/` dan `/katalog` kini memuat ringkasan `<noscript>`: satu `h1`, dua kalimat
+  isi, dan tautan ke Panduan, Harga dan paket, Tentang, Hubungi kami, Kebijakan
+  privasi, dan Masuk. Aplikasinya tetap butuh JavaScript. Perayap dan pembaca
+  tanpa JavaScript kini mendapat teks dan tautan.
+- Sitemap naik dari 5 ke 26 alamat: beranda, katalog, indeks Panduan, 18
+  tulisan (`lastmod` = tanggal `diperbarui`), Tentang, Hubungi kami, Kebijakan
+  redaksi, Syarat layanan, Kebijakan privasi.
+- `/login`, `/register`, dan `/forgot-password` ditandai `noindex` dan keluar
+  dari sitemap. Formulir bukan isi.
+- Uji baru memastikan tidak ada alamat publik (termasuk `/sw.js` dan
+  `/ads.txt`) yang cocok dengan awalan `Disallow:` di `robots.txt`.
+
+### Iklan
+- Pengunjung tanpa akun melihat iklan hanya di tulisan Panduan. Tidak di
+  halaman depan, katalog, harga, indeks Panduan, Tentang, Hubungi kami,
+  Kebijakan redaksi, Syarat layanan, kebijakan privasi, masuk, dan daftar.
+- Di tulisan: paling banyak dua unit, satu in-article di sela bagian tengah dan
+  satu multipleks di akhir. Keduanya bertanda "Iklan", dipisah garis dari isi,
+  dan menyimpan ruang 250 px supaya halaman tidak melompat. Unit yang tidak
+  terisi disembunyikan bersama labelnya. Iklan pertama baru muncul sesudah
+  sedikitnya dua subjudul dan 200 kata, jauh di bawah layar pertama.
+- Akun gratis (Bronze) yang melihat iklan di dalam aplikasi tidak berubah.
+  Pelanggan berbayar dan admin tetap tidak pernah melihat iklan.
+- Skrip AdSense tidak lagi dimuat di halaman depan. Bukti kepemilikan situs
+  tetap ada di setiap halaman terbuka tanpa bergantung pada iklan: meta
+  `google-adsense-account` dan `/ads.txt`. Sakelar pengunjung di Monetisasi
+  (`iklan.adsense.publik`) kini bertuliskan "Tulisan Panduan untuk pengunjung".
+  Nilai yang sudah tersimpan tetap dipakai, dan bila dimatikan, tulisan Panduan
+  juga tanpa iklan.
+
+### Monetag: `public/sw.js`
+- Berkas verifikasi Monetag diletakkan di akar situs persis seperti yang
+  diunggah, dan uji menjaga bentuknya (`self.options` dengan domain dan zona,
+  `importScripts` ke domain yang sama, tanpa `eval`, `fetch`, atau akses DOM).
+- Berkas ini hanya **diletakkan**. Aplikasi tidak mendaftarkan `/sw.js`
+  (service worker aplikasi sendiri adalah `/sw-lapangan.js`), jadi tidak ada
+  yang berubah di perilaku situs.
+- Format Monetag yang membuka pop-up, pop-under, atau notifikasi push jangan
+  diaktifkan di halaman yang memuat AdSense: kebijakan AdSense melarangnya.
+  Aplikasi hanya memakai Direct Link Monetag sebagai butir sponsor.
+
+### Lain-lain
+- Tautan "Lewati ke isi" di halaman bacaan tertimpa gaya tautan umum: kontras
+  tekstnya 4,4:1 di tema terang dan 1,06:1 di tema gelap. Kini 9,18:1.
+- Kebijakan privasi (Indonesia dan Inggris): butir 6a mengikuti penempatan
+  iklan yang baru, dan tanda pisah panjang dihapus dari teksnya.
+
+## Pengujian
+
+- `PanduanTest` (24 uji, baru): semua berkas tulisan terbaca; setiap tulisan
+  800 kata ke atas dengan struktur dan rujukan yang benar; tidak ada tanda pisah
+  panjang; tautan internal selesai; pemuat menolak berkas cacat dengan sebab
+  yang jelas; indeks, tulisan, dan halaman kepercayaan tiba utuh dari satu
+  permintaan; tidak ada tautan mati; sitemap lengkap; iklan hanya di tulisan,
+  bertanda, dan di tempat yang benar; `/sw.js` berbentuk benar.
+- `PenemuanTest` dan `JaringanIklanTest` disesuaikan dengan kebijakan baru
+  (formulir tidak terindeks; pengunjung hanya melihat iklan di tulisan).
+- `TampilanHidupTest` mengharuskan setiap berkas Blade dapat dicapai lewat
+  `view('nama')` yang literal, jadi `PublikController` memanggil `view()`
+  langsung.
+- Pemeriksaan browser (Chromium): 36 kombinasi halaman, tema, dan lebar layar
+  tanpa galat konsol, tanpa teks di bawah kontras AA, tanpa gulir mendatar, dan
+  tanpa kendali di bawah 24 px; klik-tembus 41 butir (lewati ke isi, tombol
+  tema, daftar isi, tautan header dan footer, 18 kartu indeks, keyboard,
+  ponsel, tanpa JavaScript); render iklan 50 butir.
+- `BundelMasukTest` (penjaga: setiap titik masuk Vite ada yang memuatnya) hanya
+  memindai `resources/views/*.blade.php`, jadi tidak melihat `@vite` di
+  `views/publik/tata.blade.php`. Kini ia memindai semua berkas Blade, termasuk
+  subfolder.
+- Suite lengkap di SQLite: 3687 uji; 3636 lulus pada putaran pertama, 1 gagal
+  (`BundelMasukTest`, di atas, sudah diperbaiki), 3 dilewati. Ke-47 galat
+  seluruhnya "GD extension is not installed" atau `imagecreatetruecolor()`
+  tidak ada (lingkungan uji tanpa ekstensi GD), bukan dari perubahan ini.
+  Sesudah perbaikan, delapan berkas uji yang menyentuh kode yang diubah
+  dijalankan ulang: 82 uji lulus. `vue-tsc` dan build Vite bersih.
+
+## Sesudah deploy
+
+1. Buka `https://eqohsee.id/sw.js`, `/ads.txt`, `/sitemap.xml`, dan
+   `/robots.txt` dari luar server. `sw.js` dan `ads.txt` harus terbuka sebagai
+   berkas, bukan halaman galat.
+2. Isi `HUKUM_PENYELENGGARA` dan `HUKUM_ALAMAT` di `.env` begitu datanya pasti,
+   lalu `php artisan config:cache`. Peninjau dan pembaca lebih percaya pada
+   penerbit yang dapat disebut namanya.
+3. Di AdSense, buka Situs lalu eqohsee.id, dan pastikan statusnya masih
+   terverifikasi. Bila AdSense meminta verifikasi ulang, pilih **Tag meta**:
+   `google-adsense-account` sudah terpasang di halaman depan.
+4. Di dasbor AdSense, periksa **Iklan Otomatis** untuk eqohsee.id. Skripnya kini
+   dimuat di tulisan Panduan, dan Iklan Otomatis yang menyala akan tayang di
+   sana di samping dua unit yang dipasang.
+5. Di Search Console: kirim ulang sitemap, lalu minta pengindeksan untuk `/`,
+   `/panduan`, dan beberapa tulisan.
+6. Beri waktu agar Google membaca halaman yang baru (Inspeksi URL menunjukkan
+   apakah halamannya sudah diambil). Menekan **Minta peninjauan** sebelum itu
+   meninjau situs yang sama seperti sebelumnya.
+7. Persetujuan tidak dijamin. Peninjau menilai nilai situs secara keseluruhan.
+   Yang dapat dipastikan hanya bahwa penyebab yang ditemukan di kode sudah
+   diperbaiki.
+
+## Belum diubah, perlu keputusan Anda
+
+- Pengunjung dari Wilayah Ekonomi Eropa, Inggris, dan Swiss: Google meminta
+  pesan persetujuan (CMP) untuk iklan di sana. Situs ini belum memilikinya.
+  Pasang lewat Privasi dan pesan di AdSense, atau pastikan iklan tidak
+  ditayangkan ke wilayah itu.
+- Iklan di dalam aplikasi untuk akun Bronze dan iklan pembuka (`IklanPembuka`)
+  tidak disentuh di sini. Peninjau umumnya hanya melihat halaman terbuka, tetapi
+  tinjau apakah keduanya masih perlu.
+- Beberapa tanda pisah panjang lama masih ada di luar halaman baru: halaman
+  `hapus-akun` dan `delete-account` (enam di masing-masing), teks deskripsi modul
+  yang masuk sebagai data ke halaman depan, dan judul tab Vue di `/katalog`
+  ("Beli EQOHSEE", dengan dua tanda pisah panjang di judulnya). Judul dari
+  Vue menimpa judul yang digambar server pada halaman itu.
+- Halaman hukum mengikuti tema sistem (`prefers-color-scheme`), bukan tema yang
+  tersimpan di akun, dan tidak memuat meta AdSense. Keduanya sudah demikian
+  sebelum update ini.
+
 # Update 45: Surat penawaran harga, faktur bertampilan baru, dialog konfirmasi menutup dengan Esc
 
 ```bash

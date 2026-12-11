@@ -24,7 +24,7 @@ class PenemuanController extends Controller
     public function robots(): Response
     {
         $baris = [
-            '# EQOHSEE — '.config('app.url'),
+            '# EQOHSEE: '.config('app.url'),
             '#',
             '# Alamat modul dibangkitkan dari Menu::PETA_ALAMAT, sumber yang',
             '# sama dengan bilah samping. Modul baru tertutup dengan',
@@ -79,23 +79,26 @@ class PenemuanController extends Controller
 
     public function sitemap(): Response
     {
-        $dasar = rtrim((string) config('app.url'), '/');
-
         /* Hanya halaman yang memang boleh diindeks. Sitemap yang memuat
            alamat ber-noindex mengirim dua pesan yang saling bertentangan
            ke mesin pencari, dan yang dilaporkannya kembali adalah
-           peringatan — bukan halaman yang terindeks. */
-        $alamat = [];
-        foreach (Seo::rutePublik() as $rute) {
-            $alamat[] = $dasar.'/'.ltrim(str_replace($dasar, '', route($rute, [], false)), '/');
-        }
+           peringatan — bukan halaman yang terindeks.
 
+           Daftarnya dibangkitkan Seo::peta(): halaman pemasaran, seluruh
+           tulisan Panduan beserta tanggal ubahnya, dan halaman
+           kepercayaan. Tanggal ubah membantu perayap memilih tulisan mana
+           yang perlu dibaca ulang; changefreq dibuang karena Google tidak
+           memakainya. */
         $isi  = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
         $isi .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
 
-        foreach (array_unique($alamat) as $a) {
-            $isi .= '  <url><loc>'.e(rtrim($a, '/') ?: $dasar).'</loc>'
-                   .'<changefreq>weekly</changefreq></url>'."\n";
+        $terlihat = [];
+        foreach (Seo::peta() as [$alamat, $ubah]) {
+            if (isset($terlihat[$alamat])) continue;
+            $terlihat[$alamat] = true;
+
+            $isi .= '  <url><loc>'.e($alamat).'</loc>'
+                   .($ubah ? '<lastmod>'.e($ubah).'</lastmod>' : '').'</url>'."\n";
         }
 
         $isi .= '</urlset>'."\n";

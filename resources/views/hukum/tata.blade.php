@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ $judul }} — EQOHSEE</title>
+<title>{{ $judul }} | EQOHSEE</title>
 <meta name="description" content="{{ $ringkas }}">
 
 {{-- Halaman ini WAJIB terbuka tanpa login dan tanpa JavaScript.
@@ -55,6 +55,10 @@
   th{font-weight:700;white-space:nowrap}
   footer{margin-top:3rem;padding-top:1.3rem;border-top:1px solid var(--garis);
     color:var(--redup);font-size:.85rem}
+  footer ul{list-style:none;margin:.2rem 0 1rem;padding:0;display:flex;flex-wrap:wrap;gap:.2rem 1.1rem}
+  footer li{margin:0}
+  footer li a{display:inline-block;padding:.35rem 0;min-height:24px}
+  a:focus-visible{outline:2px solid var(--aksen);outline-offset:2px;border-radius:2px}
   code{background:var(--kotak);padding:.1rem .3rem;border-radius:.25rem;font-size:.9em}
 </style>
 </head>
@@ -73,9 +77,24 @@
     <p class="alih">{!! $alih !!}</p>
   </header>
 
-  @yield('isi')
+  <main id="isi">
+    @yield('isi')
+  </main>
 
   <footer>
+    {{-- Tautan bersama dengan footer halaman Panduan dan beranda: setiap halaman
+         hukum dapat dicapai dari situs, dan sebaliknya. --}}
+    <nav aria-label="Halaman EQOHSEE">
+      <ul>
+        <li><a href="/panduan">Panduan</a></li>
+        <li><a href="/tentang">Tentang</a></li>
+        <li><a href="/hubungi-kami">Hubungi kami</a></li>
+        <li><a href="/kebijakan-redaksi">Kebijakan redaksi</a></li>
+        <li><a href="/syarat-layanan">Syarat layanan</a></li>
+        <li><a href="/kebijakan-privasi">Kebijakan privasi</a></li>
+        <li><a href="/privacy-policy">Privacy policy</a></li>
+      </ul>
+    </nav>
     <p>EQOHSEE · {{ $kaki }}</p>
   </footer>
 </div>

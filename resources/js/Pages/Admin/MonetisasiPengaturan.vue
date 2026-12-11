@@ -8,8 +8,8 @@
  *     Kunci tidak pernah dikirim ke halaman ini; yang ada hanya penanda
  *     "terpasang" dan empat karakter terakhirnya. Kolom kunci selalu mulai
  *     kosong, dan kosong berarti "biarkan yang sudah ada".
- *  2. Google AdSense: kode penerbit, unit banner, domain, halaman depan,
- *     iklan non-personalisasi, baris ads.txt tambahan.
+ *  2. Google AdSense: kode penerbit, unit banner, domain, tulisan Panduan
+ *     untuk pengunjung, iklan non-personalisasi, baris ads.txt tambahan.
  *  3. Monetag Direct Link: item bersponsor berlabel, per tempat.
  */
 import { Head, router, useForm } from '@inertiajs/vue3';
@@ -206,8 +206,8 @@ const kelasInput = 'mt-1 w-full rounded-xl border-stone-200 text-[12.5px]';
           <div>
             <h3 class="text-[14px] font-bold text-cam-ink">Google AdSense</h3>
             <p class="text-[11.5px] text-stone-500 leading-relaxed mt-1 max-w-3xl">
-              Skrip AdSense dipasang di setiap halaman modul untuk akun yang melihat iklan, dan di halaman depan untuk pengunjung.
-              Tidak pernah di halaman masuk, pembayaran, admin, cetak, formulir, atau layar Terkunci.
+              Skrip AdSense dipasang di setiap halaman modul untuk akun yang melihat iklan, dan di tulisan Panduan untuk pengunjung.
+              Tidak pernah di halaman depan, harga, Tentang, Hubungi kami, halaman hukum, masuk, pembayaran, admin, cetak, formulir, atau layar Terkunci.
               Iklan Otomatis yang dinyalakan di dasbor AdSense langsung tayang; empat unit iklan di bawah dipasang di tempatnya masing-masing.
             </p>
           </div>
@@ -268,8 +268,8 @@ const kelasInput = 'mt-1 w-full rounded-xl border-stone-200 text-[12.5px]';
           <div class="space-y-2 pt-1">
             <label class="flex items-start gap-2 text-[12px] text-cam-ink">
               <input v-model="iklan.adsense_publik" type="checkbox" class="mt-0.5 rounded border-stone-300 text-cam-lime-deep">
-              <span><strong class="font-semibold">Halaman depan untuk pengunjung</strong><br>
-                <span class="text-[11px] text-stone-500">Dibutuhkan saat AdSense memeriksa situs lewat cara "cuplikan kode AdSense".</span></span>
+              <span><strong class="font-semibold">Tulisan Panduan untuk pengunjung</strong><br>
+                <span class="text-[11px] text-stone-500">Iklan hanya tampil di tulisan Panduan yang dibaca tanpa akun. Bukti kepemilikan situs (meta AdSense dan ads.txt) tetap ada di halaman terbuka walau ini dimatikan.</span></span>
             </label>
             <label class="flex items-start gap-2 text-[12px] text-cam-ink">
               <input v-model="iklan.adsense_npa" type="checkbox" class="mt-0.5 rounded border-stone-300 text-cam-lime-deep">

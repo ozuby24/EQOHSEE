@@ -9,16 +9,16 @@
 
 @section('isi')
 
-<p>This policy explains how <strong>EQOHSEE</strong> — the web application at
+<p>This policy explains how <strong>EQOHSEE</strong> (the web application at
 <code>eqohsee.id</code> and the Android application
-<code>id.eqohsee.eqohsee</code> — collects, uses, stores and protects personal
+<code>id.eqohsee.eqohsee</code>) collects, uses, stores and protects personal
 data.</p>
 
 <div class="kotak">
   <p><strong>Who is responsible for your data</strong></p>
   <p>EQOHSEE is used by mining companies to manage their own workforce data. In
   almost every case, <strong>the company you work for is the Data
-  Controller</strong> — it decides what is collected and how long it is kept.
+  Controller</strong>: it decides what is collected and how long it is kept.
   EQOHSEE acts as a <strong>Data Processor</strong>: we process that data on
   their instructions, not for our own purposes.</p>
   <p>So if you are a worker and want to see, correct or delete your data, that
@@ -30,7 +30,7 @@ data.</p>
 <h2>1. Data we collect</h2>
 
 <p>The list below is the actual one, compiled from what the application really
-stores — not a generic list.</p>
+stores, not a generic list.</p>
 
 <table>
   <tr><th>Category</th><th>Contents</th><th>Source</th></tr>
@@ -61,7 +61,7 @@ stores — not a generic list.</p>
     <td><strong>Biometric reference</strong></td>
     <td>An enrolment reference number for the fingerprint registered on the
         attendance terminal. <em>The fingerprint template itself is not stored
-        in EQOHSEE</em> — it stays inside the terminal.</td>
+        in EQOHSEE</em>; it stays inside the terminal.</td>
     <td>Attendance terminal</td>
   </tr>
   <tr>
@@ -79,7 +79,7 @@ stores — not a generic list.</p>
   <tr>
     <td><strong>Hazard report location</strong></td>
     <td>Coordinates and their estimated accuracy, attached to a hazard report you
-        create in field mode — only if you allow location access</td>
+        create in field mode, only if you allow location access</td>
     <td>Your device, while creating a report</td>
   </tr>
   <tr>
@@ -124,7 +124,7 @@ days.</p>
   <li>Creating and managing accounts and their access rights</li>
   <li>Running the modules a company uses: hazard reporting, inspections, SMKP
       audits, work permits, rosters, attendance, leave, overtime and payroll</li>
-  <li>Confirming a worker is fit and eligible before entering a work area —
+  <li>Confirming a worker is fit and eligible before entering a work area:
       valid competencies, valid medical check-up, complete permits</li>
   <li>Verifying that attendance happened at the right place at the right time</li>
   <li>Meeting statutory reporting obligations to the relevant authorities</li>
@@ -140,7 +140,7 @@ accounts are described in section 6a.</p>
 
 <p>Processing rests on compliance with mining-safety legal obligations, on
 performance of the employment relationship between a worker and their company,
-and — for specific personal data such as health and biometric data — on
+and, for specific personal data such as health and biometric data, on
 <strong>consent that the company must obtain from the worker concerned</strong>.</p>
 
 <h2>4. Location tracking and attendance selfies</h2>
@@ -149,8 +149,8 @@ and — for specific personal data such as health and biometric data — on
 recorded most often do not realise.</p>
 
 <p>Each time a worker clocks in or out at a field terminal, EQOHSEE stores the
-coordinates of that event, the distance to the work-area boundary and — where
-the terminal captures one — a selfie. There is one purpose: confirming that
+coordinates of that event, the distance to the work-area boundary and, where
+the terminal captures one, a selfie. There is one purpose: confirming that
 attendance was performed by that person at their work location, rather than
 delegated to someone else.</p>
 
@@ -216,7 +216,7 @@ they reach the server; screen copies are removed when you sign out.</p>
 <ul>
   <li><strong>The company that owns the data</strong> and the users it grants access to</li>
   <li><strong>Infrastructure providers</strong> running servers, storage and email
-      delivery — limited to what is needed to operate the service</li>
+      delivery, limited to what is needed to operate the service</li>
   <li><strong>Authorities</strong>, where required by law or a valid official request</li>
 </ul>
 
@@ -224,10 +224,13 @@ they reach the server; screen copies are removed when you sign out.</p>
 
 <h2>6a. Advertising and third-party cookies</h2>
 
-<p>Free-plan accounts — Bronze workspaces on EQOHSEE Cloud and accounts in the demo
-company — and the home page for visitors who are not signed in may show ads.
-<strong>Paid plans, trials and customer company accounts never show ads.</strong>
-Ads never appear on sign-in, payment, print or data-entry pages.</p>
+<p>Free-plan accounts (Bronze workspaces on EQOHSEE Cloud and accounts in the demo
+company) and the <a href="/panduan">Panduan</a> articles for visitors who are not
+signed in may show ads. <strong>Paid plans, trials and customer company accounts
+never show ads.</strong> Ads never appear on sign-in, payment, print or
+data-entry pages, and never on the Panduan index or the About, Contact,
+Editorial policy and Terms of service pages. Ads inside Panduan articles are
+labelled "Iklan" (Indonesian for "Ad") and kept apart from the article text.</p>
 
 <ul>
   <li><strong>Google AdSense.</strong> Third-party vendors, including Google, use
@@ -245,8 +248,8 @@ Ads never appear on sign-in, payment, print or data-entry pages.</p>
       who clicked.</li>
 </ul>
 
-<p>Ad networks receive technical visit data — the page address, browser type and
-advertising cookies — never the data you enter into the modules. Search-result
+<p>Ad networks receive technical visit data (the page address, browser type and
+advertising cookies), never the data you enter into the modules. Search-result
 pages do not show ads, so the names of people being searched for are not passed
 on with the page address.</p>
 
@@ -266,9 +269,9 @@ obligations.</p>
 <p><strong>How to exercise them:</strong></p>
 
 <ul>
-  <li><strong>If you are a worker</strong> — contact your company's HR or HSE
+  <li><strong>If you are a worker</strong>, contact your company's HR or HSE
       department. They are the Data Controller and the decision is theirs.</li>
-  <li><strong>If you registered your own account</strong> — contact us at the
+  <li><strong>If you registered your own account</strong>, contact us at the
       address in section 11.</li>
 </ul>
 
@@ -281,8 +284,8 @@ deletion of your account and the personal data attached to it on the page
 section 11, or through your company administrator. Requests are processed within
 30 days once the requester's identity is confirmed.</p>
 
-<p>Records that must be retained by law — such as workplace accident records,
-medical check-ups and employment documents — are kept until their statutory
+<p>Records that must be retained by law (such as workplace accident records,
+medical check-ups and employment documents) are kept until their statutory
 retention period ends, even after the account is deleted.</p>
 
 <h2>10. Children</h2>

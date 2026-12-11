@@ -85,6 +85,10 @@ class BundelMasukTest extends TestCase
      * Blade terakhir pindah ke Vue — tidak ada satu pun halaman yang
      * menariknya, dan tidak ada satu pun yang memberi tahu. Uji ini
      * menahan hal yang sama terjadi lagi pada titik masuk berikutnya.
+     *
+     * Pemuatnya dicari di SEMUA berkas Blade, termasuk subfolder: tata
+     * letak halaman bacaan terbuka (views/publik/tata.blade.php) memuat
+     * resources/css/publik.css (PASANG Update 46).
      */
     public function test_setiap_titik_masuk_ada_yang_memuat(): void
     {
@@ -96,8 +100,13 @@ class BundelMasukTest extends TestCase
         preg_match_all("#['\"](resources/[^'\"]+)['\"]#", $m[1], $titik);
 
         $blade = '';
-        foreach (glob(resource_path('views/*.blade.php')) as $b) {
-            $blade .= file_get_contents($b);
+        $pohon = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator(resource_path('views'), \FilesystemIterator::SKIP_DOTS),
+        );
+        foreach ($pohon as $berkas) {
+            if (str_ends_with($berkas->getFilename(), '.blade.php')) {
+                $blade .= file_get_contents($berkas->getPathname());
+            }
         }
 
         foreach ($titik[1] as $t) {

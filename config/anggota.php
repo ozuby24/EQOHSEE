@@ -115,7 +115,10 @@ return [
             'infeed_layout'   => env('ADSENSE_INFEED_LAYOUT'),
             'slot_artikel'    => env('ADSENSE_SLOT_ARTIKEL'),
             'domain' => env('ADSENSE_DOMAIN', 'eqohsee.id'),
-            /* Halaman depan untuk pengunjung yang belum masuk. */
+            /* Tulisan Panduan untuk pengunjung yang belum masuk (Update 46;
+               sebelumnya halaman depan). Bukti kepemilikan situs tidak
+               bergantung pada sakelar ini: meta google-adsense-account dan
+               /ads.txt tetap ada di halaman terbuka. */
             'publik' => (bool) env('ADSENSE_PUBLIK', true),
             /* Hanya iklan non-personalisasi (tanpa kuki iklan berbasis minat). */
             'npa'    => (bool) env('ADSENSE_NPA', false),

@@ -192,6 +192,25 @@ Route::view('/delete-account', 'hukum.delete-account', [
     'surel' => config('hukum.surel'),
 ])->name('hukum.delete-account');
 
+/* ── Panduan dan halaman kepercayaan (PASANG Update 46) ──
+ *
+ * Bacaan terbuka yang digambar server, tanpa JavaScript: tulisan praktik
+ * keselamatan di /panduan, ditambah Tentang, Hubungi kami, Kebijakan
+ * redaksi, dan Syarat layanan. Di luar grup 'auth' dengan sengaja, dan
+ * uji penjagaannya (PanduanTest) memastikan alamatnya tidak tertutup
+ * robots.txt.
+ *
+ * Alamat kontak BUKAN /kontak: robots.txt menutup awalan /ko (modul KO,
+ * SPIP), dan robots.txt mencocokkan AWALAN, jadi /kontak ikut tertutup.
+ */
+Route::get('/panduan', [\App\Http\Controllers\PublikController::class, 'panduan'])->name('panduan.indeks');
+Route::get('/panduan/{slug}', [\App\Http\Controllers\PublikController::class, 'artikel'])
+    ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('panduan.artikel');
+Route::get('/tentang', [\App\Http\Controllers\PublikController::class, 'tentang'])->name('publik.tentang');
+Route::get('/hubungi-kami', [\App\Http\Controllers\PublikController::class, 'hubungi'])->name('publik.kontak');
+Route::get('/kebijakan-redaksi', [\App\Http\Controllers\PublikController::class, 'redaksi'])->name('publik.redaksi');
+Route::get('/syarat-layanan', [\App\Http\Controllers\PublikController::class, 'syarat'])->name('publik.syarat');
+
 /* 'verified' dipasang di sini, bukan per rute: halaman yang lupa
    memakainya tidak menimbulkan galat apa pun — ia hanya diam-diam
    terbuka bagi akun yang emailnya belum terbukti dimiliki pendaftarnya.

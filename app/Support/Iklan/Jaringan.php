@@ -18,7 +18,10 @@ use Illuminate\Support\Facades\DB;
  *    paket berbayar tidak pernah (Hak::petakan) — itu salah satu yang dibeli;
  *  - mode dedicated: akun di perusahaan demo, yaitu pendaftar mandiri yang
  *    belum diizinkan admin (Update 26). Akun perusahaan pelanggan tidak pernah;
- *  - pengunjung yang belum masuk: halaman depan saja, bila admin mengizinkan.
+ *  - pengunjung yang belum masuk: tulisan Panduan saja (halaman Blade yang
+ *    berisi bacaan penerbit), bila admin mengizinkan. Bukan halaman depan:
+ *    halaman pemasaran produk sendiri bukan isi penerbit, dan unit iklan di
+ *    sana menurunkan nilai situs di mata peninjau AdSense (PASANG Update 46).
  *
  * DI MANA tidak pernah: masuk/daftar/sandi, harga/katalog/pembayaran/
  * langganan/workspace, admin, profil & keamanan akun, halaman hukum, tautan
@@ -55,11 +58,20 @@ final class Jaringan
 
     private const MEMO = 'iklan.jaringan.pengaturan';
 
+    /**
+     * Rute Blade terbuka yang memuat bacaan penerbit — satu-satunya yang
+     * boleh memasang unit AdSense bagi pengunjung yang belum masuk.
+     * Indeks Panduan dan halaman kepercayaan (Tentang, Hubungi kami,
+     * Kebijakan redaksi, Syarat layanan) hanya daftar dan tautan, dan
+     * kebijakan AdSense melarang iklan pada layar tanpa isi penerbit.
+     */
+    public const RUTE_PUBLIK_BERIKLAN = ['panduan.artikel'];
+
     /** Prefiks nama rute yang tidak pernah beriklan. */
     private const RUTE_TANPA_IKLAN = [
         'login', 'register', 'password', 'verification', 'dua-faktor', 'masuk', 'daftar', 'verifikasi',
         'harga', 'katalog', 'pembelian', 'bayar', 'langganan', 'workspace', 'sponsor',
-        'admin', 'profile', 'keamanan', 'hukum', 'tur',
+        'admin', 'profile', 'keamanan', 'hukum', 'tur', 'publik', 'panduan.indeks',
         'kuesioner', 'pengujian', 'undangan', 'certificates.verify', 'perancah.verifikasi', 'audit-lingkungan.verifikasi',
         // Mengerjakan kuis: jawaban dan tombol kirim — iklan di sana mengundang klik tidak sengaja (Update 33).
         'quizzes.show',
@@ -280,7 +292,7 @@ final class Jaringan
         return true;
     }
 
-    /** Rute dan komponen ini boleh beriklan? Tamu hanya di halaman depan. */
+    /** Rute dan komponen ini boleh beriklan? Tamu hanya di tulisan Panduan. */
     public static function halamanBoleh(Request $r, ?string $komponen = null): bool
     {
         if (! $r->isMethod('GET')) return false;
@@ -299,7 +311,9 @@ final class Jaringan
             if (filled($r->query($k))) return false;
         }
 
-        if (! $r->user()) return $nama === 'beranda' && self::pengaturan()['adsense']['publik'];
+        if (! $r->user()) {
+            return in_array($nama, self::RUTE_PUBLIK_BERIKLAN, true) && self::pengaturan()['adsense']['publik'];
+        }
 
         foreach (self::RUTE_TANPA_IKLAN as $p) {
             if ($nama === $p || str_starts_with($nama, $p.'.')) return false;
@@ -345,6 +359,45 @@ final class Jaringan
         $r->attributes->set(self::DIMUAT, true);
 
         return self::komponenBoleh($komponen);
+    }
+
+    /**
+     * Unit AdSense untuk halaman Blade (tulisan Panduan), atau null bila
+     * halaman ini tidak beriklan bagi pengunjung ini.
+     *
+     * Sama seperti muatAdsense() untuk dokumen Inertia: keputusan jatuh
+     * sekali per permintaan, dan memanggilnya menandai dokumen sebagai
+     * dokumen beriklan supaya TajukKeamanan melonggarkan CSP-nya. Hanya
+     * halaman yang benar-benar memasang unit boleh memanggilnya; halaman
+     * Blade lain tetap memakai CSP ketat.
+     *
+     * @return array{client:string, unit:array<string,array<string,string>>, npa:bool, uji:bool}|null
+     */
+    public static function untukBlade(Request $r): ?array
+    {
+        if (! self::dokumenIklan($r)) return null;
+
+        $p = self::pengaturan()['adsense'];
+
+        $unit = [];
+        foreach ($p['unit'] as $jenis => $isi) {
+            if (! $isi['aktif'] || ! self::slotSah($isi['slot'])) continue;
+            if ($jenis === 'infeed') continue; // tidak ada daftar butir di halaman bacaan
+            $unit[$jenis] = ['slot' => $isi['slot']];
+        }
+
+        if ($unit === []) return null;
+
+        /* Ditandai SETELAH ada unit yang benar-benar dipasang: dokumen tanpa
+           unit tidak punya alasan memakai CSP yang dilonggarkan. */
+        $r->attributes->set(self::DIMUAT, true);
+
+        return [
+            'client' => $p['client'],
+            'unit'   => $unit,
+            'npa'    => $p['npa'],
+            'uji'    => self::pratinjauAdmin($r->user()),
+        ];
     }
 
     /** Skrip pemuat AdSense persis seperti yang diberikan AdSense, ditambah nonce. */

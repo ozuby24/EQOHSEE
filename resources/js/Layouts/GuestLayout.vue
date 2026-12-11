@@ -289,6 +289,7 @@ const PILAR = computed(() => ['Energy', 'Quality', 'OHS', 'Hygiene', 'Safety', '
           <p class="ms-kaki">
             <Link href="/">{{ t('kaki.depan') }}</Link>
             <a :href="bahasa === 'en' ? '/privacy-policy' : '/kebijakan-privasi'">{{ t('kaki.privasi') }}</a>
+            <a href="/syarat-layanan">{{ t('kaki.syarat') }}</a>
           </p>
         </div>
       </section>

@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Kunjungan Inertia mengganti halaman tanpa memuat ulang dokumennya, jadi
  * apa pun yang dipasang dokumen tamu ikut terbawa ke sesi yang baru masuk:
- * skrip Google AdSense halaman depan beserta CSP longgarnya (Update 29)
+ * skrip Google AdSense dokumen tamu beserta CSP longgarnya (Update 29)
  * akan tetap hidup di layar admin dan pelanggan berbayar, yang semestinya
  * tidak pernah melihat iklan. Dokumen baru juga berarti nonce CSP baru.
  *

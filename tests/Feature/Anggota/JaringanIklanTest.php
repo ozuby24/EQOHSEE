@@ -121,14 +121,22 @@ class JaringanIklanTest extends TestCase
     }
 
     #[Test]
-    public function pengunjung_hanya_di_halaman_depan_dan_dapat_dimatikan(): void
+    public function pengunjung_hanya_di_tulisan_panduan_dan_dapat_dimatikan(): void
     {
-        $this->assertTrue($this->skripDimuat($this->get('/')));
-        $this->assertFalse($this->skripDimuat($this->get('/login')));
-        $this->assertFalse($this->skripDimuat($this->get('/register')));
+        /* Update 46: halaman depan tidak lagi beriklan. Bagi peninjau AdSense,
+           halaman pemasaran produk sendiri bukan isi penerbit. Yang boleh
+           hanya tulisan Panduan, yang memang bacaan. */
+        $artikel = '/panduan/'.\App\Support\Panduan::semua()[0]['slug'];
+
+        $this->assertTrue($this->skripDimuat($this->get($artikel)));
+
+        foreach (['/', '/katalog', '/panduan', '/tentang', '/hubungi-kami', '/kebijakan-redaksi',
+                  '/syarat-layanan', '/kebijakan-privasi', '/login', '/register'] as $url) {
+            $this->assertFalse($this->skripDimuat($this->get($url)), "Skrip AdSense dimuat di $url.");
+        }
 
         Pengaturan::simpan(['iklan.adsense.publik' => '0']);
-        $this->assertFalse($this->skripDimuat($this->get('/')));
+        $this->assertFalse($this->skripDimuat($this->get($artikel)));
     }
 
     #[Test]

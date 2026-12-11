@@ -482,7 +482,7 @@ const WA = 'M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.2-.6L3.5 21l1.7-4.6A8.2 8.2
               <h1 class="ld-h1">Keselamatan tambang, terukur dan terbukti.</h1>
               <p class="ld-hero-teks">
                 Pembelajaran, penilaian kinerja, inspeksi, izin kerja, kinerja energi, hingga
-                sertifikasi dalam satu basis data — mengikuti regulasi keselamatan pertambangan
+                sertifikasi dalam satu basis data, mengikuti regulasi keselamatan pertambangan
                 Indonesia.
               </p>
               <div class="ld-hero-aksi">
@@ -1167,6 +1167,12 @@ const WA = 'M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.2-.6L3.5 21l1.7-4.6A8.2 8.2
           <span>PLATFORM TERPADU KESELAMATAN PERTAMBANGAN</span>
         </div>
         <nav aria-label="Tautan kaki">
+          <!-- Halaman Blade (bukan Inertia): sengaja <a> biasa agar peramban memuat dokumen penuh. -->
+          <a href="/panduan">Panduan</a>
+          <a href="/tentang">Tentang</a>
+          <a href="/hubungi-kami">Hubungi kami</a>
+          <a href="/kebijakan-redaksi">Kebijakan redaksi</a>
+          <a href="/syarat-layanan">Syarat layanan</a>
           <a :href="tautan.privasi">Kebijakan privasi</a>
           <a href="/privacy-policy">Privacy policy</a>
           <a v-if="waUrl" :href="waUrl" target="_blank" rel="noopener">WhatsApp {{ waTampil }}</a>

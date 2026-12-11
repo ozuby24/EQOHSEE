@@ -22,4 +22,25 @@ return [
 
     'surel' => env('HUKUM_SUREL', 'privasi@eqohsee.id'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Penyelenggara dan alamat (opsional)
+    |--------------------------------------------------------------------------
+    |
+    | Nama badan atau perorangan penyelenggara situs, dan alamat suratnya.
+    | Dicetak di halaman Tentang dan Hubungi kami BILA diisi, dan tidak
+    | dicetak sama sekali bila kosong: nama yang dikarang lebih merugikan
+    | daripada tidak ada nama.
+    |
+    | Pembaca dan peninjau situs lebih percaya pada penerbit yang dapat
+    | disebut namanya. Isi keduanya di .env server begitu datanya pasti:
+    |
+    |   HUKUM_PENYELENGGARA="Nama badan atau pemilik"
+    |   HUKUM_ALAMAT="Jalan, kota, provinsi"
+    |
+    */
+
+    'penyelenggara' => trim((string) env('HUKUM_PENYELENGGARA', '')),
+    'alamat'        => trim((string) env('HUKUM_ALAMAT', '')),
+
 ];

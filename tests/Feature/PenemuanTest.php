@@ -114,9 +114,59 @@ class PenemuanTest extends TestCase
 
     public function test_halaman_publik_justru_boleh_terindeks(): void
     {
-        foreach (['/', '/login', '/register'] as $alamat) {
+        $artikel = '/panduan/'.\App\Support\Panduan::semua()[0]['slug'];
+
+        foreach (['/', '/katalog', '/panduan', $artikel, '/tentang', '/hubungi-kami', '/kebijakan-redaksi', '/syarat-layanan'] as $alamat) {
             $this->assertStringNotContainsString('content="noindex', $this->kepala($alamat),
                 "$alamat seharusnya boleh diindeks.");
+        }
+    }
+
+    /**
+     * Masuk, daftar, dan lupa sandi tetap berjudul (pratinjau tautannya rapi)
+     * tetapi tidak diindeks: ia formulir tanpa bacaan, dan bagi perayap yang
+     * menilai situs sebagai penerbit hanya menambah halaman tipis (PASANG
+     * Update 46, penolakan AdSense "konten tanpa manfaat").
+     */
+    public function test_formulir_masuk_tidak_diindeks_dan_tidak_masuk_sitemap(): void
+    {
+        $xml = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+        foreach (['/login', '/register', '/forgot-password'] as $alamat) {
+            $isi = $this->kepala($alamat);
+
+            $this->assertStringContainsString('name="robots" content="noindex', $isi, "$alamat dapat diindeks.");
+            $this->assertMatchesRegularExpression('~<title>\s*\S~', $isi, "$alamat kehilangan judul.");
+            $this->assertStringNotContainsString(rtrim($alamat, '/').'</loc>', $xml, "Sitemap memuat $alamat.");
+        }
+    }
+
+    /**
+     * Awalan Disallow pada robots.txt dicocokkan menurut AWALAN, bukan kata
+     * utuh. Satu modul berawalan pendek (mis. /ko) menutup /kontak, dan
+     * halaman kontak yang tertutup tidak memberi gejala apa pun kecuali
+     * perayap yang tidak pernah menemukannya. Karena itu tidak satu pun
+     * alamat publik boleh diawali salah satu awalan yang ditutup.
+     */
+    public function test_tidak_ada_alamat_publik_yang_tertutup_robots(): void
+    {
+        $robots = $this->get('/robots.txt')->assertOk()->getContent();
+        preg_match_all('~^Disallow: (/\S+)$~m', $robots, $m);
+        $this->assertNotEmpty($m[1]);
+
+        $xml = $this->get('/sitemap.xml')->getContent();
+        preg_match_all('~<loc>(.*?)</loc>~', $xml, $loc);
+
+        $publik = array_merge(
+            array_map(fn ($u) => parse_url($u, PHP_URL_PATH) ?: '/', $loc[1]),
+            ['/panduan', '/tentang', '/hubungi-kami', '/kebijakan-redaksi', '/syarat-layanan', '/kebijakan-privasi', '/privacy-policy', '/sw.js', '/ads.txt'],
+        );
+
+        foreach (array_unique($publik) as $jalur) {
+            foreach ($m[1] as $awalan) {
+                $this->assertFalse(str_starts_with($jalur, $awalan),
+                    "$jalur tertutup bagi perayap oleh 'Disallow: $awalan'.");
+            }
         }
     }
 
@@ -239,7 +289,9 @@ class PenemuanTest extends TestCase
      */
     public function test_tidak_ada_berkas_dari_host_luar(): void
     {
-        foreach (['/', '/login', '/register'] as $alamat) {
+        $artikel = '/panduan/'.\App\Support\Panduan::semua()[0]['slug'];
+
+        foreach (['/', '/login', '/register', '/panduan', $artikel, '/tentang', '/syarat-layanan'] as $alamat) {
             $isi = $this->kepala($alamat);
 
             preg_match_all('~(?:src|href)="(https?://[^"]+)"~', $isi, $m);

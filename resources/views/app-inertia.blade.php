@@ -95,8 +95,9 @@
      Meta google-adsense-account: bukti kepemilikan situs bagi AdSense,
      tanpa permintaan apa pun ke luar.
 
-     Skripnya hanya untuk yang boleh melihat iklan — akun paket gratis, dan
-     pengunjung halaman depan — dan tidak pernah di halaman masuk,
+     Skripnya hanya untuk yang boleh melihat iklan, yaitu akun paket gratis.
+     Pengunjung tanpa akun hanya melihatnya di tulisan Panduan, yang memakai
+     tata letak Blade sendiri (publik/tata). Tidak pernah di halaman masuk,
      pembayaran, admin, cetak, atau formulir. Bersamanya TajukKeamanan
      melonggarkan CSP untuk dokumen ini saja. Dengan skrip ini, Iklan
      Otomatis yang dinyalakan di dasbor AdSense langsung tayang; banner di
@@ -169,5 +170,43 @@
      tiba bersama halamannya. --}}
 
 @inertia
+
+{{-- Ringkasan tanpa JavaScript (PASANG Update 46).
+
+     Aplikasi ini tidak punya SSR: tanpa JavaScript, <div id="app"> kosong,
+     dan perayap atau pembaca yang tidak menjalankan skrip hanya melihat
+     halaman tanpa isi. Dua halaman pemasaran yang terbuka tanpa login
+     mendapat judul, uraian, dan tautan nyata ke bacaan publik di sini.
+     Teksnya sama dengan yang tergambar oleh Vue, bukan klaim tambahan.
+     <noscript> tidak dirender ketika JavaScript hidup, jadi tidak ada
+     landmark ganda atau kedipan. --}}
+@if(\App\Support\Seo::punyaRingkasanNoscript(request()->route()?->getName()))
+{{-- Dua baris php di bawah memakai bentuk sebaris. Jangan ganti dengan blok
+     berpenutup: Blade mencari blok itu sebelum membuang komentar, mencocokkan
+     pembuka sebaris pertama dengan penutup terdekat, dan merusak seluruh
+     templat di antaranya. Komentar ini pun tidak boleh menyebut kedua kata
+     kuncinya secara harfiah. --}}
+@php($eqBeranda = request()->route()?->getName() === 'beranda')
+@php($eqJudulNoscript = $eqBeranda ? 'Keselamatan tambang, terukur dan terbukti.' : 'Satu platform, dibeli utuh atau sepotong.')
+<noscript>
+  <main style="max-width:44rem;margin:0 auto;padding:2rem 1.15rem 3rem;background:#fff;color:#12181D;font:16px/1.65 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
+    <h1 style="font-size:1.8rem;line-height:1.2;margin:0 0 .75rem">{{ $eqJudulNoscript }}</h1>
+    <p>{{ $eqSeo['uraian'] }}</p>
+    <p>Tampilan lengkap halaman ini memerlukan JavaScript. Tanpa JavaScript, Anda tetap dapat membaca bahan berikut atau masuk ke akun.</p>
+    <ul>
+      <li><a style="color:#0F5C52" href="/panduan">Panduan keselamatan, kesehatan kerja, dan lingkungan tambang</a></li>
+      @if($eqBeranda)
+      <li><a style="color:#0F5C52" href="/katalog">Harga dan paket</a></li>
+      @else
+      <li><a style="color:#0F5C52" href="/">Beranda EQOHSEE</a></li>
+      @endif
+      <li><a style="color:#0F5C52" href="/tentang">Tentang EQOHSEE</a></li>
+      <li><a style="color:#0F5C52" href="/hubungi-kami">Hubungi kami</a></li>
+      <li><a style="color:#0F5C52" href="/kebijakan-privasi">Kebijakan privasi</a></li>
+      <li><a style="color:#0F5C52" href="/login">Masuk</a></li>
+    </ul>
+  </main>
+</noscript>
+@endif
 </body>
 </html>

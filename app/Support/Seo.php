@@ -47,13 +47,21 @@ final class Seo
      * alamat baru, dan alamat yang terlupa tidak menimbulkan gejala apa
      * pun sampai isinya muncul di hasil pencarian.
      *
-     * nama rute => [judul, uraian]
+     * nama rute => [judul, uraian, boleh diindeks]
+     *
+     * Elemen ketiga memisahkan "punya judul dan uraian dari server" dari
+     * "boleh muncul di hasil pencarian". Halaman masuk, daftar, dan lupa
+     * sandi tetap berjudul (pratinjau tautannya tetap rapi), tetapi
+     * ber-noindex dan tidak ada di sitemap: ia formulir, bukan isi, dan
+     * perayap yang menilai situs ini sebagai penerbit hanya melihat dua
+     * halaman tipis di antara sedikit halaman lain (PASANG Update 46).
      */
     private const PUBLIK = [
         'beranda' => [
             'Platform Terpadu Keselamatan Pertambangan',
             'Satu platform untuk pembelajaran K3, penilaian kinerja keselamatan, '
             .'audit SMKP, prosedur, dan sertifikasi di industri pertambangan Indonesia.',
+            true,
         ],
         /* Etalase jual. Halaman yang paling ingin ditemukan orang yang
            belum kenal EQOHSEE — dan satu-satunya yang menyebut harga,
@@ -63,19 +71,23 @@ final class Seo
             'Beli platform EQOHSEE sebagai paket menyeluruh atau aplikasi satuan: '
             .'LMS, kelayakan kerja, hazard report, investigasi insiden, SMKP, hingga '
             .'kendali biaya. Pemesanan tanpa akun, pembayaran QRIS.',
+            true,
         ],
         'login' => [
             'Masuk',
             'Masuk ke akun EQOHSEE untuk mengelola keselamatan, kesehatan kerja, '
             .'dan lingkungan di site Anda.',
+            false,
         ],
         'register' => [
             'Daftar',
             'Buat akun EQOHSEE untuk perusahaan tambang Anda.',
+            false,
         ],
         'password.request' => [
             'Lupa Sandi',
             'Setel ulang sandi akun EQOHSEE Anda.',
+            false,
         ],
     ];
 
@@ -99,7 +111,7 @@ final class Seo
      */
     public static function rutePublik(): array
     {
-        return array_keys(self::PUBLIK);
+        return array_keys(array_filter(self::PUBLIK, fn (array $p) => $p[2]));
     }
 
     /**
@@ -111,14 +123,12 @@ final class Seo
     {
         $rute = $r->route()?->getName();
 
-        [$judul, $uraian] = self::PUBLIK[$rute] ?? [null, null];
-
-        $indeks = isset(self::PUBLIK[$rute]);
+        [$judul, $uraian, $indeks] = self::PUBLIK[$rute] ?? [null, null, false];
 
         return [
             'judul'   => $judul === null
                 ? self::NAMA
-                : ($rute === 'beranda' ? self::NAMA.' — '.$judul : $judul.' — '.self::NAMA),
+                : ($rute === 'beranda' ? self::NAMA.' | '.$judul : $judul.' | '.self::NAMA),
             'uraian'  => $uraian ?? self::PUBLIK['beranda'][1],
             'kanonik' => self::kanonik($r),
             'gambar'  => Aset::v('brand/og-eqohsee.jpg'),
@@ -180,6 +190,77 @@ final class Seo
                 ],
             ],
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Keterangan satu halaman Blade publik (Panduan dan halaman kepercayaan).
+     *
+     * Halaman Inertia mengambilnya dari PUBLIK lewat untuk(); halaman Blade
+     * menyebutkannya sendiri, karena judul dan uraiannya datang dari
+     * isinya (tulisan, kontak), bukan dari tabel tetap.
+     *
+     * @param  array{indeks?:bool, tipe?:string, terbit?:string, diperbarui?:string, jsonld?:list<array<string,mixed>>}  $opsi
+     * @return array{judul:string, uraian:string, kanonik:string, gambar:string, indeks:bool, tipe:string,
+     *               terbit:?string, diperbarui:?string, jsonld:list<array<string,mixed>>}
+     */
+    public static function halaman(string $judul, string $uraian, string $jalur, array $opsi = []): array
+    {
+        $dasar = rtrim((string) config('app.url'), '/');
+
+        return [
+            'judul'      => $judul.' | '.self::NAMA,
+            'uraian'     => $uraian,
+            'kanonik'    => $dasar.'/'.ltrim($jalur, '/'),
+            'gambar'     => Aset::v('brand/og-eqohsee.jpg'),
+            'indeks'     => $opsi['indeks'] ?? true,
+            'tipe'       => $opsi['tipe'] ?? 'website',
+            'terbit'     => $opsi['terbit'] ?? null,
+            'diperbarui' => $opsi['diperbarui'] ?? null,
+            'jsonld'     => $opsi['jsonld'] ?? [],
+        ];
+    }
+
+    /**
+     * Alamat yang masuk sitemap beserta tanggal ubahnya.
+     *
+     * Dibangkitkan dari rute dan dari folder tulisan, bukan ditulis
+     * tangan: tulisan baru masuk sitemap begitu berkasnya ada, dan
+     * halaman Inertia yang ber-noindex tidak pernah ikut.
+     *
+     * @return list<array{0:string, 1:?string}> [alamat mutlak, tanggal ubah (TTTT-BB-HH) atau null]
+     */
+    public static function peta(): array
+    {
+        $dasar = rtrim((string) config('app.url'), '/');
+        $mutlak = fn (string $rute, array $p = []) => rtrim($dasar.route($rute, $p, false), '/') ?: $dasar;
+
+        $daftar = [];
+        foreach (self::rutePublik() as $rute) {
+            $daftar[] = [$mutlak($rute), null];
+        }
+
+        $daftar[] = [$mutlak('panduan.indeks'), Panduan::pembaruanTerakhir()?->toDateString()];
+        foreach (Panduan::semua() as $a) {
+            $daftar[] = [$mutlak('panduan.artikel', ['slug' => $a['slug']]), $a['diperbarui']->toDateString()];
+        }
+
+        foreach (['publik.tentang', 'publik.kontak', 'publik.redaksi', 'publik.syarat', 'hukum.privasi'] as $rute) {
+            $daftar[] = [$mutlak($rute), null];
+        }
+
+        return $daftar;
+    }
+
+    /**
+     * Rute Inertia tanpa JavaScript tetap diberi ringkasan teks (noscript).
+     *
+     * Hanya dua halaman pemasaran yang isinya baru tergambar sesudah
+     * bundel Vue berjalan. Halaman masuk dan pembayaran tidak: tidak ada
+     * yang perlu dibaca perayap di sana.
+     */
+    public static function punyaRingkasanNoscript(?string $rute): bool
+    {
+        return in_array($rute, ['beranda', 'katalog.publik'], true);
     }
 
     /** Apakah alamat ini terbuka tanpa login tetapi tidak boleh diindeks. */

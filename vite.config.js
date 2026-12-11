@@ -70,6 +70,10 @@ export default defineConfig({
                 /* Lapisan gaya bersama, dulu sebaris di setiap halaman —
                    lihat kepala berkasnya. */
                 'resources/css/eq-visual.css',
+                /* Halaman terbuka berisi bacaan (Panduan dan halaman
+                   kepercayaan, resources/views/publik): Blade biasa,
+                   tanpa bundel JavaScript. */
+                'resources/css/publik.css',
                 'resources/js/inertia.ts',
             ],
             refresh: true,
