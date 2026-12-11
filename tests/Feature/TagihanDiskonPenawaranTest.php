@@ -172,6 +172,8 @@ class TagihanDiskonPenawaranTest extends TestCase
         $this->assertSame(2, $p->items()->count());
         $this->assertSame('Diskon mitra', $p->diskon_label);
         $this->assertSame(Penawaran::DISETUJUI, $surat->refresh()->status);
+        $this->assertSame('2027-01-10', $p->kedaluwarsa_pada->toDateString(),
+            'Tenggat bayar mengikuti tanggal berlaku di surat, bukan 48 jam.');
     }
 
     #[Test]

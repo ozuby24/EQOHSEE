@@ -228,6 +228,13 @@ final class Pembelian
             /* Dibaca ulang dulu: status bawaan basis data (draf) belum ada di model. */
             self::kirim($pesanan->refresh());
 
+            /* Tenggat bayar mengikuti surat: "berlaku sampai" di surat
+               penawaran adalah tanggal bayar yang dijanjikan ke pembeli,
+               bukan 48 jam sejak tagihan dibuat. */
+            if ($p->berlaku_sampai) {
+                $pesanan->forceFill(['kedaluwarsa_pada' => $p->berlaku_sampai->copy()->endOfDay()])->save();
+            }
+
             if ($p->status === Penawaran::TERKIRIM) $p->tandai(Penawaran::DISETUJUI);
 
             return $pesanan->refresh();
