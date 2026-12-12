@@ -124,7 +124,7 @@ class TagihanPelangganTest extends TestCase
     }
 
     #[Test]
-    public function pilar_pembelian_dilebur_ke_dashboard(): void
+    public function pilar_pembelian_dilebur_ke_administrasi(): void
     {
         $bronze = $this->bronze();
         $admin = $this->admin();
@@ -140,15 +140,19 @@ class TagihanPelangganTest extends TestCase
         $this->assertNotContains('Tagihan masuk', $label);
         $this->assertSame('dasbor', $this->actingAs($bronze)->get('/langganan/tagihan')->inertiaProps('menu.kunci'));
 
-        // Admin: alamat /pembelian bersampul Dashboard dengan grup Penjualan,
-        // dan grup Akun & langganan yang seluruh butirnya tersaring tidak digambar.
+        // Admin: alamat /pembelian bersampul Administrasi (Update 53; dulu
+        // Dashboard) dengan grup Penjualan, tanpa grup Akun & langganan.
         $menu = $this->actingAs($admin)->get('/pembelian/tagihan')->inertiaProps('menu');
-        $this->assertSame('dasbor', $menu['kunci']);
+        $this->assertSame('admin', $menu['kunci']);
         $grup = array_column($menu['grup'], 'nama');
         $this->assertContains('Penjualan', $grup);
         $this->assertNotContains('Akun & langganan', $grup);
         $this->assertSame(['Tagihan masuk', 'Buat tagihan', 'Penawaran harga', 'Daftar harga'],
             array_column(collect($menu['grup'])->firstWhere('nama', 'Penjualan')['butir'], 'label'));
+
+        // Dashboard admin tidak lagi membawa alat penjual.
+        $dasbor = array_column($this->actingAs($admin)->get('/dashboard')->inertiaProps('menu.grup'), 'nama');
+        $this->assertNotContains('Penjualan', $dasbor);
     }
 
     #[Test]

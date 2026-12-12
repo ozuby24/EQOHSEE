@@ -737,7 +737,9 @@ async function keluar() {
                                   tracking-[0.12em] text-white/55">{{ g.nama }}</p>
           <div class="space-y-0.5">
             <component :is="tautan(b.inertia)"
-               v-for="b in g.butir" :key="b.url" :href="b.url" :data-tip="b.label"
+               v-for="b in g.butir" :key="b.url" :href="b.url"
+               :data-tip="b.modulLain ? `${b.label} · buka ${b.modulLain}` : b.label"
+               :title="b.modulLain ? `Membuka modul ${b.modulLain}` : undefined"
                class="relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[12.5px]
                       font-semibold hover:bg-white/5 hover:text-white transition"
                :class="b.aktif ? 'nav-active' : ''" :aria-current="b.aktif ? 'page' : undefined">
@@ -748,6 +750,15 @@ async function keluar() {
                 <path :d="b.ikon"/>
               </svg>
               <span>{{ b.label }}</span>
+              <!-- Butir yang pindah modul (Update 53): panah kecil "keluar"
+                   dan nama modulnya untuk pembaca layar. Bilah samping di
+                   tujuannya berganti isi; tanpa tanda, perpindahan itu
+                   terbaca sebagai menu yang kacau. -->
+              <svg v-if="b.modulLain" class="eq-nav-keluar" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                   role="img" :aria-label="`membuka modul ${b.modulLain}`">
+                <path d="M7 17 17 7M9 7h8v8"/>
+              </svg>
               <span v-if="b.lencana" class="eq-lencana ml-auto text-[10px] font-bold leading-none px-1.5 py-1
                                             rounded-full bg-cam-lime-light text-cam-ink">
                 {{ b.lencana > 99 ? '99+' : b.lencana }}
@@ -1087,6 +1098,26 @@ async function keluar() {
                   <path d="M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/>
                 </svg>
                 Data diri
+              </a>
+
+              <!-- Update 53: kata sandi, verifikasi dua langkah, dan perangkat
+                   — dulu hanya tercapai dari dalam halaman profil. -->
+              <a href="/profile" class="eq-akun-butir" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5M6 10.5h12a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8.5a1 1 0 0 1 1-1Zm6 4.2v2.6"/>
+                </svg>
+                Keamanan akun
+              </a>
+
+              <!-- Administrator: pintu langsung ke Administrasi, tanpa harus
+                   membuka pemindah modul lebih dulu. -->
+              <a v-if="pengguna.admin" href="/admin/system" class="eq-akun-butir" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Zm7.6 4.1.1-1.3-.1-1.3 1.7-1.3-1.4-2.4-2 .8-2.2-1.3-.3-2.1h-2.8l-.3 2.1-2.2 1.3-2-.8-1.4 2.4 1.7 1.3-.1 1.3.1 1.3-1.7 1.3 1.4 2.4 2-.8 2.2 1.3.3 2.1h2.8l.3-2.1 2.2-1.3 2 .8 1.4-2.4Z"/>
+                </svg>
+                Administrasi
               </a>
 
               <!-- Tautan biasa, bukan <Link>: mode lapangan adalah cangkang

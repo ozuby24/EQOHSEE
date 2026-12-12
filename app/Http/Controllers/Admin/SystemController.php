@@ -181,7 +181,7 @@ class SystemController extends Controller
                 ['url' => route('admin.keamanan'), 'label' => 'Keamanan & Jaringan',
                  'sub' => 'jejak akses · perangkat', 'warna' => '#B91C1C',
                  'ikon' => 'M12 3l7 3v5c0 4.4-2.9 8.3-7 9.5-4.1-1.2-7-5.1-7-9.5V6l7-3zM9.5 12l1.8 1.8 3.4-3.4'],
-                ['url' => route('kuesioner.admin'), 'label' => 'Kuesioner PTPKKP',
+                ['url' => route('tpkkp.kuesioner'), 'label' => 'Kuesioner PTPKKP',
                  'sub' => 'tautan & hasil', 'warna' => '#22C55E',
                  'ikon' => 'M7 3h7l4 4v14H7a1 1 0 01-1-1V4a1 1 0 011-1zM14 3v4h4M9.5 12h5M9.5 15.5h5'],
             ],

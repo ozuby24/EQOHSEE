@@ -43,6 +43,15 @@ final class Menu
         '' => [
           ['Ringkasan Situs', 'dashboard', 'dashboard'],
         ],
+        /* Informasi untuk SEMUA pengguna (Update 53). Berita/pengumuman dan
+           Bantuan dulu tidak terdaftar di PETA_ALAMAT, sehingga lonceng
+           Pengumuman dan tombol "Butuh bantuan?" — dari modul mana pun —
+           mendarat di bilah samping Learning Center. Keduanya milik situs,
+           bukan milik kursus. */
+        'Informasi' => [
+          ['Berita & Pengumuman', 'news.index',     'news*'],
+          ['Bantuan & Asisten',   'bantuan.index',  'bantuan'],
+        ],
         /* Pembelian & akun EQOHSEE Cloud (Update 33) berada di Dashboard,
            tidak lagi menumpang sampul Learning Center. Hanya tampil di
            Cloud (gerbang anggota.*); di server dedicated rutenya dialihkan. */
@@ -55,15 +64,9 @@ final class Menu
           ['Anggota tim', 'workspace.tim', 'workspace/tim*', 'anggota.workspace'],
           ['Paket & harga', 'harga', 'harga*', 'anggota.cloud'],
         ],
-        /* Alat penjual EQOHSEE (Update 34). Di Cloud pilar Pembelian
-           dilebur ke sini (LEBUR_CLOUD) dan hanya admin yang melihatnya;
-           di server dedicated butir-butir ini tetap di pilar Pembelian. */
-        'Penjualan' => [
-          ['Tagihan masuk', 'pembelian.daftar', 'pembelian/tagihan*', 'anggota.penjual'],
-          ['Buat tagihan', 'pembelian.katalog', 'pembelian', 'anggota.penjual'],
-          ['Penawaran harga', 'pembelian.penawaran.daftar', 'pembelian/penawaran*', 'anggota.penjual'],
-          ['Daftar harga', 'pembelian.produk', 'pembelian/produk*', 'anggota.penjual'],
-        ],
+        /* Alat penjual EQOHSEE (grup "Penjualan") PINDAH ke Administrasi
+           (Update 53): seluruhnya alat admin, dan di Dashboard ia memecah
+           pekerjaan admin ke dua modul. Lihat LEBUR_CLOUD. */
       ],
     ],
     /* Personalia berdiri di depan Learning Center: yang diurus di sini
@@ -82,6 +85,15 @@ final class Menu
           ['Direktori',        'personalia.direktori',  'personalia/direktori'],
           ['Pesan',            'pesan.index',            'pesan'],
         ],
+        /* Keamanan akun sendiri (Update 53). Halaman-halaman ini dulu hanya
+           dapat dicapai dari dalam /profile, dan ketiganya — tidak
+           terdaftar di PETA_ALAMAT — menggambar bilah samping Learning
+           Center. Milik orangnya, jadi tempatnya di Personalia. */
+        'Keamanan Akun' => [
+          ['Kata Sandi & Akun',      'profile.edit',           'profile'],
+          ['Verifikasi Dua Langkah', 'keamanan.dua-faktor',    'akun/dua-faktor*'],
+          ['Perangkat Saya',         'keamanan.perangkat',     'akun/perangkat*'],
+        ],
       ],
     ],
     'lms' => [
@@ -96,7 +108,9 @@ final class Menu
           ['Prosedur & SOP', 'procedures.index',   'procedures*'],
           ['Evaluasi SOP',   'sop.index',          'sop*'],
           ['Sertifikat',     'certificates.index', 'certificates*'],
-          ['Berita',         'news.index',         'news*'],
+          /* Berita pindah ke Dashboard › Informasi (Update 53): pengumuman
+             situs, bukan materi kursus — dan lonceng di bilah atas yang
+             menujunya dibuka dari semua modul. */
           ['Evaluasi',       'evaluations.index',  'evaluations*'],
         ],
         /* Pembinaan operator di lapangan — observasi cycle time loader.
@@ -1179,6 +1193,13 @@ final class Menu
       ],
     ],
 
+    /* Administrasi — SATU tempat untuk seluruh pekerjaan administrator
+       (Update 53). Sebelumnya hanya tujuh butir yang tampil; Integrasi AI,
+       Diagnosa, Keamanan & Jaringan, Pengingat, Penetapan Pemilik, Kupon,
+       dan Pengaturan Pembayaran & Iklan hanya dapat dicapai lewat tombol di
+       dalam Pusat Kendali atau Monetisasi, sedangkan alat penjual Cloud
+       menumpang di Dashboard. Sekarang dikelompokkan menurut alur kerja
+       admin: orang & akses → penjualan → monetisasi → layanan → sistem. */
     'admin' => [
       'label' => 'Administrasi',
       'semboyan' => 'Reliable System For A Safer Tomorrow',
@@ -1188,12 +1209,38 @@ final class Menu
       'groups' => [
         '' => [
           ['Pusat Kendali',   'admin.system',          'admin/system*'],
-          ['Kelola Perusahaan','admin.companies.index','admin/companies*'],
-          ['Kelola Pengguna', 'admin.users.index',     'admin/users*'],
-          ['Monetisasi',      'admin.monetisasi',      'admin/monetisasi*'],
-          ['Iklan & Sponsor', 'admin.iklan',           'admin/iklan*'],
-          ['Aturan Akses Audit','admin.akses-audit',   'admin/akses-audit*'],
-          ['Penanda Tangan',  'signatories.index',     'signatories*'],
+        ],
+        'Pengguna & Akses' => [
+          ['Kelola Pengguna',    'admin.users.index',     'admin/users*'],
+          ['Kelola Perusahaan',  'admin.companies.index', 'admin/companies*'],
+          ['Aturan Akses Audit', 'admin.akses-audit',     'admin/akses-audit*'],
+          ['Penanda Tangan',     'signatories.index',     'signatories*'],
+          ['Penetapan Pemilik',  'admin.pemilik',         'admin/pemilik*'],
+        ],
+        /* Alat penjual EQOHSEE Cloud (Update 34, pindah dari Dashboard pada
+           Update 53). Gerbang anggota.penjual = Cloud DAN admin; di server
+           dedicated grup ini tersaring habis dan tidak digambar — di sana
+           butir yang sama tetap di pilar Pembelian. */
+        'Penjualan' => [
+          ['Tagihan masuk',   'pembelian.daftar',           'pembelian/tagihan*',   'anggota.penjual'],
+          ['Buat tagihan',    'pembelian.katalog',          'pembelian',            'anggota.penjual'],
+          ['Penawaran harga', 'pembelian.penawaran.daftar', 'pembelian/penawaran*', 'anggota.penjual'],
+          ['Daftar harga',    'pembelian.produk',           'pembelian/produk*',    'anggota.penjual'],
+        ],
+        'Monetisasi' => [
+          ['Ringkasan Monetisasi', 'admin.monetisasi',            'admin/monetisasi*'],
+          ['Pembayaran & Iklan',   'admin.monetisasi.pengaturan', 'admin/monetisasi/pengaturan*'],
+          ['Kupon Promo',          'admin.kupon',                 'admin/kupon*'],
+          ['Iklan & Sponsor',      'admin.iklan',                 'admin/iklan*'],
+        ],
+        'Layanan Pengguna' => [
+          ['Kotak Bantuan Masuk',     'bantuan.masuk',   'bantuan/masuk'],
+          ['Pengingat Tindak Lanjut', 'admin.pengingat', 'admin/pengingat*'],
+        ],
+        'Sistem & Keamanan' => [
+          ['Diagnosa Sistem',     'admin.system.diagnosa', 'admin/system/diagnosa*'],
+          ['Keamanan & Jaringan', 'admin.keamanan',        'admin/keamanan*'],
+          ['Integrasi AI',        'admin.ai',              'admin/ai*'],
         ],
       ],
     ],
@@ -1220,7 +1267,14 @@ final class Menu
            workspace, dan undangan bersampul Dashboard — satu tempat. */
         [['dashboard', 'dasbor', 'langganan', 'langganan/*', 'harga/checkout*', 'bayar/*',
           'workspace', 'workspace/*', 'undangan/*'],   'dasbor'],
-        [['personalia*', 'pesan*'],                'personalia'],
+        /* Kotak masuk bantuan milik admin — lebih khusus daripada
+           'bantuan*' di bawahnya, jadi didaftarkan lebih dulu. */
+        [['bantuan/masuk'],                        'admin'],
+        /* Berita & bantuan untuk semua pengguna (Update 53) — sebelumnya
+           tidak terdaftar dan jatuh ke Learning Center. */
+        [['news', 'news/*', 'bantuan', 'bantuan/*'], 'dasbor'],
+        /* Keamanan akun sendiri (Update 53). */
+        [['personalia*', 'pesan*', 'profile', 'akun/*'], 'personalia'],
         [['hazard*', 'inspeksi*', 'temuan*'],      'hazrep'],
         [['tpkkp*'],                               'tpkkp'],
         [['smkp*'],                                'smkp'],
@@ -1289,10 +1343,11 @@ final class Menu
      * Pembelian di server dedicated adalah pilar tersendiri. Di Cloud isinya
      * alat PENJUAL (seluruh tagihan, verifikasi bukti, daftar harga) dan
      * pelanggan membeli lewat Dashboard → Akun & langganan — jadi pilarnya
-     * tidak digambar, alamatnya bersampul Dashboard, dan butirnya tampil di
-     * grup "Penjualan" Dashboard bagi admin saja.
+     * tidak digambar. Sejak Update 53 alamatnya bersampul Administrasi dan
+     * butirnya tampil di grup "Penjualan" Administrasi (admin saja);
+     * sebelumnya keduanya menumpang di Dashboard.
      */
-    private const LEBUR_CLOUD = ['pembelian' => 'dasbor'];
+    private const LEBUR_CLOUD = ['pembelian' => 'admin'];
 
     /** Kunci modul sesudah peleburan Cloud. */
     public static function lebur(string $kunci): string
@@ -1316,6 +1371,36 @@ final class Menu
            tersendiri pada PETA_ALAMAT, dan tanpa itu ringkasan situs akan
            menggambar bilah samping Learning Center di sekelilingnya. */
         return 'lms';
+    }
+
+    /**
+     * Modul pemilik sebuah jalur (tanpa domain), dengan aturan yang sama
+     * persis dengan modulAktif() — tetapi untuk alamat TUJUAN, bukan alamat
+     * yang sedang dibuka. Dipakai menandai butir menu yang membawa ke modul
+     * lain (HandleInertiaRequests::menu), supaya bilah samping yang
+     * tiba-tiba berganti isi tidak terbaca sebagai pengguna yang tersesat.
+     *
+     * NULL bila tidak satu pola pun cocok — bukan 'lms'. Cadangan Learning
+     * Center hanya berarti bagi halaman yang sedang dibuka; untuk tujuan
+     * seperti /harga (halaman publik berkerangka sendiri) menyebutnya
+     * "modul Learning Center" adalah keterangan yang keliru.
+     */
+    public static function modulUntukJalur(string $jalur): ?string
+    {
+        $jalur = trim(rawurldecode($jalur), '/');
+        $jalur = $jalur === '' ? '/' : $jalur;
+
+        foreach (self::PETA_ALAMAT as [$pola, $kunci]) {
+            foreach ($pola as $p) {
+                if (\Illuminate\Support\Str::is($p, $jalur)) {
+                    $kunci = self::lebur($kunci);
+
+                    return isset(self::all()[$kunci]) ? $kunci : null;
+                }
+            }
+        }
+
+        return null;
     }
 
     public static function modul(?string $kunci = null): array

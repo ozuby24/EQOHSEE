@@ -210,6 +210,11 @@ final class IkonNav
         'harga' => 'tag', 'katalog' => 'kotak',
         'langganan' => 'uang', 'anggota tim' => 'orang',
 
+        // Administrasi dan keamanan akun (Update 53).
+        'kata sandi' => 'kunci', 'dua langkah' => 'perisai', 'perangkat saya' => 'jari',
+        'pemilik' => 'orang', 'kupon' => 'tag', 'kotak bantuan' => 'obrolan',
+        'diagnosa' => 'gelombang', 'keamanan' => 'perisai', 'integrasi ai' => 'radar',
+
         // MOHIS: tiap butir bilah kesehatan kerja bersiluet sendiri.
         'kohort' => 'orang', 'data pekerja' => 'orang', 'antrean tindak' => 'jam', 'diagnosis pak' => 'kesehatan',
         'surveilans' => 'radar', 'pengukuran pajanan' => 'gelombang', 'jejak audit' => 'riwayat',
