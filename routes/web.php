@@ -118,6 +118,9 @@ Route::get('bayar/{token}/menunggu', [\App\Http\Controllers\Anggota\BayarControl
 /* Faktur / kwitansi yang dapat dicetak (Update 29) — token yang sama dengan halaman bayar. */
 Route::get('bayar/{token}/faktur', [\App\Http\Controllers\Anggota\BayarController::class, 'faktur'])
     ->middleware('throttle:30,1')->name('bayar.faktur');
+/* Gambar tanda tangan di faktur: hanya bagi pemegang token tagihan yang sah (Update 50). */
+Route::get('bayar/{token}/faktur/ttd', [\App\Http\Controllers\TandaTanganController::class, 'faktur'])
+    ->middleware('throttle:60,1')->name('bayar.faktur.ttd');
 /* Undangan anggota tim workspace (Update 30) — dapat dibuka sebelum masuk. */
 Route::get('undangan/{token}', [\App\Http\Controllers\Anggota\TimController::class, 'lihat'])
     ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('undangan.lihat');
@@ -1004,6 +1007,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('penawaran',            [PenawaranController::class, 'daftar'])->name('penawaran.daftar');
         Route::get('penawaran/baru',       [PenawaranController::class, 'baru'])->name('penawaran.baru');
         Route::get('penawaran/pengaturan', [PenawaranController::class, 'pengaturan'])->name('penawaran.pengaturan');
+        /* Gambar tanda tangan di surat penawaran: admin saja (Update 50). */
+        Route::get('penawaran/ttd',        [\App\Http\Controllers\TandaTanganController::class, 'penawaran'])->name('penawaran.ttd');
         Route::put('penawaran/pengaturan', [PenawaranController::class, 'simpanPengaturan'])->name('penawaran.pengaturan.simpan');
         Route::post('penawaran',           [PenawaranController::class, 'simpan'])->name('penawaran.simpan');
 

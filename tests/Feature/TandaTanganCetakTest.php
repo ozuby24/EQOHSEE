@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\KopSurat;
 use App\Support\PengaturanPenawaran;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -31,8 +32,12 @@ class TandaTanganCetakTest extends TestCase
     #[Test]
     public function ukuran_gambar_tanda_tangan_yang_ditulis_di_komponen_sama_dengan_berkasnya(): void
     {
-        $png = public_path('brand/ttd-eqohsee.png');
-        $this->assertFileExists($png);
+        /* Berkas asli hanya ada di server (storage/app/private, di luar git). Di mesin
+           tanpa berkas itu, uji ini dilewati; uji rute memakai gambar sementara. */
+        $png = KopSurat::berkasTandaTangan();
+        if (! is_file($png)) {
+            $this->markTestSkipped('Berkas tanda tangan tidak ada di mesin ini: '.$png);
+        }
 
         [$lebar, $tinggi] = getimagesize($png);
         $vue = (string) file_get_contents(resource_path('js/Components/Cetak/TandaTangan.vue'));
@@ -48,6 +53,18 @@ class TandaTanganCetakTest extends TestCase
 
         $this->assertSame(6, ord((string) file_get_contents($png, false, null, 25, 1)),
             'Tanda tangan harus PNG RGBA bertransparansi, bukan berlatar putih yang menutupi stempel.');
+    }
+
+    #[Test]
+    public function tanda_tangan_tidak_lagi_dapat_diunduh_dari_public(): void
+    {
+        $this->assertFileDoesNotExist(public_path('brand/ttd-eqohsee.png'));
+        $this->assertStringStartsWith(storage_path('app/private'), KopSurat::berkasTandaTangan());
+
+        $vue = (string) file_get_contents(resource_path('js/Components/Cetak/TandaTangan.vue'));
+        $this->assertStringNotContainsString('/brand/ttd-eqohsee.png', $vue,
+            'Komponen harus memakai alamat dari server (rute bertoken atau admin), bukan alamat tetap.');
+        $this->assertStringContainsString(':src="gambar"', $vue);
     }
 
     #[Test]

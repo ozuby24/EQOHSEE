@@ -33,7 +33,7 @@ interface Faktur {
   pembeli: { nama: string | null; perusahaan: string | null; email: string | null; telepon: string | null };
   penjual: { nama: string; situs: string; email: string | null; whatsapp: string | null; alamat: string | null };
   /** Penandatangan dokumen; `otomatis` mencetak stempel dan tanda tangan Eqohsee di dasar lembar terakhir. */
-  penandatangan: { nama: string | null; jabatan: string | null; otomatis: boolean };
+  penandatangan: { nama: string | null; jabatan: string | null; otomatis: boolean; gambar: string | null };
   items: { nama: string; jumlah: number; harga: number; subtotal: number }[];
   subtotal: number; diskon: number; kupon: string | null; dpp: number; ppn: number; total: number;
   /** Keterangan diskon admin pada tagihan pembelian, dan nomor surat penawaran asal tagihan ini. */
@@ -370,7 +370,8 @@ const kakiKiri = computed(() => props.f.catatanKaki || kakiKontak(kontak.value))
 
             <div v-if="ttdOtomatis" class="fk-ttd">
               <p>Hormat kami,</p>
-              <TandaTangan :nama="props.f.penandatangan.nama" :jabatan="props.f.penandatangan.jabatan" otomatis :ruang="ruangTtd" />
+              <TandaTangan :nama="props.f.penandatangan.nama" :jabatan="props.f.penandatangan.jabatan" otomatis
+                           :gambar="props.f.penandatangan.gambar" :ruang="ruangTtd" />
             </div>
           </div>
         </div>

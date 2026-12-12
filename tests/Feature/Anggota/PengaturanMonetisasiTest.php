@@ -129,6 +129,16 @@ class PengaturanMonetisasiTest extends TestCase
         $this->actingAs($b)->get('/dashboard')->assertDontSee('adsbygoogle.js', false);
     }
 
+    /** Gambar tanda tangan uji di folder sementara; berkas asli di storage tidak disentuh. */
+    private function berkasTtdUji(): string
+    {
+        $berkas = sys_get_temp_dir().'/ttd-uji-'.bin2hex(random_bytes(4)).'.png';
+        file_put_contents($berkas, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+        config(['pembelian.berkas_ttd' => $berkas]);
+
+        return $berkas;
+    }
+
     private function tagihan(): Pesanan
     {
         $u = $this->pelanggan('SILVER', Langganan::BERHENTI);
@@ -183,6 +193,42 @@ class PengaturanMonetisasiTest extends TestCase
             ->assertInertia(fn ($h) => $h
                 ->where('f.penandatangan.nama', 'Dewi Lestari')
                 ->where('f.penandatangan.otomatis', false));
+    }
+
+    #[Test]
+    public function gambar_tanda_tangan_faktur_hanya_keluar_bagi_pemegang_token(): void
+    {
+        $this->berkasTtdUji();
+        $p = $this->tagihan();
+
+        $this->get('/bayar/'.$p->token.'/faktur')->assertOk()
+            ->assertInertia(fn ($h) => $h->where('f.penandatangan.gambar', route('bayar.faktur.ttd', $p->token)));
+
+        $r = $this->get(route('bayar.faktur.ttd', $p->token))->assertOk();
+        $this->assertSame('image/png', $r->headers->get('Content-Type'));
+        $this->assertStringContainsString('no-store', (string) $r->headers->get('Cache-Control'));
+        $this->assertStringContainsString('noindex', (string) $r->headers->get('X-Robots-Tag'));
+
+        $this->get('/bayar/token-karangan/faktur/ttd')->assertNotFound();
+        $this->assertFileDoesNotExist(public_path('brand/ttd-eqohsee.png'),
+            'Tanda tangan tidak boleh dapat diunduh dari alamat tetap di public/.');
+
+        // Tanda tangan otomatis dimatikan: gambar tidak dikirim dan rutenya tertutup.
+        PengaturanPenawaran::simpan(['ttd_otomatis' => '0']);
+        $this->get('/bayar/'.$p->token.'/faktur')->assertOk()
+            ->assertInertia(fn ($h) => $h->where('f.penandatangan.gambar', null));
+        $this->get(route('bayar.faktur.ttd', $p->token))->assertNotFound();
+    }
+
+    #[Test]
+    public function faktur_tanpa_berkas_tanda_tangan_di_server_tetap_tercetak_tanpa_gambar(): void
+    {
+        config(['pembelian.berkas_ttd' => sys_get_temp_dir().'/tidak-ada-'.bin2hex(random_bytes(4)).'.png']);
+        $p = $this->tagihan();
+
+        $this->get('/bayar/'.$p->token.'/faktur')->assertOk()
+            ->assertInertia(fn ($h) => $h->where('f.penandatangan.otomatis', true)->where('f.penandatangan.gambar', null));
+        $this->get(route('bayar.faktur.ttd', $p->token))->assertNotFound();
     }
 
     #[Test]
