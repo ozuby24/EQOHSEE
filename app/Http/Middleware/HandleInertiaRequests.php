@@ -149,6 +149,10 @@ class HandleInertiaRequests extends Middleware
                    lebih membingungkan daripada tulisan. */
                 'perusahaanPilihan'  => Perusahaan::dapatDipilih($u),
                 'perusahaanDilihat'  => Perusahaan::terpilih($u),
+
+                /* Akun demo (Update 52): chip "Akun demo · berakhir …" di
+                   bilah atas, di mode Cloud maupun dedicated. */
+                'demoBerakhir' => \App\Support\Demo\AkunDemo::aktif($u) ? $u->demo_berakhir_at->toIso8601String() : null,
             ] : null,
 
             'menu' => fn () => $this->menu($u, $ambilLencana()),

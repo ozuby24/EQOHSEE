@@ -114,6 +114,10 @@ final class Workspace
         if (! $u) return false;
         if ($u->isAdmin()) return true;
 
+        /* Akun demo (Update 52) tidak mengurus langganan sandbox-nya:
+           pembayaran di sana akan berhenti bersama akunnya. */
+        if (\App\Support\Demo\AkunDemo::aktif($u)) return false;
+
         $c = $u->company;
 
         return $c && ! $c->demo && (int) $c->pemilik_user_id === (int) $u->id;

@@ -34,7 +34,7 @@ class IsiContohMohis extends Command
     public function handle(): int
     {
         $id = array_values(array_filter(array_map('intval', (array) $this->option('perusahaan'))));
-        $perusahaan = Company::withoutGlobalScopes()->where('demo', true)
+        $perusahaan = Company::withoutGlobalScopes()->where('demo', true)->where('sandbox_demo', false)
             ->when($id !== [], fn ($q) => $q->whereIn('id', $id))
             ->orderBy('id')->get();
 

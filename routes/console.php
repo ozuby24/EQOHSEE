@@ -99,3 +99,11 @@ Schedule::command('bayar:rekonsiliasi')->hourlyAt(17)->withoutOverlapping();
  * jadi jalan tiap 15 menit aman dan yang terlewat menyusul.
  */
 Schedule::command('statistik:pantau')->everyFifteenMinutes()->withoutOverlapping();
+
+/*
+ * Akun demo (PASANG Update 52): nonaktifkan yang berakhir, buang sandbox
+ * yang berakhir lebih dari DEMO_SIMPAN_HARI hari lalu, dan muat data
+ * contoh yang tertinggal. Pintu masuk sudah menolak akun yang berakhir
+ * tanpa menunggu ini; aman diulang.
+ */
+Schedule::command('demo:rapikan')->hourlyAt(23)->withoutOverlapping();

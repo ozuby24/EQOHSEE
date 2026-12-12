@@ -25,22 +25,34 @@ class PastikanAktif
     {
         $u = $request->user();
 
+        /* Akun demo yang masa berlakunya lewat (Update 52) keluar pada
+           permintaan pertama sesudah detik berakhirnya — tidak menunggu
+           `demo:rapikan` yang berjalan tiap jam. */
+        if ($u && \App\Support\Demo\AkunDemo::habis($u)) {
+            return $this->keluarkan($request, \App\Support\Demo\AkunDemo::pesanHabis($u));
+        }
+
         // null (model baru dalam memori tanpa kolom ini) = aktif: bawaan kolomnya true.
         if ($u && $u->active === false) {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            // Antrean mode lapangan (fetch JSON) menerima galat berstatus,
-            // bukan pengalihan ke halaman masuk.
-            if ($request->expectsJson() && !$request->header('X-Inertia')) {
-                return response()->json(['message' => self::PESAN], 401);
-            }
-
-            // Ditampilkan bilah kilat GuestLayout di halaman masuk.
-            return redirect()->route('login')->with('galat', __(self::PESAN));
+            return $this->keluarkan($request, __(self::PESAN));
         }
 
         return $next($request);
+    }
+
+    private function keluarkan(Request $request, string $pesan): Response
+    {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        // Antrean mode lapangan (fetch JSON) menerima galat berstatus,
+        // bukan pengalihan ke halaman masuk.
+        if ($request->expectsJson() && !$request->header('X-Inertia')) {
+            return response()->json(['message' => $pesan], 401);
+        }
+
+        // Ditampilkan bilah kilat GuestLayout di halaman masuk.
+        return redirect()->route('login')->with('galat', $pesan);
     }
 }

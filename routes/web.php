@@ -121,6 +121,12 @@ Route::get('bayar/{token}/faktur', [\App\Http\Controllers\Anggota\BayarControlle
 /* Gambar tanda tangan di faktur: hanya bagi pemegang token tagihan yang sah (Update 50). */
 Route::get('bayar/{token}/faktur/ttd', [\App\Http\Controllers\TandaTanganController::class, 'faktur'])
     ->middleware('throttle:60,1')->name('bayar.faktur.ttd');
+/* Pendaftaran akun demo lewat tautan sekali pakai (Update 52) — dibuka
+   tanpa masuk; yang menjaganya token acak 48 karakter dan batas laju. */
+Route::get('demo/{token}', [\App\Http\Controllers\DemoDaftarController::class, 'lihat'])
+    ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('demo.daftar');
+Route::post('demo/{token}', [\App\Http\Controllers\DemoDaftarController::class, 'simpan'])
+    ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:10,1')->name('demo.daftar.simpan');
 /* Undangan anggota tim workspace (Update 30) — dapat dibuka sebelum masuk. */
 Route::get('undangan/{token}', [\App\Http\Controllers\Anggota\TimController::class, 'lihat'])
     ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('undangan.lihat');
@@ -2445,6 +2451,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('iklan/{kampanye}/aktif',     [\App\Http\Controllers\Admin\IklanController::class, 'aktif'])->whereNumber('kampanye')->name('iklan.aktif');
         Route::get('iklan/{kampanye}/laporan.csv', [\App\Http\Controllers\Admin\IklanController::class, 'laporan'])->whereNumber('kampanye')->name('iklan.laporan');
         Route::get('iklan/{kampanye}/prospek.csv', [\App\Http\Controllers\Admin\IklanController::class, 'prospek'])->whereNumber('kampanye')->name('iklan.prospek');
+
+        /* Akun demo (Update 52): tautan pendaftaran sekali pakai dan daftar prospeknya. */
+        Route::get('demo',                    [\App\Http\Controllers\Admin\AkunDemoController::class, 'index'])->name('demo');
+        Route::post('demo',                   [\App\Http\Controllers\Admin\AkunDemoController::class, 'buat'])->middleware('throttle:30,1')->name('demo.buat');
+        Route::post('demo/tautan/{tautan}/cabut', [\App\Http\Controllers\Admin\AkunDemoController::class, 'cabut'])->whereNumber('tautan')->name('demo.cabut');
+        Route::post('demo/akun/{akun}/perpanjang', [\App\Http\Controllers\Admin\AkunDemoController::class, 'perpanjang'])->whereNumber('akun')->name('demo.perpanjang');
+        Route::post('demo/akun/{akun}/akhiri',     [\App\Http\Controllers\Admin\AkunDemoController::class, 'akhiri'])->whereNumber('akun')->name('demo.akhiri');
 
         Route::get('akses-audit',             [\App\Http\Controllers\Admin\AksesAuditController::class, 'index'])->name('akses-audit');
         Route::post('akses-audit',            [\App\Http\Controllers\Admin\AksesAuditController::class, 'simpan'])->name('akses-audit.simpan');

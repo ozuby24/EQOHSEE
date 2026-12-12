@@ -221,6 +221,8 @@ class CakupanDataContohTest extends TestCase
         'anggota_kupon'           => 'kupon personal penawaran lanjut — terbit dari uji coba nyata',
         'anggota_kupon_pakai'     => 'pemakaian kupon pada tagihan nyata',
         'anggota_undangan'        => 'undangan anggota tim ke alamat surel nyata',
+        'demo_tautan'             => 'tautan pendaftaran demo dibuat admin untuk prospek nyata (Update 52)',
+        'demo_akun'               => 'prospek nyata yang mendaftar lewat tautan demo (Update 52)',
         'anggota_surel'           => 'catatan surel membership yang benar-benar terkirim ke pelanggan',
         'iklan_klik_harian'       => 'klik item bersponsor Monetag dari klik nyata — data contoh tidak boleh mengarang angka iklan',
         'iklan_adsense_harian'    => 'keadaan unit AdSense dari peramban nyata — data contoh tidak boleh mengarang angka iklan',

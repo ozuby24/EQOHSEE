@@ -62,6 +62,72 @@ di Pusat Kendali tetap ada.
 
 ---
 
+# Update 52: Akun demo lewat tautan pendaftaran sekali pakai
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # migrasi (2 tabel + 2 kolom), build aset, cache
+php artisan demo:rapikan --pratinjau   # harus berjalan tanpa galat: "0 dinonaktifkan, ..."
+```
+Satu migrasi baru (`2026_12_13_000001_akun_demo`): tabel `demo_tautan` dan
+`demo_akun`, kolom `users.demo_berakhir_at` dan `companies.sandbox_demo`.
+Tidak menyentuh data lama. **Penjadwal baru:** `demo:rapikan` tiap jam (menit
+ke-23) — cron `* * * * * php artisan schedule:run` yang sudah ada cukup.
+Setelan `.env` opsional (bawaannya sudah sesuai permintaan):
+
+```
+DEMO_TAUTAN_JAM=24      # masa berlaku tautan
+DEMO_LAMA_HARI=3        # masa akun demo
+DEMO_SIMPAN_HARI=14     # sandbox dibuang sekian hari sesudah berakhir
+DEMO_ISI_CONTOH=true    # muat data contoh ke sandbox
+DEMO_AI_KREDIT=20       # kredit asisten AI per bulan (mode Cloud)
+```
+Bila `.env` diubah: `php artisan config:cache`.
+
+## Cara pakai
+1. Admin → **Akun Demo** → isi catatan (opsional, mis. nama prospek) → **Buat tautan**.
+2. Salin alamat `https://…/demo/{token}` yang tampil dan kirim ke prospek
+   (WhatsApp/surel). Alamat lengkap hanya tampil **sekali**; basis data
+   menyimpan sidik SHA-256-nya saja. Tautan hilang: cabut, buat yang baru.
+3. Prospek mengisi nama perusahaan, bidang usaha, nama PIC, jabatan, surel,
+   nomor kontak, modul yang ingin dicoba, kebutuhan, dan **kata sandinya
+   sendiri**, lalu langsung masuk ke dasbor. Tidak ada kata sandi bersama.
+
+## Yang terjadi
+- **Tautan**: token acak 48 huruf-angka, berlaku 24 jam, **sekali pakai**
+  (dikunci di basis data, dua kiriman serentak tidak membuat dua akun),
+  dapat dicabut. Tautan karangan, terpakai, kedaluwarsa, atau dicabut
+  dijawab halaman yang sama ("Tautan tidak berlaku", HTTP 410).
+- **Sandbox per prospek**: tiap pendaftar mendapat perusahaan sendiri
+  (`sandbox_demo`), menjadi pemiliknya, dan diisi data contoh sesudah
+  tanggapan terkirim (`DataContoh`, sama seperti perusahaan contoh). Prospek
+  tidak pernah melihat data pelanggan atau prospek lain, dan sandbox tidak
+  ikut terhitung sebagai "perusahaan demo" bersama akun Bronze.
+- **Semua modul**: peran tertinggi non-admin di tiap modul (auditor SMKP, KTT
+  LMS, pengawas KO, OHSE, manajer energi, data master MERANTI, pengelola
+  PROPERTIA, pemilik Crocolie, HSE Statistik, dokter MOHIS) — aman karena
+  datanya sandbox. Di mode Cloud hak paketnya setara VVIP tanpa iklan dan
+  tanpa batas uji coba, kecuali tiga batas: 1 pengguna (tanpa undangan tim),
+  penyimpanan 500 MB, kredit AI `DEMO_AI_KREDIT`. Akun demo tidak dapat
+  membuka checkout langganan untuk sandbox-nya. **Bukan** administrator.
+- **Berakhir 3 hari** sesudah mendaftar: ditolak di halaman masuk dengan pesan
+  "Masa akun demo Anda sudah berakhir pada … Hubungi tim EQOHSEE …", dan sesi
+  yang masih terbuka dikeluarkan pada permintaan berikutnya. Bilah atas
+  menampilkan chip "Akun demo · berakhir …" selama masih berlaku.
+- **`demo:rapikan`** (tiap jam): akun yang berakhir dinonaktifkan dan seluruh
+  sesinya diputus; sandbox yang berakhir lebih dari 14 hari dibuang (data
+  contoh, isian prospek, akun, perusahaan). **Data prospek tetap** di Admin →
+  Akun Demo. Data contoh yang belum termuat (mis. proses terputus) dimuat
+  ulang di sini.
+- Admin dapat **Perpanjang 3 hari** atau **Akhiri** akun dari daftar prospek.
+
+## Uji cepat sesudah deploy
+1. Admin → Akun Demo → Buat tautan → buka alamatnya di jendela penyamaran.
+2. Daftar dengan surel uji → masuk dasbor, chip "Akun demo" tampil, modul berisi
+   data contoh dalam beberapa detik (muat ulang halaman).
+3. Buka alamat tautan yang sama lagi → "Tautan tidak berlaku".
+4. Admin → Akun Demo → Akhiri akun uji → coba masuk lagi → ditolak dengan pesan demo.
+
 # Update 51: Monetag Multitag (mati secara bawaan), zona baru di `/sw.js`, kotak centang terbaca di mode gelap
 
 ```bash

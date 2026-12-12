@@ -1216,6 +1216,8 @@ final class Menu
           ['Aturan Akses Audit', 'admin.akses-audit',     'admin/akses-audit*'],
           ['Penanda Tangan',     'signatories.index',     'signatories*'],
           ['Penetapan Pemilik',  'admin.pemilik',         'admin/pemilik*'],
+          // Update 52: tautan pendaftaran akun demo dan daftar prospeknya.
+          ['Akun Demo',          'admin.demo',            'admin/demo*'],
         ],
         /* Alat penjual EQOHSEE Cloud (Update 34, pindah dari Dashboard pada
            Update 53). Gerbang anggota.penjual = Cloud DAN admin; di server

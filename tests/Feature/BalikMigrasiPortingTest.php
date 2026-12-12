@@ -75,6 +75,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_10_200001_penandatangan_otomatis',
         // Update 47: tagihan memuat diskon dan terkait surat penawaran.
         '2026_12_11_100001_tagihan_diskon_dan_penawaran',
+        // Update 52: akun demo lewat tautan pendaftaran sekali pakai.
+        '2026_12_13_000001_akun_demo',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -92,6 +94,9 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertFalse(Schema::hasTable('beli_penawaran_item'));
         $this->assertFalse(Schema::hasTable('beli_penawaran'));
         $this->assertFalse(Schema::hasColumn('beli_pesanan', 'penawaran_id'));
+        $this->assertFalse(Schema::hasTable('demo_akun'));
+        $this->assertFalse(Schema::hasColumn('users', 'demo_berakhir_at'));
+        $this->assertFalse(Schema::hasColumn('companies', 'sandbox_demo'));
 
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
         $this->assertTrue(Schema::hasColumn('mnr_alur', 'ditugaskan_user_id'));
@@ -147,5 +152,9 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasTable('beli_penawaran'));
         $this->assertTrue(Schema::hasTable('beli_penawaran_item'));
         $this->assertTrue(Schema::hasColumn('beli_penawaran_item', 'harga_disesuaikan'));
+        $this->assertTrue(Schema::hasTable('demo_tautan'));
+        $this->assertTrue(Schema::hasTable('demo_akun'));
+        $this->assertTrue(Schema::hasColumn('users', 'demo_berakhir_at'));
+        $this->assertTrue(Schema::hasColumn('companies', 'sandbox_demo'));
     }
 }

@@ -59,6 +59,11 @@ class User extends Authenticatable implements MustVerifyEmail
             'kode_verifikasi_at' => 'datetime',
             'masuk_terakhir_at'  => 'datetime',
 
+            /* Akun demo (Update 52): kapan akun ini berhenti dapat masuk.
+               Sengaja TIDAK ikut $fillable — hanya App\Support\Demo\AkunDemo
+               yang memasang dan menggesernya. */
+            'demo_berakhir_at'   => 'datetime',
+
             /* Sengaja TIDAK ikut $fillable. Penandanya hanya boleh
                dipasang oleh rute penyelesaian tur, bukan ikut terbawa
                pembaruan profil mana pun — akun yang belum pernah
