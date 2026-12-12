@@ -1140,6 +1140,16 @@ async function keluar() {
                 Mode lapangan
               </a>
 
+              <!-- Update 54: halaman unduh APK Android. Tautan biasa, sebab
+                   halaman itu dapat memasang tag sponsornya sendiri. -->
+              <a href="/aplikasi" class="eq-akun-butir" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/>
+                </svg>
+                Unduh aplikasi Android
+              </a>
+
               <button type="button" class="eq-akun-butir" role="menuitem" @click="bukaTur">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

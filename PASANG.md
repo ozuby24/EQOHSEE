@@ -1,3 +1,79 @@
+# Update 54: tampilan ponsel dirapikan, beranda mode lapangan baru, dan halaman unduh aplikasi Android
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset; tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Update 53 dan sebelumnya tetap berlaku.
+
+## 1. Tampilan ponsel
+
+- Bilah atas: di bawah 860 px (ponsel lebar, tablet terbelah) tombol tema,
+  lonceng, perusahaan, dan akun kini menempel di tepi kanan. Sebelumnya
+  berhenti tepat sesudah sapaan dan sepertiga kanan bilah kosong.
+- Delapan kisi yang memaksa 3–5 kolom di layar 360 px kini turun menjadi
+  1–3 kolom di ponsel: formulir instrumen Geoteknik, formulir tindakan
+  Konservasi, PIC/Deadline/Status CA FROP, angka mutasi Meranti, kualitas
+  air, angka kewajiban dan formulir geotag RDAS, serta layar papan Energi.
+
+## 2. Beranda mode lapangan (`/lapangan`)
+
+Tetap satu kolom dan datar seperti rancangan lapangan, dengan data lebih lengkap:
+
+- **Keadaan shift**: P2H unit (sudah/total, bilah kemajuan, unit ditahan) dan
+  izin kerja hari ini (aktif, perlu uji gas ulang).
+- **Kinerja keselamatan 30 hari**: laporan bahaya, persen ditutup, masih
+  terbuka, lewat tenggat, batang laporan per hari (7 hari), dan sebaran risiko
+  laporan terbuka (Tinggi/Sedang/Rendah).
+- **Catatan saya**: laporan saya bulan ini, sertifikat, pelatihan berjalan.
+- Jabatan · perusahaan di bawah sapaan; pintasan 2×2 berketerangan.
+
+Angka mengikuti cakupan perusahaan yang sama dengan layar Hazard. Tiap bagian
+dihitung terpisah; modul yang belum dipakai hanya menghilangkan bagiannya.
+
+## 3. Unduh aplikasi Android (`/aplikasi`)
+
+Halaman terbuka (tanpa masuk): tangkapan layar, fitur, cara memasang, izin
+yang diminta, catatan rilis, dan SHA-256 berkas.
+
+**Mengisi berkasnya**: Administrasi › Monetisasi › **Unduh Aplikasi**. Unggah
+APK (disarankan `app-arm64-v8a-release.apk` dari workflow GitHub "Bangun APK
+dan AAB"), atau isi tautan https ke berkas di tempat lain. Berkas unggahan
+disimpan di `storage/app/private/aplikasi`, bukan `public/`, dan SHA-256-nya
+dihitung server. Untuk unggah lewat layar, batas PHP dan nginx harus cukup:
+
+```bash
+# php.ini (php-fpm):  upload_max_filesize = 64M  dan  post_max_size = 64M
+# nginx server{}:      client_max_body_size 64m;
+systemctl reload php8.4-fpm nginx
+```
+Tanpa itu, pakai isian tautan.
+
+**Iklan sebelum unduhan (gerbang Monetag)**: sakelar di halaman yang sama,
+**MATI secara bawaan**. Saat menyala, pengunjung dan akun paket gratis melihat
+1–3 layar sponsor penuh (5–60 detik per layar, bawaan 2 × 15 detik) sebelum
+tombol unduh terbuka. Server memeriksa waktunya: alamat `/aplikasi/unduh` tidak
+dapat dipakai melompati gerbang. Isinya Multitag Monetag (tag yang sama dengan
+Update 51, terpasang hanya di halaman ini) dan Direct Link sebagai tautan
+sponsor (dari Pembayaran & Iklan).
+
+- Halaman unduhan **tidak pernah** memuat AdSense. AdSense melarang memaksa
+  orang melihat iklan untuk mendapatkan sesuatu, jadi gerbang ini hanya
+  Monetag. Nyalakan sesudah Google menjawab peninjauan ulang AdSense.
+- Tautan sponsor ditawarkan, tidak diwajibkan. Klik iklan yang dipaksa adalah
+  klik berinsentif; Monetag dan jaringan lain membatalkan pendapatannya.
+- Admin dan paket berbayar tidak pernah melihat gerbangnya.
+- Kebijakan privasi menyebut gerbang ini otomatis selama ia menyala.
+
+## Uji cepat sesudah deploy
+
+1. Ponsel: buka dasbor → tombol bilah atas rata kanan.
+2. Aplikasi Android atau `/lapangan` → bagian Keadaan shift dan Kinerja keselamatan tampil.
+3. Admin › Monetisasi › Unduh Aplikasi → unggah APK → buka `/aplikasi` dari jendela
+   penyamaran → Unduh APK langsung mengunduh (gerbang masih mati).
+4. Sesudah AdSense menjawab: nyalakan gerbang → ulangi langkah 3 → layar sponsor
+   tampil dulu, lalu unduhan terbuka.
+
 # Update 53: menu Dashboard, Personalia, Administrasi, dan Learning Center disusun ulang per alur kerja
 
 ```bash

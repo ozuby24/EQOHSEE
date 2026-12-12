@@ -142,6 +142,12 @@ class LandingController extends Controller
                 'katalog' => route('katalog.publik'),
                 'pesan'   => route('katalog.pesan'),
                 'privasi' => url('/kebijakan-privasi'),
+                /* Update 54: tombol unduh APK hanya bila berkasnya ada dan admin menampilkannya. */
+                'aplikasi' => rescue(function () {
+                    $r = \App\Support\Aplikasi\Unduhan::rilis();
+
+                    return $r['sumber'] !== null && $r['tampil'] ? route('aplikasi.unduh') : null;
+                }, null, false),
             ],
             'tahun' => now()->year,
         ]);

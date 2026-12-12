@@ -79,6 +79,8 @@ final class Jaringan
         // Mengerjakan kuis: jawaban dan tombol kirim — iklan di sana mengundang klik tidak sengaja (Update 33).
         'quizzes.show',
         'lapangan', 'storage',
+        // Halaman unduhan aplikasi (Update 54): hanya gerbang Monetag, tidak pernah AdSense.
+        'aplikasi',
     ];
 
     /** Segmen nama rute untuk cetak, ekspor, unduhan, dan formulir isian. */
@@ -694,7 +696,7 @@ final class Jaringan
     }
 
     /**
-     * Letak dokumen ini bagi Multitag: 'publik', 'aplikasi', atau null.
+     * Letak dokumen ini bagi Multitag: 'publik', 'aplikasi', 'unduh', atau null.
      *
      * Ditentukan dari pengaturan, akun, dan RUTE saja, bukan komponennya,
      * seperti dokumenIklan: versi Inertia, penukaran dokumen, dan CSP harus
@@ -702,6 +704,19 @@ final class Jaringan
      */
     public static function letakMultitag(Request $r): ?string
     {
+        /* Halaman unduhan aplikasi (Update 54) punya sakelarnya sendiri di
+           Administrasi › Unduh Aplikasi, terlepas dari letak Multitag di atas:
+           tag yang sama, hanya bila gerbang iklannya menyala dan pengunjungnya
+           memang melihat iklan (Unduhan::perluIklan). */
+        if ($r->isMethod('GET') && $r->route()?->getName() === \App\Support\Aplikasi\Unduhan::RUTE) {
+            $m = self::pengaturan()['monetag']['multitag'];
+
+            return \App\Support\Aplikasi\Unduhan::perluIklan($r)
+                && \App\Support\Aplikasi\Unduhan::rilis()['sumber'] !== null
+                && self::skripMultitagSah($m['skrip']) && self::zonaMultitagSah($m['zona'])
+                ? 'unduh' : null;
+        }
+
         if (! $r->isMethod('GET') || ! self::multitagSiap($r)) return null;
 
         /* Skrip pihak ketiga ikut melaporkan alamat halaman. Kata pencarian di

@@ -64,8 +64,110 @@ class LapanganController extends Controller
             ],
             'peringatan' => $peringatan,
             'tindakan'   => array_slice($tindakan, 0, 4),
+            'ringkasan'  => $this->ringkasanBeranda($u, $kini),
             'lencana'    => $this->lencana($u, $tindakan),
         ]);
+    }
+
+    /**
+     * Ringkasan beranda lapangan (PASANG Update 54): kinerja keselamatan
+     * 30 hari, keadaan shift (P2H & izin kerja), dan catatan pribadi.
+     *
+     * Tiap bagian dihitung terpisah dan dibungkus rescue(): modul yang
+     * belum dipakai (tabel kosong atau belum dimigrasi di server lama)
+     * hanya menghilangkan bagiannya sendiri, bukan seluruh beranda.
+     * Angka bahaya mengikuti cakupan perusahaan yang sama dengan layar
+     * Hazard (lingkup MilikPerusahaan pada model).
+     */
+    private function ringkasanBeranda($u, Carbon $kini): array
+    {
+        $hariIni = $kini->copy()->startOfDay();
+        $awal30  = $hariIni->copy()->subDays(29);
+        $awal7   = $hariIni->copy()->subDays(6);
+
+        $bahaya = rescue(function () use ($hariIni, $awal30, $awal7) {
+            $periode = HazardReport::whereDate('tanggal', '>=', $awal30->toDateString());
+            $total   = (clone $periode)->count();
+            $tutup   = (clone $periode)->where('status', 'Closed')->count();
+
+            $terbuka = HazardReport::where('status', '!=', 'Closed');
+            $lewat   = (clone $terbuka)->whereNotNull('batas_akhir')
+                ->whereDate('batas_akhir', '<', $hariIni->toDateString())->count();
+
+            $risiko = ['Tinggi' => 0, 'Sedang' => 0, 'Rendah' => 0];
+            foreach ((clone $terbuka)->selectRaw('risiko, count(*) as n')->groupBy('risiko')->get() as $r) {
+                if (array_key_exists((string) $r->risiko, $risiko)) $risiko[$r->risiko] = (int) $r->n;
+            }
+
+            $per = [];
+            foreach (HazardReport::whereDate('tanggal', '>=', $awal7->toDateString())->pluck('tanggal') as $t) {
+                $k = Carbon::parse($t)->toDateString();
+                $per[$k] = ($per[$k] ?? 0) + 1;
+            }
+            $tren = [];
+            for ($d = $awal7->copy(); $d->lte($hariIni); $d->addDay()) {
+                $tren[] = [
+                    'label' => mb_substr($d->translatedFormat('D'), 0, 3),
+                    'n'     => $per[$d->toDateString()] ?? 0,
+                    'kini'  => $d->isSameDay($hariIni),
+                ];
+            }
+
+            return [
+                'total'   => $total,
+                'ditutup' => $tutup,
+                'persen'  => $total > 0 ? (int) round($tutup / $total * 100) : null,
+                'terbuka' => (clone $terbuka)->count(),
+                'lewat'   => $lewat,
+                'risiko'  => $risiko,
+                'tren'    => $tren,
+            ];
+        }, null, false);
+
+        $p2h = rescue(function () use ($kini) {
+            $shift = P2h::shiftSekarang($kini);
+            $unit  = P2hUnit::with('terakhir')->where('aktif', true)->get();
+            if ($unit->isEmpty()) return null;
+
+            $sudah = $unit->filter(fn ($x) => $x->terakhir && $x->terakhir->tanggal?->isSameDay($kini) && $x->terakhir->shift === $shift);
+
+            return [
+                'shift'   => P2h::SHIFT[$shift],
+                'total'   => $unit->count(),
+                'sudah'   => $sudah->count(),
+                'ditahan' => $unit->filter(fn ($x) => $x->ditahan())->count(),
+            ];
+        }, null, false);
+
+        $izin = rescue(function () use ($kini) {
+            $hari = IzinKerja::with('gas')
+                ->where('mulai', '<=', $kini->copy()->endOfDay())
+                ->where('selesai', '>=', $kini->copy()->startOfDay())->get();
+
+            $aktif = $hari->filter(fn (IzinKerja $i) => $i->sudahDisetujui() && !$i->sudahDitutup());
+            $gas = $aktif->filter(fn (IzinKerja $i) => $i->perluUjiGas() && !$i->ujiMasihSegar($kini));
+
+            return [
+                'hariIni' => $hari->count(),
+                'aktif'   => $aktif->count(),
+                'gas'     => $gas->count(),
+            ];
+        }, null, false);
+
+        $saya = rescue(fn () => [
+            'laporanBulan' => HazardReport::where('user_id', $u->id)
+                ->whereDate('tanggal', '>=', $kini->copy()->startOfMonth()->toDateString())->count(),
+            'sertifikat'   => Certificate::where('user_id', $u->id)->count(),
+            'kursus'       => Enrollment::where('user_id', $u->id)->where('status', '!=', 'finished')->count(),
+        ], null, false);
+
+        return [
+            'bahaya' => $bahaya,
+            'p2h'    => $p2h,
+            'izin'   => $izin,
+            'saya'   => $saya,
+            'bulan'  => $kini->translatedFormat('F'),
+        ];
     }
 
     /* ═══════════════════ modul ═══════════════════ */

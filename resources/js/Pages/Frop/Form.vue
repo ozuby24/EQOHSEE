@@ -330,7 +330,7 @@ const passing = computed(() => {
               <textarea id="ca" v-model="f.corrective_action" rows="3" maxlength="2000" class="fr-isian"></textarea>
               <p v-if="f.errors.corrective_action" class="fr-galat">{{ f.errors.corrective_action }}</p>
             </div>
-            <div class="grid gap-3 grid-cols-3 sm:col-span-2">
+            <div class="grid gap-3 grid-cols-1 sm:grid-cols-3 sm:col-span-2">
               <div>
                 <label class="fr-label" for="pic">PIC</label>
                 <input id="pic" v-model="f.pic_ca" class="fr-isian" list="fr-orang" autocomplete="off">

@@ -1234,6 +1234,7 @@ final class Menu
           ['Pembayaran & Iklan',   'admin.monetisasi.pengaturan', 'admin/monetisasi/pengaturan*'],
           ['Kupon Promo',          'admin.kupon',                 'admin/kupon*'],
           ['Iklan & Sponsor',      'admin.iklan',                 'admin/iklan*'],
+          ['Unduh Aplikasi',       'admin.aplikasi',              'admin/aplikasi*'],
         ],
         'Layanan Pengguna' => [
           ['Kotak Bantuan Masuk',     'bantuan.masuk',   'bantuan/masuk'],

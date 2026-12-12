@@ -433,6 +433,37 @@ class ModeLapanganTest extends TestCase
             ->where('angka.tanpaLti', null));
     }
 
+    /** Update 54: beranda membawa ringkasan shift, kinerja 30 hari, dan catatan pribadi. */
+    public function test_beranda_membawa_ringkasan_shift_dan_kinerja(): void
+    {
+        $c = $this->perusahaan();
+        $this->unit($c, ['kode' => 'GD-07', 'status' => P2h::DITAHAN, 'ditahan_karena' => 'Rem']);
+        $this->unit($c, ['kode' => 'LV-020']);
+        $w = $this->pekerja($c);
+        $this->actingAs($w);
+        $this->postJson(route('lapangan.lapor.simpan'), $this->lapor(['klien_id' => 'rk1']))->assertCreated();
+
+        $this->get(route('lapangan.beranda'))->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('ringkasan.p2h.total', 2)
+            ->where('ringkasan.p2h.ditahan', 1)
+            ->where('ringkasan.p2h.sudah', 0)
+            ->where('ringkasan.bahaya.total', 1)
+            ->where('ringkasan.bahaya.terbuka', 1)
+            ->where('ringkasan.bahaya.ditutup', 0)
+            ->where('ringkasan.bahaya.persen', 0)
+            ->has('ringkasan.bahaya.tren', 7)
+            ->where('ringkasan.bahaya.tren.6.kini', true)
+            ->where('ringkasan.bahaya.tren.6.n', 1)
+            ->where('ringkasan.saya.laporanBulan', 1)
+            ->has('ringkasan.izin'));
+
+        /* Perusahaan lain tidak ikut terhitung. */
+        $this->actingAs($this->pekerja($this->perusahaan()));
+        $this->get(route('lapangan.beranda'))->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('ringkasan.bahaya.total', 0)
+            ->where('ringkasan.p2h', null));
+    }
+
     /* ═══════════════ pintu masuk ═══════════════ */
 
     public function test_aplikasi_android_masuk_ke_mode_lapangan(): void

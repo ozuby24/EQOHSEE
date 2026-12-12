@@ -212,7 +212,7 @@ final class IkonNav
 
         // Administrasi dan keamanan akun (Update 53).
         'kata sandi' => 'kunci', 'dua langkah' => 'perisai', 'perangkat saya' => 'jari',
-        'pemilik' => 'orang', 'kupon' => 'tag', 'kotak bantuan' => 'obrolan',
+        'pemilik' => 'orang', 'kupon' => 'tag', 'kotak bantuan' => 'obrolan', 'unduh aplikasi' => 'kotak',
         'diagnosa' => 'gelombang', 'keamanan' => 'perisai', 'integrasi ai' => 'radar',
 
         // MOHIS: tiap butir bilah kesehatan kerja bersiluet sendiri.
