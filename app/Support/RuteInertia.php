@@ -419,6 +419,7 @@ final class RuteInertia
         'admin.kupon',
         'admin.demo',
         'admin.iklan',
+        'admin.aplikasi',
         'smkp.grup',
 
         /* Keselamatan Operasi */
