@@ -2,7 +2,9 @@
 
 namespace App\Support\Energi;
 
+use App\Models\Company;
 use App\Models\Energi\{Audit, Laporan, Pengaturan, Personel, Rekomendasi, Tinjauan};
+use App\Support\Waktu;
 use Illuminate\Support\Carbon;
 
 /**
@@ -27,6 +29,13 @@ final class Kewajiban
         'terlambat' => 'Terlambat', 'tidak_berlaku' => 'Tidak berlaku',
     ];
 
+    /**
+     * Tahun inventarisasi GRK pertama yang ditagih kalender: Perpres 110/2025
+     * berlaku Oktober 2025, jadi inventarisasi 2025 adalah yang pertama
+     * jatuh tempo (31 Maret 2026).
+     */
+    public const GRK_TAHUN_AWAL = 2025;
+
     /** Posisi sebuah versi laporan yang belum disampaikan, dalam kalimat untuk kalender dan surel. */
     private const POSISI = [
         'draf'         => 'masih draf, belum diajukan',
@@ -39,7 +48,13 @@ final class Kewajiban
     /** @return list<array<string,mixed>> */
     public static function daftar(?int $companyId, ?Carbon $kini = null): array
     {
-        $kini ??= now()->startOfDay();
+        // "Hari ini" menurut WAKTU TAMBANG, bukan UTC. energi:pengingat
+        // berjalan 07.10 WITA = 23.10 UTC hari SEBELUMNYA; dengan now() UTC
+        // keterlambatan terhitung kurang sehari, jadwal H-1/H+1 bergeser,
+        // dan pada pagi 1 Januari kalender masih membaca tahun lalu.
+        // Tanggalnya disimpan sebagai tengah malam UTC, sama dengan kolom
+        // DATE, supaya selisih harinya bulat (lihat Waktu::sisaHari).
+        $kini ??= Carbon::parse(Waktu::kini()->toDateString());
         $t = $kini->year;
         $atur = Pengaturan::untuk($companyId);
         $ambang = Ambang::status($companyId, $t, $kini);
@@ -97,10 +112,24 @@ final class Kewajiban
         $tambah('ESDM_MONEV', 'Monev manajemen energi '.$t.' ke manajemen puncak', 'Permen ESDM 8/2025 Ps. 10',
             $tg, !$wajib ? 'tidak_berlaku' : ($monev ? 'selesai' : 'belum'), 'ESDM_MONEV', null, $t);
 
-        /* Inventarisasi GRK tahun lalu — paling lambat Maret. */
-        $tg = Carbon::create($t, 3, 31);
-        [$s, $id, $ket] = $statusLaporan('GRK_PU', $t - 1, $tg, true);
-        $tambah('GRK_PU', 'Inventarisasi emisi GRK '.($t - 1), 'Perpres 110/2025 Ps. 11 ayat (1) huruf e, Ps. 14', $tg, $s, 'GRK_PU', $id, $t - 1, $ket);
+        /* Inventarisasi GRK — paling lambat Maret tahun berikutnya.
+           Satu baris, menunjuk tahun TERTUA yang belum disampaikan: kalau
+           GRK 2025 belum disampaikan saat tahun berganti ke 2027, kewajiban
+           itu tidak boleh hilang hanya karena kalender kini membaca 2026.
+           Tahun pertama yang ditagih: GRK_TAHUN_AWAL, atau setahun sebelum
+           perusahaan terdaftar di aplikasi (kewajiban sebelum itu tidak
+           tercatat di sini). */
+        $dibuat = $companyId === null ? null : Company::withoutGlobalScopes()->whereKey($companyId)->value('created_at');
+        $thGrk = $t - 1;
+        for ($th = max(self::GRK_TAHUN_AWAL, ($dibuat ? Carbon::parse($dibuat)->year : $t) - 1); $th < $t - 1; $th++) {
+            if ($statusLaporan('GRK_PU', $th, Carbon::create($th + 1, 3, 31), true)[0] !== 'selesai') { $thGrk = $th; break; }
+        }
+        $tg = Carbon::create($thGrk + 1, 3, 31);
+        [$s, $id, $ket] = $statusLaporan('GRK_PU', $thGrk, $tg, true);
+        if ($thGrk < $t - 1) {
+            $ket = trim(($ket ?? '').' Inventarisasi '.($t - 1).' menyusul, tenggat 31 Maret '.$t.'.');
+        }
+        $tambah('GRK_PU', 'Inventarisasi emisi GRK '.$thGrk, 'Perpres 110/2025 Ps. 11 ayat (1) huruf e, Ps. 14', $tg, $s, 'GRK_PU', $id, $thGrk, $ket);
 
         /* Audit energi ≥1× per 3 tahun, mencakup ≥1 SEU. */
         $audit = Audit::withoutGlobalScopes()->where('company_id', $companyId)->where('status', 'selesai')

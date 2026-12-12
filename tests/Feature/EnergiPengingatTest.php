@@ -157,6 +157,65 @@ class EnergiPengingatTest extends TestCase
         $this->assertCount(6, $hari); // H+1, +7, +14, +21, +28, +30
     }
 
+    /* ═══════════ hari dan tahun menurut waktu tambang ═══════════ */
+
+    public function test_hitungan_hari_memakai_tanggal_wita_saat_perintah_berjalan_pagi(): void
+    {
+        // energi:pengingat berjalan 07.10 WITA = 23.10 UTC hari sebelumnya.
+        // Pagi 8 Desember 2026 di tambang, GRK 2025 sudah terlambat 252 hari, bukan 251.
+        Carbon::setTestNow('2026-12-07 23:10:00');
+        $this->assertSame(-252, $this->grk()['sisa_hari']);
+
+        // H+270 jatuh pada 26 Desember WITA, yaitu pukul 23.10 UTC tanggal 25.
+        Carbon::setTestNow('2026-12-25 23:10:00');
+        $k = $this->grk();
+        $this->assertSame(-270, $k['sisa_hari']);
+        $this->assertSame(['GRK_PU'], array_column(Kewajiban::perluDiingatkan([$k]), 'kode'));
+    }
+
+    public function test_pagi_satu_januari_wita_sudah_membaca_tahun_baru(): void
+    {
+        $this->laporan(['disampaikan_pada' => '2026-03-20', 'bukti_penyampaian' => 'SRN-2026-0042']);
+
+        Carbon::setTestNow('2026-12-31 23:10:00'); // 1 Januari 2027, 07.10 WITA
+        $k = $this->grk();
+
+        $this->assertSame(2026, $k['tahun_lapor']);
+        $this->assertSame('2027-03-31', $k['tenggat']);
+    }
+
+    public function test_grk_tahun_lalu_yang_belum_disampaikan_tidak_hilang_saat_tahun_berganti(): void
+    {
+        Carbon::setTestNow('2027-01-05 01:00:00');
+        $k = $this->grk();
+
+        $this->assertSame('Inventarisasi emisi GRK 2025', $k['judul']);
+        $this->assertSame(2025, $k['tahun_lapor']);
+        $this->assertSame('2026-03-31', $k['tenggat']);
+        $this->assertSame('terlambat', $k['status']);
+        $this->assertStringContainsString('Inventarisasi 2026 menyusul, tenggat 31 Maret 2027.', $k['keterangan']);
+
+        // Begitu GRK 2025 disampaikan, baris berpindah ke inventarisasi 2026.
+        $this->laporan(['disampaikan_pada' => '2027-01-04', 'bukti_penyampaian' => 'SRN-2027-0001']);
+        $k = $this->grk();
+
+        $this->assertSame(2026, $k['tahun_lapor']);
+        $this->assertSame('2027-03-31', $k['tenggat']);
+        $this->assertSame('belum', $k['status']);
+    }
+
+    public function test_tahun_sebelum_perusahaan_terdaftar_tidak_ditagih(): void
+    {
+        // Perusahaan terdaftar 2028: kalender 2029 tidak menagih GRK 2025 atau 2026.
+        $baru = Company::create(['name' => 'PT Tambang Baru', 'doc_no_prefix' => 'TB']);
+        $baru->forceFill(['created_at' => '2028-02-01 00:00:00'])->saveQuietly();
+
+        Carbon::setTestNow('2029-01-10 01:00:00');
+        $k = collect(Kewajiban::daftar($baru->id))->firstWhere('kode', 'GRK_PU');
+
+        $this->assertSame(2027, $k['tahun_lapor']);
+    }
+
     /* ═══════════ perintah energi:pengingat ═══════════ */
 
     public function test_perintah_diam_untuk_kewajiban_yang_sudah_tuntas_walau_laporannya_direvisi(): void
