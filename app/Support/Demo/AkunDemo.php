@@ -229,7 +229,12 @@ final class AkunDemo
         $u = $akun->user_id ? User::withoutGlobalScopes()->find($akun->user_id) : null;
         if (! $c || ! $u || ! $c->sandbox_demo) return false;
 
-        @set_time_limit(300);
+        /* Hanya MENAIKKAN batas yang ada (PHP-FPM, bawaan 30 detik).
+           set_time_limit() memulai hitungan baru, jadi memanggilnya di
+           proses tanpa batas (CLI: perintah artisan, penjadwal, uji)
+           justru MEMASANG batas lima menit pada seluruh sisa prosesnya. */
+        $batas = (int) ini_get('max_execution_time');
+        if ($batas > 0 && $batas < 300) @set_time_limit(300);
 
         try {
             DB::transaction(function () use ($c, $u) {
