@@ -77,7 +77,7 @@ final class KopSurat
     public static function berkasTandaTangan(): string
     {
         /* Dapat ditimpa lewat konfigurasi, terutama untuk uji: uji tidak boleh menyentuh berkas asli. */
-        return (string) (config('pembelian.berkas_ttd') ?: storage_path('app/private/brand/ttd-eqohsee.png'));
+        return (string) (config('pembelian.berkas_ttd') ?: storage_path('app/private/tanda-tangan/ttd-eqohsee.png'));
     }
 
     /**

@@ -59,7 +59,7 @@ class TandaTanganCetakTest extends TestCase
     public function tanda_tangan_tidak_lagi_dapat_diunduh_dari_public(): void
     {
         $this->assertFileDoesNotExist(public_path('brand/ttd-eqohsee.png'));
-        $this->assertStringStartsWith(storage_path('app/private'), storage_path('app/private/brand/ttd-eqohsee.png'));
+        $this->assertStringStartsWith(storage_path('app/private'), KopSurat::berkasTandaTangan());
 
         $vue = (string) file_get_contents(resource_path('js/Components/Cetak/TandaTangan.vue'));
         $this->assertStringNotContainsString('/brand/ttd-eqohsee.png', $vue,

@@ -2,16 +2,16 @@
 
 ```bash
 # Di VPS, dari /var/www/EQOHSEE, SEBELUM git pull / deploy:
-mkdir -p storage/app/private/brand
-cp public/brand/ttd-eqohsee.png storage/app/private/brand/ttd-eqohsee.png
-chown www-data:www-data storage/app/private/brand/ttd-eqohsee.png   # sesuaikan dengan pemilik proses PHP
-chmod 640 storage/app/private/brand/ttd-eqohsee.png
+mkdir -p storage/app/private/tanda-tangan
+cp public/brand/ttd-eqohsee.png storage/app/private/tanda-tangan/ttd-eqohsee.png
+chown www-data:www-data storage/app/private/tanda-tangan/ttd-eqohsee.png   # sesuaikan dengan pemilik proses PHP
+chmod 640 storage/app/private/tanda-tangan/ttd-eqohsee.png
 bash deploy/deploy.sh
 ```
 Tanpa migrasi dan tanpa setelan `.env` wajib (`pembelian.berkas_ttd` hanya untuk uji).
 
 - `public/brand/ttd-eqohsee.png` dihapus dari repo. Berkasnya kini di
-  `storage/app/private/brand/` (tidak ikut git) dan disajikan lewat
+  `storage/app/private/tanda-tangan/` (tidak ikut git) dan disajikan lewat
   `GET /bayar/{token}/faktur/ttd` (pemegang token tagihan) dan
   `GET /pembelian/penawaran/ttd` (admin), dengan `Cache-Control: private, no-store`
   dan `X-Robots-Tag: noindex`.

@@ -31,6 +31,8 @@ class AsapRuteTest extends TestCase
         'sanctum.csrf-cookie',
         'ignition.healthCheck',
         'storage.local',
+        // Gambar tanda tangan, bukan halaman: 404 bila berkasnya belum diletakkan di server (Update 50).
+        'pembelian.penawaran.ttd',
     ];
 
     public function test_seluruh_halaman_terbuka_tanpa_galat_server(): void
