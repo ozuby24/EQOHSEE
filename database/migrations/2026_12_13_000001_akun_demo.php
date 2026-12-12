@@ -60,6 +60,8 @@ return new class extends Migration
             $t->string('status_contoh', 20)->nullable(); // dimuat | gagal | mati
             $t->timestamps();
             $t->index('berakhir_pada');
+            // Batas perusahaan (MilikPerusahaan) memindai menurut company_id.
+            $t->index('company_id');
         });
 
         Schema::table('users', function (Blueprint $t) {

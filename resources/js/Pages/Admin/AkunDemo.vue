@@ -9,6 +9,10 @@
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { propHalaman } from '../../halaman';
+import Dialog from '../../Components/Dialog.vue';
+import { useDialog } from '../../dialog';
+
+const { dialog, tanya, batal, lanjut } = useDialog();
 
 interface Tautan {
   id: number; catatan: string | null; status: 'aktif' | 'terpakai' | 'dicabut' | 'kedaluwarsa';
@@ -44,8 +48,9 @@ async function salin(teks: string) {
   } catch { /* peramban tanpa izin papan klip: alamatnya tetap dapat dipilih manual */ }
 }
 
-function kirim(url: string | null, tanya: string) {
-  if (url && confirm(tanya)) router.post(url, {}, { preserveScroll: true });
+async function kirim(url: string | null, judul: string, pesan: string, labelAksi: string, nada: 'utama' | 'bahaya' = 'bahaya') {
+  if (!url) return;
+  if (await tanya({ judul, pesan, labelAksi, nada })) router.post(url, {}, { preserveScroll: true });
 }
 
 const labelTautan: Record<Tautan['status'], string> = { aktif: 'Aktif', terpakai: 'Terpakai', dicabut: 'Dicabut', kedaluwarsa: 'Kedaluwarsa' };
@@ -129,11 +134,11 @@ const nada = (s: string) => (s === 'aktif' ? 'bg-emerald-50 text-emerald-700' : 
               </td>
               <td class="px-5 py-3 text-right whitespace-nowrap">
                 <button v-if="a.tautanPerpanjang" type="button" class="text-[11.5px] font-semibold text-cam-lime-deep hover:underline"
-                        @click="kirim(a.tautanPerpanjang, `Perpanjang akun demo ${a.email} ${props.aturan.lamaHari} hari?`)">
+                        @click="kirim(a.tautanPerpanjang, 'Perpanjang akun demo?', `Akun ${a.email} mendapat tambahan ${props.aturan.lamaHari} hari.`, 'Perpanjang', 'utama')">
                   Perpanjang {{ props.aturan.lamaHari }} hari
                 </button>
                 <button v-if="a.tautanAkhiri" type="button" class="ml-3 text-[11.5px] font-semibold text-red-600 hover:underline"
-                        @click="kirim(a.tautanAkhiri, `Akhiri akun demo ${a.email} sekarang? Akunnya langsung tidak dapat masuk.`)">
+                        @click="kirim(a.tautanAkhiri, 'Akhiri akun demo sekarang?', `Akun ${a.email} langsung tidak dapat masuk lagi.`, 'Akhiri')">
                   Akhiri
                 </button>
               </td>
@@ -170,7 +175,7 @@ const nada = (s: string) => (s === 'aktif' ? 'bg-emerald-50 text-emerald-700' : 
               <td class="px-5 py-2.5 text-right whitespace-nowrap">
                 <span class="inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="nada(t.status)">{{ labelTautan[t.status] }}</span>
                 <button v-if="t.tautanCabut" type="button" class="ml-3 text-[11.5px] font-semibold text-red-600 hover:underline"
-                        @click="kirim(t.tautanCabut, `Cabut tautan demo #${t.id}? Tautan itu langsung tidak dapat dipakai.`)">
+                        @click="kirim(t.tautanCabut, `Cabut tautan demo #${t.id}?`, 'Tautan itu langsung tidak dapat dipakai untuk mendaftar.', 'Cabut')">
                   Cabut
                 </button>
               </td>
@@ -180,5 +185,7 @@ const nada = (s: string) => (s === 'aktif' ? 'bg-emerald-50 text-emerald-700' : 
       </div>
       <p v-else class="px-5 py-6 text-[12.5px] text-stone-500">Belum ada tautan.</p>
     </section>
+
+    <Dialog v-bind="dialog" @batal="batal" @lanjut="lanjut" />
   </div>
 </template>
