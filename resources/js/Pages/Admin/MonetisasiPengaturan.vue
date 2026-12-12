@@ -11,6 +11,8 @@
  *  2. Google AdSense: kode penerbit, unit banner, domain, tulisan Panduan
  *     untuk pengunjung, iklan non-personalisasi, baris ads.txt tambahan.
  *  3. Monetag Direct Link: item bersponsor berlabel, per tempat.
+ *  4. Monetag Multitag (Update 51): satu skrip untuk OnClick, In-Page Push, dan
+ *     notifikasi. Mati secara bawaan; admin memilih letaknya.
  */
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -45,6 +47,12 @@ const props = propHalaman<{
     aktif: boolean; tautan: string; tempat: string[]; judul: string; uraian: string; siap: boolean;
     pilihanTempat: { nilai: string; label: string }[];
     klik: { total: number; perTempat: Record<string, number>; harian: { tanggal: string; klik: number }[] };
+    multitag: {
+      tempat: string[]; skrip: string; zona: string; siap: boolean; hostCocok: boolean;
+      bawaan: { skrip: string; zona: string };
+      pilihanTempat: { nilai: string; label: string }[];
+      swAda: boolean; swZona: string | null;
+    };
   };
   tautan: { bayar: string; iklan: string; monetisasi: string; sponsor: string; pratinjau: string; dasbor: string };
 }>();
@@ -97,6 +105,9 @@ const iklan = useForm({
   monetag_tempat: [...props.monetag.tempat],
   monetag_judul: props.monetag.judul,
   monetag_uraian: props.monetag.uraian,
+  monetag_multitag_tempat: [...props.monetag.multitag.tempat],
+  monetag_multitag_skrip: props.monetag.multitag.skrip,
+  monetag_multitag_zona: props.monetag.multitag.zona,
 });
 
 function simpanIklan() {
@@ -326,7 +337,7 @@ const kelasInput = 'mt-1 w-full rounded-xl border-stone-200 text-[12.5px]';
             <h3 class="text-[14px] font-bold text-cam-ink">Monetag — item bersponsor</h3>
             <p class="text-[11.5px] text-stone-500 leading-relaxed mt-1 max-w-3xl">
               Kartu berlabel "Sponsor" yang membuka Direct Link Monetag di tab baru — hanya bila pengguna mengkliknya sendiri.
-              Pop-under dan klik yang dibelokkan sengaja tidak dipakai: AdSense melarangnya di halaman yang sama dan dapat menangguhkan akun penerbit.
+              Kartu ini tidak memakai pop-under atau klik yang dibelokkan. Format itu hanya ada di Multitag di bawah, yang mati secara bawaan.
             </p>
           </div>
           <span class="rounded-full px-3 py-1 text-[11px] font-bold"
@@ -378,6 +389,83 @@ const kelasInput = 'mt-1 w-full rounded-xl border-stone-200 text-[12.5px]';
           </div>
           <p v-else class="mt-1 text-[11.5px] text-stone-500">Belum ada klik. Pendapatannya dibaca di dasbor Monetag.</p>
         </div>
+      </section>
+
+      <!-- ══════════ 4. Monetag Multitag (Update 51) ══════════ -->
+      <section class="bg-white rounded-2xl shadow-card border border-stone-100 p-5" aria-labelledby="judul-multitag">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 id="judul-multitag" class="text-[14px] font-bold text-cam-ink">Monetag Multitag</h3>
+            <p class="text-[11.5px] text-stone-500 leading-relaxed mt-1 max-w-3xl">
+              Satu tag untuk beberapa format Monetag: OnClick (pop-under), In-Page Push, dan notifikasi lewat berkas
+              <code class="font-mono">/sw.js</code> di akar situs. Berbeda dari kartu sponsor, skripnya berjalan sendiri di halaman
+              dan memunculkan iklannya tanpa menunggu klik pada kartu. Mati secara bawaan.
+            </p>
+          </div>
+          <span class="rounded-md border px-2.5 py-1 text-[11px] font-bold"
+                :class="props.monetag.multitag.siap ? 'border-emerald-300 text-emerald-800' : 'border-stone-300 text-stone-600'">
+            {{ props.monetag.multitag.siap ? 'Menyala' : 'Mati' }}
+          </span>
+        </div>
+
+        <p class="mt-4 rounded-xl border border-amber-300 px-4 py-3 text-[11.5px] leading-relaxed text-stone-700">
+          <strong class="text-amber-800">Peringatan AdSense.</strong>
+          Pop-under dan notifikasi paksa di halaman yang juga memuat AdSense dapat dinilai mengganggu pengunjung dan
+          membahayakan persetujuan atau akun AdSense. Selama situs menunggu tinjauan ulang AdSense, biarkan
+          "Halaman terbuka" tidak dicentang. Tulisan Panduan yang memuat unit AdSense tidak pernah dipasangi Multitag;
+          untuk memasangnya di tulisan, matikan "Tulisan Panduan untuk pengunjung" di bagian AdSense.
+        </p>
+
+        <fieldset class="mt-4">
+          <legend class="block text-[12px] font-semibold text-cam-ink">Pasang di</legend>
+          <div class="mt-1.5 space-y-2">
+            <label v-for="t in props.monetag.multitag.pilihanTempat" :key="t.nilai" class="flex items-start gap-2 text-[12px] text-cam-ink">
+              <input v-model="iklan.monetag_multitag_tempat" type="checkbox" :value="t.nilai" class="mt-0.5 rounded border-stone-300 text-cam-lime-deep">
+              <span>{{ t.label }}</span>
+            </label>
+          </div>
+          <p class="mt-1.5 text-[11px] text-stone-500">Tanpa centang, Multitag tidak dipasang di mana pun.</p>
+          <p v-if="iklan.errors.monetag_multitag_tempat" class="text-[11px] text-red-600 mt-1">{{ iklan.errors.monetag_multitag_tempat }}</p>
+        </fieldset>
+
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <label class="block">
+            <span class="block text-[12px] font-semibold text-cam-ink">Alamat skrip</span>
+            <input v-model="iklan.monetag_multitag_skrip" type="url" :class="kelasInput + ' font-mono'"
+                   :placeholder="props.monetag.multitag.bawaan.skrip" autocomplete="off">
+            <span class="block text-[11px] text-stone-500 mt-1.5">Nilai <code class="font-mono">src</code> pada tag dari Monetag. Kosong berarti memakai tag eqohsee.id bawaan.</span>
+            <span v-if="iklan.errors.monetag_multitag_skrip" class="block text-[11px] text-red-600 mt-1">{{ iklan.errors.monetag_multitag_skrip }}</span>
+          </label>
+          <label class="block">
+            <span class="block text-[12px] font-semibold text-cam-ink">Zona</span>
+            <input v-model="iklan.monetag_multitag_zona" type="text" inputmode="numeric" :class="kelasInput + ' font-mono'"
+                   :placeholder="props.monetag.multitag.bawaan.zona" autocomplete="off">
+            <span class="block text-[11px] text-stone-500 mt-1.5">Nilai <code class="font-mono">data-zone</code> pada tag dari Monetag.</span>
+            <span v-if="iklan.errors.monetag_multitag_zona" class="block text-[11px] text-red-600 mt-1">{{ iklan.errors.monetag_multitag_zona }}</span>
+          </label>
+        </div>
+
+        <dl class="mt-4 grid gap-x-6 gap-y-1 text-[11.5px] sm:grid-cols-2">
+          <div class="flex flex-wrap gap-x-2">
+            <dt class="font-semibold text-cam-ink">Berkas /sw.js:</dt>
+            <dd class="text-stone-600">
+              {{ props.monetag.multitag.swAda ? `ada${props.monetag.multitag.swZona ? `, zona ${props.monetag.multitag.swZona}` : ''}` : 'tidak ada di akar situs' }}
+            </dd>
+          </div>
+          <div class="flex flex-wrap gap-x-2">
+            <dt class="font-semibold text-cam-ink">Domain {{ props.mode.host }}:</dt>
+            <dd class="text-stone-600">
+              {{ props.monetag.multitag.hostCocok ? 'ada di daftar domain, Multitag boleh dipasang' : 'tidak ada di daftar domain, Multitag tidak dipasang' }}
+            </dd>
+          </div>
+        </dl>
+
+        <p class="mt-3 text-[11px] leading-relaxed text-stone-500">
+          Tidak pernah dipasang di halaman masuk, daftar, harga, pembayaran, formulir, cetak, admin, halaman hukum, halaman
+          Tentang, Hubungi kami, Kebijakan redaksi dan Syarat layanan, atau hasil pencarian, dan tidak pernah bagi admin
+          dan paket berbayar. Domain mengikuti daftar domain di bagian AdSense. Untuk memeriksanya, buka situs tanpa masuk
+          (halaman terbuka) atau dengan akun paket gratis. Jangan mengklik iklan sendiri: Monetag menghitungnya sebagai klik palsu.
+        </p>
       </section>
 
       <div class="flex flex-wrap items-center gap-3">
