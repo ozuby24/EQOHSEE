@@ -49,6 +49,8 @@ export interface ButirMenu {
   inertia: boolean;
   /** Angka penanda, mis. pesan belum dibaca; null bila tidak ada. */
   lencana: number | null;
+  /** Nama modul tujuan bila butir ini membawa ke modul LAIN (Update 53). */
+  modulLain?: string | null;
 }
 
 export interface Modul {
