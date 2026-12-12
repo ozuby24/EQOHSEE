@@ -67,7 +67,7 @@ const p2hBelum = computed(() => {
   return x ? Math.max(0, x.total - x.sudah - x.ditahan) : 0;
 });
 
-const angka = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('id-ID'));
+const bilangan = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('id-ID'));
 
 const angkaLti = computed(() => (p.angka.tanpaLti === null ? '—' : p.angka.tanpaLti.toLocaleString('id-ID')));
 </script>
@@ -214,7 +214,7 @@ const angkaLti = computed(() => (p.angka.tanpaLti === null ? '—' : p.angka.tan
       <dl class="kpi">
         <div>
           <dt>Laporan bahaya</dt>
-          <dd class="lp-angka">{{ angka(bahaya.total) }}</dd>
+          <dd class="lp-angka">{{ bilangan(bahaya.total) }}</dd>
         </div>
         <div>
           <dt>Ditutup</dt>
@@ -222,11 +222,11 @@ const angkaLti = computed(() => (p.angka.tanpaLti === null ? '—' : p.angka.tan
         </div>
         <div>
           <dt>Masih terbuka</dt>
-          <dd class="lp-angka">{{ angka(bahaya.terbuka) }}</dd>
+          <dd class="lp-angka">{{ bilangan(bahaya.terbuka) }}</dd>
         </div>
         <div>
           <dt>Lewat tenggat</dt>
-          <dd class="lp-angka" :class="{ merah: bahaya.lewat > 0 }">{{ angka(bahaya.lewat) }}</dd>
+          <dd class="lp-angka" :class="{ merah: bahaya.lewat > 0 }">{{ bilangan(bahaya.lewat) }}</dd>
         </div>
       </dl>
 
@@ -264,15 +264,15 @@ const angkaLti = computed(() => (p.angka.tanpaLti === null ? '—' : p.angka.tan
     </div>
     <div class="lp-kartu saya">
       <Link href="/lapangan/tugas">
-        <b class="lp-angka">{{ angka(r.saya.laporanBulan) }}</b>
+        <b class="lp-angka">{{ bilangan(r.saya.laporanBulan) }}</b>
         <span>Laporan {{ r.bulan }}</span>
       </Link>
       <Link href="/lapangan/sertifikat">
-        <b class="lp-angka">{{ angka(r.saya.sertifikat) }}</b>
+        <b class="lp-angka">{{ bilangan(r.saya.sertifikat) }}</b>
         <span>Sertifikat</span>
       </Link>
       <Link href="/lapangan/sertifikat">
-        <b class="lp-angka">{{ angka(r.saya.kursus) }}</b>
+        <b class="lp-angka">{{ bilangan(r.saya.kursus) }}</b>
         <span>Pelatihan berjalan</span>
       </Link>
     </div>
