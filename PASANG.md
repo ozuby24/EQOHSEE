@@ -1,3 +1,28 @@
+# Update 50: Tanda tangan keluar dari public/
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE, SEBELUM git pull / deploy:
+mkdir -p storage/app/private/brand
+cp public/brand/ttd-eqohsee.png storage/app/private/brand/ttd-eqohsee.png
+chown www-data:www-data storage/app/private/brand/ttd-eqohsee.png   # sesuaikan dengan pemilik proses PHP
+chmod 640 storage/app/private/brand/ttd-eqohsee.png
+bash deploy/deploy.sh
+```
+Tanpa migrasi dan tanpa setelan `.env` wajib (`pembelian.berkas_ttd` hanya untuk uji).
+
+- `public/brand/ttd-eqohsee.png` dihapus dari repo. Berkasnya kini di
+  `storage/app/private/brand/` (tidak ikut git) dan disajikan lewat
+  `GET /bayar/{token}/faktur/ttd` (pemegang token tagihan) dan
+  `GET /pembelian/penawaran/ttd` (admin), dengan `Cache-Control: private, no-store`
+  dan `X-Robots-Tag: noindex`.
+- Bila berkasnya belum ada di server, atau tanda tangan otomatis dimatikan,
+  dokumen tercetak dengan stempel tanpa goresan, bukan gambar rusak.
+- **Tidak terhapus dari riwayat git.** Repo ini publik, jadi gambar lama tetap
+  dapat diambil dari riwayat commit di GitHub sampai repo dijadikan privat
+  atau riwayatnya ditulis ulang.
+
+---
+
 # Update 48: AdSense "Konten tanpa manfaat": Panduan 18 tulisan, halaman kepercayaan, bacaan tanpa JavaScript, iklan hanya di tulisan
 
 ```bash

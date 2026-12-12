@@ -74,7 +74,7 @@ interface Cetak {
   ruangLingkup: string[]; syarat: Pasangan[]; pembayaran: string[]; catatan: string[];
   rekening: { bank: string | null; nomor: string; atasNama: string | null } | null;
   penjual: { nama: string; situs: string; email: string | null; whatsapp: string | null; alamat: string | null };
-  penandatangan: { nama: string | null; jabatan: string | null; otomatis: boolean };
+  penandatangan: { nama: string | null; jabatan: string | null; otomatis: boolean; gambar: string | null };
   catatanKaki: string | null; lembarPersetujuan: boolean;
 }
 
@@ -921,7 +921,8 @@ const sel = (i: number) => cakupan.value[i];
                     <p>Hormat kami,</p>
                     <p v-if="ttd.barisPenjual" class="pw-ttd-org cp-display">{{ props.p.penjual.nama }}</p>
                     <TandaTangan :nama="props.p.penandatangan.nama" :jabatan="props.p.penandatangan.jabatan"
-                                 :otomatis="props.p.penandatangan.otomatis" :ruang="ttd.ruangKiri" />
+                                 :otomatis="props.p.penandatangan.otomatis" :gambar="props.p.penandatangan.gambar"
+                                 :ruang="ttd.ruangKiri" />
                   </div>
 
                   <div v-if="props.p.lembarPersetujuan">

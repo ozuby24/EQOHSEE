@@ -85,6 +85,16 @@ class PenawaranTest extends TestCase
         parent::tearDown();
     }
 
+    /** Gambar tanda tangan uji di folder sementara; berkas asli di storage tidak disentuh. */
+    private function berkasTtdUji(): string
+    {
+        $berkas = sys_get_temp_dir().'/ttd-uji-'.bin2hex(random_bytes(4)).'.png';
+        file_put_contents($berkas, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+        config(['pembelian.berkas_ttd' => $berkas]);
+
+        return $berkas;
+    }
+
     private function admin(): User
     {
         return User::factory()->create(['company_id' => $this->c->id, 'is_admin' => true, 'email_verified_at' => now()]);
@@ -794,6 +804,24 @@ class PenawaranTest extends TestCase
     }
 
     /* ═══════════════════ tanda tangan dan stempel otomatis ═══════════════════ */
+
+    #[Test]
+    public function gambar_tanda_tangan_surat_penawaran_hanya_untuk_admin(): void
+    {
+        $this->berkasTtdUji();
+        $p = $this->buat();
+
+        $this->actingAs($this->admin())->get(route('pembelian.penawaran.cetak', $p))
+            ->assertInertia(fn ($h) => $h->where('p.penandatangan.gambar', route('pembelian.penawaran.ttd')));
+        $this->actingAs($this->admin())->get(route('pembelian.penawaran.ttd'))
+            ->assertOk()->assertHeader('Content-Type', 'image/png');
+
+        $this->actingAs($this->biasa())->get(route('pembelian.penawaran.ttd'))->assertForbidden();
+
+        auth()->logout();
+        $this->assertNotSame(200, $this->get(route('pembelian.penawaran.ttd'))->getStatusCode(),
+            'Tamu tidak boleh mengunduh tanda tangan.');
+    }
 
     #[Test]
     public function penandatangan_bawaan_adalah_eqohsee_developer_dengan_tanda_tangan_otomatis(): void

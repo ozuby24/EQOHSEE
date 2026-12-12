@@ -786,7 +786,7 @@ class PenawaranController extends Controller
                 : null,
 
             'penjual' => KopSurat::penjual(),
-            'penandatangan' => KopSurat::penandatangan(),
+            'penandatangan' => KopSurat::penandatangan(route('pembelian.penawaran.ttd')),
             'catatanKaki'       => KopSurat::catatanKaki(),
             'lembarPersetujuan' => PengaturanPenawaran::aktif($set, 'lembar_persetujuan'),
         ];

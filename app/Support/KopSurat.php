@@ -43,19 +43,41 @@ final class KopSurat
      * mencetak ruang kosong untuk tanda tangan basah, dan faktur kembali
      * tanpa tanda tangan.
      *
-     * @return array{nama:?string, jabatan:?string, otomatis:bool}
+     * `gambar` adalah alamat gambar tanda tangan untuk dokumen ini, atau null
+     * bila tanda tangan otomatis mati atau berkasnya belum ada di server. Berkas
+     * tanda tangan tidak lagi berada di public/: ia disajikan lewat rute yang
+     * memeriksa hak pembacanya (lihat TandaTanganController).
+     *
+     * @return array{nama:?string, jabatan:?string, otomatis:bool, gambar:?string}
      */
-    public static function penandatangan(): array
+    public static function penandatangan(?string $gambarUrl = null): array
     {
         $set = PengaturanPenawaran::semua();
         $nama = trim($set['penandatangan_nama']);
         $jabatan = trim($set['penandatangan_jabatan']);
 
+        $otomatis = PengaturanPenawaran::aktif($set, 'ttd_otomatis');
+
         return [
             'nama'     => $nama !== '' ? $nama : null,
             'jabatan'  => $jabatan !== '' ? $jabatan : null,
-            'otomatis' => PengaturanPenawaran::aktif($set, 'ttd_otomatis'),
+            'otomatis' => $otomatis,
+            'gambar'   => $otomatis && $gambarUrl !== null && is_file(self::berkasTandaTangan()) ? $gambarUrl : null,
         ];
+    }
+
+    /**
+     * Letak berkas gambar tanda tangan di server.
+     *
+     * Di storage/app/private, bukan public/: tanda tangan tidak boleh dapat
+     * diunduh siapa pun dari alamat tetap, dan folder ini tidak ikut ke git
+     * (storage/app/private/.gitignore). Berkasnya diletakkan sekali di server
+     * dengan tangan; lihat PASANG.md.
+     */
+    public static function berkasTandaTangan(): string
+    {
+        /* Dapat ditimpa lewat konfigurasi, terutama untuk uji: uji tidak boleh menyentuh berkas asli. */
+        return (string) (config('pembelian.berkas_ttd') ?: storage_path('app/private/brand/ttd-eqohsee.png'));
     }
 
     /**

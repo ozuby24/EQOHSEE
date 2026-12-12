@@ -115,7 +115,7 @@ class BayarController extends Controller
                 'penjual' => KopSurat::penjual(),
                 /* Penandatangan yang sama dengan surat penawaran: stempel dan tanda tangan Eqohsee
                    dibubuhkan sistem, bukan diketik per tagihan. */
-                'penandatangan' => KopSurat::penandatangan(),
+                'penandatangan' => KopSurat::penandatangan(route('bayar.faktur.ttd', $token)),
 
                 'items' => $p->items->map(fn ($i) => [
                     'nama' => $i->nama, 'jumlah' => (int) $i->jumlah,

@@ -29,9 +29,15 @@ withDefaults(defineProps<{
   nama?: string | null;
   jabatan?: string | null;
   otomatis: boolean;
+  /**
+   * Alamat gambar tanda tangan dari server, atau null. Berkasnya tidak lagi di
+   * public/ (Update 50): rute faktur dan surat penawaran menyajikannya hanya
+   * bagi pembaca dokumennya. Null berarti stempel tercetak tanpa goresan.
+   */
+  gambar?: string | null;
   /** Tinggi ruang di atas garis (mm); lihat `ruangPenandatangan` di tandaTangan.ts. */
   ruang: number;
-}>(), { nama: null, jabatan: null });
+}>(), { nama: null, jabatan: null, gambar: null });
 
 /* Id unik: lembar cetak dapat memuat lebih dari satu stempel (mis. pratinjau berdampingan). */
 const uid = useId();
@@ -83,7 +89,7 @@ function bintang(cx: number, cy: number, luar = 5.6, dalam = 2.35): string {
           </g>
         </svg>
 
-        <img class="tt-paraf" src="/brand/ttd-eqohsee.png" alt="Tanda tangan Eqohsee" width="690" height="1491">
+        <img v-if="gambar" class="tt-paraf" :src="gambar" alt="Tanda tangan Eqohsee" width="690" height="1491">
       </template>
     </div>
 
