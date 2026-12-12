@@ -7,6 +7,7 @@ use App\Models\Energi\Personel;
 use App\Notifications\PemberitahuanMiners;
 use App\Services\PengingatTindakLanjut;
 use App\Support\Energi\Kewajiban;
+use App\Support\Waktu;
 use Illuminate\Console\Command;
 
 /**
@@ -41,7 +42,7 @@ class PengingatEnergi extends Command
 
             foreach (Personel::withoutGlobalScopes()->where('company_id', $c->id)->where('aktif', true)
                          ->whereNotNull('berlaku_sampai')->get() as $p) {
-                $sisa = (int) now()->startOfDay()->diffInDays($p->berlaku_sampai, false);
+                $sisa = (int) Waktu::sisaHari($p->berlaku_sampai); // hari ini menurut waktu tambang, bukan UTC
                 if (in_array($sisa, [90, 30], true) || $sisa === -1) {
                     $butir[] = ['judul' => 'Sertifikat '.(Personel::PERAN[$p->peran] ?? $p->peran).' '.$p->nama,
                                 'tenggat' => $p->berlaku_sampai->toDateString(), 'sisa_hari' => $sisa, 'kode' => 'SERT'];

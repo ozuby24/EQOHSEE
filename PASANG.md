@@ -1,3 +1,67 @@
+# Update 53: menu Dashboard, Personalia, Administrasi, dan Learning Center disusun ulang per alur kerja
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset (bilah samping & menu akun); tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Tidak ada fitur atau rute yang dihapus;
+yang berubah hanya letak butir menu dan bilah samping yang tampil di beberapa
+alamat. Hak akses per peran tidak berubah: tiap butir tetap tersaring oleh
+gerbang yang sama dengan rutenya. Update 51 dan 50 di bawah tetap berlaku.
+
+## Masalah yang diperbaiki
+
+- Alamat yang tidak terdaftar di `Menu::PETA_ALAMAT` jatuh ke bilah samping
+  **Learning Center**: lonceng Pengumuman (`/news`), "Butuh bantuan?" (`/bantuan`),
+  profil (`/profile`), verifikasi dua langkah dan perangkat (`/akun/*`).
+- Tujuh halaman admin tidak punya butir menu sama sekali (Integrasi AI, Diagnosa,
+  Keamanan & Jaringan, Pengingat, Penetapan Pemilik, Kupon, Pengaturan Pembayaran
+  & Iklan) dan hanya dapat dicapai lewat tombol di dalam Pusat Kendali/Monetisasi.
+- Alat penjual Cloud (grup "Penjualan") menumpang di Dashboard, sehingga pekerjaan
+  admin terpecah di dua modul.
+- Butir yang membawa ke modul lain (mis. Miners → Hazard Report, SMKP → Aturan
+  Akses Audit) mengganti bilah samping tanpa tanda.
+
+## Peta menu lama → baru
+
+| Butir | Dulu | Sekarang |
+| --- | --- | --- |
+| Berita | Learning Center | Dashboard › Informasi › **Berita & Pengumuman** |
+| Bantuan (`/bantuan`) | tanpa butir, bilah LMS | Dashboard › Informasi › **Bantuan & Asisten** |
+| Kotak masuk bantuan (`/bantuan/masuk`) | tanpa butir, bilah LMS | Administrasi › Layanan Pengguna |
+| Profil, Dua Langkah, Perangkat | tanpa butir, bilah LMS | Personalia › **Keamanan Akun** (+ "Keamanan akun" di menu akun) |
+| Penjualan (Tagihan masuk, Buat tagihan, Penawaran harga, Daftar harga) | Dashboard | Administrasi › **Penjualan** (Cloud, admin) |
+| Kelola Pengguna, Kelola Perusahaan, Aturan Akses Audit, Penanda Tangan | Administrasi (satu daftar) | Administrasi › **Pengguna & Akses** |
+| Penetapan Pemilik | tombol di Pusat Kendali | Administrasi › Pengguna & Akses |
+| Monetisasi, Iklan & Sponsor | Administrasi (satu daftar) | Administrasi › **Monetisasi** (Monetisasi → "Ringkasan Monetisasi") |
+| Pengaturan Pembayaran & Iklan, Kupon | tombol di Monetisasi | Administrasi › Monetisasi |
+| Pengingat Tindak Lanjut | tombol di Pusat Kendali | Administrasi › **Layanan Pengguna** |
+| Diagnosa, Keamanan & Jaringan, Integrasi AI | tombol di Pusat Kendali | Administrasi › **Sistem & Keamanan** |
+| Kuesioner PTPKKP (tombol Pusat Kendali) | `/kuesioner`, bilah LMS | `/tpkkp/kuesioner`, bilah Safety Maturity Level |
+
+Server dedicated: pilar Pembelian tetap seperti sebelumnya; grup Penjualan di
+Administrasi hanya muncul di Cloud (gerbang `anggota.penjual`). Tombol pintasan
+di Pusat Kendali tetap ada.
+
+## Tambahan kecil
+
+- Butir menu yang membawa ke modul lain diberi panah kecil ↗ dan keterangan
+  "Membuka modul …" (tidak tampil saat bilah samping dilipat).
+- Menu akun (pojok kanan atas): **Keamanan akun** untuk semua, **Administrasi**
+  untuk administrator.
+- Uji baru `tests/Feature/MenuRapiTest.php`, termasuk penjaga: setiap halaman GET
+  `admin.*` tanpa parameter harus punya butir di Administrasi.
+
+## Uji cepat sesudah deploy
+
+1. Klik lonceng Pengumuman dari modul mana pun → bilah samping **Dashboard**.
+2. Admin: buka Administrasi → enam grup terlihat; buka Kupon Promo → butir itu
+   yang menyala.
+3. Menu akun → Keamanan akun → bilah samping **Personalia**.
+4. Pengguna bukan admin: tidak ada Administrasi di pemindah modul.
+
+---
+
 # Update 52: Akun demo lewat tautan pendaftaran sekali pakai
 
 ```bash
@@ -1505,7 +1569,7 @@ bernominal tepat yang memperbarui statusnya sendiri, dan notifikasi bertanda
 tangan yang diproses **jalur yang sama dengan webhook Midtrans/Xendit**
 (cek tanda tangan, nominal, sekali proses → lunas → langganan aktif).
 
-- **Admin**: Dashboard → Penjualan → Tagihan masuk → buka tagihan → *Simulasikan QRIS dibayar*.
+- **Admin**: Administrasi → Penjualan → Tagihan masuk (sejak Update 53; dulu Dashboard → Penjualan) → buka tagihan → *Simulasikan QRIS dibayar*.
 - **Akun penguji**: daftarkan surelnya di Monetisasi → Pengaturan → *Surel akun penguji*.
   Akun itu melihat *Bayar (simulasi QRIS)* di halaman tagihannya sendiri → halaman
   gerbang simulasi → *QRIS dibayar — lunas* → "Pembayaran diterima otomatis" → aplikasi

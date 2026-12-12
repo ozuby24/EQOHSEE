@@ -391,9 +391,20 @@ class HandleInertiaRequests extends Middleware
                     continue;
                 }
 
+                $url = route($rute);
+
+                /* Butir yang membawa ke MODUL LAIN (Update 53) — Miners →
+                   Hazard Report, SMKP → Aturan Akses Audit, dan sejenisnya.
+                   Tautannya sengaja ada, tetapi bilah samping di tujuannya
+                   berganti; tanda kecil di butirnya memberi tahu lebih dulu
+                   ke modul mana ia pergi. */
+                $tujuan = Menu::modulUntukJalur((string) (parse_url($url, PHP_URL_PATH) ?: '/'));
+                $modulLain = $tujuan !== null && $tujuan !== $kunci ? (Menu::all()[$tujuan]['label'] ?? null) : null;
+
                 $isi[] = [
                     'label'   => $label,
-                    'url'     => route($rute),
+                    'url'     => $url,
+                    'modulLain' => $modulLain,
                     'aktif'   => $panjang = self::panjangCocok($cocok),
                     'ikon'    => IkonNav::JALUR[IkonNav::nama($label)],
                     'inertia' => RuteInertia::ada($rute),

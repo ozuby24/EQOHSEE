@@ -312,6 +312,7 @@ body{
   /* Ikon 15 px berkeburaman .55 cukup di samping labelnya; sendirian di
      bilah 72 px ia nyaris tidak terlihat. */
   body.eq-sempit .eq-navico{width:19px;height:19px;opacity:.8}
+  body.eq-sempit .eq-nav-keluar{display:none}
   body.eq-sempit #eqSidebar nav a:hover .eq-navico{opacity:1;transform:none}
   body.eq-sempit #eqSidebar nav a.nav-active{background:rgba(169,207,94,.16)}
   body.eq-sempit #eqSidebar nav a.nav-active .eq-navico{color:#A9CF5E;opacity:1}
@@ -400,6 +401,12 @@ body{
 /* item nav + ikon */
 #eqSidebar nav a{gap:10px}
 .eq-navico{width:15px;height:15px;flex:none;opacity:.55;transition:opacity .18s,transform .18s}
+/* Panah "membuka modul lain" (Update 53): kecil dan redup, di ujung kanan
+   butir — cukup untuk terlihat sebelum ditekan, tidak bersaing dengan
+   labelnya. Lencana angka, bila ada, tetap di paling kanan. */
+.eq-nav-keluar{width:11px;height:11px;flex:none;margin-left:auto;opacity:.45}
+#eqSidebar nav a:hover .eq-nav-keluar{opacity:.85}
+.eq-nav-keluar + .eq-lencana{margin-left:6px}
 #eqSidebar nav a:hover .eq-navico{opacity:.95;transform:translateX(1px)}
 #eqSidebar nav a.nav-active .eq-navico{opacity:1;color:var(--eq-aksen-terang)}
 #eqSidebar nav a{position:relative;overflow:hidden}
