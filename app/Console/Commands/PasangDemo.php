@@ -483,7 +483,7 @@ class PasangDemo extends Command
     private function penjajal(): void
     {
         $berdata = Company::withoutGlobalScopes()
-            ->where('demo', true)->orderBy('id')->first();
+            ->where('demo', true)->where('sandbox_demo', false)->orderBy('id')->first();
 
         if ($berdata === null) {
             $this->warn('Akun penjajal dilewati: tidak ada perusahaan contoh.');

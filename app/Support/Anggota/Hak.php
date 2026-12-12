@@ -202,6 +202,15 @@ final class Hak
 
     private static function susun(User $u): array
     {
+        /* Akun demo yang masih berlaku (Update 52): semua modul terbuka di
+           sandbox-nya, tanpa langganan dan tanpa batas uji coba. Yang
+           sudah berakhir tidak pernah sampai di sini — PastikanAktif
+           mengeluarkannya lebih dulu. */
+        if (\App\Support\Demo\AkunDemo::aktif($u)) {
+            return ['paket' => Paket::kode(Paket::VVIP), 'langganan' => null, 'status' => null,
+                'fitur' => \App\Support\Demo\AkunDemo::fitur()];
+        }
+
         $l = Langganan::hidupUntuk($u->company_id);
 
         /* IUJP terhubung (Update 31) memakai langganan workspace induknya:

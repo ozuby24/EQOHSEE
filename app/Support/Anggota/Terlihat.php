@@ -42,9 +42,12 @@ final class Terlihat
         $c = $u->company_id ? DB::table('companies')->where('id', $u->company_id)->first(['id', 'parent_id', 'demo']) : null;
         if (! $c) return $tugas;
 
-        // Perusahaan demo adalah data contoh bersama seluruh akun Bronze.
+        /* Perusahaan demo adalah data contoh bersama seluruh akun Bronze.
+           Sandbox akun demo (Update 52) bukan bagiannya, walau sedang
+           bertanda demo selama data contohnya dimuat: namanya nama
+           perusahaan prospek. */
         if ($c->demo) {
-            return self::unik(DB::table('companies')->where('demo', true)->pluck('id')->all(), $tugas);
+            return self::unik(DB::table('companies')->where('demo', true)->where('sandbox_demo', false)->pluck('id')->all(), $tugas);
         }
 
         return self::unik(

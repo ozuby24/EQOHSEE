@@ -160,6 +160,8 @@ class RegisteredUserController extends Controller
     public static function perusahaanDemoBawaan(): ?int
     {
         $id = Company::query()->withoutGlobalScopes()->where('demo', true)
+            // Sandbox akun demo (Update 52) milik satu prospek, bukan perusahaan contoh bersama.
+            ->where('sandbox_demo', false)
             ->orderByRaw("CASE WHEN code = 'DEMO' THEN 0 ELSE 1 END")
             ->orderBy('id')
             ->value('id');

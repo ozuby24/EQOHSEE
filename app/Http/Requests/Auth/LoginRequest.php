@@ -104,6 +104,17 @@ class LoginRequest extends FormRequest
                 'email' => __(\App\Http\Middleware\PastikanAktif::PESAN),
             ]);
         }
+
+        /* Akun demo yang masa berlakunya lewat (Update 52): ditolak dengan
+           alasannya sendiri, bukan "dinonaktifkan" — prospek perlu tahu
+           bahwa demonya selesai dan ke mana melanjutkan. */
+        if ($u instanceof User && \App\Support\Demo\AkunDemo::habis($u)) {
+            if (Auth::guard('web')->check()) Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages([
+                'email' => \App\Support\Demo\AkunDemo::pesanHabis($u),
+            ]);
+        }
     }
 
     /**

@@ -118,6 +118,14 @@ const pengguna   = computed(() => halaman.props.pengguna);
    status di bilah atas, dan butir Langganan di menu akun. */
 const hak = computed(() => ((halaman.props as Record<string, unknown>).hak as RingkasHak | null | undefined) ?? null);
 const chipHak = computed<{ teks: string; url: string; nada: string } | null>(() => {
+  /* Akun demo (Update 52): sisa waktunya lebih penting daripada paket
+     apa pun — sesudah tanggal itu akunnya tidak dapat masuk lagi. */
+  const demo = pengguna.value?.demoBerakhir;
+  if (demo) {
+    const t = new Date(demo);
+    const label = t.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return { teks: `Akun demo · berakhir ${label}`, url: '/harga', nada: 'eq-chip-hak-uji' };
+  }
   const h = hak.value;
   if (!h || pengguna.value?.admin) return null;
   if (h.status === 'uji_coba') return { teks: `Uji coba ${h.namaPaket.split(' — ')[0]} · ${h.sisaHari ?? 0} hari`, url: '/langganan', nada: 'eq-chip-hak-uji' };

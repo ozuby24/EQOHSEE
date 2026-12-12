@@ -1192,6 +1192,7 @@ final class Menu
           ['Kelola Pengguna', 'admin.users.index',     'admin/users*'],
           ['Monetisasi',      'admin.monetisasi',      'admin/monetisasi*'],
           ['Iklan & Sponsor', 'admin.iklan',           'admin/iklan*'],
+          ['Akun Demo',       'admin.demo',            'admin/demo*'],
           ['Aturan Akses Audit','admin.akses-audit',   'admin/akses-audit*'],
           ['Penanda Tangan',  'signatories.index',     'signatories*'],
         ],

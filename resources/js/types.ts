@@ -30,6 +30,8 @@ export interface Pengguna {
 
   /** Perusahaan yang sedang dilihat; null berarti seluruhnya. */
   perusahaanDilihat?: number | null;
+  /** Akun demo (Update 52): kapan akun ini berakhir (ISO 8601); null bila bukan akun demo. */
+  demoBerakhir?: string | null;
 
   /** Audit SMKP: boleh mengisi audit (administrator atau auditor). */
   auditor?: boolean;
