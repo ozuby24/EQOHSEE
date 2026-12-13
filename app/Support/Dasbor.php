@@ -408,6 +408,8 @@ final class Dasbor
            persetujuan KTT — belum masuk pembagi FR/SR sampai disetujui. */
         'statistik'  => [\App\Models\Statistik\Manpower::class, 'OHSEC Statistik', 'statistik.manpower', true],
         'meh'        => [Procedure::class,                 'Mining Engineering', 'meh.index',         false],
+        /* Studio Dokumen: draf yang diajukan menunggu paraf pemeriksa. */
+        'studio'     => [\App\Models\Studio\Dokumen::class, 'Studio Dokumen', 'studio.index',      true],
     ];
 
     /** @return list<array<string,mixed>> */

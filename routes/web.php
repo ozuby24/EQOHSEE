@@ -1501,6 +1501,32 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('{unit}/inspeksi',  [$P, 'simpanInspeksi'])->whereNumber('unit')->name('inspeksi.simpan');
     });
 
+    /* ================= Studio Dokumen (Update 58) =================
+       Penyusun SOP, IK, IBPR, dan JSEA berbantuan AI: buat dari bekal
+       atau unggah berkas lama, saran per bagian, periksa kelengkapan,
+       paraf pemeriksa, pengesahan, terbit ke register ISO & Dokumen. */
+    Route::prefix('studio')->name('studio.')->group(function () {
+        $S = \App\Http\Controllers\Studio\StudioController::class;
+        Route::get('/',                          [$S, 'index'])->name('index');
+        Route::get('buat',                       [$S, 'buat'])->name('buat');
+        Route::post('/',                         [$S, 'simpan'])->middleware('throttle:20,1')->name('simpan');
+        Route::get('unggah',                     [$S, 'unggah'])->name('unggah');
+        Route::post('unggah',                    [$S, 'unggahSimpan'])->middleware('throttle:10,1')->name('unggah.simpan');
+        Route::post('saran/{saran}/{putusan}',   [$S, 'saran'])->whereNumber('saran')->whereIn('putusan', ['terima', 'tolak'])->name('saran');
+        Route::get('{dok}',                      [$S, 'edit'])->whereNumber('dok')->name('edit');
+        Route::delete('{dok}',                   [$S, 'hapus'])->whereNumber('dok')->name('hapus');
+        Route::patch('{dok}/bagian/{kunci}',     [$S, 'simpanBagian'])->whereNumber('dok')->where('kunci', '[a-z_]{2,40}')->name('bagian');
+        Route::post('{dok}/ai',                  [$S, 'ai'])->whereNumber('dok')->middleware('throttle:20,1')->name('ai');
+        Route::post('{dok}/saran-semua',         [$S, 'terimaSemua'])->whereNumber('dok')->name('saran.semua');
+        Route::post('{dok}/ajukan',              [$S, 'ajukan'])->whereNumber('dok')->name('ajukan');
+        Route::post('{dok}/paraf',               [$S, 'paraf'])->whereNumber('dok')->name('paraf');
+        Route::post('{dok}/sahkan',              [$S, 'sahkan'])->whereNumber('dok')->name('sahkan');
+        Route::post('{dok}/revisi',              [$S, 'revisi'])->whereNumber('dok')->name('revisi');
+        Route::post('{dok}/revisi-baru',         [$S, 'revisiBaru'])->whereNumber('dok')->name('revisi-baru');
+        Route::post('{dok}/turunan',             [$S, 'turunan'])->whereNumber('dok')->name('turunan');
+        Route::get('{dok}/cetak',                [$S, 'cetak'])->whereNumber('dok')->name('cetak');
+    });
+
     /* ================= Lifting & Rigging Management =================
        Register PAA & alat bantu angkat, riksa uji, rencana pengangkatan
        dengan simulasi 4 fase, kajian teknis 6 pilar, persetujuan KTT. */

@@ -72,7 +72,7 @@ class Pillars
                     ['Kompetensi terverifikasi',  'Sertifikat digital ber-barcode yang dapat diperiksa publik.'],
                     ['Audit & tinjauan berkala',  'Temuan ditindaklanjuti sampai tuntas, bukan sekadar dicatat.'],
                 ],
-                'modul' => ['ISO & Dokumen', 'LMS — Learning Center', 'SMKP Audit'],
+                'modul' => ['ISO & Dokumen', 'Studio Dokumen', 'LMS — Learning Center', 'SMKP Audit'],
             ],
 
             'occhealth' => [

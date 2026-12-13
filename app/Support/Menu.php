@@ -1169,6 +1169,23 @@ final class Menu
         ],
       ],
     ],
+    /* Studio Dokumen (Update 58) — tempat dokumen disusun, tepat sesudah
+       register tempat dokumen itu terbit. Menu sendiri, bukan grup di
+       ISO & Dokumen: register adalah modul audit (audit.kepatuhan),
+       sedangkan Studio dijual dan dibuka per paket tersendiri. */
+    'studio' => [
+      'label' => 'Studio Dokumen',
+      'semboyan' => 'Drafted Fast, Approved Right',
+      'kutipan' => 'Prosedur yang ditulis bersama pelaksananya lebih sering diikuti.',
+      'icon'  => 'M6 3h8l4 4v6M14 3v4h4M6 3a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h7M8.5 11h5M8.5 14.5h3M17.5 14l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z',
+      'groups' => [
+        'Susun' => [
+          ['Semua Draf & Terbitan', 'studio.index',  'studio'],
+          ['Buat Dokumen Baru',     'studio.buat',   'studio/buat'],
+          ['Unggah & Perbaiki',     'studio.unggah', 'studio/unggah'],
+        ],
+      ],
+    ],
     /* Pembelian berdiri sendiri, dan sengaja BUKAN di bawah Admin.
        Admin mengurus aplikasi yang sudah dipakai; yang ini mengurus
        uang yang masuk untuk memakainya — dibaca orang yang berbeda,
@@ -1288,6 +1305,7 @@ final class Menu
            terbuka, hanya membawa sampul dan menu samping modul yang
            salah — dan yang membukanya menyimpulkan ia tersesat. */
         [['dokumen*', 'iso*', 'kepatuhan*', 'struktur-dokumen', 'daftar-induk'], 'dokumen'],
+        [['studio', 'studio/*'],                   'studio'],
         [['energi*'],                              'energi'],
         [['karbon*'],                              'karbon'],
         [['lca*'],                                 'lca'],

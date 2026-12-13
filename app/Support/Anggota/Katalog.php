@@ -61,6 +61,7 @@ final class Katalog
         'maintenance' => 'modul.maintenance',
         'gudang'      => 'modul.gudang',
         'biaya'       => 'modul.biaya',
+        'studio'      => 'modul.studio',
     ];
 
     /**
@@ -147,6 +148,8 @@ final class Katalog
                 // Semua modul terkunci; dibuka sementara dengan iklan (Update 56, AksesPaket).
                 'fitur' => $dasar($audit('0') + [
                     'modul.hazrep' => '0',
+                    // Studio Dokumen (Update 58): dibuka dengan iklan, hanya baca.
+                    'modul.studio' => '0',
                     'ekspor.pdf' => 'tanda_air', 'ekspor.excel' => '0', 'dasbor.konsolidasi' => '0',
                     'template.premium' => '3',
                     'iklan.tampil' => '1', 'iklan.pembuka_modul' => '1',
@@ -161,6 +164,8 @@ final class Katalog
                 'uji_coba_hari' => 7, 'dapat_dibeli_sendiri' => true, 'urutan' => 2,
                 'fitur' => $dasar($audit('0') + [
                     'modul.hazrep' => '1',
+                    // Studio Dokumen (Update 58): modul penuh, kuota 50 kredit AI.
+                    'modul.studio' => '1',
                     'ekspor.pdf' => '1', 'ekspor.excel' => '0', 'dasbor.konsolidasi' => '0',
                     'template.premium' => 'diskon_10',
                     'kuota.pengguna' => '3', 'kuota.iup' => '0', 'kuota.iujp' => '1',
