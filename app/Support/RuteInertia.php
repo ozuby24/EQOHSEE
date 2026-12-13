@@ -179,6 +179,9 @@ final class RuteInertia
         'lca.faktor',
 
         /* Scaffolding Management */
+        'studio.index',
+        'studio.buat',
+        'studio.unggah',
         'perancah.index',
         'perancah.peta',
         'perancah.baru',

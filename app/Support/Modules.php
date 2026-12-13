@@ -253,6 +253,10 @@ class Modules
             ['nama' => 'ISO & Dokumen', 'status' => 'aktif', 'pilar' => 'quality', 'rute' => 'dokumen.index',
              'ket'  => 'Register dokumen terkendali: nomor revisi, masa berlaku, riwayat perubahan, dan pengingat peninjauan berkala.',
              'ikon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.59a1 1 0 01.7.29l4.42 4.42a1 1 0 01.29.7V19a2 2 0 01-2 2z'],
+
+            ['nama' => 'Studio Dokumen', 'status' => 'aktif', 'pilar' => 'quality', 'rute' => 'studio.index',
+             'ket'  => 'Penyusun SOP, Instruksi Kerja, IBPR, dan JSEA berbantuan AI: kerangka dari bekal singkat, analisa dokumen lama, periksa kelengkapan, paraf dan pengesahan, lalu terbit ke register.',
+             'ikon' => 'M6 3h8l4 4v6M14 3v4h4M6 3a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h7M8.5 11h5M8.5 14.5h3M17.5 14l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z'],
         ];
     }
 
@@ -303,6 +307,7 @@ class Modules
         'Izin Kerja Aman'                        => 'izin',
         'Kestabilan Lereng'                      => 'geoteknik',
         'ISO & Dokumen'                          => 'dokumen',
+        'Studio Dokumen'                         => 'studio',
     ];
 
     /** Kunci modul untuk sebuah nama jualan, atau null bila belum dipetakan. */

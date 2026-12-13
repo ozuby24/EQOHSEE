@@ -1,3 +1,45 @@
+# Update 58: Studio Dokumen — SOP, IK, IBPR, dan JSEA berbantuan AI
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi (4 tabel baru) dan anggota:paket
+```
+Tanpa setelan `.env` baru. AI memakai Integrasi AI yang sudah ada (Administrasi >
+Integrasi AI); tanpa AI aktif, Studio tetap bisa dipakai secara manual.
+Update 57 dan sebelumnya tetap berlaku.
+
+Modul baru di menu **Studio Dokumen** (pilar Quality), sesuai PRD/FSD yang disetujui
+pemilik (13 Des 2026, pilihan bawaan K1–K6):
+
+- **Buat dokumen baru**: pilih SOP, Instruksi Kerja, IBPR, atau JSEA, isi bekal
+  singkat, lalu AI menyusun kerangka semua bagian (5 kredit). Kerangka masuk sebagai
+  **usulan** per bagian; penyusun menerima atau menolaknya.
+- **Unggah & perbaiki**: unggah SOP lama (PDF, DOCX, TXT, maks. 20 MB). Berkas asal
+  disimpan, AI memetakan isinya ke format baku dan menulis temuan (10 kredit).
+- **Editor per bagian**: format SOP mengikuti bagian A–H (Definisi, Ruang Lingkup,
+  Tujuan, Referensi, Tanggung Jawab, Prosedur, Dokumen Terkait, Alur). Saran AI per
+  bagian (Lengkapi, Perjelas, Kalimat perintah, Definisi, Referensi; 1 kredit).
+  Referensi hanya dari daftar kepatuhan perusahaan; angka atau peraturan yang tidak
+  pasti ditandai "periksa sebelum dipakai".
+- **Periksa kelengkapan** tanpa AI: bagian wajib kosong, langkah tanpa PIC, PIC yang
+  tidak tercantum di Tanggung Jawab, singkatan tanpa definisi, IBPR dengan K/P di luar
+  1–5 atau risiko sisa Ekstrem. Temuan kritis menahan pengajuan.
+- **Persetujuan**: Ajukan → Paraf pemeriksa → Sahkan. Penyusun tidak dapat memeriksa
+  atau mengesahkan dokumennya sendiri. Pemeriksa dapat mengembalikan dengan catatan.
+  Saat disahkan, dokumen masuk register **ISO & Dokumen** (jenis Prosedur atau
+  Instruksi Kerja, tanggal tinjau +2 tahun) dan revisi lama ditarik.
+- **Cetak / PDF** dengan kop perusahaan; draf diberi tanda DRAF.
+- **JSEA turunan** dari SOP atau IBPR, dan **Revisi baru** dari dokumen terbit.
+- **Kredit AI** dicatat di tabel `ai_kredit_pakai` per perusahaan per bulan, dibatasi
+  kuota paket `ai.kredit_bulanan` (Bronze 0, Silver 50, Gold 200, ...). Kredit hanya
+  dipotong bila AI berhasil memberi usulan. Pemasangan dedicated: tak terbatas.
+- **Akses paket**: Bronze membuka lewat iklan (baca saja), Silver termasuk, Gold semua.
+
+Tabel baru: `studio_dokumen`, `studio_bagian`, `studio_saran`, `ai_kredit_pakai`.
+
+Belum di rilis ini (dicatat di FSD): Method Statement, penyunting template oleh admin,
+komentar per bagian, dan antrean AI di latar belakang (AI berjalan langsung, maks. 90 detik).
+
 # Update 57: tampilan memuat baru — layar pembuka merek hijau dan kerangka halaman
 
 ```bash

@@ -82,6 +82,7 @@ final class SampulModul
         'propertia' => 'pelabuhan-senja',
         'crocolie'  => 'pelabuhan-muat',
         'dokumen' => 'pelabuhan-senja',
+        'studio'  => 'pelabuhan-muat',
         'admin'   => 'pelabuhan-senja',
     ];
 

@@ -72,6 +72,7 @@ class CakupanDataContohTest extends TestCase
         'activity_logs'=> 'jejak perbuatan; terisi sendiri saat dipakai',
         'jejak_akses'  => 'jejak masuk; terisi sendiri saat dipakai',
         'energi_jejak' => 'jejak perubahan data energi; terisi sendiri saat pengguna mengubah baris',
+        'ai_kredit_pakai' => 'meteran kredit AI yang terisi sendiri saat AI dipakai; pemakaian karangan akan memotong kuota sungguhan perusahaan contoh',
 
         /* Pustaka faktor dampak LCA bawaan (company_id NULL) dipasang
            `lca:pasang` dan dipakai bersama seluruh perusahaan, seperti
