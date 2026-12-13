@@ -1,3 +1,33 @@
+# Update 55: galeri halaman unduh dan aplikasi Android berganti ke merek hijau
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset; tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Update 54 dan sebelumnya tetap berlaku.
+
+- **Galeri `/aplikasi`**: delapan gambar lama berlogo dan berwarna jingga diganti
+  enam gambar merek baru (beranda awal shift, lapor bahaya 5×5, tanpa sinyal,
+  P2H, izin kerja, kinerja 30 hari). Berkasnya `public/media/android/layar-1…6.webp`;
+  `layar-7` dan `layar-8` dihapus. Grafik Play Store di `mobile/playstore/grafik/`
+  ikut diganti (lihat catatan di `mobile/PLAYSTORE.md` §3.3 sebelum mengirim listing).
+- **Aplikasi Android 1.2.0 (3)**: layar native (pengenalan, kunci, layar tanpa
+  sinyal, pintasan ikon, layar pembuka) memakai warna merek baru: ink `#072420`,
+  hijau sinyal `#A9CF5E`, teal `#0F5C52`. Sebelumnya masih jingga `#F57C00`.
+- **Workflow "Bangun APK dan AAB"**: kini juga membangun APK universal
+  `EQOHSEE-<versi>.apk` (untuk halaman `/aplikasi`), mengunggah APK sebelum
+  pemeriksaan AAB, dan pada tag `v*` menerbitkan GitHub Release berisi APK dan
+  `SHA256SUMS.txt`. Rilis ditolak bila APK masih berkunci debug.
+
+### Menerbitkan APK 1.2.0 untuk halaman `/aplikasi`
+
+1. Pasang empat secret penandatanganan di GitHub (Settings › Secrets and
+   variables › Actions): `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`,
+   `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`.
+2. Buat tag `v1.2.0` dari `main` (atau Actions › Bangun APK dan AAB › Run workflow).
+3. Ambil `EQOHSEE-1.2.0.apk` dari GitHub Release `v1.2.0`, lalu unggah di
+   Admin › Monetisasi › Unduh Aplikasi dengan versi `1.2.0`.
+
 # Update 54: tampilan ponsel dirapikan, beranda mode lapangan baru, dan halaman unduh aplikasi Android
 
 ```bash

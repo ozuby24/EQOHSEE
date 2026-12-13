@@ -25,7 +25,7 @@ class Kontur extends StatelessWidget {
     this.pusat = const Offset(.84, .16),
     this.warna = const Color(0x14FFFFFF),
     this.warnaIndeks = const Color(0x30FFFFFF),
-    this.warnaSorot = const Color(0x8CF57C00),
+    this.warnaSorot = const Color(0x8CA9CF5E),
     this.tingkat = 16,
     this.sorot = 5,
     this.child,
@@ -36,7 +36,7 @@ class Kontur extends StatelessWidget {
   final Color warna;
   /// Garis indeks: tiap garis kelima ditebalkan, seperti peta topografi.
   final Color warnaIndeks;
-  /// Satu garis diberi warna jingga — supaya matanya punya pegangan.
+  /// Satu garis diberi warna sorot — supaya matanya punya pegangan.
   final Color warnaSorot;
   final int tingkat;
   final int sorot;

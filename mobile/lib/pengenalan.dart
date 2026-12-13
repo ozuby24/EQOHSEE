@@ -518,7 +518,7 @@ class _Tiket extends StatelessWidget {
         decoration: BoxDecoration(
           color: Warna.inkLembut,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: redup == 0 ? const Color(0x80F57C00) : const Color(0x33FFFFFF)),
+          border: Border.all(color: redup == 0 ? const Color(0x80A9CF5E) : const Color(0x33FFFFFF)),
         ),
         child: Row(children: [
           Text(waktu, style: gayaMono(ukuran: 10, warna: Colors.white)),
@@ -590,7 +590,7 @@ class _Manifes extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xCC0B1117),
+        color: const Color(0xCC072420),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0x40FFFFFF)),
       ),
@@ -603,7 +603,7 @@ class _Manifes extends StatelessWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
               decoration: BoxDecoration(
-                color: diminta ? const Color(0x1AF57C00) : null,
+                color: diminta ? const Color(0x1AA9CF5E) : null,
                 border: Border(top: BorderSide(color: i == 0 ? Colors.transparent : Warna.garisGelap)),
               ),
               child: Row(
