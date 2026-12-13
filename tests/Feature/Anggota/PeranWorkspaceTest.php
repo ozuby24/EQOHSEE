@@ -124,20 +124,20 @@ class PeranWorkspaceTest extends TestCase
     public function workspace_lama_diperbaiki_oleh_anggota_selaraskan(): void
     {
         // Workspace yang sudah ada sebelum Update 31: peran pemiliknya masih kosong.
-        $gold = $this->pelanggan('GOLD');
+        $silver = $this->pelanggan('SILVER');
         $diamond = $this->pelanggan('DIAMOND', Langganan::AKTIF, []);
-        $this->assertNull($gold->audit_role);
+        $this->assertNull($silver->audit_role);
 
         config(['anggota.mode' => 'dedicated']);
         $this->artisan('anggota:selaraskan')->assertSuccessful();
-        $this->assertNull($gold->refresh()->audit_role, 'Server dedicated: peran diatur admin, bukan perintah ini.');
+        $this->assertNull($silver->refresh()->audit_role, 'Server dedicated: peran diatur admin, bukan perintah ini.');
 
         config(['anggota.mode' => 'cloud']);
         Hak::lupakan();
         $this->artisan('anggota:selaraskan')->assertSuccessful();
 
-        $this->assertSame(User::ROLE_AUDITOR, $gold->refresh()->audit_role);
-        $this->assertNull($gold->ko_role, 'Gold dengan modul SMKP tidak memuat Keselamatan Operasi.');
+        $this->assertSame(User::ROLE_AUDITOR, $silver->refresh()->audit_role);
+        $this->assertNull($silver->ko_role, 'Silver dengan modul SMKP tidak memuat Keselamatan Operasi.');
         $this->assertSame(User::ROLE_AUDITOR, $diamond->refresh()->audit_role);
         $this->assertSame('pengawas', $diamond->ko_role, 'Diamond memuat seluruh modul audit, termasuk KO.');
 
@@ -158,7 +158,7 @@ class PeranWorkspaceTest extends TestCase
     #[Test]
     public function ganti_modul_ke_keselamatan_operasi_menjadikan_pemilik_pengawas_ko(): void
     {
-        $pemilik = $this->pelanggan('GOLD');
+        $pemilik = $this->pelanggan('SILVER');
         PeranWorkspace::selaraskan($pemilik->company);
         $this->assertNull($pemilik->refresh()->ko_role);
 
@@ -172,7 +172,7 @@ class PeranWorkspaceTest extends TestCase
     #[Test]
     public function upgrade_berbayar_ke_diamond_menjadikan_pemilik_pengawas_ko_saat_lunas(): void
     {
-        $pemilik = $this->pelanggan('GOLD');
+        $pemilik = $this->pelanggan('SILVER');
         PeranWorkspace::selaraskan($pemilik->company);
         $this->assertNull($pemilik->refresh()->ko_role);
 

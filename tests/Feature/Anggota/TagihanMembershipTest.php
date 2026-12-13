@@ -68,7 +68,7 @@ class TagihanMembershipTest extends TestCase
         $this->assertSame(Langganan::AKTIF, $l->status);
         $this->assertSame('tahunan', $l->siklus);
         $this->assertTrue(Hak::boleh($u, 'audit.pjp'));
-        $this->assertFalse(Hak::boleh($u, 'audit.smkp'), 'Modul pilihan mengikuti tagihan, bukan uji coba.');
+        $this->assertTrue(Hak::boleh($u, 'audit.smkp'), 'Gold membuka semua modul audit (Update 56).');
         $this->assertTrue(Hak::boleh($u, 'modul.lingkungan'), 'Add-on ESG aktif.');
     }
 
