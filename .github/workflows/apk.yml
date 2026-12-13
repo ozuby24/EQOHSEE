@@ -85,8 +85,11 @@ jobs:
         working-directory: mobile
         run: |
           APK=build/rilis/EQOHSEE-$VERSI.apk
-          SIGNER=$("$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK" \
-                   | grep -m1 "certificate DN")
+          # Runner memasang beberapa versi build-tools; glob */apksigner
+          # meluas menjadi beberapa jalur dan jalur kedua terbaca sebagai
+          # perintah ("Unsupported command"). Pakai versi tertinggi saja.
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          SIGNER=$("${BT}apksigner" verify --print-certs "$APK" | grep -m1 "certificate DN")
           echo "$SIGNER"
           # Dicetak, bukan digagalkan: APK berkunci debug memang SAH untuk
           # uji coba — ia tetap dapat dipasang. Yang berbahaya adalah tidak
