@@ -21,6 +21,10 @@
      yang skrip ini ada untuk mencegahnya. --}}
 <script nonce="{{ \App\Http\Middleware\TajukKeamanan::nonce() }}">
 (function(){
+  /* Penanda bahwa JavaScript hidup. Layar pembuka (bagian/pembuka) hanya
+     tampil dengan kelas ini: tanpa JavaScript tidak ada yang akan
+     membuangnya, dan ia akan menutupi ringkasan <noscript> selamanya. */
+  document.documentElement.classList.add('eq-js');
   var t = null;
   try{
     t = document.documentElement.getAttribute('data-tema') || localStorage.getItem('eqTema');
@@ -179,6 +183,8 @@
 
      Kini pustakanya ikut dibundel lewat resources/js/bagan.ts, jadi ia
      tiba bersama halamannya. --}}
+
+@include('bagian.pembuka')
 
 @inertia
 

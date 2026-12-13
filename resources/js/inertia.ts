@@ -5,6 +5,7 @@ import { singkap } from './singkap';
 import { belah } from './belah';
 import { paralaks } from './paralaks';
 import { pasangTabelPas } from './tabelPas';
+import { buangPembuka } from './pembuka';
 
 /*
   Chart.js ikut dibundel (tidak lagi dari CDN), tetapi ditarik saat
@@ -115,6 +116,10 @@ createInertiaApp({
     /* Tabel yang tidak muat di layar menjadi kartu bertumpuk —
        lihat tabelPas.ts. Sekali untuk seluruh aplikasi. */
     pasangTabelPas();
+
+    /* Halaman pertama sudah tergambar: layar pembuka tidak diperlukan
+       lagi. Lihat pembuka.ts. */
+    buangPembuka();
   },
 
   /* Bilah bawaan Inertia DIMATIKAN — bukan karena tidak dipakai,
