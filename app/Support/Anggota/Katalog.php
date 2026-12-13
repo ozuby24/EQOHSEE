@@ -69,7 +69,8 @@ final class Katalog
      * hanya terbuka untuk VVIP sampai pemilik memutuskan harga paket
      * tambahannya; tanpa itu layar Terkunci menawarkan VVIP, bukan add-on
      * yang belum dapat dibeli. Di server dedicated mengikuti lisensi
-     * seperti modul lain.
+     * seperti modul lain. Sejak Update 56 Gold dan Diamond juga membukanya:
+     * Gold ke atas membuka semua modul (AksesPaket).
      */
     public const MODUL_KHUSUS = ['modul.propertia', 'modul.crocolie'];
 
@@ -135,12 +136,16 @@ final class Katalog
             'iklan.pembuka_modul' => '0',
         ];
 
+        // Gold ke atas: semua modul (Update 56, AksesPaket).
+        $semua = fn (array $fitur) => array_merge($fitur, array_fill_keys(AksesPaket::semuaModul(), '1'));
+
         return [
             'BRONZE' => [
                 'nama' => 'Bronze — Free', 'sebutan' => 'Untuk pengunjung, mahasiswa, dan pekerja HSE',
                 'lencana' => 'perunggu', 'harga_bulanan' => 0, 'harga_tahunan' => null,
                 'uji_coba_hari' => 0, 'dapat_dibeli_sendiri' => false, 'urutan' => 1,
-                'fitur' => $dasar($audit('demo') + [
+                // Semua modul terkunci; dibuka sementara dengan iklan (Update 56, AksesPaket).
+                'fitur' => $dasar($audit('0') + [
                     'modul.hazrep' => '0',
                     'ekspor.pdf' => 'tanda_air', 'ekspor.excel' => '0', 'dasbor.konsolidasi' => '0',
                     'template.premium' => '3',
@@ -166,31 +171,31 @@ final class Katalog
                 'nama' => 'Gold — Professional IUP', 'sebutan' => 'Untuk pemegang IUP dengan hingga 3 IUJP',
                 'lencana' => 'emas', 'harga_bulanan' => 399000, 'harga_tahunan' => 3990000,
                 'uji_coba_hari' => 0, 'dapat_dibeli_sendiri' => true, 'urutan' => 3,
-                'fitur' => $dasar($audit('0') + [
+                'fitur' => $semua($dasar($audit('0') + [
                     'modul.hazrep' => '1',
                     'ekspor.pdf' => '1', 'ekspor.excel' => '1', 'dasbor.konsolidasi' => 'ringkas',
                     'template.premium' => '1',
                     'kuota.pengguna' => '10', 'kuota.iup' => '1', 'kuota.iujp' => '3',
                     'kuota.modul_audit' => '1', 'kuota.penyimpanan_mb' => '10240', 'ai.kredit_bulanan' => '200',
-                ]),
+                ])),
             ],
             'DIAMOND' => [
                 'nama' => 'Diamond — Business', 'sebutan' => 'Untuk IUP dengan ekosistem hingga 10 IUJP',
                 'lencana' => 'berlian', 'harga_bulanan' => 799000, 'harga_tahunan' => 7990000,
                 'uji_coba_hari' => 0, 'dapat_dibeli_sendiri' => true, 'urutan' => 4,
-                'fitur' => $dasar($audit('1') + [
+                'fitur' => $semua($dasar($audit('1') + [
                     'modul.hazrep' => '1',
                     'ekspor.pdf' => '1', 'ekspor.excel' => '1', 'dasbor.konsolidasi' => '1',
                     'template.premium' => '1',
                     'kuota.pengguna' => '30', 'kuota.iup' => '1', 'kuota.iujp' => '10',
                     'kuota.modul_audit' => '6', 'kuota.penyimpanan_mb' => '51200', 'ai.kredit_bulanan' => '1000',
-                ]),
+                ])),
             ],
             'VVIP' => [
                 'nama' => 'VVIP — Custom Enterprise', 'sebutan' => 'Grup perusahaan, multi-IUP, kontrak & SLA',
                 'lencana' => 'vvip', 'harga_bulanan' => null, 'harga_tahunan' => null,
                 'uji_coba_hari' => 0, 'dapat_dibeli_sendiri' => false, 'urutan' => 5,
-                'fitur' => array_map(fn () => '1', $semuaModulPaket) + array_fill_keys(self::MODUL_KHUSUS, '1') + $audit('1') + [
+                'fitur' => array_fill_keys(AksesPaket::semuaModul(), '1') + array_map(fn () => '1', $semuaModulPaket) + array_fill_keys(self::MODUL_KHUSUS, '1') + $audit('1') + [
                     'modul.hazrep' => '1', 'modul.lms.peserta' => '1', 'ai.asisten' => '1',
                     'ekspor.pdf' => '1', 'ekspor.excel' => '1', 'dasbor.konsolidasi' => '1',
                     'template.premium' => '1', 'iklan.tampil' => '0', 'iklan.pembuka_modul' => '0',

@@ -155,17 +155,21 @@ final class Hak
 
         foreach (Paket::URUTAN as $kode) {
             $def = $semua[$kode];
-            $nilai = $def['fitur'][$kunci] ?? '0';
+            // Akses modul per paket (Update 56) menimpa matriks Katalog untuk kunci modul.
+            $nilai = AksesPaket::terapkan($kode, $def['fitur'])[$kunci] ?? '0';
+            $langsung = $nilai !== '0' && $nilai !== 'demo';
 
-            $buka = $nilai !== '0' && $nilai !== 'demo'
+            $buka = $langsung
                 || (str_starts_with($kunci, 'audit.') && (int) ($def['fitur']['kuota.modul_audit'] ?? 0) !== 0)
                 || ($tambahan && in_array($kode, Katalog::BOLEH_TAMBAHAN_PAKET, true));
 
             if ($buka && $def['dapat_dibeli_sendiri']) {
+                $perluTambahan = $langsung ? null : $tambahan;
+
                 return [
                     'paket' => $kode, 'nama' => $def['nama'], 'harga' => $def['harga_bulanan'],
-                    'tambahan' => $tambahan,
-                    'namaTambahan' => $tambahan ? Katalog::PAKET_TAMBAHAN[$tambahan]['nama'] : null,
+                    'tambahan' => $perluTambahan,
+                    'namaTambahan' => $perluTambahan ? Katalog::PAKET_TAMBAHAN[$perluTambahan]['nama'] : null,
                 ];
             }
         }
@@ -231,6 +235,11 @@ final class Hak
             }
         }
 
+        /* Akses modul per paket (Update 56): Gold ke atas semua modul,
+           Silver pilihan admin, gratis tertutup. Sesudah nilai basis data,
+           supaya berlaku walau anggota:paket belum dijalankan ulang. */
+        $fitur = AksesPaket::terapkan($kode, $fitur);
+
         if ($l) {
             // Modul audit pilihan & tambahan yang berlaku.
             foreach ($l->modul()->get() as $m) {
@@ -246,13 +255,19 @@ final class Hak
             // Uji coba & berbayar tidak pernah melihat iklan.
             $fitur['iklan.tampil'] = '0';
             $fitur['iklan.pembuka_modul'] = '0';
+        } elseif (($fitur['iklan.pembuka_modul'] ?? '0') === '1') {
+            /* Paket gratis: modul yang dibuka dengan menonton iklan, sampai
+               waktunya habis — hanya baca (Update 56). */
+            foreach (array_keys(AksesPaket::bukaan($u)) as $k) {
+                if (($fitur[$k] ?? '0') === '0') $fitur[$k] = AksesPaket::NILAI_IKLAN;
+            }
         }
 
         /* Tanpa langganan hidup = Bronze, juga bagi workspace yang
-           langganannya sudah berhenti: modul audit bernilai 'demo' —
-           datanya tetap terbaca (tidak pernah dihapus) tetapi tidak dapat
-           diubah, dan modul berbayar lainnya terkunci sampai berlangganan
-           lagi. Perusahaan lama yang dipindah ke Cloud diberi paket lebih
+           langganannya sudah berhenti: sejak Update 56 semua modul terkunci
+           dan dibuka sementara dengan menonton iklan — bernilai 'demo',
+           datanya terbaca (tidak pernah dihapus) tetapi tidak dapat diubah
+           sampai berlangganan lagi. Perusahaan lama yang dipindah ke Cloud diberi paket lebih
            dulu lewat anggota:berikan (PASANG Update 28). */
         return ['paket' => $paket, 'langganan' => $l, 'status' => $l?->status, 'fitur' => $fitur];
     }

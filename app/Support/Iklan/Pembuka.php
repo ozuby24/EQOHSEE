@@ -223,13 +223,13 @@ final class Pembuka
         ],
         'PROMO-GOLD' => [
             'slot' => 'pembuka_modul', 'judul' => 'Satu workspace untuk IUP dan 3 IUJP',
-            'isi' => 'Gold Rp399rb/bulan: konsolidasi kontraktor, ekspor Excel, 10 pengguna. Mulai dari uji coba Silver 7 hari tanpa kartu.',
+            'isi' => 'Gold Rp399rb/bulan: semua modul terbuka, konsolidasi kontraktor, ekspor Excel, 10 pengguna. Mulai dari uji coba Silver 7 hari tanpa kartu.',
             'jenis_materi' => 'promo', 'durasi_detik' => 5, 'ajakan' => 'Coba Gold', 'tautan' => '/harga',
             'bobot' => 2, 'cadangan' => true, 'aktif' => true,
         ],
         'PROMO-ESG' => [
             'slot' => 'pembuka_modul', 'judul' => 'Paket Environment & ESG',
-            'isi' => 'Lingkungan, air, konservasi, rehabilitasi DAS, energi, karbon, dan LCA dalam satu add-on Gold/Diamond.',
+            'isi' => 'Lingkungan, air, konservasi, rehabilitasi DAS, energi, karbon, dan LCA — semuanya termasuk di paket Gold.',
             'jenis_materi' => 'promo', 'durasi_detik' => 5, 'ajakan' => 'Lihat add-on', 'tautan' => '/harga#tambahan',
             'bobot' => 1, 'cadangan' => true, 'aktif' => true,
         ],

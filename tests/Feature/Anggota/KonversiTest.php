@@ -132,14 +132,14 @@ class KonversiTest extends TestCase
     public function pop_up_pembuka_menurut_keadaan_akun(): void
     {
         // Belum pernah uji coba dan belum ber-workspace: ajakan uji coba.
-        $baru = $this->bronze();
+        $baru = $this->bukaDenganIklan($this->bronze());
         $iklan = $this->actingAs($baru)->get('/smkp')->inertiaProps('iklanPembuka');
         $this->assertNotNull($iklan['ajakan']['ujiCoba']);
         $this->assertNull($iklan['ajakan']['penawaran']);
 
         // Uji coba habis tanpa bayar: penawaran lanjut, tanpa janji uji coba lagi.
         $this->flushSession();
-        $lalu = $this->ujiCobaHabis();
+        $lalu = $this->bukaDenganIklan($this->ujiCobaHabis());
         $iklan = $this->actingAs($lalu)->get('/smkp')->inertiaProps('iklanPembuka');
         $this->assertNull($iklan['ajakan']['ujiCoba']);
         $this->assertSame(Kupon::query()->where('company_id', $lalu->company_id)->value('kode'), $iklan['ajakan']['penawaran']['kode']);

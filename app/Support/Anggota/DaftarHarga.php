@@ -85,10 +85,23 @@ final class DaftarHarga
         $ambil = fn (string $kunci, callable $f) => array_map(fn ($kode) => $f($k[$kode]['fitur'][$kunci] ?? '0', $kode), Paket::URUTAN);
         $angka = fn ($v) => $v === '-1' ? 'Tanpa batas' : ($v === '0' ? '—' : number_format((int) $v, 0, ',', '.'));
 
+        // Akses modul per paket (Update 56): gratis lewat iklan, Silver pilihan admin, Gold ke atas semua.
+        $iklan = AksesPaket::iklan();
+        $silver = count(AksesPaket::silverBerlaku());
+        $lama = $iklan['menit'] >= 60 && $iklan['menit'] % 60 === 0 ? ($iklan['menit'] / 60).' jam' : $iklan['menit'].' menit';
+
         return [
-            ['label' => 'Modul audit', 'nilai' => ['Contoh (hanya baca)', '1 pilihan', '1 pilihan', 'Semua (6)', 'Semua']],
-            ['label' => 'Hazard Report & Inspeksi', 'nilai' => $ambil('modul.hazrep', fn ($v) => $v === '1' ? 'Ya' : '—')],
-            ['label' => 'Paket Safety & ESG', 'nilai' => ['—', '—', 'Add-on', 'Add-on', 'Termasuk']],
+            ['label' => 'Akses modul', 'nilai' => [
+                $iklan['aktif'] ? "Buka dengan iklan, {$lama} (hanya baca)" : '—',
+                $silver > 0 ? "{$silver} modul + 1 audit pilihan" : '1 modul audit pilihan',
+                'Semua modul', 'Semua modul', 'Semua modul',
+            ]],
+            ['label' => 'Hazard Report & Inspeksi', 'nilai' => [
+                $iklan['aktif'] ? 'Lewat iklan' : '—',
+                in_array('modul.hazrep', AksesPaket::silverBerlaku(), true) ? 'Ya' : '—',
+                'Ya', 'Ya', 'Ya',
+            ]],
+            ['label' => 'Paket Safety, ESG & ERP', 'nilai' => ['—', '—', 'Termasuk', 'Termasuk', 'Termasuk']],
             ['label' => 'Pengguna', 'nilai' => $ambil('kuota.pengguna', $angka)],
             ['label' => 'Perusahaan IUP', 'nilai' => $ambil('kuota.iup', $angka)],
             ['label' => 'Perusahaan IUJP terhubung', 'nilai' => $ambil('kuota.iujp', $angka)],
@@ -107,31 +120,33 @@ final class DaftarHarga
         return match ($kode) {
             Paket::BRONZE => [
                 'Learning Center dan dasbor',
-                'Contoh enam modul audit di perusahaan demo (hanya baca)',
+                'Modul lain dibuka dengan menonton iklan (hanya baca)',
                 'Ekspor PDF bertanda air',
                 '1 pengguna · 100 MB',
                 'Iklan tampil saat membuka modul',
             ],
             Paket::SILVER => [
                 '1 modul audit pilihan untuk perusahaan IUJP',
-                'Hazard Report & Inspeksi',
+                // Modul Silver diatur admin (Update 56).
+                count(AksesPaket::silverBerlaku()) > 0
+                    ? implode(', ', array_slice(array_map(fn ($k) => Katalog::namaKunci($k), AksesPaket::silverBerlaku()), 0, 3))
+                        .(count(AksesPaket::silverBerlaku()) > 3 ? ' + '.(count(AksesPaket::silverBerlaku()) - 3).' modul lain' : '')
+                    : 'Modul pilihan EQOHSEE',
                 'Ekspor PDF tanpa tanda air',
                 '3 pengguna · 2 GB · 50 kredit AI/bulan',
                 'Tanpa iklan',
             ],
             Paket::GOLD => [
                 '1 IUP + hingga 3 IUJP terhubung',
-                '1 modul audit pilihan + konsolidasi ringkas',
-                'Ekspor PDF & Excel',
+                'Semua modul, termasuk Safety, ESG, dan ERP',
+                'Konsolidasi ringkas · ekspor PDF & Excel',
                 '10 pengguna · 10 GB · 200 kredit AI/bulan',
-                'Add-on Paket Safety & Paket ESG',
             ],
             Paket::DIAMOND => [
                 '1 IUP + hingga 10 IUJP terhubung',
-                'Seluruh enam modul audit standar',
+                'Semua modul, termasuk Safety, ESG, dan ERP',
                 'Dasbor konsolidasi penuh',
                 '30 pengguna · 50 GB · 1.000 kredit AI/bulan',
-                'Add-on Paket Safety & Paket ESG',
             ],
             default => [
                 'Grup perusahaan, multi-IUP & multi-IUJP',

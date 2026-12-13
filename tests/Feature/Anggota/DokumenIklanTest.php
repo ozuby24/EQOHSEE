@@ -46,7 +46,7 @@ class DokumenIklanTest extends TestCase
     #[Test]
     public function sesi_dari_halaman_tanpa_iklan_pindah_ke_dokumen_beriklan_sekali(): void
     {
-        $this->actingAs($this->bronze());
+        $this->actingAs($this->bukaDenganIklan($this->bronze()));
 
         // Sesi dibuka dari Langganan: dokumen tanpa iklan, CSP tetap ketat.
         $res = $this->get('/langganan')->assertOk();
@@ -90,7 +90,7 @@ class DokumenIklanTest extends TestCase
     #[Test]
     public function layar_terkunci_beriklan_tanpa_skrip(): void
     {
-        $this->actingAs($this->bronze());
+        $this->actingAs($this->bukaDenganIklan($this->bronze()));
 
         // Modul di luar paket: layar Terkunci di alamat modul. Dokumennya
         // beriklan (CSP & penanda), tetapi skripnya tidak tercetak di layar itu.
@@ -125,14 +125,14 @@ class DokumenIklanTest extends TestCase
         $this->assertNull($this->get('/dashboard')->inertiaProps('iklanJaringan'));
 
         // Bukan admin tidak dapat menyalakannya.
-        $this->actingAs($this->bronze())->post('/iklan/pratinjau')->assertForbidden();
+        $this->actingAs($this->bukaDenganIklan($this->bronze()))->post('/iklan/pratinjau')->assertForbidden();
     }
 
     #[Test]
     public function tempat_iklan_yang_tidak_diisi_google_berisi_promosi_eqohsee(): void
     {
         // Bronze yang belum pernah uji coba: diajak uji coba Silver 7 hari.
-        $bronze = $this->bronze();
+        $bronze = $this->bukaDenganIklan($this->bronze());
         $c = $this->actingAs($bronze)->get('/dashboard')->inertiaProps('iklanJaringan.cadangan');
         $this->assertSame(['Coba Silver gratis 7 hari', route('workspace.baru')], [$c['judul'], $c['tautan']]);
 
@@ -162,7 +162,7 @@ class DokumenIklanTest extends TestCase
     #[Test]
     public function keadaan_unit_tercatat_dan_didiagnosis(): void
     {
-        $bronze = $this->bronze();
+        $bronze = $this->bukaDenganIklan($this->bronze());
 
         $this->assertSame('ingat', Jaringan::rekapUnit()['nada'], 'Tanpa laporan: belum ada unit yang diminta.');
 

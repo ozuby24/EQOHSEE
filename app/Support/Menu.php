@@ -1235,6 +1235,7 @@ final class Menu
           ['Kupon Promo',          'admin.kupon',                 'admin/kupon*'],
           ['Iklan & Sponsor',      'admin.iklan',                 'admin/iklan*'],
           ['Unduh Aplikasi',       'admin.aplikasi',              'admin/aplikasi*'],
+          ['Akses Modul per Paket', 'admin.akses-paket',          'admin/akses-paket*'],
         ],
         'Layanan Pengguna' => [
           ['Kotak Bantuan Masuk',     'bantuan.masuk',   'bantuan/masuk'],

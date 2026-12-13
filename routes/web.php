@@ -992,6 +992,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('iklan/pembuka/{token}/prospek', [\App\Http\Controllers\Anggota\IklanPembukaController::class, 'prospek'])
         ->middleware('throttle:10,10')->name('iklan.pembuka.prospek');
 
+    /* Paket gratis membuka modul dengan menonton iklan (Update 56): waktu
+       tayangan dicatat di server; modul terbuka sementara, hanya baca. */
+    Route::post('hak/iklan/{kunci}/mulai', [\App\Http\Controllers\Anggota\BukaModulIklanController::class, 'mulai'])
+        ->where('kunci', '[a-z]+\.[a-z_.]+')->middleware('throttle:30,1')->name('hak.iklan.mulai');
+    Route::post('hak/iklan/{kunci}/buka', [\App\Http\Controllers\Anggota\BukaModulIklanController::class, 'buka'])
+        ->where('kunci', '[a-z]+\.[a-z_.]+')->middleware('throttle:30,1')->name('hak.iklan.buka');
+
     /* ================= Pembelian & lisensi =================
        Di Cloud seluruh /pembelian/* adalah alat penjual — admin saja;
        pelanggan diantar ke tagihannya sendiri di Dashboard (Update 34). */
@@ -2468,6 +2475,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('aplikasi',          [\App\Http\Controllers\Admin\AplikasiController::class, 'index'])->name('aplikasi');
         Route::post('aplikasi',         [\App\Http\Controllers\Admin\AplikasiController::class, 'simpan'])->name('aplikasi.simpan');
         Route::delete('aplikasi/berkas',[\App\Http\Controllers\Admin\AplikasiController::class, 'hapus'])->name('aplikasi.hapus');
+
+        /* Akses modul per paket (Update 56): modul Silver dan buka-dengan-iklan paket gratis. */
+        Route::get('akses-paket',  [\App\Http\Controllers\Admin\AksesPaketController::class, 'index'])->name('akses-paket');
+        Route::post('akses-paket', [\App\Http\Controllers\Admin\AksesPaketController::class, 'simpan'])->name('akses-paket.simpan');
 
         /* Akun demo (Update 52): tautan pendaftaran sekali pakai dan daftar prospeknya. */
         Route::get('demo',                    [\App\Http\Controllers\Admin\AkunDemoController::class, 'index'])->name('demo');

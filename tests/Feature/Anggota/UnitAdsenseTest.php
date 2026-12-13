@@ -32,7 +32,7 @@ class UnitAdsenseTest extends TestCase
 
     private function unit(string $url = '/dashboard'): ?array
     {
-        return $this->actingAs($this->bronze())->get($url)->assertOk()->inertiaProps('iklanJaringan')['adsense']['unit'] ?? null;
+        return $this->actingAs($this->bukaDenganIklan($this->bronze()))->get($url)->assertOk()->inertiaProps('iklanJaringan')['adsense']['unit'] ?? null;
     }
 
     #[Test]
@@ -47,7 +47,7 @@ class UnitAdsenseTest extends TestCase
             'artikel'    => ['slot' => '5827359862'],
         ], $unit);
 
-        $prop = $this->actingAs($this->bronze())->get('/smkp')->inertiaProps('iklanJaringan');
+        $prop = $this->actingAs($this->bukaDenganIklan($this->bronze()))->get('/smkp')->inertiaProps('iklanJaringan');
         $this->assertSame('8453523209', $prop['adsense']['slot'], 'Kunci lama Update 29 tetap berisi unit display.');
     }
 
@@ -115,7 +115,7 @@ class UnitAdsenseTest extends TestCase
             'published_at' => now(), 'company_id' => null,
         ]);
 
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
         foreach (['/dashboard', '/news', "/news/{$n->id}", '/courses'] as $url) {
             $prop = $this->actingAs($u)->get($url)->assertOk()->inertiaProps('iklanJaringan');
             $this->assertNotNull($prop['adsense']['unit']['multipleks'] ?? null, "Unit tidak dikirim di $url.");

@@ -48,7 +48,7 @@ class PastikanHak
         if (! $request->isMethodSafe() && Hak::hanyaBaca($u, $kunci)) {
             $pesan = Hak::langganan($u)?->status === \App\Models\Anggota\Langganan::TERBATAS
                 ? 'Langganan workspace ini dalam masa terbatas: data hanya dapat dibaca dan diekspor. Perpanjang langganan untuk mengubahnya.'
-                : 'Paket Bronze hanya dapat membaca contoh di perusahaan demo. Buat workspace sendiri (uji coba '
+                : 'Modul yang dibuka dengan iklan di paket gratis hanya dapat dibaca. Buat workspace sendiri (uji coba '
                     .Workspace::ujiCoba()['nama'].' '.Workspace::ujiCoba()['hari'].' hari) untuk mengisi data Anda.';
 
             if ($request->expectsJson() && ! $request->header('X-Inertia')) {
@@ -122,6 +122,7 @@ class PastikanHak
             return response()->json([
                 'message' => "{$nama} tidak termasuk paket workspace Anda.",
                 'hak' => $kunci, 'paket_minimal' => $pembuka['paket'],
+                'buka_dengan_iklan' => \App\Support\Anggota\AksesPaket::bolehBukaDenganIklan($u, $kunci),
             ], 402);
         }
 
@@ -136,6 +137,12 @@ class PastikanHak
             'ringkas'   => Hak::ringkas($u),
             'bolehUjiCoba' => ! Workspace::pernahUjiCoba($u),
             'pemilik'   => Workspace::pemilik($u),
+            /* Paket gratis (Update 56): modul dibuka sementara dengan menonton iklan. */
+            'iklan'     => \App\Support\Anggota\AksesPaket::bolehBukaDenganIklan($u, $kunci)
+                ? \App\Support\Anggota\AksesPaket::iklan() + [
+                    'mulai' => route('hak.iklan.mulai', $kunci),
+                    'buka'  => route('hak.iklan.buka', $kunci),
+                ] : null,
             'tautan'    => [
                 'harga'     => route('harga'),
                 'langganan' => route('langganan'),
