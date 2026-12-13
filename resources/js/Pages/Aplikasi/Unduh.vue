@@ -29,7 +29,7 @@ const p = defineProps<{
   masuk: boolean;
 }>();
 
-const LAYAR = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/media/android/layar-${n}.webp`);
+const LAYAR = [1, 2, 3, 4, 5, 6].map((n) => `/media/android/layar-${n}.webp`);
 
 const FITUR = [
   { judul: 'Mode lapangan', ket: 'Beranda awal shift: peringatan lereng & kolam, tugas berurut tenggat, kinerja 30 hari.' },

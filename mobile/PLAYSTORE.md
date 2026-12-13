@@ -202,28 +202,30 @@ Semua ada di `mobile/playstore/grafik/`, sudah sesuai ukuran Play:
 |---|---|---|
 | App icon | `ikon-512.png` | 512 × 512, tanpa transparansi |
 | Feature graphic | `feature-graphic-1024x500.png` | 1024 × 500 |
-| Phone screenshots (urut) | `ponsel-01.png` … `ponsel-08.png` | 1080 × 1920 (9:16) |
+| Phone screenshots (urut) | `ponsel-01.png` … `ponsel-06.png` | 1080 × 1920 (9:16) |
 
 Urutan tangkapan layar sudah disusun untuk dibaca dari kiri:
 
 | # | Layar | Judul pada gambar |
 |---|---|---|
 | 1 | Beranda awal shift | Awal shift: lereng, kolam, tenggat. Satu layar. |
-| 2 | Lapor bahaya (foto, GPS) | Foto dari kamera. GPS terisi sendiri. |
-| 3 | Matriks 5×5 | Ketuk satu sel. Tenggatnya ikut ditentukan. |
-| 4 | Tanpa sinyal | Sinyal hilang. Laporan tidak. |
-| 5 | P2H butir kritis | Rem parkir gagal. Unit ditahan, bukan dicatat. |
-| 6 | Izin kerja, uji gas | Gas masih segar? Sisa menitnya tertulis. |
-| 7 | Linimasa laporan | Setiap laporan punya linimasa. |
-| 8 | Layar izin (native) | Satu izin. Ini alasannya. |
+| 2 | Lapor bahaya, matriks 5×5 | Ketuk satu sel. Tenggatnya ikut ditentukan. |
+| 3 | Tanpa sinyal | Sinyal hilang. Laporan tidak. |
+| 4 | P2H butir kritis | Rem parkir gagal. Unit ditahan, bukan dicatat. |
+| 5 | Izin kerja, uji gas | Gas masih segar? Sisa menitnya tertulis. |
+| 6 | Kinerja 30 hari | Kinerja 30 hari, tanpa membuka laporan. |
+
+Gambar yang sama (diperkecil ke 432 × 768, WebP) dipakai galeri halaman
+`/aplikasi` di `public/media/android/layar-1.webp` … `layar-6.webp`.
 
 Dua atau tiga yang pertama adalah yang terlihat di hasil pencarian, jadi
 jangan diacak.
 
-Isi tiap ponsel pada gambar adalah tangkapan aplikasi yang sebenarnya
-berjalan dengan data contoh (bukan gambar rekaan), sesuai aturan
-metadata Play; anotasi di sekelilingnya hanya menunjuk fitur yang
-memang tampak di layar itu.
+Update 55 (merek hijau): isi ponsel digambar ulang dari CSS mode lapangan
+yang sebenarnya dengan data contoh, bukan direkam dari ponsel. Sebelum
+mengirim listing ke Play Console, ganti tiap layar dengan tangkapan asli
+dari APK 1.2.0 pada data contoh yang sama, supaya sesuai aturan metadata
+Play (layar harus menunjukkan aplikasi apa adanya).
 
 ### 3.4 Rincian kontak dan kategori
 
@@ -441,7 +443,7 @@ untuk aplikasi seperti ini, dan jawabannya:
 | **App access — tidak dapat masuk** | Akun peninjau nonaktif atau sandinya berganti. Jalankan `php artisan peninjau:pasang` lagi, perbarui sandi di 4.3, kirim ulang. |
 | **Privacy policy tidak cocok** | Bandingkan 4.6 dengan halaman kebijakan privasi yang **sedang tayang** — sering kali web belum di-deploy. |
 | **Account deletion** | Pastikan `https://eqohsee.id/hapus-akun` terbuka tanpa masuk dan surel `privasi@eqohsee.id` tidak memantul. |
-| **Prominent disclosure (lokasi)** | Penjelasan tampil di layar native *sebelum* dialog izin sistem, dengan tombol menolak ("Nanti saja"). Sertakan tangkapan layar `ponsel-08.png` di banding. |
+| **Prominent disclosure (lokasi)** | Penjelasan tampil di layar native *sebelum* dialog izin sistem, dengan tombol menolak ("Nanti saja"). Sertakan tangkapan layar penjelasan izin lokasi dari APK 1.2.0 di banding (gambar lama `ponsel-08.png` berwarna merek jingga sudah dihapus). |
 
 ---
 

@@ -5,22 +5,23 @@ import 'package:flutter/material.dart';
 /// aplikasi.
 ///
 /// Aturan yang sama dengan web:
-///   • tombol jingga memakai teks ink (kontras 7:1; putih hanya 2,7:1),
+///   • tombol sinyal (hijau zaitun terang) memakai teks ink, bukan putih,
+///   • nama `jingga` dipertahankan seperti di web; isinya kini hijau teal merek,
 ///   • warna status hanya untuk status,
 ///   • tanpa gradien, pendar, atau kaca buram.
 class Warna {
-  static const ink = Color(0xFF0B1117);
-  static const inkLembut = Color(0xFF151D26);
-  static const inkTepi = Color(0xFF1C2631);
+  static const ink = Color(0xFF072420);
+  static const inkLembut = Color(0xFF0D302B);
+  static const inkTepi = Color(0xFF173E37);
   static const garisGelap = Color(0x1FFFFFFF);
   static const garisTerang = Color(0xFFE2E6EB);
   static const kertas = Color(0xFFF5F7F9);
-  static const sinyal = Color(0xFFF57C00);
-  static const sinyalTerang = Color(0xFFFF9800);
+  static const sinyal = Color(0xFFA9CF5E);
+  static const sinyalTerang = Color(0xFFBFDE84);
   /// Olive Green merek EQOHSEE, varian terang untuk latar gelap (ekor Q pada wordmark).
   static const zaitun = Color(0xFF8BB243);
-  static const jingga = Color(0xFFA85400);
-  static const jinggaLunak = Color(0xFFFFF0DE);
+  static const jingga = Color(0xFF0F5C52);
+  static const jinggaLunak = Color(0xFFE3F1EC);
   static const abu1 = Color(0xFF3A4450);
   static const abu3 = Color(0xFF667080);
   static const abu4 = Color(0xFF9AA3AE);
@@ -76,7 +77,7 @@ ThemeData temaEqohsee() {
       style: FilledButton.styleFrom(
         backgroundColor: Warna.sinyal,
         foregroundColor: Warna.ink,
-        disabledBackgroundColor: const Color(0xFF6B4A24),
+        disabledBackgroundColor: const Color(0xFF4E6631),
         disabledForegroundColor: const Color(0x99000000),
         minimumSize: const Size.fromHeight(56),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
