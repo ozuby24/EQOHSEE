@@ -77,6 +77,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_11_100001_tagihan_diskon_dan_penawaran',
         // Update 52: akun demo lewat tautan pendaftaran sekali pakai.
         '2026_12_13_000001_akun_demo',
+        // Update 58: Studio Dokumen (SOP, IK, IBPR, JSEA) dan meteran kredit AI.
+        '2026_12_14_000001_studio_dokumen',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -97,8 +99,12 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertFalse(Schema::hasTable('demo_akun'));
         $this->assertFalse(Schema::hasColumn('users', 'demo_berakhir_at'));
         $this->assertFalse(Schema::hasColumn('companies', 'sandbox_demo'));
+        $this->assertFalse(Schema::hasTable('studio_dokumen'));
+        $this->assertFalse(Schema::hasTable('ai_kredit_pakai'));
 
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+        $this->assertTrue(Schema::hasTable('studio_saran'));
+        $this->assertTrue(Schema::hasTable('ai_kredit_pakai'));
         $this->assertTrue(Schema::hasColumn('mnr_alur', 'ditugaskan_user_id'));
         $this->assertTrue(Schema::hasColumn('mnr_pekerja', 'dibuat_oleh'));
         $this->assertFalse(Schema::hasTable('smkp_ofi'));

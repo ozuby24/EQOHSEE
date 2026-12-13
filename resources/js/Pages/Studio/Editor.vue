@@ -15,6 +15,8 @@
  */
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
+import Dialog from '../../Components/Dialog.vue';
+import { useDialog } from '../../dialog';
 
 interface Kolom { kunci: string; label: string; pilihan: string[] | null; angka: boolean }
 interface Saran {
@@ -56,6 +58,8 @@ const props = defineProps<{
     revisi: string; revisiBaru: string; turunan: string; cetak: string; hapus: string;
   };
 }>();
+
+const { dialog, tanya, batal: tutupDialog, lanjut } = useDialog();
 
 /* ───────── salinan kerja per bagian ───────── */
 
@@ -116,8 +120,8 @@ const aiJalan = ref<string | null>(null);
 
 function cukup(biaya: number) { return props.kredit.takTerbatas || props.kredit.sisa >= biaya; }
 
-function mintaSaran(b: Bagian) {
-  if (kotor[b.kunci] && !confirm('Bagian ini punya suntingan yang belum disimpan. AI akan membaca isi yang TERSIMPAN. Lanjutkan?')) return;
+async function mintaSaran(b: Bagian) {
+  if (kotor[b.kunci] && !await tanya({ judul: 'Suntingan belum disimpan', pesan: 'AI akan membaca isi yang tersimpan, bukan suntingan yang sedang Anda ketik. Lanjutkan?', labelAksi: 'Lanjutkan' })) return;
   const aksi = aksiPilih[b.kunci] || 'lengkapi';
   aiJalan.value = b.kunci;
   router.post(props.tautan.ai, { aksi, kunci: b.kunci, catatan: catatanAi[b.kunci] || '' }, {
@@ -126,14 +130,14 @@ function mintaSaran(b: Bagian) {
   });
 }
 
-function kerangka() {
-  if (!confirm(`Susun ulang kerangka semua bagian dengan AI (${props.biayaKerangka} kredit)? Hasilnya berupa usulan, isi yang sekarang tidak ditimpa.`)) return;
+async function kerangka() {
+  if (!await tanya({ judul: `Susun kerangka dengan AI (${props.biayaKerangka} kredit)?`, pesan: 'Hasilnya berupa usulan per bagian. Isi yang sekarang tidak ditimpa.', labelAksi: 'Susun' })) return;
   aiJalan.value = '*';
   router.post(props.tautan.ai, { aksi: 'kerangka' }, { preserveScroll: true, onFinish: () => { aiJalan.value = null; } });
 }
 
-function putuskan(s: Saran, terima: boolean, b: Bagian) {
-  if (terima && kotor[b.kunci] && !confirm('Menerima usulan akan mengganti suntingan yang belum disimpan pada bagian ini. Lanjutkan?')) return;
+async function putuskan(s: Saran, terima: boolean, b: Bagian) {
+  if (terima && kotor[b.kunci] && !await tanya({ judul: 'Ganti suntingan?', pesan: 'Menerima usulan akan mengganti suntingan yang belum disimpan pada bagian ini.', labelAksi: 'Terima usulan' })) return;
   router.post(terima ? s.urlTerima : s.urlTolak, {}, {
     preserveScroll: true,
     onSuccess: () => { if (terima) kotor[b.kunci] = false; },
@@ -151,8 +155,8 @@ function terimaSemua() {
 const catatanRevisi = ref('');
 const bukaRevisi = ref(false);
 
-function kirimAksi(url: string, pesan: string | null) {
-  if (pesan && !confirm(pesan)) return;
+async function kirimAksi(url: string, pesan: string | null) {
+  if (pesan && !await tanya(pesan)) return;
   router.post(url, {}, { preserveScroll: true });
 }
 
@@ -163,8 +167,8 @@ function kembalikan() {
   });
 }
 
-function hapusDraf() {
-  if (!confirm('Hapus draf ini beserta semua isinya? Tindakan ini tidak dapat dibatalkan.')) return;
+async function hapusDraf() {
+  if (!await tanya({ judul: 'Hapus draf ini?', pesan: 'Semua bagian dan usulan AI ikut terhapus. Tindakan ini tidak dapat dibatalkan.', labelAksi: 'Hapus', nada: 'bahaya' })) return;
   router.delete(props.tautan.hapus);
 }
 
@@ -463,5 +467,7 @@ const tombolUtama = 'lime-gradient shadow-glow rounded-xl text-white px-4 py-2 t
         </div>
       </aside>
     </div>
+
+    <Dialog v-bind="dialog" @batal="tutupDialog" @lanjut="lanjut" />
   </div>
 </template>

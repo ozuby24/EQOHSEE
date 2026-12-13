@@ -124,6 +124,7 @@ final class DataContoh
     use ContohCrocolie;
     use ContohStatistik;
     use ContohMohis;
+    use ContohStudio;
 
     /**
      * Tabel yang dibersihkan, anak lebih dulu daripada induknya.
@@ -133,6 +134,8 @@ final class DataContoh
      * terbuang, separuh tertinggal.
      */
     private const URUTAN_HAPUS = [
+        /* Studio Dokumen: usulan dan bagian lebih dulu, lalu dokumennya. */
+        \App\Models\Studio\Saran::class, \App\Models\Studio\Bagian::class, \App\Models\Studio\Dokumen::class,
         /* Scaffolding: tag → inspeksi → kajian → hitungan → unit. LCA: jejak,
            skenario, hasil, inventori, studi, lalu faktor KHUSUS perusahaan
            (pustaka bersama ber-company_id NULL tidak tersentuh). */
@@ -1191,6 +1194,7 @@ final class DataContoh
             'MERANTI'        => $this->meranti(),
             'PROPERTIA'      => $this->propertia(),
             'Crocolie'       => $this->crocolie(),
+            'Studio Dokumen' => $this->studio(),
 
             /* MOHIS dua tahap mengapit OHSEC Statistik. Tahap pertama
                di sini: keputusan kelayakan dan PAK yang ditandatangani
