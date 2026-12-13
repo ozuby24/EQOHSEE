@@ -70,6 +70,24 @@ class LayarPembukaTest extends TestCase
         $this->assertCount(1, $ada);
     }
 
+    /**
+     * Update 59. Safari sebelum 14.1 tidak mengenal `inset`; layar
+     * `position:fixed` tanpa ukuran menyusut ke isinya dan logonya terpojok.
+     * Margin `auto` pada kartu tip dulu juga mendorong logo ke atas layar,
+     * mengalahkan justify-content:center.
+     */
+    public function test_gaya_layar_pembuka_tanpa_inset_dan_margin_auto(): void
+    {
+        $html = $this->get('/login')->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('#<style>(.*?)</style>#s', $html, $m));
+        $gaya = preg_replace('#/\*.*?\*/#s', '', $m[1]);
+
+        $this->assertStringNotContainsString('inset:', $gaya);
+        $this->assertStringNotContainsString('margin-top:auto', $gaya);
+        $this->assertStringContainsString('.eq-pembuka{position:fixed;top:0;right:0;bottom:0;left:0;', $gaya);
+    }
+
     public function test_daftar_tip_seimbang_dan_pendek(): void
     {
         $this->assertCount(count(TipK3::ID), TipK3::EN);

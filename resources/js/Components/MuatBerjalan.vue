@@ -389,6 +389,7 @@ onBeforeUnmount(() => {
 .eq-kerangka-isi b {
   display: block;
   border-radius: 10px;
+  background-color: #DFE8E4; /* peramban tanpa color-mix (Safari < 16.2) */
   background-color: color-mix(in srgb, var(--eq-aksen, #13806B) 9%, #E7ECEA);
   background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / .55) 50%, transparent 80%);
   background-size: 220% 100%;
@@ -402,6 +403,7 @@ onBeforeUnmount(() => {
 .eq-kerangka-isi .k-kartu { height: 96px; border-radius: 16px; padding: 14px; }
 .eq-kerangka-isi .k-kartu b {
   width: 34px; height: 34px;
+  background-color: #CBDDD5; /* peramban tanpa color-mix (Safari < 16.2) */
   background-color: color-mix(in srgb, var(--eq-aksen, #13806B) 18%, #E7ECEA);
 }
 .eq-kerangka-isi .k-panel  { height: 150px; border-radius: 16px; }
@@ -426,11 +428,13 @@ onBeforeUnmount(() => {
 
 [data-tema='gelap'] .eq-kerangka-isi i,
 [data-tema='gelap'] .eq-kerangka-isi b {
+  background-color: #1C2B2C; /* peramban tanpa color-mix (Safari < 16.2) */
   background-color: color-mix(in srgb, var(--eq-aksen, #13806B) 14%, #1A2429);
   background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / .07) 50%, transparent 80%);
 }
 
 [data-tema='gelap'] .eq-kerangka-isi .k-kartu b {
+  background-color: #1F3633; /* peramban tanpa color-mix (Safari < 16.2) */
   background-color: color-mix(in srgb, var(--eq-aksen, #13806B) 26%, #1A2429);
 }
 

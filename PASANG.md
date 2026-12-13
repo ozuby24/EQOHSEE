@@ -1,3 +1,26 @@
+# Update 59: layar pembuka tepat di tengah dan tidak berkedip
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi; hanya tampilan
+```
+Tanpa migrasi dan tanpa setelan `.env`. Update 58 dan sebelumnya tetap berlaku.
+
+Perbaikan layar pembuka Update 57 setelah pemilik melihatnya tidak presisi saat masuk:
+
+- **Logo kini tepat di tengah layar.** Kartu tip K3 memakai `margin-top:auto`,
+  yang di flexbox mengalahkan `justify-content:center` — logo, wordmark, dan bilah
+  terdorong ke atas layar. Kini logo dan kartu tip masing-masing diletakkan sendiri:
+  kelompok logo di tengah, kartu tip di bawah. Layar pendek (≤ 600 px, mis. ponsel
+  mendatar) tidak menampilkan kartu tip supaya tidak bertumpuk.
+- **Tidak berkedip.** Layar muncul setelah 300 md (sebelumnya 150 md) dan, begitu
+  tampil, bertahan sekurangnya 0,65 detik sebelum memudar. Sebelumnya halaman yang
+  siap sesaat setelah layar muncul membuat logo berkedip sekejap.
+- **iPhone lama.** `inset` diganti top/right/bottom/left: Safari sebelum 14.1 tidak
+  mengenalnya, dan layarnya menyusut ke pojok alih-alih penuh. Kerangka halaman
+  mendapat warna cadangan untuk peramban tanpa `color-mix` (Safari < 16.2).
+- Tautan *Muat ulang* tidak lagi menggeser posisi logo.
+
 # Update 58: Studio Dokumen — SOP, IK, IBPR, dan JSEA berbantuan AI
 
 ```bash
