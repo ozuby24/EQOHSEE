@@ -420,6 +420,7 @@ final class RuteInertia
         'admin.demo',
         'admin.iklan',
         'admin.aplikasi',
+        'admin.akses-paket',
         'smkp.grup',
 
         /* Keselamatan Operasi */

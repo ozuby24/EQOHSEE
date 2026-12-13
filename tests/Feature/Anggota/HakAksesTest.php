@@ -14,8 +14,9 @@ use Tests\TestCase;
 /**
  * Mesin hak akses membership (FSD §4, §19). Yang dijaga:
  *  - mode dedicated (bawaan) TIDAK mengunci apa pun — server lama aman;
- *  - Bronze hanya membaca contoh audit di perusahaan demo;
- *  - paket membuka tepat yang dijual, add-on membuka paketnya;
+ *  - Bronze: semua modul terkunci, dibuka sementara dengan iklan (hanya baca);
+ *  - Silver: modul pilihan admin; Gold ke atas: semua modul (Update 56);
+ *  - add-on membuka paketnya;
  *  - masa terbatas hanya baca; admin melewati semuanya.
  */
 class HakAksesTest extends TestCase
@@ -48,21 +49,31 @@ class HakAksesTest extends TestCase
     }
 
     #[Test]
-    public function bronze_membaca_contoh_audit_tetapi_modul_berbayar_terkunci(): void
+    public function bronze_semua_modul_terkunci_dan_dapat_dibuka_dengan_iklan(): void
     {
         $this->siapkanCloud();
         $u = $this->bronze();
 
-        $this->assertNotSame(402, $this->actingAs($u)->get('/tpkkp')->getStatusCode());
+        foreach (\App\Support\Anggota\AksesPaket::semuaModul() as $k) {
+            $this->assertFalse(Hak::boleh($u, $k), $k);
+        }
+
+        $this->actingAs($u)->get('/tpkkp')->assertStatus(402)
+            ->assertInertia(fn ($p) => $p->component('Hak/Terkunci')->where('kunci', 'audit.tpkkp')
+                ->where('iklan.detik', 15)->where('iklan.menit', 60));
 
         $this->actingAs($u)->get('/hazard')->assertStatus(402)
             ->assertInertia(fn ($p) => $p->component('Hak/Terkunci')->where('kunci', 'modul.hazrep')
                 ->where('pembuka.paket', 'SILVER'));
 
+        // Gold kini membuka semua modul: tidak ada lagi add-on yang perlu ditawarkan.
         $this->actingAs($u)->get('/perancah')->assertStatus(402)
-            ->assertInertia(fn ($p) => $p->where('pembuka.paket', 'GOLD')->where('pembuka.tambahan', 'PAKET_SAFETY'));
+            ->assertInertia(fn ($p) => $p->where('pembuka.paket', 'GOLD')->where('pembuka.tambahan', null));
 
-        // Contoh audit demo hanya baca: menulis ditolak sebelum controller berjalan.
+        // Sesudah iklan: terbuka, tetapi hanya baca.
+        $this->bukaDenganIklan($u, 'audit.tpkkp');
+        $this->assertNotSame(402, $this->actingAs($u)->get('/tpkkp')->getStatusCode());
+        $this->assertTrue(Hak::hanyaBaca($u, 'audit.tpkkp'));
         $this->actingAs($u)->from('/tpkkp')->post('/tpkkp/profil', [])
             ->assertStatus(303)->assertRedirect('/tpkkp')->assertSessionHas('galat');
     }
@@ -78,29 +89,41 @@ class HakAksesTest extends TestCase
     }
 
     #[Test]
-    public function gold_membuka_modul_pilihan_dan_hazard_tetapi_bukan_modul_lain(): void
+    public function gold_membuka_semua_modul(): void
     {
         $this->siapkanCloud();
         $u = $this->pelanggan('GOLD', modul: ['audit.smkp']);
 
-        $this->assertTrue(Hak::boleh($u, 'audit.smkp'));
-        $this->assertFalse(Hak::boleh($u, 'audit.tpkkp'));
-        $this->assertTrue(Hak::boleh($u, 'modul.hazrep'));
+        foreach (\App\Support\Anggota\AksesPaket::semuaModul() as $k) {
+            $this->assertTrue(Hak::boleh($u, $k), $k);
+            $this->assertFalse(Hak::hanyaBaca($u, $k), $k);
+        }
         $this->assertTrue(Hak::boleh($u, 'ekspor.excel'));
-        $this->assertFalse(Hak::boleh($u, 'modul.perancah'));
         $this->assertSame(3, Hak::kuota($u, 'kuota.iujp'));
         $this->assertFalse(Hak::boleh($u, 'iklan.pembuka_modul'));
 
-        $this->actingAs($u)->get('/tpkkp')->assertStatus(402);
-        $this->assertNotSame(402, $this->actingAs($u)->get('/hazard')->getStatusCode());
-        $this->actingAs($u)->get('/perancah')->assertStatus(402);
+        foreach (['/tpkkp', '/hazard', '/perancah', '/miners', '/pjp'] as $url) {
+            $this->assertNotSame(402, $this->actingAs($u)->get($url)->getStatusCode(), $url);
+        }
     }
 
     #[Test]
-    public function paket_safety_membuka_empat_modul_operasi(): void
+    public function gold_tetap_semua_modul_walau_matriks_lama_masih_di_basis_data(): void
     {
         $this->siapkanCloud();
-        $u = $this->pelanggan('GOLD', tambahan: ['PAKET_SAFETY']);
+        // Server yang belum menjalankan ulang anggota:paket: baris lama Gold masih '0'.
+        $gold = \App\Models\Anggota\Paket::kode('GOLD');
+        \App\Models\Anggota\Fitur::query()->where('paket_id', $gold->id)->where('kunci', 'modul.miners')->update(['nilai' => '0']);
+        $u = $this->pelanggan('GOLD');
+
+        $this->assertTrue(Hak::boleh($u, 'modul.miners'));
+    }
+
+    #[Test]
+    public function paket_safety_membuka_modulnya_di_silver(): void
+    {
+        $this->siapkanCloud();
+        $u = $this->pelanggan('SILVER', tambahan: ['PAKET_SAFETY']);
 
         foreach (Katalog::PAKET_TAMBAHAN['PAKET_SAFETY']['kunci'] as $k) {
             $this->assertTrue(Hak::boleh($u, $k), $k);
@@ -154,7 +177,15 @@ class HakAksesTest extends TestCase
             $modul = collect($p->toArray()['props']['menu']['modul'])->keyBy('kunci');
             $this->assertTrue($modul['perancah']['terkunci']);
             $this->assertFalse($modul['dasbor']['terkunci']);
+            $this->assertTrue($modul['smkp']['terkunci']);
+        });
+
+        // Modul yang dibuka dengan iklan tidak bergembok selama masih berlaku.
+        $this->bukaDenganIklan($u, 'audit.smkp');
+        $this->actingAs($u)->get('/dashboard')->assertInertia(function ($p) {
+            $modul = collect($p->toArray()['props']['menu']['modul'])->keyBy('kunci');
             $this->assertFalse($modul['smkp']['terkunci']);
+            $this->assertTrue($modul['perancah']['terkunci']);
         });
     }
 

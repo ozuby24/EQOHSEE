@@ -5,7 +5,7 @@ namespace Tests\Feature\Anggota;
 use App\Models\Anggota\{Langganan, LanggananModul, Paket, Tambahan};
 use App\Models\Company;
 use App\Models\User;
-use App\Support\Anggota\Hak;
+use App\Support\Anggota\{AksesPaket, Hak};
 
 /** Pembantu bersama uji membership Cloud. */
 trait BantuAnggota
@@ -25,6 +25,14 @@ trait BantuAnggota
     {
         $u = User::factory()->create(['company_id' => $this->demo->id, 'email_verified_at' => now()]);
         $u->forceFill(['tur_selesai_pada' => $turSelesai ? now() : null])->save();
+
+        return $u;
+    }
+
+    /** Paket gratis: buka modul seolah sudah menonton iklannya (Update 56). Bawaan: Audit SMKP. */
+    protected function bukaDenganIklan(User $u, string ...$kunci): User
+    {
+        foreach ($kunci ?: ['audit.smkp'] as $k) AksesPaket::buka($u, $k);
 
         return $u;
     }

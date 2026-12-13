@@ -52,7 +52,7 @@ class JaringanIklanTest extends TestCase
     #[Test]
     public function bronze_memuat_skrip_di_halaman_modul_dengan_csp_khusus_dokumen_itu(): void
     {
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
 
         foreach (['/dashboard', '/smkp'] as $url) {
             $res = $this->actingAs($u)->get($url)->assertOk();
@@ -91,7 +91,7 @@ class JaringanIklanTest extends TestCase
     #[Test]
     public function halaman_uang_akun_formulir_dan_pencarian_tidak_beriklan(): void
     {
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
 
         foreach (['/harga', '/langganan', '/profile', '/smkp?cari=Budi'] as $url) {
             $res = $this->actingAs($u)->get($url);
@@ -108,7 +108,7 @@ class JaringanIklanTest extends TestCase
     {
         config(['anggota.mode' => 'dedicated']);
 
-        $demo = $this->bronze();
+        $demo = $this->bukaDenganIklan($this->bronze());
         $this->assertTrue($this->skripDimuat($this->actingAs($demo)->get('/dashboard')));
         $this->assertFalse($this->skripDimuat($this->actingAs($demo)->get(route('hazard.create'))),
             'Formulir isian tidak boleh beriklan.');
@@ -144,7 +144,7 @@ class JaringanIklanTest extends TestCase
     {
         config(['anggota.iklan.adsense.domain' => 'eqohsee.id']);
 
-        $res = $this->actingAs($this->bronze())->get('/dashboard');
+        $res = $this->actingAs($this->bukaDenganIklan($this->bronze()))->get('/dashboard');
         $this->assertFalse($this->skripDimuat($res));
         $this->assertStringNotContainsString('google-adsense-account', $res->getContent());
         $this->get('/ads.txt')->assertNotFound();
@@ -168,7 +168,7 @@ class JaringanIklanTest extends TestCase
     #[Test]
     public function klik_sponsor_dihitung_sekali_per_menit_lalu_dialihkan(): void
     {
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
 
         $prop = $this->actingAs($u)->get('/dashboard')->inertiaProps('iklanJaringan');
         $this->assertSame(route('sponsor.klik', 'dasbor'), $prop['monetag']['tautan']['dasbor']);
@@ -188,8 +188,8 @@ class JaringanIklanTest extends TestCase
         $this->actingAs($this->pelanggan('SILVER'))->get('/sponsor/dasbor')->assertRedirect(route('dashboard'));
 
         Pengaturan::simpan(['iklan.monetag.tempat' => 'kursus']);
-        $this->actingAs($this->bronze())->get('/sponsor/dasbor')->assertRedirect(route('dashboard'));
-        $this->actingAs($this->bronze())->get('/sponsor/entah')->assertRedirect(route('dashboard'));
+        $this->actingAs($this->bukaDenganIklan($this->bronze()))->get('/sponsor/dasbor')->assertRedirect(route('dashboard'));
+        $this->actingAs($this->bukaDenganIklan($this->bronze()))->get('/sponsor/entah')->assertRedirect(route('dashboard'));
 
         $this->assertSame(0, DB::table('iklan_klik_harian')->count());
     }
@@ -199,9 +199,9 @@ class JaringanIklanTest extends TestCase
     {
         config(['anggota.iklan.monetag.tautan' => 'javascript:alert(1)']);
 
-        $prop = $this->actingAs($this->bronze())->get('/dashboard')->inertiaProps('iklanJaringan');
+        $prop = $this->actingAs($this->bukaDenganIklan($this->bronze()))->get('/dashboard')->inertiaProps('iklanJaringan');
         $this->assertNull($prop['monetag']);
-        $this->actingAs($this->bronze())->get('/sponsor/dasbor')->assertRedirect(route('dashboard'));
+        $this->actingAs($this->bukaDenganIklan($this->bronze()))->get('/sponsor/dasbor')->assertRedirect(route('dashboard'));
     }
 
     #[Test]

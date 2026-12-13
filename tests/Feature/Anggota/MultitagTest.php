@@ -91,7 +91,7 @@ class MultitagTest extends TestCase
     #[Test]
     public function mati_juga_bagi_akun_gratis_di_dalam_aplikasi(): void
     {
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
 
         foreach (['/dashboard', '/smkp'] as $url) {
             $this->assertFalse($this->adaTag($this->actingAs($u)->get($url)->assertOk()), "Multitag tercetak di $url.");
@@ -155,7 +155,7 @@ class MultitagTest extends TestCase
     public function akun_gratis_tidak_dipasangi_di_halaman_uang_akun_formulir_dan_pencarian(): void
     {
         $this->pasang('publik', 'aplikasi');
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
 
         foreach (['/harga', '/langganan', '/profile', '/smkp?cari=Budi', route('hazard.create'), '/panduan?cari=helm'] as $url) {
             $res = $this->actingAs($u)->get($url);
@@ -167,7 +167,7 @@ class MultitagTest extends TestCase
     public function aplikasi_hanya_untuk_akun_gratis_di_halaman_yang_boleh_beriklan(): void
     {
         $this->pasang('aplikasi');
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
 
         foreach (['/dashboard', '/smkp'] as $url) {
             $res = $this->actingAs($u)->get($url)->assertOk();
@@ -197,7 +197,7 @@ class MultitagTest extends TestCase
     {
         $this->pasang('publik');
 
-        $this->assertTrue($this->adaTag($this->actingAs($this->bronze())->get('/panduan')->assertOk()));
+        $this->assertTrue($this->adaTag($this->actingAs($this->bukaDenganIklan($this->bronze()))->get('/panduan')->assertOk()));
         $this->assertFalse($this->adaTag($this->actingAs($this->pelanggan('SILVER'))->get('/panduan')->assertOk()));
     }
 
@@ -205,10 +205,10 @@ class MultitagTest extends TestCase
     public function letak_publik_tidak_memasang_di_dalam_aplikasi_dan_sebaliknya(): void
     {
         $this->pasang('publik');
-        $this->assertFalse($this->adaTag($this->actingAs($this->bronze())->get('/dashboard')->assertOk()));
+        $this->assertFalse($this->adaTag($this->actingAs($this->bukaDenganIklan($this->bronze()))->get('/dashboard')->assertOk()));
 
         $this->pasang('aplikasi');
-        $this->assertFalse($this->adaTag($this->actingAs($this->bronze())->get('/panduan')->assertOk()));
+        $this->assertFalse($this->adaTag($this->actingAs($this->bukaDenganIklan($this->bronze()))->get('/panduan')->assertOk()));
     }
 
     #[Test]
@@ -297,7 +297,7 @@ class MultitagTest extends TestCase
     public function akun_gratis_keluar_dari_halaman_ber_multitag_ke_halaman_uang_memuat_dokumen_baru(): void
     {
         $this->pasang('aplikasi');
-        $this->actingAs($this->bronze());
+        $this->actingAs($this->bukaDenganIklan($this->bronze()));
 
         // Dari halaman tanpa iklan ke halaman beriklan: dimuat penuh (aturan Update 34, tidak berubah).
         $ketat = $this->versiDokumen('/langganan');
@@ -320,7 +320,7 @@ class MultitagTest extends TestCase
     #[Test]
     public function tanpa_multitag_perilaku_dokumen_beriklan_tidak_berubah(): void
     {
-        $this->actingAs($this->bronze());
+        $this->actingAs($this->bukaDenganIklan($this->bronze()));
 
         $iklan = $this->versiDokumen('/dashboard');
         $this->assertStringEndsWith(Jaringan::VERSI, $iklan);
@@ -336,7 +336,7 @@ class MultitagTest extends TestCase
         $a = $this->admin();
         $url = '/admin/monetisasi/pengaturan/iklan';
 
-        $this->actingAs($this->bronze())->post($url, ['monetag_multitag_tempat' => ['publik']])->assertForbidden();
+        $this->actingAs($this->bukaDenganIklan($this->bronze()))->post($url, ['monetag_multitag_tempat' => ['publik']])->assertForbidden();
         $this->assertNull(Pengaturan::ambil('iklan.monetag.multitag_tempat'));
 
         // Form sungguhan selalu mengirim daftar domain AdSense; tanpanya domain tersimpan kosong.

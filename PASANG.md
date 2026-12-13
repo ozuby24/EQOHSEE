@@ -1,3 +1,52 @@
+# Update 56: akses modul per paket — gratis lewat iklan, Silver pilihan admin, Gold semua modul
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi; deploy.sh sudah menjalankan anggota:paket
+```
+Tanpa migrasi dan tanpa setelan `.env`. Update 55 dan sebelumnya tetap berlaku.
+
+**Mengapa akun Gold melihat gembok.** Bukan kerusakan: matriks paket lama memang
+membuat Gold hanya membuka satu modul audit pilihan dan Hazard & Inspeksi.
+Miners dan HRIS ada di add-on ERP People, Investigasi, OHSEC Statistik, dan MOHIS
+di add-on Paket Safety, sedangkan PJP dan Safety Maturity Level adalah modul
+audit yang belum dipilih. Aturan barunya (keputusan pemilik, 13 Des 2026):
+
+| Paket | Modul |
+| --- | --- |
+| Gratis (Bronze) | Semua modul terkunci. Modul dibuka dengan menonton iklan (bawaan 15 detik), terbuka 60 menit, **hanya baca**. Learning Center dan dasbor tetap terbuka. |
+| Silver | Modul yang dicentang admin, ditambah modul audit pilihan dan add-on yang dibeli workspace. Bawaan sebelum diatur: Hazard & Inspeksi. |
+| Gold, Diamond, VVIP | Semua modul, termasuk Paket Safety, ESG, ERP, PROPERTIA, dan Crocolie. |
+
+- **Pengaturan**: Administrasi › Monetisasi › **Akses Modul per Paket**
+  (`/admin/akses-paket`): centang modul Silver, nyalakan/matikan buka-dengan-iklan,
+  lama iklan (5–60 detik), dan lama modul terbuka (5–1.440 menit).
+- **Buka dengan iklan**: di layar "Tidak termasuk paket Anda" akun gratis melihat
+  tombol *Tonton iklan*. Server mencatat waktu mulai dan baru membuka modul bila
+  detiknya sudah berlalu (seperti gerbang unduhan Update 54). Iklannya diambil dari
+  Iklan & Sponsor (sponsor eksklusif → sponsor lain → promosi EQOHSEE), dihitung di
+  statistik yang sama; tautan sponsor Monetag ditawarkan bila dipasang untuk
+  "pembuka". AdSense tidak dipakai di sini. Bukaan disimpan di cache aplikasi; bila
+  cache dikosongkan, akun gratis cukup menonton iklan lagi.
+- **Hanya baca**: modul yang dibuka iklan menolak simpan/ubah dengan pesan
+  "Modul yang dibuka dengan iklan di paket gratis hanya dapat dibaca". Akun gratis
+  memakai perusahaan demo bersama, jadi datanya tidak boleh diubah siapa pun.
+- **Halaman Harga**: tabel perbandingan dan sorotan paket menyebut aturan baru.
+  Add-on Paket Safety & ESG masih dijual dan ditagih untuk Gold & Diamond seperti
+  sebelumnya, walau isinya kini sudah termasuk di Gold — belum diubah, menunggu
+  keputusan pemilik.
+- Akun demo (Update 52), admin, uji coba, dan mode dedicated tidak berubah.
+- Aturan Gold dan Silver dihitung di kode (`App\Support\Anggota\AksesPaket`),
+  sehingga berlaku walau `anggota:paket` belum dijalankan ulang.
+
+### Uji cepat sesudah deploy
+
+1. Masuk dengan akun Gold: semua modul di bilah samping tanpa gembok.
+2. Masuk dengan akun gratis: semua modul bergembok; buka satu, tekan
+   *Tonton iklan*, tunggu hitung mundur, tekan *Buka*. Modul terbuka, simpan ditolak.
+3. Admin › Monetisasi › Akses Modul per Paket: centang beberapa modul Silver, simpan,
+   lalu periksa dengan akun Silver.
+
 # Update 55: galeri halaman unduh dan aplikasi Android berganti ke merek hijau
 
 ```bash

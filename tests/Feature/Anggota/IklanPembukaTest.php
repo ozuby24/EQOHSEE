@@ -32,7 +32,7 @@ class IklanPembukaTest extends TestCase
     #[Test]
     public function tampil_setiap_berpindah_ke_modul_lain(): void
     {
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
 
         $n = 0;
         foreach (['/dashboard', '/smkp', '/smkp', '/smkp/acuan', '/dashboard'] as $url) {
@@ -52,14 +52,14 @@ class IklanPembukaTest extends TestCase
         }
 
         config(['anggota.mode' => 'dedicated']);
-        $b = $this->bronze();
+        $b = $this->bukaDenganIklan($this->bronze());
         $this->assertNull($this->iklan($b, '/dashboard'));
     }
 
     #[Test]
     public function tidak_tampil_di_halaman_uang_dan_layar_terkunci_serta_kunjungan_sebagian(): void
     {
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
 
         $awal = $this->actingAs($u)->get('/langganan');
         $this->assertNull($awal->inertiaProps('iklanPembuka'));
@@ -79,7 +79,7 @@ class IklanPembukaTest extends TestCase
     #[Test]
     public function beacon_menaikkan_statistik_sekali_per_token(): void
     {
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
         $iklan = $this->iklan($u, '/smkp');
         $url = fn ($p) => str_replace('PERISTIWA', $p, $iklan['beacon']);
 
@@ -92,7 +92,7 @@ class IklanPembukaTest extends TestCase
         $this->assertSame(1, (int) $s->klik_upgrade);
 
         // Token akun lain tidak dihitung.
-        $lain = $this->bronze();
+        $lain = $this->bukaDenganIklan($this->bronze());
         $this->actingAs($lain)->post($url('selesai'))->assertNoContent();
         $this->assertSame(0, (int) DB::table('iklan_statistik_harian')->sum('selesai'));
     }
@@ -105,7 +105,7 @@ class IklanPembukaTest extends TestCase
             'pengiklan_id' => $vendor->id, 'slot' => 'pembuka_modul', 'judul' => 'Scaffolding bersertifikat',
             'model_harga' => Kampanye::EKSKLUSIF, 'harga' => 2000000, 'target_modul' => ['smkp'], 'aktif' => true,
         ]);
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
 
         $this->assertSame('Scaffolding bersertifikat', $this->iklan($u, '/smkp')['kampanye']['judul']);
         $this->assertSame('PT Perancah Kuat', Pembuka::pilih('smkp')->pengiklan->nama);
@@ -120,7 +120,7 @@ class IklanPembukaTest extends TestCase
             'pengiklan_id' => $vendor->id, 'slot' => 'pembuka_modul', 'judul' => 'APD lengkap', 'model_harga' => Kampanye::PROSPEK,
             'harga' => 150000, 'terima_prospek' => true, 'aktif' => true,
         ]);
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
         $iklan = $this->iklan($u, '/smkp');
         $this->assertTrue($iklan['kampanye']['prospek']);
 
@@ -140,7 +140,7 @@ class IklanPembukaTest extends TestCase
     #[Test]
     public function iklan_ditunda_selama_tur_sambutan_belum_selesai(): void
     {
-        $u = $this->bronze(turSelesai: false);
+        $u = $this->bukaDenganIklan($this->bronze(turSelesai: false));
 
         $this->assertNull($this->iklan($u, '/dashboard'));
 
@@ -152,7 +152,7 @@ class IklanPembukaTest extends TestCase
     public function kampanye_yang_dimatikan_tidak_pernah_tampil(): void
     {
         Kampanye::query()->update(['aktif' => false]);
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
 
         $this->assertNull($this->iklan($u, '/smkp'));
         $this->assertNull(Pembuka::pilih('smkp'));
@@ -161,7 +161,7 @@ class IklanPembukaTest extends TestCase
     #[Test]
     public function promosi_sendiri_tidak_mengumpulkan_kontak(): void
     {
-        $u = $this->bronze();
+        $u = $this->bukaDenganIklan($this->bronze());
         $iklan = $this->iklan($u, '/smkp');
 
         $this->assertFalse($iklan['kampanye']['prospek']);
