@@ -234,6 +234,28 @@ class BayarController extends Controller
         return back()->with($p->status === Pesanan::LUNAS || $data['status'] !== EventBayar::LUNAS ? 'sukses' : 'galat', $pesan);
     }
 
+    /**
+     * Alamat webhook dibuka di peramban (GET). Gateway selalu mengirim POST;
+     * halaman ini hanya menjawab orang yang memeriksa alamatnya, supaya
+     * tidak disangka rusak. Tidak menyentuh basis data dan tidak menyebut
+     * apakah kunci gateway sudah terpasang.
+     */
+    public function webhookAktif(string $gerbang)
+    {
+        abort_unless(Gerbang::untuk($gerbang) !== null, 404);
+
+        $nama = $gerbang === Gerbang::XENDIT ? 'Xendit' : 'Midtrans';
+
+        return response(
+            "Webhook {$nama} EQOHSEE aktif.\n\n"
+            ."Alamat ini hanya menerima notifikasi pembayaran (POST) yang dikirim server {$nama}. "
+            ."Membukanya di peramban tidak memproses apa pun.\n",
+            200,
+        )->header('Content-Type', 'text/plain; charset=UTF-8')
+         ->header('X-Robots-Tag', 'noindex, nofollow')
+         ->header('Cache-Control', 'no-store');
+    }
+
     public function webhook(Request $request, string $gerbang)
     {
         $g = Gerbang::untuk($gerbang);

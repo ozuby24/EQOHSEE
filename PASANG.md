@@ -1,3 +1,18 @@
+# Update 60: alamat webhook yang dibuka di peramban menjawab "aktif", bukan 405
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Update 59 dan sebelumnya tetap berlaku.
+
+- Membuka `https://www.eqohsee.id/bayar/webhook/midtrans` (atau `/xendit`) di peramban
+  dulu menampilkan "405 Method Not Allowed" — benar, karena gateway mengirim POST,
+  tetapi terlihat seperti webhook rusak. Kini halamannya menjawab teks singkat
+  "Webhook Midtrans EQOHSEE aktif" dan menjelaskan bahwa alamat itu hanya menerima
+  notifikasi POST dari gateway. Tidak menyentuh basis data, tidak menyebut kunci.
+- Notifikasi Midtrans/Xendit (POST) tidak berubah sama sekali.
+
 # Update 59: layar pembuka tepat di tengah dan tidak berkedip
 
 ```bash

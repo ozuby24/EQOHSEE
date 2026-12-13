@@ -114,6 +114,11 @@ Route::get('uji/{token}/selesai',    [PengujianController::class,'selesai'])->na
    Didaftarkan SEBELUM bayar/{token}: 'webhook' tidak boleh terbaca sebagai token. */
 Route::post('bayar/webhook/{gerbang}', [\App\Http\Controllers\Anggota\BayarController::class, 'webhook'])
     ->middleware('throttle:120,1')->name('bayar.webhook');
+/* Alamat webhook yang dibuka di peramban (Update 60). Tanpa ini peramban
+   mendapat "405 Method Not Allowed" — benar secara HTTP, tetapi terbaca
+   sebagai webhook yang rusak oleh siapa pun yang memeriksanya. */
+Route::get('bayar/webhook/{gerbang}', [\App\Http\Controllers\Anggota\BayarController::class, 'webhookAktif'])
+    ->middleware('throttle:30,1')->name('bayar.webhook.aktif');
 Route::get('bayar/{token}/menunggu', [\App\Http\Controllers\Anggota\BayarController::class, 'menunggu'])->name('bayar.menunggu');
 /* Faktur / kwitansi yang dapat dicetak (Update 29) — token yang sama dengan halaman bayar. */
 Route::get('bayar/{token}/faktur', [\App\Http\Controllers\Anggota\BayarController::class, 'faktur'])
