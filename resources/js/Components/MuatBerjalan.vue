@@ -46,8 +46,79 @@
  * beberapa megabita di sambungan yang lambat — di situlah angka
  * sungguhan paling berharga, dan di situ pula ia tersedia.
  */
+/*
+ * ── Kerangka halaman saat PINDAH halaman (Update 57) ──
+ *
+ * Perpindahan ke halaman lain yang lewat 450 md menggambar kerangka
+ * isi — kartu dan baris abu-abu yang berkilau — di atas kolom isi,
+ * menggantikan keping "Memuat…". Halaman lama yang tetap terpampang
+ * sesudah tautan ditekan terbaca sebagai klik yang tidak kena; bentuk
+ * halaman yang sedang datang terbaca sebagai halaman yang sedang
+ * datang.
+ *
+ * Hanya untuk kunjungan GET yang mengganti halaman. Muat ulang sebagian
+ * (`only`, `except`, `preserveState`) — pemilih perusahaan, saringan,
+ * kotak cari — tetap memakai keping: menutup angka yang sedang dibaca
+ * orangnya dengan kerangka kosong justru menghapus yang hendak ia
+ * bandingkan. Kiriman formulir juga tetap memakai keping.
+ *
+ * Letaknya dihitung dari <main> dan bilah atas pada saat tergambar,
+ * bukan dari lebar bilah samping yang ditebak: bilah samping punya tiga
+ * lebar (terlipat, terbuka, tersembunyi di ponsel), dan kerangka yang
+ * menutupi sebagian bilah samping lebih buruk daripada tidak ada.
+ */
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
+
+/** Jeda sebelum kerangka halaman digambar. */
+const JEDA_KERANGKA = 450;
+
+const kerangka = ref(false);
+const letak = ref<Record<string, string>>({});
+let pewaktuKerangka: ReturnType<typeof setTimeout> | null = null;
+
+function pindahHalaman(visit: any): boolean {
+  if (!visit) return false;
+  if (String(visit.method ?? 'get').toLowerCase() !== 'get') return false;
+  if (visit.prefetch) return false;
+  if (Array.isArray(visit.only) && visit.only.length) return false;
+  if (Array.isArray(visit.except) && visit.except.length) return false;
+
+  return !visit.preserveState;
+}
+
+function ukurLetak(): Record<string, string> | null {
+  const main = document.querySelector('main');
+  if (!main) return null;
+
+  const r = main.getBoundingClientRect();
+  const bilah = document.querySelector('.eq-topbar')?.getBoundingClientRect();
+  const atas = Math.max(0, Math.round(bilah ? bilah.bottom : r.top));
+
+  return {
+    top: `${atas}px`,
+    left: `${Math.round(Math.max(0, r.left))}px`,
+    width: `${Math.round(r.width)}px`,
+  };
+}
+
+function mulaiKerangka(e: any): void {
+  pewaktuKerangka = batal(pewaktuKerangka);
+  if (kerangka.value || !pindahHalaman(e?.detail?.visit)) return;
+
+  pewaktuKerangka = setTimeout(() => {
+    pewaktuKerangka = null;
+    const l = ukurLetak();
+    if (!l) return;
+    letak.value = l;
+    kerangka.value = true;
+  }, JEDA_KERANGKA);
+}
+
+function usaiKerangka(): void {
+  pewaktuKerangka = batal(pewaktuKerangka);
+  kerangka.value = false;
+}
 
 /** Jeda sebelum digambar. Di bawah ini, tidak ada yang muncul. */
 const JEDA = 280;
@@ -128,12 +199,14 @@ function usai(): void {
 
 onMounted(() => {
   lepas.push(router.on('start', mulai));
+  lepas.push(router.on('start', mulaiKerangka));
   lepas.push(router.on('progress', kemajuan));
 
   /* `finish`, bukan `success`: ia menyala juga untuk permintaan yang
      gagal, dibatalkan, atau disela — dan itulah justru saat bilahnya
      paling mungkin tertinggal berjalan selamanya. */
   lepas.push(router.on('finish', usai));
+  lepas.push(router.on('finish', usaiKerangka));
 });
 
 onBeforeUnmount(() => {
@@ -141,6 +214,7 @@ onBeforeUnmount(() => {
   pewaktuTampil = batal(pewaktuTampil);
   pewaktuTahan  = batal(pewaktuTahan);
   pewaktuBersih = batal(pewaktuBersih);
+  pewaktuKerangka = batal(pewaktuKerangka);
 });
 </script>
 
@@ -155,11 +229,28 @@ onBeforeUnmount(() => {
 
   <!-- Keping kabar. role=status supaya dibacakan tanpa merebut fokus. -->
   <Transition name="eq-muat-keping">
-    <div v-if="tampil" class="eq-muat-keping" role="status" aria-live="polite">
+    <div v-if="tampil && !kerangka" class="eq-muat-keping" role="status" aria-live="polite">
       <span class="eq-muat-putar" aria-hidden="true" />
       <span class="eq-muat-teks">
         {{ persen !== null ? `Mengunggah ${persen}%` : 'Memuat…' }}
       </span>
+    </div>
+  </Transition>
+
+  <!-- Kerangka halaman. Bentuknya umum — judul, dua kartu angka, satu
+       panel, empat baris, satu panel — karena halaman yang sedang datang
+       belum diketahui; yang penting adalah tanda bahwa halaman BARU
+       sedang datang, bukan tiruan persis halamannya. -->
+  <Transition name="eq-kerangka">
+    <div v-if="kerangka" class="eq-kerangka" :style="letak" role="status" aria-live="polite">
+      <span class="eq-kerangka-sr">Memuat halaman…</span>
+      <div class="eq-kerangka-isi" aria-hidden="true">
+        <i class="k-judul" /><i class="k-sub" />
+        <div class="k-dua"><i class="k-kartu"><b /></i><i class="k-kartu"><b /></i></div>
+        <i class="k-panel" />
+        <i class="k-baris" /><i class="k-baris" /><i class="k-baris" /><i class="k-baris" />
+        <i class="k-panel k-pendek" />
+      </div>
     </div>
   </Transition>
 </template>
@@ -179,7 +270,7 @@ onBeforeUnmount(() => {
   height: 100%;
   width: 45%;
   border-radius: 0 99px 99px 0;
-  background: linear-gradient(90deg, var(--eq-aksen), var(--eq-aksen-terang) 55%, var(--eq-aksen-terang));
+  background: linear-gradient(90deg, var(--eq-aksen), var(--eq-aksen-terang) 55%, #A9CF5E);
   box-shadow: 0 0 10px color-mix(in srgb, var(--eq-aksen-terang) 75%, transparent);
   animation: eq-muat-geser 1.15s cubic-bezier(.4, 0, .2, 1) infinite;
 }
@@ -236,8 +327,9 @@ onBeforeUnmount(() => {
   width: .85rem;
   height: .85rem;
   border-radius: 99px;
-  border: 2px solid color-mix(in srgb, var(--eq-aksen) 25%, transparent);
+  border: 2px solid color-mix(in srgb, var(--eq-aksen) 20%, transparent);
   border-top-color: var(--eq-aksen);
+  border-right-color: #8BB243;
   animation: eq-muat-putar .62s linear infinite;
 }
 
@@ -262,6 +354,86 @@ onBeforeUnmount(() => {
   transform: translateY(.5rem) scale(.96);
 }
 
+/* ── kerangka halaman ── */
+.eq-kerangka {
+  position: fixed;
+  bottom: 0;
+  z-index: 25;
+  overflow: hidden;
+  background: #F5F7F9;
+  pointer-events: none;
+}
+
+.eq-kerangka-sr {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.eq-kerangka-isi {
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+
+@media (max-width: 1023px) {
+  .eq-kerangka-isi { padding: 1rem; }
+}
+
+.eq-kerangka-isi i,
+.eq-kerangka-isi b {
+  display: block;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--eq-aksen, #13806B) 9%, #E7ECEA);
+  background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / .55) 50%, transparent 80%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: eq-kerangka-kilau 1.25s ease-in-out infinite;
+}
+
+.eq-kerangka-isi .k-judul { width: min(320px, 70%); height: 22px; }
+.eq-kerangka-isi .k-sub   { width: min(200px, 45%); height: 13px; margin-bottom: .5rem; }
+.eq-kerangka-isi .k-dua   { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.eq-kerangka-isi .k-kartu { height: 96px; border-radius: 16px; padding: 14px; }
+.eq-kerangka-isi .k-kartu b {
+  width: 34px; height: 34px;
+  background-color: color-mix(in srgb, var(--eq-aksen, #13806B) 18%, #E7ECEA);
+}
+.eq-kerangka-isi .k-panel  { height: 150px; border-radius: 16px; }
+.eq-kerangka-isi .k-pendek { height: 110px; }
+.eq-kerangka-isi .k-baris  { height: 36px; }
+
+@media (min-width: 1024px) {
+  .eq-kerangka-isi .k-dua { grid-template-columns: repeat(4, 1fr); }
+}
+
+@keyframes eq-kerangka-kilau {
+  0%   { background-position: 140% 0; }
+  100% { background-position: -40% 0; }
+}
+
+.eq-kerangka-enter-active { transition: opacity .16s ease-out; }
+.eq-kerangka-leave-active { transition: opacity .12s ease-in; }
+.eq-kerangka-enter-from,
+.eq-kerangka-leave-to { opacity: 0; }
+
+[data-tema='gelap'] .eq-kerangka { background: #0D1417; }
+
+[data-tema='gelap'] .eq-kerangka-isi i,
+[data-tema='gelap'] .eq-kerangka-isi b {
+  background-color: color-mix(in srgb, var(--eq-aksen, #13806B) 14%, #1A2429);
+  background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / .07) 50%, transparent 80%);
+}
+
+[data-tema='gelap'] .eq-kerangka-isi .k-kartu b {
+  background-color: color-mix(in srgb, var(--eq-aksen, #13806B) 26%, #1A2429);
+}
+
 /* ── mode gelap ── */
 [data-tema='gelap'] .eq-muat-bilah { background: rgb(169 207 94 / .16); }
 
@@ -280,7 +452,9 @@ onBeforeUnmount(() => {
    kehilangan satu-satunya kabar bahwa situsnya sedang bekerja. */
 @media (prefers-reduced-motion: reduce) {
   .eq-muat-laju,
-  .eq-muat-putar {
+  .eq-muat-putar,
+  .eq-kerangka-isi i,
+  .eq-kerangka-isi b {
     animation: none;
   }
 

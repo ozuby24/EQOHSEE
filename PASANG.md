@@ -1,3 +1,29 @@
+# Update 57: tampilan memuat baru — layar pembuka merek hijau dan kerangka halaman
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi; hanya aset dan tampilan
+```
+Tanpa migrasi dan tanpa setelan `.env`. Update 56 dan sebelumnya tetap berlaku.
+
+Gabungan empat contoh yang disetujui pemilik (13 Des 2026):
+
+- **Layar pembuka** (`resources/views/bagian/pembuka.blade.php`): selama skrip
+  aplikasi belum tiba, layar tidak lagi putih kosong. Latar hijau gelap dengan
+  garis kontur tambang yang bergeser pelan, logo berdenyut di dalam cincin yang
+  berputar, wordmark EQOHSEE, bilah bergaris hijau, dan satu **tip K3** acak
+  (`App\Support\TipK3`, Indonesia/Inggris mengikuti bahasa halaman). Dibuang
+  begitu halaman pertama terpasang (`resources/js/pembuka.ts`). Muncul tertunda
+  150 md, jadi kunjungan ulang yang cepat tidak berkedip. Bila setelah 10 detik
+  masih memuat, muncul tautan *Muat ulang halaman*. Tanpa JavaScript tidak tampil.
+- **Kerangka halaman** (`Components/MuatBerjalan.vue`): pindah ke halaman lain
+  yang lebih dari 450 md menampilkan kerangka isi berkilau di kolom isi
+  (bilah samping dan bilah atas tetap). Muat ulang sebagian — pemilih perusahaan,
+  saringan, kotak cari — dan kiriman formulir tetap memakai keping *Memuat…*.
+- Bilah tipis di puncak dan putaran di keping *Memuat…* kini memakai hijau zaitun
+  merek di ujungnya.
+- `prefers-reduced-motion`: semua gerakan berhenti, tanda memuat tetap terlihat.
+
 # Update 56: akses modul per paket — gratis lewat iklan, Silver pilihan admin, Gold semua modul
 
 ```bash
