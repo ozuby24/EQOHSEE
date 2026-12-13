@@ -220,10 +220,10 @@ const tahapan = ['diajukan', 'tim_dibentuk', 'dinilai', 'berhasil', 'serah_terim
           </table>
         </Kartu>
         <Kartu judul="Geotagging tanaman" ket="Self-declare penilaian: 100% tanaman tergeotag tanpa duplikasi" ikon="map-pin" warna="ungu">
-          <form class="grid grid-cols-3 gap-2 items-end" @submit.prevent="simpanGeo">
+          <form class="grid grid-cols-2 sm:grid-cols-3 gap-2 items-end" @submit.prevent="simpanGeo">
             <label class="bk-l">Tergeotag<input v-model.number="fGeo.geotag_total" type="number" min="0" class="bk-i num"></label>
             <label class="bk-l">Duplikat<input v-model.number="fGeo.geotag_duplikat" type="number" min="0" class="bk-i num"></label>
-            <button class="eq-btn-lain" :disabled="fGeo.processing">Simpan</button>
+            <button class="eq-btn-lain col-span-2 sm:col-span-1" :disabled="fGeo.processing">Simpan</button>
           </form>
           <p class="text-[11.5px] text-stone-500 mt-2">Target {{ n(b.target_batang, 0) }} batang. Duplikasi geotag menahan proses penilaian di BPDAS.</p>
         </Kartu>

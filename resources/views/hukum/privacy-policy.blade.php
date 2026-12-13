@@ -241,6 +241,13 @@ Sign-in, registration, pricing, payment, print and data-entry pages and the Abou
 Editorial policy and Terms of service pages never show them.</p>
 @endif
 
+@if(\App\Support\Aplikasi\Unduhan::gerbang()['aktif'])
+<p>The <a href="/aplikasi">Android app download page</a> shows a short Monetag
+sponsor screen before the app file opens, for visitors who are not signed in and for
+free-plan accounts. That page carries no Google AdSense, and the sponsor link is
+optional.</p>
+@endif
+
 <ul>
   <li><strong>Google AdSense.</strong> Third-party vendors, including Google, use
       cookies to serve ads based on your prior visits to this website or other

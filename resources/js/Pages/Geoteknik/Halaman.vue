@@ -485,7 +485,7 @@ const arahTren: Record<string, string> = {
             </tbody>
           </table>
 
-          <form class="mt-3 grid grid-cols-4 gap-2" @submit.prevent="simpanInstrumen(l)">
+          <form class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2" @submit.prevent="simpanInstrumen(l)">
             <input v-model="instrumen.kode" type="text" placeholder="Kode alat" class="rounded-lg border-stone-200 text-[11px]" required>
             <select v-model="instrumen.jenis" class="rounded-lg border-stone-200 text-[11px]" aria-label="Jenis">
               <option v-for="j in props.opsi?.jenisInstrumen || []" :key="j" :value="j">{{ label(j) }}</option>

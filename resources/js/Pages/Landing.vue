@@ -67,7 +67,7 @@ const props = defineProps<{
     modulPaket?: number; aplikasi: Produk[];
   } | null;
   perangkat?: Perangkat[];
-  tautan: { masuk: string; katalog: string; pesan: string; privasi: string };
+  tautan: { masuk: string; katalog: string; pesan: string; privasi: string; aplikasi?: string | null };
   tahun: number;
 }>();
 
@@ -804,6 +804,12 @@ const WA = 'M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.2-.6L3.5 21l1.7-4.6A8.2 8.2
                 <div><b>Tetap jalan saat sinyal putus</b><small>Laporan bahaya dan P2H tersimpan di ponsel beserta fotonya, lalu terkirim sendiri begitu sinyal kembali — tidak ada yang terkirim dua kali. Modul lain tetap memerlukan jaringan.</small></div>
               </div>
             </div>
+            <!-- Update 54: tautan biasa, bukan <Link>: halaman unduhan dapat
+                 memasang tag sponsornya sendiri, dan itu menuntut dokumen baru. -->
+            <a v-if="tautan.aplikasi" :href="tautan.aplikasi" class="ld-panah-teks" style="margin-top:28px;margin-right:22px">
+              Unduh APK Android
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="PANAH" /></svg>
+            </a>
             <a href="#kontak" class="ld-panah-teks" style="margin-top:28px">
               Minta aplikasi untuk perusahaan Anda
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="PANAH" /></svg>

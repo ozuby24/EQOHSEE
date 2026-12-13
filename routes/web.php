@@ -220,6 +220,18 @@ Route::get('/hubungi-kami', [\App\Http\Controllers\PublikController::class, 'hub
 Route::get('/kebijakan-redaksi', [\App\Http\Controllers\PublikController::class, 'redaksi'])->name('publik.redaksi');
 Route::get('/syarat-layanan', [\App\Http\Controllers\PublikController::class, 'syarat'])->name('publik.syarat');
 
+/* ── Unduh aplikasi Android (PASANG Update 54) ──
+ *
+ * Terbuka tanpa masuk. Gerbang iklan Monetag sebelum unduhan diatur admin
+ * (mati secara bawaan); izin dan berkasnya diperiksa server, jadi alamat
+ * berkas tidak dapat dipakai melompati gerbang. Nama rutenya bersegmen
+ * `unduh`, yang tidak pernah memuat unit AdSense (Jaringan). */
+Route::get('/aplikasi', [\App\Http\Controllers\AplikasiController::class, 'unduh'])->name('aplikasi.unduh');
+Route::post('/aplikasi/izin', [\App\Http\Controllers\AplikasiController::class, 'izin'])
+    ->middleware('throttle:20,1')->name('aplikasi.unduh.izin');
+Route::get('/aplikasi/unduh', [\App\Http\Controllers\AplikasiController::class, 'berkas'])
+    ->middleware('throttle:20,1')->name('aplikasi.unduh.berkas');
+
 /* 'verified' dipasang di sini, bukan per rute: halaman yang lupa
    memakainya tidak menimbulkan galat apa pun — ia hanya diam-diam
    terbuka bagi akun yang emailnya belum terbukti dimiliki pendaftarnya.
@@ -2451,6 +2463,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('iklan/{kampanye}/aktif',     [\App\Http\Controllers\Admin\IklanController::class, 'aktif'])->whereNumber('kampanye')->name('iklan.aktif');
         Route::get('iklan/{kampanye}/laporan.csv', [\App\Http\Controllers\Admin\IklanController::class, 'laporan'])->whereNumber('kampanye')->name('iklan.laporan');
         Route::get('iklan/{kampanye}/prospek.csv', [\App\Http\Controllers\Admin\IklanController::class, 'prospek'])->whereNumber('kampanye')->name('iklan.prospek');
+
+        /* Unduh aplikasi (Update 54): berkas APK, keterangan rilis, gerbang iklan Monetag. */
+        Route::get('aplikasi',          [\App\Http\Controllers\Admin\AplikasiController::class, 'index'])->name('aplikasi');
+        Route::post('aplikasi',         [\App\Http\Controllers\Admin\AplikasiController::class, 'simpan'])->name('aplikasi.simpan');
+        Route::delete('aplikasi/berkas',[\App\Http\Controllers\Admin\AplikasiController::class, 'hapus'])->name('aplikasi.hapus');
 
         /* Akun demo (Update 52): tautan pendaftaran sekali pakai dan daftar prospeknya. */
         Route::get('demo',                    [\App\Http\Controllers\Admin\AkunDemoController::class, 'index'])->name('demo');

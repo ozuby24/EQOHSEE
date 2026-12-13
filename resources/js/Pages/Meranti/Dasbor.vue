@@ -139,7 +139,7 @@ const tglPendek = (v: string | null) => (v ? new Date(v + 'T00:00:00').toLocaleD
         </Kartu>
 
         <Kartu judul="Nursery 30 hari terakhir" ikon="leaf" warna="hijau" rapat>
-          <ul class="grid grid-cols-5 text-center">
+          <ul class="grid grid-cols-3 sm:grid-cols-5 text-center">
             <li v-for="mu in props.mutasi ?? []" :key="mu.kunci">
               <Link :href="`/meranti/${mu.slug}`" class="block px-1 py-3 md-mutasi">
                 <span class="block text-[18px] font-black num text-cam-ink">{{ n(mu.jumlah, 0) }}</span>

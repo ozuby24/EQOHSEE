@@ -1685,7 +1685,11 @@ main a{transition:color .16s}
 .eq-cari input::placeholder{color:var(--eq-redup,#9AA5B1)}
 .eq-cari input:focus{outline:none;border-color:var(--eq-aksen,#13806B);
   box-shadow:0 0 0 3px color-mix(in srgb,var(--eq-aksen) 13%,transparent)}
-@media (max-width:860px){.eq-cari{display:none}}
+@media (max-width:860px){.eq-cari{display:none}
+  /* Update 54: tanpa kotak cari tidak ada lagi yang mendorong tombol kanan
+     ke tepi — di tablet terbelah dan ponsel lebar sepertiga kanan bilah
+     atas kosong dan tombolnya menempel pada sapaan. */
+  .eq-topbar-aksi{margin-left:auto}}
 
 /* Ponsel sempit: sapaan boleh MENYUSUT, bukan mendorong chip akun keluar
    layar. Di 390 px bilah atas administrator (tema, lonceng, pemilih

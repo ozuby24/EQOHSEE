@@ -244,6 +244,13 @@ Halaman masuk, daftar, harga, pembayaran, cetak, formulir isian, Tentang, Hubung
 Kebijakan redaksi, dan Syarat layanan tidak pernah menampilkannya.</p>
 @endif
 
+@if(\App\Support\Aplikasi\Unduhan::gerbang()['aktif'])
+<p>Halaman <a href="/aplikasi">unduhan aplikasi Android</a> menampilkan tayangan
+sponsor Monetag sebelum berkas aplikasi terbuka bagi pengunjung yang belum masuk dan
+akun paket gratis. Halaman itu tidak memuat Google AdSense, dan tautan sponsornya
+boleh dilewati.</p>
+@endif
+
 <ul>
   <li><strong>Google AdSense.</strong> Pihak ketiga, termasuk Google, memakai kuki
       untuk menayangkan iklan berdasarkan kunjungan Anda sebelumnya ke situs ini atau

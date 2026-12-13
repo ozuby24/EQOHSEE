@@ -37,7 +37,7 @@ const maksTren = computed(() => Math.max(1, ...(props.tren?.deret ?? []).map((d:
       <a :href="props.kembali" class="text-[13px] text-white/70 underline">Keluar</a>
     </header>
 
-    <section v-if="panel === 0" class="grid grid-cols-4 gap-5">
+    <section v-if="panel === 0" class="grid grid-cols-2 lg:grid-cols-4 gap-5">
       <article v-for="k in props.kartu" :key="k.kode" class="rounded-2xl bg-white/5 p-6" :style="{ borderTop: `6px solid ${RAG[k.rag]?.garis ?? '#78716C'}` }">
         <p class="text-[16px] text-white/70">{{ k.label }}</p>
         <p class="text-[40px] font-bold leading-tight">{{ k.satuan === 'Rp' ? rp(k.nilai) : n(k.nilai, k.kode.includes('ton') ? 4 : 1) }} <span class="text-[18px] text-white/60">{{ k.satuan === 'Rp' ? '' : k.satuan }}</span></p>

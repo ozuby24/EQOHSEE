@@ -213,7 +213,7 @@ const warnaPompa: Record<string, string> = {
         <div class="rounded-2xl bg-white border border-stone-100 shadow-card p-5">
           <h3 class="font-bold text-[14px]">Kualitas air</h3>
           <p class="text-[11px] text-stone-400 mt-1">Rata-rata {{ props.mutu?.sampel || 0 }} sampel pada periode ini.</p>
-          <div class="grid grid-cols-4 gap-3 mt-4 text-center">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-center">
             <div v-for="q in [
               { l: 'pH', v: props.mutu?.ph, s: '' },
               { l: 'TSS', v: props.mutu?.tss, s: 'mg/L' },

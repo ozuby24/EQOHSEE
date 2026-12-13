@@ -69,7 +69,7 @@ const predikat: Record<string, string> = { baik: 'pr-hijau', sedang: 'pr-kuning'
           </div>
           <span class="pr-pil shrink-0" :class="WAKTU[p.waktu]?.kelas">{{ WAKTU[p.waktu]?.pendek }}</span>
         </div>
-        <div class="grid grid-cols-4 gap-2 mt-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
           <div class="kw-angka"><span>Kewajiban</span><b class="num">{{ n(p.kewajiban, 0) }}</b><small>ha</small></div>
           <div class="kw-angka"><span>Ditetapkan</span><b class="num">{{ n(p.ditetapkan_pct, 0) }}%</b><small>{{ n(p.ditetapkan, 0) }} ha</small></div>
           <div class="kw-angka"><span>Ditanam</span><b class="num">{{ n(p.ditanam_pct, 0) }}%</b><small>{{ n(p.ditanam, 0) }} ha</small></div>
