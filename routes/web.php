@@ -42,7 +42,7 @@ use App\Http\Controllers\{
 };
 use App\Http\Controllers\{CourseContentController, DocumentController, EvaluasiTemuanController, HazardController,
     HazardExportController, InspectionController, InspectionTemplateController,
-    BlastingController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, PermitPapanController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
+    BlastingController, BlastingGudangController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, PermitPapanController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
     TpkkpController, TpkkpLanjutController};
 use App\Http\Controllers\{BantuanController, BerkasController, ChatController, TemuanController};
 use App\Http\Controllers\Admin\{AiController, CompanyController, KeamananController, PemilikController, PengingatController, SystemController, UserController};
@@ -2100,6 +2100,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('titik',    [BlastingController::class, 'titik'])->name('titik');
         Route::get('getaran',  [BlastingController::class, 'getaran'])->name('getaran');
         Route::get('cetak',    [BlastingController::class, 'cetak'])->name('cetak');
+
+        /* Update 70 — juru ledak (KIM) dan gudang bahan peledak. */
+        Route::get('juru',             [BlastingGudangController::class, 'juru'])->name('juru');
+        Route::post('juru',            [BlastingGudangController::class, 'simpanJuru'])->name('juru.simpan');
+        Route::put('juru/{juru}',      [BlastingGudangController::class, 'ubahJuru'])->whereNumber('juru')->name('juru.ubah');
+        Route::delete('juru/{juru}',   [BlastingGudangController::class, 'hapusJuru'])->whereNumber('juru')->name('juru.hapus');
+        Route::get('gudang',           [BlastingGudangController::class, 'gudang'])->name('gudang');
+        Route::post('gudang',          [BlastingGudangController::class, 'simpanGudang'])->name('gudang.simpan');
+        Route::put('gudang/{gudang}',  [BlastingGudangController::class, 'ubahGudang'])->whereNumber('gudang')->name('gudang.ubah');
+        Route::post('barang',          [BlastingGudangController::class, 'simpanBarang'])->name('barang.simpan');
+        Route::post('mutasi',          [BlastingGudangController::class, 'simpanMutasi'])->name('mutasi.simpan');
+        Route::delete('mutasi/{mutasi}', [BlastingGudangController::class, 'hapusMutasi'])->whereNumber('mutasi')->name('mutasi.hapus');
+        Route::post('opname',          [BlastingGudangController::class, 'simpanOpname'])->name('opname.simpan');
 
         Route::post('titik',           [BlastingController::class, 'simpanTitik'])->name('titik.simpan');
         Route::delete('titik/{titik}', [BlastingController::class, 'hapusTitik'])->middleware('can:admin')->name('titik.hapus');

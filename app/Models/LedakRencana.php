@@ -31,7 +31,7 @@ class LedakRencana extends Model
     public const POLA = ['selang-seling', 'persegi'];
 
     protected $fillable = [
-        'company_id', 'user_id', 'kode', 'lokasi', 'tanggal_rencana', 'jenis_batuan',
+        'company_id', 'user_id', 'ledak_juru_id', 'kode', 'lokasi', 'tanggal_rencana', 'jenis_batuan',
         'faktor_batuan', 'diameter_lubang_mm', 'burden_m', 'spasi_m', 'kedalaman_m',
         'subdrill_m', 'stemming_m', 'tinggi_jenjang_m', 'jumlah_lubang', 'pola',
         'bahan_peledak', 'kekuatan_relatif', 'isi_per_lubang_kg', 'isi_per_tunda_kg',
@@ -61,6 +61,7 @@ class LedakRencana extends Model
     public function company(): BelongsTo { return $this->belongsTo(Company::class); }
     public function hasil(): HasOne      { return $this->hasOne(LedakHasil::class, 'ledak_rencana_id'); }
     public function ukur(): HasMany      { return $this->hasMany(LedakUkur::class, 'ledak_rencana_id'); }
+    public function juru(): BelongsTo    { return $this->belongsTo(LedakJuru::class, 'ledak_juru_id'); }
 
     /** Total bahan peledak seluruh peledakan, kg. */
     public function totalBahanPeledak(): float
@@ -161,6 +162,9 @@ class LedakRencana extends Model
             'tanggal' => $this->tanggal_rencana?->toDateString(),
             'tanggalLabel' => $this->tanggal_rencana?->format('d M Y'),
             'jenis_batuan' => $this->jenis_batuan,
+            'juru' => $this->ledak_juru_id ? $this->juru?->nama : null,
+            'juruId' => $this->ledak_juru_id,
+            'juruBerlaku' => $this->ledak_juru_id ? (bool) $this->juru?->berlakuPada($this->tanggal_rencana) : null,
 
             'geometri' => [
                 'diameter' => $this->diameter_lubang_mm,

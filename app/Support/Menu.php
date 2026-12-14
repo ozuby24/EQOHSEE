@@ -960,6 +960,8 @@ final class Menu
         'Perencanaan' => [
           ['Dashboard Peledakan', 'peledakan.index',   'peledakan'],
           ['Rencana Peledakan',   'peledakan.rencana', 'peledakan/rencana*'],
+          ['Juru Ledak (KIM)',    'peledakan.juru',    'peledakan/juru*'],
+          ['Gudang Bahan Peledak', 'peledakan.gudang', 'peledakan/gudang*'],
         ],
         'Pemantauan' => [
           ['Titik Terlindung', 'peledakan.titik',   'peledakan/titik*'],

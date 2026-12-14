@@ -46,7 +46,7 @@ const untuk = (pola: string | undefined, id: number | string) => String(pola || 
 const sibuk = reactive<Record<number, boolean>>({});
 
 const rencana = useForm<any>({
-  company_id: '', kode: '', lokasi: '', tanggal_rencana: new Date().toISOString().slice(0, 10),
+  company_id: '', kode: '', ledak_juru_id: '', lokasi: '', tanggal_rencana: new Date().toISOString().slice(0, 10),
   jenis_batuan: '', faktor_batuan: 7, diameter_lubang_mm: 150, burden_m: 4, spasi_m: 5,
   kedalaman_m: 11, subdrill_m: 1, stemming_m: 3.2, tinggi_jenjang_m: 10,
   jumlah_lubang: 40, pola: 'selang-seling', bahan_peledak: 'ANFO', kekuatan_relatif: 100,
@@ -155,7 +155,7 @@ const warnaStatus: Record<string, string> = {
     </section>
 
     <nav class="flex flex-wrap gap-2">
-      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['rencana','Rencana',tautan.rencana],['titik','Titik Terlindung',tautan.titik],['getaran','Getaran',tautan.getaran]]"
+      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['rencana','Rencana',tautan.rencana],['titik','Titik Terlindung',tautan.titik],['getaran','Getaran',tautan.getaran],['juru','Juru Ledak',tautan.juru],['gudang','Gudang Handak',tautan.gudang]]"
             :key="i[0]" :href="i[2] as string" class="rounded-full px-4 py-2 text-[11px] font-bold"
             :class="props.mode === i[0] ? 'bg-cam-ink text-white' : 'bg-white text-stone-500 border border-stone-200'">{{ i[1] }}</Link>
       <a :href="tautan.cetak" class="ml-auto rounded-full px-4 py-2 text-[11px] font-bold bg-white text-cam-orange border border-cam-orange/40">Cetak laporan</a>
@@ -183,6 +183,7 @@ const warnaStatus: Record<string, string> = {
             <div>
               <b class="text-[14px]">{{ r.kode }}</b>
               <p class="text-[11px] text-stone-400">{{ r.lokasi || '—' }} · {{ r.tanggalLabel }}</p>
+              <p class="text-[11px]" :class="r.juru && !r.juruBerlaku ? 'text-red-600 font-bold' : 'text-stone-500'">Juru ledak: {{ r.juru || '—' }}<template v-if="r.juru && !r.juruBerlaku"> (KIM tidak berlaku)</template></p>
             </div>
             <span class="rounded-full px-2 py-0.5 text-[10px] font-bold" :class="warnaStatus[r.status]">{{ r.statusLabel }}</span>
           </div>
@@ -246,6 +247,14 @@ const warnaStatus: Record<string, string> = {
             <input v-model="rencana.tanggal_rencana" type="date" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]" required></label>
           <label class="text-[11px] font-bold text-stone-500">Jenis batuan
             <input v-model="rencana.jenis_batuan" type="text" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]"></label>
+          <label class="text-[11px] font-bold text-stone-500 md:col-span-2">Juru ledak (KIM)
+            <select v-model="rencana.ledak_juru_id" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]">
+              <option value="">— belum ditunjuk —</option>
+              <option v-for="j in props.opsi?.juru || []" :key="j.id" :value="j.id">{{ j.nama }}{{ j.berlaku ? '' : ' (KIM tidak berlaku)' }}</option>
+            </select></label>
+          <p v-if="!(props.opsi?.juru || []).length" class="md:col-span-2 self-end text-[11px] text-stone-400">
+            Belum ada juru ledak terdaftar. Daftarkan di <Link :href="tautan.juru" class="font-bold text-cam-orange-dark">Juru Ledak (KIM)</Link>; sejak itu rencana hanya disetujui bila juru ledaknya ditunjuk dan KIM-nya berlaku.
+          </p>
 
           <p class="md:col-span-4 text-[10px] font-bold uppercase tracking-wide text-stone-400 pt-1">Geometri</p>
           <label class="text-[11px] font-bold text-stone-500">Diameter lubang (mm)
