@@ -1,3 +1,17 @@
+# Update 61: halaman "Webhook aktif" bertampilan EQOHSEE
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Update 60 dan sebelumnya tetap berlaku.
+
+- Teks polos Update 60 diganti halaman bermerek (`resources/views/bayar/webhook-aktif.blade.php`):
+  latar hijau gelap dengan kontur, logo dan wordmark EQOHSEE, lencana **AKTIF** berdenyut,
+  nama gateway, alamat notifikasi, metode yang diterima, dan waktu diperiksa (WIB).
+- Tanpa JavaScript, tanpa akses basis data, tidak menyebut kunci gateway; `noindex`.
+- Notifikasi POST dari Midtrans/Xendit tidak berubah.
+
 # Update 55c: unggah APK di Admin tidak lagi ditolak "413 Request Entity Too Large"
 
 ```bash
