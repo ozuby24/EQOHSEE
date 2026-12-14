@@ -413,6 +413,26 @@ final class KopDokumen
                 'kode'  => 'OHSE-ERT.03',
                 'urut'  => 32,
 ],
+            /* Komite KP & P5M (Update 63). Urut 33–35. Susunan dan
+               program rapat mengisi dokumen SMKP No 13. */
+            'komite-susunan' => [
+                'jenis' => 'DOKUMEN',
+                'judul' => 'STRUKTUR DAN PROGRAM KOMITE KESELAMATAN PERTAMBANGAN',
+                'kode'  => 'OHSE-KKP.01',
+                'urut'  => 33,
+],
+            'komite-notulen' => [
+                'jenis' => 'FORM & CHECKLIST',
+                'judul' => 'NOTULEN RAPAT KOMITE KESELAMATAN PERTAMBANGAN',
+                'kode'  => 'OHSE-KKP.02',
+                'urut'  => 34,
+],
+            'komite-p5m' => [
+                'jenis' => 'LAPORAN',
+                'judul' => 'REKAP PELAKSANAAN P5M',
+                'kode'  => 'OHSE-KKP.03',
+                'urut'  => 35,
+],
         ];
     }
 

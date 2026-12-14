@@ -176,6 +176,11 @@ class Modules
              'ket'  => 'Skenario keadaan darurat, Tim Tanggap Darurat dan sertifikatnya, sarana darurat dengan checklist per jenis, program dan laporan latihan dengan pengukur waktu evakuasi, serta kontak darurat.',
              'ikon' => 'M12 2.5 3.5 6v5.6c0 5 3.6 9.3 8.5 10.4 4.9-1.1 8.5-5.4 8.5-10.4V6zM12 7.5v6M12 16.2v.3'],
 
+            ['nama' => 'Komite KP & P5M', 'status' => 'aktif', 'pilar' => 'safety',
+             'rute' => 'komite.index',
+             'ket'  => 'Susunan Komite Keselamatan Pertambangan, program rapat, notulen dengan keputusan yang menjadi tindak lanjut, P5M harian per regu dari ponsel, dan pustaka topik P5M.',
+             'ikon' => 'M3.5 19.5c0-2.8 2.2-4.5 5-4.5s5 1.7 5 4.5M8.5 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM15 6.5h5.5M15 10h5.5M15 13.5h3.5'],
+
             ['nama' => 'Rehabilitasi DAS', 'status' => 'aktif', 'pilar' => 'environment',
              'rute' => 'rdas.index',
              'ket'  => 'Kewajiban Rehab DAS pemegang PPKH: penetapan lokasi, RKP, P0–P2, Petak Ukur persen tumbuh, peta petak, penilaian keberhasilan, BAST bertahap, laporan semesteran, dan sanksi.',
@@ -314,6 +319,7 @@ class Modules
         'ISO & Dokumen'                          => 'dokumen',
         'Studio Dokumen'                         => 'studio',
         'Tanggap Darurat'                        => 'darurat',
+        'Komite KP & P5M'                        => 'komite',
     ];
 
     /** Kunci modul untuk sebuah nama jualan, atau null bila belum dipetakan. */

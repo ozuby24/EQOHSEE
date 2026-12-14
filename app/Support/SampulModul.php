@@ -84,6 +84,7 @@ final class SampulModul
         'dokumen' => 'pelabuhan-senja',
         'studio'  => 'pelabuhan-muat',
         'darurat' => 'pit-panorama',
+        'komite'  => 'pelabuhan-senja',
         'admin'   => 'pelabuhan-senja',
     ];
 

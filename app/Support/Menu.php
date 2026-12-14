@@ -1079,6 +1079,26 @@ final class Menu
         ],
       ],
     ],
+    /* Komite KP & P5M (Update 63) — partisipasi pekerja: susunan komite,
+       rapat dan keputusannya, P5M harian per regu. */
+    'komite' => [
+      'label' => 'Komite KP & P5M',
+      'semboyan' => 'Every Voice Counts',
+      'kutipan' => 'Bahaya yang disampaikan di P5M pagi ini adalah kecelakaan yang tidak terjadi sore nanti.',
+      'icon'  => 'M3.5 19.5c0-2.8 2.2-4.5 5-4.5s5 1.7 5 4.5M8.5 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM15 6.5h5.5M15 10h5.5M15 13.5h3.5',
+      'groups' => [
+        'Pantau' => [
+          ['Dasbor Partisipasi',   'komite.index',    'komite'],
+          ['Riwayat P5M',          'komite.p5m',      'komite/p5m'],
+        ],
+        'Kegiatan' => [
+          ['Catat P5M',            'komite.p5m.baru', 'komite/p5m/baru'],
+          ['Program Rapat',        'komite.rapat',    'komite/rapat*'],
+          ['Susunan Komite',       'komite.anggota',  'komite/anggota*'],
+          ['Pustaka Topik P5M',    'komite.topik',    'komite/topik*'],
+        ],
+      ],
+    ],
     'geoteknik' => [
       'label' => 'Kestabilan Lereng',
       'semboyan' => 'Ground You Can Trust',
@@ -1332,6 +1352,7 @@ final class Menu
         [['perancah*'],                            'perancah'],
         [['pengangkatan*'],                        'angkat'],
         [['darurat', 'darurat/*'],                 'darurat'],
+        [['komite', 'komite/*'],                   'komite'],
         [['rehab-das*'],                           'rdas'],
         [['meranti*'],                             'meranti'],
         [['propertia*'],                           'propertia'],

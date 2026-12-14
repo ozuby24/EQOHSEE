@@ -253,6 +253,11 @@ class IkonPadat
         'darurat' => [
             ['d' => 'M12 1.6 3 5.4v6.2c0 5.5 3.8 10.2 9 11.4 5.2-1.2 9-5.9 9-11.4V5.4zM10.8 6.6h2.4v7.6h-2.4zM10.8 15.8h2.4v2.4h-2.4z', 'evenodd' => true],
         ],
+        /* Komite KP & P5M: dua orang dan baris notulen */
+        'komite' => [
+            ['d' => 'M8.5 5.2a3.3 3.3 0 1 1 0 6.6 3.3 3.3 0 0 1 0-6.6zM2.4 20.6c0-3.6 2.7-6 6.1-6s6.1 2.4 6.1 6z', 'evenodd' => false],
+            ['d' => 'M15.4 5.4h6.2v2.2h-6.2zM15.4 9.4h6.2v2.2h-6.2zM16.6 13.4h5v2.2h-5z', 'evenodd' => false],
+        ],
         /* ic-pembelian */
         'pembelian' => [
             ['d' => 'M2.6 2.6h2.7a1.6 1.6 0 0 1 1.6 1.3l.3 1.6h13a1.3 1.3 0 0 1 1.3 1.6l-1.7 6.5a2.2 2.2 0 0 1-2.1 1.6H9.5a2.2 2.2 0 0 1-2.2-1.8L5.2 5.4H2.6a1.4 1.4 0 0 1 0-2.8z', 'evenodd' => false],

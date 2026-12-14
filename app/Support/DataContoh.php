@@ -126,6 +126,7 @@ final class DataContoh
     use ContohMohis;
     use ContohStudio;
     use ContohDarurat;
+    use ContohKomite;
 
     /**
      * Tabel yang dibersihkan, anak lebih dulu daripada induknya.
@@ -135,6 +136,12 @@ final class DataContoh
      * terbuang, separuh tertinggal.
      */
     private const URUTAN_HAPUS = [
+        /* Komite KP & P5M: masukan dan hadir → P5M (merujuk regu HRIS dan
+           topik) → topik (merujuk dokumen Studio) → keputusan dan hadir →
+           rapat → anggota. Paling depan, karena P5M merujuk hr_regu. */
+        \App\Models\Komite\Masukan::class, \App\Models\Komite\P5mHadir::class, \App\Models\Komite\P5m::class,
+        \App\Models\Komite\Topik::class, \App\Models\Komite\Keputusan::class, \App\Models\Komite\Hadir::class,
+        \App\Models\Komite\Rapat::class, \App\Models\Komite\Anggota::class,
         /* Tanggap Darurat: temuan → latihan (merujuk skenario) → cek →
            anggota → regu → skenario (merujuk sarana titik kumpul dan
            dokumen Studio, karena itu sebelum Studio) → kontak → sarana. */
@@ -1203,6 +1210,7 @@ final class DataContoh
             'Crocolie'       => $this->crocolie(),
             'Studio Dokumen' => $this->studio(),
             'Tanggap Darurat' => $this->darurat(),
+            'Komite KP & P5M' => $this->komite(),
 
             /* MOHIS dua tahap mengapit OHSEC Statistik. Tahap pertama
                di sini: keputusan kelayakan dan PAK yang ditandatangani

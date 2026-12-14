@@ -1,3 +1,19 @@
+# Update 63: modul Komite KP & P5M
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_14_200001_komite_p5m` menambah delapan tabel (`komite_*`, `p5m`, `p5m_*`). Tanpa setelan `.env`. Pasang sesudah Update 62.
+
+- Menu baru **Komite KP & P5M** di pilar Safety (kunci paket `modul.komite`: Bronze baca dengan iklan, Silver penuh, Gold ke atas semua).
+- Susunan Komite Keselamatan Pertambangan dengan unsur, masa jabatan, dan SK. Cetak struktur dan program rapat (dokumen SMKP No 13).
+- Program rapat: buat 12 rapat rutin setahun sekali klik, atau jadwalkan rapat khusus. Notulen berisi daftar hadir, agenda, pembahasan, dan keputusan. Setiap keputusan wajib punya PIC dan target, dan langsung menjadi tindak lanjut. Rapat yang tidak kuorum ditandai.
+- Notulen diajukan notulis lalu disahkan ketua komite yang punya akun; notulis tidak dapat mengesahkan notulennya sendiri.
+- P5M dari ponsel: pilih regu HRIS dan daftar peserta terisi sendiri, pilih topik dari pustaka, catat masukan pekerja. Masukan yang perlu tindakan menjadi tindak lanjut; masukan bahaya punya tombol "Jadikan Hazard Report" yang membuka formulir Hazard Report dengan uraian terisi.
+- Kepatuhan P5M per regu per bulan dari roster HRIS (tanpa roster: Senin sampai Sabtu), dicetak sebagai rekap.
+- Pustaka topik: 24 topik bawaan EQOHSEE (dua per bulan) dan topik milik perusahaan yang dapat ditautkan ke dokumen Studio.
+
 # Update 62: modul Tanggap Darurat
 
 ```bash

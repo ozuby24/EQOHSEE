@@ -116,7 +116,7 @@ class Pillars
                 ],
                 'modul' => ['Hazard Report & Inspeksi', 'Safety Maturity Level', 'SMKP Audit',
                             'Pemantauan Perusahaan Jasa (PJP)', 'Scaffolding Management', 'Lifting & Rigging Management',
-                            'Tanggap Darurat'],
+                            'Tanggap Darurat', 'Komite KP & P5M'],
             ],
 
             'environment' => [
