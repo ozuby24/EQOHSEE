@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Geoteknik tahap B (Update 73): inspeksi visual lereng dan papan status
+ * Geoteknik tahap B (Update 74): inspeksi visual lereng dan papan status
  * lereng.
  *
  * Alat membaca satu titik; mata pengawas membaca seluruh muka lereng.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Inspeksi visual lereng (Update 73). Butir kritis yang bertemuan
+ * Inspeksi visual lereng (Update 74). Butir kritis yang bertemuan
  * (retakan di crest, longsoran kecil, tonjolan di kaki) langsung membuka
  * kejadian TARP waspada; temuan lain menjadi tindak lanjut.
  */

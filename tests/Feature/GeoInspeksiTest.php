@@ -10,7 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
- * Geoteknik tahap B (Update 73): inspeksi visual lereng dan papan status
+ * Geoteknik tahap B (Update 74): inspeksi visual lereng dan papan status
  * lereng.
  */
 class GeoInspeksiTest extends TestCase

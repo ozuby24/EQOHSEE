@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
-/** Papan status lereng untuk layar pit atau pos, dibuka tanpa masuk lewat token acak (Update 73). */
+/** Papan status lereng untuk layar pit atau pos, dibuka tanpa masuk lewat token acak (Update 74). */
 #[ScopedBy(MilikPerusahaan::class)]
 class GeoPapan extends Model
 {

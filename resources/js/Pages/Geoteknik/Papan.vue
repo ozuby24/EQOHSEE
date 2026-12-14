@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Kelola papan status lereng (Update 73): tiap papan punya alamat dan QR
+ * Kelola papan status lereng (Update 74): tiap papan punya alamat dan QR
  * sendiri untuk layar pit, pos, atau ruang kendali.
  */
 import { Head, Link, router, useForm } from '@inertiajs/vue3';

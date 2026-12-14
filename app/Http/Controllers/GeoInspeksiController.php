@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 /**
- * Geoteknik tahap B (Update 73): inspeksi visual lereng dan papan status
+ * Geoteknik tahap B (Update 74): inspeksi visual lereng dan papan status
  * lereng ber-QR.
  */
 class GeoInspeksiController extends Controller

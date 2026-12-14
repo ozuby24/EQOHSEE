@@ -88,7 +88,7 @@ Route::get('cek-izin/{token}', [\App\Http\Controllers\PermitPapanController::cla
     ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('izin-publik.cek');
 Route::get('papan-izin/{token}', [\App\Http\Controllers\PermitPapanController::class, 'papanPublik'])
     ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('izin-publik.papan');
-/* Geoteknik (Update 73): papan status lereng untuk layar pit, tanpa masuk. */
+/* Geoteknik (Update 74): papan status lereng untuk layar pit, tanpa masuk. */
 Route::get('papan-lereng/{token}', [\App\Http\Controllers\GeoInspeksiController::class, 'papanPublik'])
     ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('lereng-publik.papan');
 Route::get('verifikasi-lingkungan/{kode}', [\App\Http\Controllers\SertifikatLingkunganController::class, 'verifikasi'])
@@ -2288,7 +2288,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('tarp/{kejadian}/zona',         [\App\Http\Controllers\GeoTarpController::class, 'zona'])->whereNumber('kejadian')->name('tarp.zona');
         Route::post('tarp/{kejadian}/selesai',      [\App\Http\Controllers\GeoTarpController::class, 'selesai'])->whereNumber('kejadian')->name('tarp.selesai');
 
-        /* Update 73 — inspeksi visual lereng dan papan status lereng. */
+        /* Update 74 — inspeksi visual lereng dan papan status lereng. */
         Route::get('inspeksi',          [\App\Http\Controllers\GeoInspeksiController::class, 'index'])->name('inspeksi');
         Route::post('inspeksi',         [\App\Http\Controllers\GeoInspeksiController::class, 'simpan'])->name('inspeksi.simpan');
         Route::get('papan',             [\App\Http\Controllers\GeoInspeksiController::class, 'papan'])->name('papan');
@@ -2807,6 +2807,38 @@ Route::middleware(['auth', 'verified'])->group(function () {
            bertuan — akibat yang disengaja dari migrasi tanpa backfill. */
         Route::get('pemilik',           [PemilikController::class,'index'])->name('pemilik');
         Route::post('pemilik/tetapkan', [PemilikController::class,'tetapkan'])->name('pemilik.tetapkan');
+
+        /* Backup Data (Update 73). Unduh arsip dan menghubungkan Google
+           Drive menuntut sandi akun diketik ulang (password.confirm);
+           perubahan pengaturan menuntut sandi akun di formulirnya.
+           Restore sengaja TIDAK ada di sini: hanya artisan di server. */
+        Route::prefix('backup')->name('backup')->group(function () {
+            $B = \App\Http\Controllers\Admin\BackupController::class;
+            Route::get('/',                         [$B, 'index']);
+            Route::post('jalankan',                 [$B, 'jalankan'])->middleware('throttle:3,60')->name('.jalankan');
+            Route::get('pengaturan',                [$B, 'pengaturan'])->name('.pengaturan');
+            Route::put('pengaturan',                [$B, 'simpanPengaturan'])->middleware('throttle:20,1')->name('.pengaturan.simpan');
+            Route::put('jadwal',                    [$B, 'simpanJadwal'])->name('.jadwal.simpan');
+            Route::post('tujuan',                   [$B, 'simpanTujuan'])->name('.tujuan.buat');
+            Route::put('tujuan/{tujuan}',           [$B, 'simpanTujuan'])->whereNumber('tujuan')->name('.tujuan.simpan');
+            Route::post('tujuan/{tujuan}/uji',      [$B, 'ujiTujuan'])->whereNumber('tujuan')->middleware('throttle:10,1')->name('.tujuan.uji');
+            Route::delete('tujuan/{tujuan}',        [$B, 'hapusTujuan'])->whereNumber('tujuan')->name('.tujuan.hapus');
+            Route::get('{jalan}',                   [$B, 'rinci'])->name('.rinci');
+            Route::get('{jalan}/status',            [$B, 'status'])->name('.status');
+            Route::get('{jalan}/unduh',             [$B, 'unduh'])->middleware('password.confirm')->name('.unduh');
+            Route::patch('{jalan}/simpan',          [$B, 'simpanPermanen'])->name('.simpan');
+            Route::delete('{jalan}',                [$B, 'hapus'])->name('.hapus');
+        });
+    });
+
+    /* ---- Backup Data: sambungan OAuth Google Drive (Update 73) ----
+       Di luar nama rute `admin.*` karena bukan halaman: yang satu
+       mengalihkan ke Google, yang lain menerima kembaliannya. Gerbangnya
+       tetap admin, dan menghubungkan menuntut sandi akun diketik ulang. */
+    Route::middleware('can:admin')->prefix('admin/backup/google')->name('backup.google.')->group(function () {
+        Route::get('hubungkan', [\App\Http\Controllers\Admin\BackupController::class, 'googleHubungkan'])
+            ->middleware('password.confirm')->name('hubungkan');
+        Route::get('kembali',   [\App\Http\Controllers\Admin\BackupController::class, 'googleKembali'])->name('kembali');
     });
 
     /* ---- Perangkat saya ----

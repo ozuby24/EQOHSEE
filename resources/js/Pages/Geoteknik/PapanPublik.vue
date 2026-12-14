@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Papan status lereng untuk layar pit (Update 73), tanpa masuk. Memuat
+ * Papan status lereng untuk layar pit (Update 74), tanpa masuk. Memuat
  * ulang tiap menit; lereng dengan tingkat tertinggi di atas.
  */
 import { Head, router } from '@inertiajs/vue3';

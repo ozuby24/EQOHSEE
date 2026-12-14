@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Inspeksi visual satu lereng (Update 73). */
+/** Inspeksi visual satu lereng (Update 74). */
 #[ScopedBy(MilikPerusahaan::class)]
 class GeoInspeksi extends Model
 {

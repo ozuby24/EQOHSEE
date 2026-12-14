@@ -214,6 +214,7 @@ final class IkonNav
         'kata sandi' => 'kunci', 'dua langkah' => 'perisai', 'perangkat saya' => 'jari',
         'pemilik' => 'orang', 'kupon' => 'tag', 'kotak bantuan' => 'obrolan', 'unduh aplikasi' => 'kotak',
         'diagnosa' => 'gelombang', 'keamanan' => 'perisai', 'integrasi ai' => 'radar',
+        'backup data' => 'riwayat', 'pengaturan backup' => 'riwayat',
 
         // MOHIS: tiap butir bilah kesehatan kerja bersiluet sendiri.
         'kohort' => 'orang', 'data pekerja' => 'orang', 'antrean tindak' => 'jam', 'diagnosis pak' => 'kesehatan',

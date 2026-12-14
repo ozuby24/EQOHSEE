@@ -28,7 +28,7 @@ final class Tarp
         'manual' => 'Dinaikkan manual',
     ];
 
-    /* ═══════════ inspeksi visual (Update 73) ═══════════ */
+    /* ═══════════ inspeksi visual (Update 74) ═══════════ */
 
     /** Butir inspeksi visual lereng. Butir kritis yang bertemuan langsung membuka kejadian TARP waspada. */
     public const BUTIR_INSPEKSI = [

@@ -4558,7 +4558,7 @@ final class DataContoh
             ])->saveQuietly();
         }
 
-        // Update 73: inspeksi visual dan papan status lereng.
+        // Update 74: inspeksi visual dan papan status lereng.
         foreach ([[30, []], [6, ['retakan-muka' => 'temuan', 'rembesan' => 'temuan']]] as [$jamLalu, $ubah]) {
             $jawaban = array_merge(array_fill_keys(array_keys(\App\Support\Tarp::BUTIR_INSPEKSI), 'baik'), $ubah);
             $this->baru(GeoInspeksi::class, [

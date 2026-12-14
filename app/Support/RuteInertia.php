@@ -459,6 +459,8 @@ final class RuteInertia
         'admin.iklan',
         'admin.aplikasi',
         'admin.akses-paket',
+        'admin.backup',
+        'admin.backup.pengaturan',
         'smkp.grup',
 
         /* Keselamatan Operasi */
