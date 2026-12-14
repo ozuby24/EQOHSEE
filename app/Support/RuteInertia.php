@@ -429,6 +429,7 @@ final class RuteInertia
         'geoteknik.bacaan',
         'geoteknik.lereng',
         'geoteknik.cetak',
+        'geoteknik.tarp',
 
         /* Mining Engineering Hub */
         'meh.index',

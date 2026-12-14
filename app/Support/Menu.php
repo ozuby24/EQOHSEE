@@ -1131,6 +1131,7 @@ final class Menu
           ['Dashboard Lereng', 'geoteknik.index',  'geoteknik'],
           ['Pembacaan Alat',   'geoteknik.bacaan', 'geoteknik/bacaan*'],
           ['Lereng & Instrumen','geoteknik.lereng','geoteknik/lereng*'],
+          ['TARP Lereng',      'geoteknik.tarp',   'geoteknik/tarp*'],
         ],
         'Data' => [
           ['Laporan Geoteknik', 'geoteknik.cetak', 'geoteknik/cetak'],
