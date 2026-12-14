@@ -1,3 +1,24 @@
+# Update 65: Tanggap Darurat tahap B, aktivasi darurat dan ECC
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_14_400001_darurat_aktivasi` menambah empat tabel (`darurat_aktivasi`, `darurat_aktivasi_log`, `darurat_dispatch`, `darurat_korban`). Tanpa setelan `.env`. Pasang sesudah Update 64.
+
+- Grup menu baru **Respon** di modul Tanggap Darurat: Aktivasi & ECC, Panduan Medis.
+- **Aktivasi darurat** dari laporan ETHANE (lokasi, jenis kejadian, bahaya, akses, jumlah korban, kebutuhan), dengan kilometer, tingkat, pelapor, dan kanal laporan. Nomor berurut ERA/tahun/nnn; aktivasi yang dicentang simulasi bernomor SIM/tahun/nnn, tidak dihitung di statistik, dan dapat dihapus.
+- **Layar ECC** per aktivasi: jam berjalan, jam lapor, dispatch, tiba, terkendali, dan ditutup, serta naskah radio ETHANE yang dapat disalin. Zona ditentukan dari kilometer; rekomendasi menyebut Pos FAR dan PIC zona, personel yang siaga pada shift ini di zona itu, sarana respon beserta kesiapannya, dan faskes rujukan dari yang terdekat dengan menit tempuhnya.
+- **Pengerahan** regu, sarana, kontraktor mitra, atau bantuan luar dengan jam berangkat, tiba, dan kembali dicatat satu tekan. Jam tiba pertama menjadi waktu respon.
+- **Korban** dengan triase P1 sampai P4, kesadaran AVPU, kondisi medis, keluhan, tindakan, dan faskes tujuan. Jam penanganan, berangkat, dan tiba di faskes terisi dari perubahan status, sekali saja. Korban P1 dan P2 yang belum ditangani ditandai di atas layar. Usulan faskes mengikuti triase (berat atau ringan).
+- **Log ECC** berurut waktu; pengerahan, korban, eskalasi tingkat, dan perubahan status tercatat otomatis, catatan petugas dapat ditambah dengan jam mundur.
+- **Penutupan**: ditolak selama masih ada korban di lokasi. Unit yang belum kembali ditandai kembali. Aktivasi nyata dapat diteruskan ke Investigasi sebagai insiden berstatus dilaporkan, berikut kronologi dari log dan daftar korbannya. Aktivasi yang ditutup terkunci.
+- Cetak **Laporan Aktivasi Keadaan Darurat** (OHSE-ERT.04): ETHANE, waktu respon, pengerahan, korban, log, dan penutupan.
+- **Panduan medis golden time**: kartu triase P1 sampai P4, 24 kondisi darurat dengan golden time, tindakan awal, dan catatannya (dapat disaring per prioritas dan dicari), alur respon lima tahap, ETHANE, kriteria rujukan, dan AVPU. Isinya panduan umum pertolongan pertama; tindakan sesuai kompetensi dan protokol medis perusahaan.
+- Dasbor: keadaan darurat yang sedang berjalan tampil paling atas, ditambah jumlah aktivasi nyata tahun ini, rata-rata waktu respon, dan korban per triase.
+- Data contoh: satu aktivasi nyata yang sudah ditutup dan satu simulasi yang sedang berjalan, dengan nama rekaan.
+- Tahap berikutnya: bank soal dan ujian ERT, halaman QR publik, dan dasbor lengkap.
+
 # Update 64: Tanggap Darurat tahap A, organisasi ERT
 
 ```bash

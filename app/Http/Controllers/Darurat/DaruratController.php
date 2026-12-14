@@ -9,7 +9,7 @@ use App\Models\Miners\Pekerja;
 use App\Models\Studio\Dokumen as StudioDokumen;
 use App\Models\TindakLanjut;
 use App\Support\{Ai, KopDokumen, KreditAi, Perusahaan};
-use App\Support\Darurat\{Katalog, Kesiapan};
+use App\Support\Darurat\{Katalog, Kesiapan, Respon};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -70,11 +70,13 @@ class DaruratController extends Controller
             'latihan'  => $berikut,
             'tindakLanjut' => $tl,
             'organisasi' => $this->ringkasOrganisasi($kini),
+            'aktivasi' => Respon::ringkas($kini),
             'tautan'   => [
                 'skenario' => route('darurat.skenario'), 'tim' => route('darurat.tim'), 'sarana' => route('darurat.sarana'),
                 'latihan' => route('darurat.latihan'), 'kontak' => route('darurat.kontak'), 'ert' => route('darurat.ert.cetak'),
                 'struktur' => route('darurat.struktur'), 'roster' => route('darurat.roster'), 'zona' => route('darurat.zona'),
                 'kompetensi' => route('darurat.kompetensi'), 'peralatan' => route('darurat.sarana', ['kelompok' => 'peralatan']),
+                'aktivasi' => route('darurat.aktivasi'), 'medis' => route('darurat.medis'),
             ],
         ]);
     }

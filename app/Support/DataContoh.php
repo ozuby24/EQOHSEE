@@ -148,6 +148,10 @@ final class DataContoh
         /* Organisasi ERT (Update 64): peserta → kompetensi → pelatihan →
            roster → jarak → jabatan lebih dulu, karena semuanya merujuk
            anggota, kontak, atau mitra; zona dan mitra paling akhir. */
+        /* Aktivasi (Update 65): korban, pengerahan, log, lalu aktivasinya,
+           sebelum semua yang dirujuknya. */
+        \App\Models\Darurat\Korban::class, \App\Models\Darurat\Pengerahan::class, \App\Models\Darurat\LogEcc::class,
+        \App\Models\Darurat\Aktivasi::class,
         \App\Models\Darurat\Peserta::class, \App\Models\Darurat\Kompetensi::class, \App\Models\Darurat\Pelatihan::class,
         \App\Models\Darurat\Roster::class, \App\Models\Darurat\Jarak::class, \App\Models\Darurat\Posisi::class,
         \App\Models\Darurat\Temuan::class, \App\Models\Darurat\Latihan::class, \App\Models\Darurat\Cek::class,

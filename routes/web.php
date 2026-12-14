@@ -1615,6 +1615,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('pelatihan',                         [$E, 'pelatihanSimpan'])->name('pelatihan.simpan');
         Route::post('pelatihan/{pelatihan}/hasil',       [$E, 'pelatihanHasil'])->whereNumber('pelatihan')->name('pelatihan.hasil');
         Route::delete('pelatihan/{pelatihan}',           [$E, 'pelatihanHapus'])->whereNumber('pelatihan')->name('pelatihan.hapus');
+
+        /* Update 65: aktivasi darurat, layar ECC, korban, panduan medis. */
+        $A = \App\Http\Controllers\Darurat\AktivasiController::class;
+        Route::get('aktivasi',                           [$A, 'index'])->name('aktivasi');
+        Route::post('aktivasi',                          [$A, 'simpan'])->name('aktivasi.simpan');
+        Route::get('aktivasi/{aktivasi}',                [$A, 'ecc'])->whereNumber('aktivasi')->name('aktivasi.ecc');
+        Route::put('aktivasi/{aktivasi}',                [$A, 'ubah'])->whereNumber('aktivasi')->name('aktivasi.ubah');
+        Route::delete('aktivasi/{aktivasi}',             [$A, 'hapus'])->whereNumber('aktivasi')->name('aktivasi.hapus');
+        Route::post('aktivasi/{aktivasi}/log',           [$A, 'log'])->whereNumber('aktivasi')->name('aktivasi.log');
+        Route::post('aktivasi/{aktivasi}/terkendali',    [$A, 'terkendali'])->whereNumber('aktivasi')->name('aktivasi.terkendali');
+        Route::post('aktivasi/{aktivasi}/tutup',         [$A, 'tutup'])->whereNumber('aktivasi')->name('aktivasi.tutup');
+        Route::get('aktivasi/{aktivasi}/cetak',          [$A, 'cetak'])->whereNumber('aktivasi')->name('aktivasi.cetak');
+        Route::post('aktivasi/{aktivasi}/pengerahan',    [$A, 'pengerahanSimpan'])->whereNumber('aktivasi')->name('pengerahan.simpan');
+        Route::post('pengerahan/{pengerahan}/{titik}',   [$A, 'pengerahanWaktu'])->whereNumber('pengerahan')->whereIn('titik', ['tiba', 'kembali'])->name('pengerahan.waktu');
+        Route::delete('pengerahan/{pengerahan}',         [$A, 'pengerahanHapus'])->whereNumber('pengerahan')->name('pengerahan.hapus');
+        Route::post('aktivasi/{aktivasi}/korban',        [$A, 'korbanSimpan'])->whereNumber('aktivasi')->name('korban.simpan');
+        Route::put('korban/{korban}',                    [$A, 'korbanUbah'])->whereNumber('korban')->name('korban.ubah');
+        Route::delete('korban/{korban}',                 [$A, 'korbanHapus'])->whereNumber('korban')->name('korban.hapus');
+        Route::get('medis',                              [$A, 'medis'])->name('medis');
     });
 
     /* ================= Komite KP & P5M (Update 63) =================

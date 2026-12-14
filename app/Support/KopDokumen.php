@@ -433,6 +433,14 @@ final class KopDokumen
                 'kode'  => 'OHSE-KKP.03',
                 'urut'  => 35,
 ],
+            /* Tanggap Darurat tahap B (Update 65). Laporan kejadian dari
+               layar ECC: laporan ETHANE, pengerahan, korban, dan log. */
+            'darurat-aktivasi' => [
+                'jenis' => 'LAPORAN',
+                'judul' => 'LAPORAN AKTIVASI KEADAAN DARURAT',
+                'kode'  => 'OHSE-ERT.04',
+                'urut'  => 36,
+],
         ];
     }
 
