@@ -1,10 +1,10 @@
-# Update 70: modul Backup Data (ZIP terenkripsi, Google Drive, dashboard pemantauan)
+# Update 71: modul Backup Data (ZIP terenkripsi, Google Drive, dashboard pemantauan)
 
 ```bash
 # Di VPS, dari /var/www/EQOHSEE
 bash deploy/deploy.sh          # migrasi baru dan build ulang aset
 ```
-Migrasi `2026_12_16_100001_backup_data` menambah empat tabel (`backup_jalan`, `backup_tujuan`, `backup_salinan`, `backup_jadwal`) beserta bawaannya: tujuan Lokal VPS, jadwal penuh harian 01:30 dan basis data tiap 6 jam (zona `Waktu::zona()`). Menu baru: **Administrasi > Sistem & Keamanan > Backup Data**.
+Migrasi `2026_12_16_900001_backup_data` menambah empat tabel (`backup_jalan`, `backup_tujuan`, `backup_salinan`, `backup_jadwal`) beserta bawaannya: tujuan Lokal VPS, jadwal penuh harian 01:30 dan basis data tiap 6 jam (zona `Waktu::zona()`). Menu baru: **Administrasi > Sistem & Keamanan > Backup Data**.
 
 **Langkah sesudah deploy (wajib, sekali):**
 
@@ -46,6 +46,22 @@ Migrasi `2026_12_16_100001_backup_data` menambah empat tabel (`backup_jalan`, `b
 **deploy.sh** kini juga menjalankan `backup:jalankan --profil=db --pemicu=deploy` sebelum migrasi (dump lama di `storage/backup-otomatis` tetap ada). Langkah ini diam bila sandi arsip belum diatur dan tidak menghentikan deploy bila gagal.
 
 **Beda dari FSD:** salinan ke tiap tujuan dikirim berurutan di dalam satu proses (tiga percobaan per tujuan), tidak lewat job antrian terpisah, supaya backup berjalan tanpa `queue:work`. Unduh dan menghubungkan Drive dijaga konfirmasi ulang sandi akun (`password.confirm`); hak akses memakai gerbang admin yang sudah ada (belum ada peran super admin terpisah). Pecah volume, SFTP, dan notifikasi WhatsApp belum dibuat (fase 2).
+# Update 70: Peledakan tahap A, juru ledak (KIM) dan gudang bahan peledak
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_16_100001_peledakan_juru_gudang` menambah lima tabel (`ledak_jurus`, `ledak_gudangs`, `ledak_barangs`, `ledak_mutasis`, `ledak_opnames`) dan kolom `ledak_juru_id` pada `ledak_rencanas`. Tanpa setelan `.env`. Pasang sesudah Update 69.
+
+- **Juru Ledak (KIM)**: KTT atau admin mendaftarkan juru ledak dengan nomor Kartu Izin Meledakkan, kelas, perusahaan, penerbit, dan masa berlakunya. Selama daftar kosong, rencana peledakan disetujui seperti sebelumnya. Begitu satu juru ledak aktif terdaftar, mode ketat berlaku: rencana hanya disetujui bila juru ledaknya ditunjuk dan KIM-nya berlaku pada tanggal peledakan, dan bahan peledak hanya dikeluarkan kepada juru ledak dengan KIM berlaku. Form rencana kini memiliki pilihan juru ledak.
+- **Gudang Bahan Peledak**: daftar gudang (utama, sementara, MMU) dengan nomor izin, masa berlaku izin, dan kapasitas bahan peledak (kg) serta detonator; daftar jenis barang (bahan peledak, penguat, detonator, sumbu) dengan isi bersih per buah untuk penguat.
+- **Buku gudang**: penerimaan, pengeluaran untuk peledakan, pengembalian sisa, pemusnahan, dan koreksi. Stok dihitung dari mutasinya, tidak pernah disunting. Pengeluaran ditolak bila melebihi stok atau rencananya belum disetujui; pengembalian tidak boleh melebihi yang dikeluarkan untuk peledakan itu; penerimaan ditolak bila melebihi kapasitas atau izin gudang sudah habis. Koreksi dan pemusnahan wajib beralasan. Baris hanya dapat dihapus oleh KTT atau admin pada hari yang sama.
+- **Rekonsiliasi per peledakan**: bahan yang keluar dikurangi yang kembali dibandingkan dengan isi rencana, dan detonator dibandingkan dengan jumlah lubang. Selisih di atas 10% ditandai merah.
+- **Hitung fisik (stock opname)** dengan petugas dan saksi. Tidak mengubah buku; selisih langsung menjadi tindak lanjut prioritas tinggi.
+- Peringatan baru di dasbor peledakan dan halaman gudang: KIM habis atau segera habis, izin gudang habis atau segera habis, isi gudang melebihi kapasitas, dan selisih hitung fisik 90 hari terakhir.
+- Data contoh: dua juru ledak (satu KIM-nya segera habis), satu gudang dengan ANFO, booster, dan detonator, pengeluaran dan pengembalian untuk dua peledakan contoh, dan satu hitung fisik yang cocok. Semua nama rekaan.
+
 # Update 69: Izin Kerja tahap C, lembar izin ber-QR, cek izin publik, papan izin aktif, dan grafik dasbor
 
 ```bash

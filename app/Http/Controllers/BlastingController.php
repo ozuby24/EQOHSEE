@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Rules\DalamPerusahaan;
 
-use App\Models\{ActivityLog, Company, LedakHasil, LedakRencana, LedakTitik, LedakUkur, TindakLanjut};
+use App\Models\{ActivityLog, Company, LedakGudang, LedakHasil, LedakJuru, LedakOpname, LedakRencana, LedakTitik, LedakUkur, TindakLanjut};
 use App\Support\{Alur, KopDokumen, Peledakan, PeringatanPeledakan};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -66,6 +66,7 @@ class BlastingController extends Controller
         $data = $this->pemilik($request->validate([
             'company_id'         => ['nullable', 'exists:companies,id'],
             'kode'               => ['required', 'string', 'max:40'],
+            'ledak_juru_id'      => ['nullable', new DalamPerusahaan('ledak_jurus')],
             'lokasi'             => ['nullable', 'string', 'max:150'],
             'tanggal_rencana'    => ['required', 'date'],
             'jenis_batuan'       => ['nullable', 'string', 'max:100'],
@@ -132,6 +133,19 @@ class BlastingController extends Controller
 
     public function setujuiRencana(LedakRencana $rencana)
     {
+        // Update 70: begitu perusahaan mendaftarkan juru ledak, rencana
+        // hanya disetujui bila juru ledaknya ditunjuk dan KIM-nya masih
+        // berlaku pada tanggal peledakan.
+        if (LedakJuru::modeKetat()) {
+            $juru = $rencana->juru;
+            if (!$juru) {
+                return back()->withErrors(['alur' => "Rencana {$rencana->kode} belum menunjuk juru ledak."]);
+            }
+            if (!$juru->berlakuPada($rencana->tanggal_rencana?->copy()->startOfDay())) {
+                return back()->withErrors(['alur' => "KIM {$juru->nama} tidak berlaku pada tanggal peledakan {$rencana->tanggal_rencana?->toDateString()}."]);
+            }
+        }
+
         return $this->jalankan($rencana, fn () => $rencana->setujui(),
             'Setujui rencana peledakan', 'Rencana disetujui — peledakan boleh dilaksanakan.');
     }
@@ -327,7 +341,13 @@ class BlastingController extends Controller
 
             'ringkas' => $d['ringkas'],
             'tetapan' => $d['tetapan'],
-            'alerts'  => PeringatanPeledakan::susun($d['rencana'], $d['titik'], $d['ukur'], $d['tetapan']),
+            'alerts'  => array_merge(
+                PeringatanPeledakan::susun($d['rencana'], $d['titik'], $d['ukur'], $d['tetapan']),
+                BlastingGudangController::susunPeringatan(
+                    LedakGudang::query()->get(), LedakJuru::query()->get(),
+                    LedakOpname::query()->with(['gudang', 'barang'])->where('tanggal', '>=', now()->subDays(90)->toDateString())->get(),
+                ),
+            ),
 
             'rencana' => $d['rencana']->map(fn (LedakRencana $r) => $r->toView($d['tetapan']) + [
                 'getaran' => $r->perkiraanGetaran($d['titik'], $d['tetapan']),
@@ -355,6 +375,8 @@ class BlastingController extends Controller
                     'industri'   => Peledakan::PPV_INDUSTRI,
                 ],
                 'minKalibrasi' => Peledakan::MIN_TITIK_KALIBRASI,
+                'juru' => LedakJuru::query()->where('aktif', true)->orderBy('nama')->get()
+                    ->map(fn (LedakJuru $j) => ['id' => $j->id, 'nama' => $j->nama, 'berlaku' => $j->berlakuPada()])->values(),
             ],
 
             'tautan' => [
@@ -363,6 +385,8 @@ class BlastingController extends Controller
                 'titik'     => route('peledakan.titik'),
                 'getaran'   => route('peledakan.getaran'),
                 'cetak'     => route('peledakan.cetak'),
+                'juru'      => route('peledakan.juru'),
+                'gudang'    => route('peledakan.gudang'),
                 'titikSimpan'   => route('peledakan.titik.simpan'),
                 'titikHapus'    => route('peledakan.titik.hapus', ['titik' => '__ID__']),
                 'rencanaSimpan' => route('peledakan.rencana.simpan'),
@@ -384,7 +408,7 @@ class BlastingController extends Controller
 
     private function kumpulkan(Carbon $dari, Carbon $sampai): array
     {
-        $rencana = LedakRencana::with(['hasil', 'ukur.titik', 'ukur.rencana'])
+        $rencana = LedakRencana::with(['hasil', 'ukur.titik', 'ukur.rencana', 'juru'])
             ->whereBetween('tanggal_rencana', [$dari, $sampai])
             ->orderByDesc('tanggal_rencana')->get();
 

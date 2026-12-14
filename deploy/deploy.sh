@@ -562,11 +562,11 @@ ls -1t "$CADANGAN"/db-* 2>/dev/null | tail -n +11 | xargs -r rm -f
 echo "==> Clearing cached config"
 php artisan config:clear
 
-# Update 70: cadangan deploy juga tercatat di modul Backup Data (riwayat,
+# Update 71: cadangan deploy juga tercatat di modul Backup Data (riwayat,
 # dashboard, salinan ke Google Drive) bila modulnya sudah terpasang dan
 # sandi arsipnya sudah diatur. Dump di atas tetap pegangan utama; bila
 # langkah ini gagal, deploy TIDAK berhenti. Perintahnya sendiri diam bila
-# tabel backup belum ada (deploy pertama Update 70) atau sandi belum diatur.
+# tabel backup belum ada (deploy pertama Update 71) atau sandi belum diatur.
 echo "==> Backup Data: cadangan basis data sebelum migrasi"
 php artisan backup:jalankan --profil=db --pemicu=deploy \
     || echo "!!  backup:jalankan gagal; dump di $CADANGAN tetap ada."

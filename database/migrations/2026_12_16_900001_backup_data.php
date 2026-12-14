@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\{DB, Schema};
 
 /**
- * Modul Backup Data (Update 70).
+ * Modul Backup Data (Update 71).
  *
  *   - backup_jalan    satu baris per jalan backup (manual, terjadwal,
  *                     deploy, verifikasi): status, tahap, ukuran, SHA-256.

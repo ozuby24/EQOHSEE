@@ -211,7 +211,7 @@ final class Pengarsip
         menjalankan migrasi. File .env TIDAK ditimpa: isinya ditulis ke
         .env.dipulihkan untuk dibandingkan manual.
 
-        Panduan lengkap, termasuk VPS baru: PASANG.md, Update 70.
+        Panduan lengkap, termasuk VPS baru: PASANG.md, Update 71.
         TXT;
     }
 }

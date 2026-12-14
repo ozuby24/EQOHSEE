@@ -395,6 +395,8 @@ final class RuteInertia
         'peledakan.titik',
         'peledakan.getaran',
         'peledakan.cetak',
+        'peledakan.juru',
+        'peledakan.gudang',
 
         /* Dispatch & Pengangkutan */
         'angkutan.index',
