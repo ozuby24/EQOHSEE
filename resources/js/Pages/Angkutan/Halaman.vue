@@ -56,6 +56,7 @@ const regu = useForm<any>({
 const alat = useForm<any>({
   company_id: '', kode: '', nama: '', kelas: 'truk', tipe: '',
   kapasitas_ton: '', kapasitas_bucket_m3: '', faktor_isi: '', catatan: '',
+  lebar_m: '', diameter_roda_m: '', lebar_roda_m: '',
 });
 const muatan = useForm<any>({ company_id: '', angkut_alat_id: '', rit_ke: '', muatan_ton: '', waktu_timbang: '', sumber: 'Jembatan timbang' });
 const tindak = useForm<any>({ company_id: '', kode_pemicu: '', judul: '', prioritas: 'sedang', penanggung_jawab: '', target_selesai: '', uraian: '' });
@@ -71,7 +72,7 @@ function rentang() {
 }
 function simpanRegu() { regu.post(tautan.value.reguSimpan, { preserveScroll: true, onSuccess: () => regu.reset('kode', 'catatan') }); }
 async function hapusRegu(r: any) { if (await tanya(`Hapus catatan ${r.kode}?`)) router.delete(untuk(tautan.value.reguHapus, r.id), { preserveScroll: true }); }
-function simpanAlat() { alat.post(tautan.value.alatSimpan, { preserveScroll: true, onSuccess: () => alat.reset('kode', 'nama', 'tipe', 'catatan') }); }
+function simpanAlat() { alat.post(tautan.value.alatSimpan, { preserveScroll: true, onSuccess: () => alat.reset('kode', 'nama', 'tipe', 'catatan', 'lebar_m', 'diameter_roda_m', 'lebar_roda_m') }); }
 async function hapusAlat(a: any) { if (await tanya(`Hapus unit ${a.kode}?`)) router.delete(untuk(tautan.value.alatHapus, a.id), { preserveScroll: true }); }
 function simpanMuatan(r: any) { muatan.post(untuk(tautan.value.muatanSimpan, r.id), { preserveScroll: true, onSuccess: () => muatan.reset('rit_ke', 'muatan_ton') }); }
 async function hapusMuatan(m: any) {
@@ -161,7 +162,7 @@ const lebarBagian: Record<string, string> = {
     </section>
 
     <nav class="flex flex-wrap gap-2">
-      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['regu','Regu Angkut',tautan.regu],['muatan','Penimbangan',tautan.muatan],['armada','Armada',tautan.armada],['kesiapan','Kesiapan & Kelelahan',tautan.kesiapan]]"
+      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['regu','Regu Angkut',tautan.regu],['muatan','Penimbangan',tautan.muatan],['armada','Armada',tautan.armada],['kesiapan','Kesiapan & Kelelahan',tautan.kesiapan],['jalan','Jalan Tambang',tautan.jalan]]"
             :key="i[0]" :href="i[2] as string" class="rounded-full px-4 py-2 text-[11px] font-bold"
             :class="props.mode === i[0] ? 'bg-cam-ink text-white' : 'bg-white text-stone-500 border border-stone-200'">{{ i[1] }}</Link>
       <a :href="tautan.cetak" class="ml-auto rounded-full px-4 py-2 text-[11px] font-bold bg-white text-cam-orange border border-cam-orange/40">Cetak laporan</a>
@@ -486,7 +487,14 @@ const lebarBagian: Record<string, string> = {
             <input v-model="alat.kapasitas_bucket_m3" type="number" step="0.01" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]"></label>
           <label class="text-[11px] font-bold text-stone-500">Faktor isi
             <input v-model="alat.faktor_isi" type="number" step="0.01" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]"></label>
+          <label class="text-[11px] font-bold text-stone-500">Lebar unit (m)
+            <input v-model="alat.lebar_m" type="number" step="0.01" min="1" max="20" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]"></label>
+          <label class="text-[11px] font-bold text-stone-500">Diameter roda (m)
+            <input v-model="alat.diameter_roda_m" type="number" step="0.01" min="0.3" max="5" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]"></label>
+          <label class="text-[11px] font-bold text-stone-500">Lebar roda (m)
+            <input v-model="alat.lebar_roda_m" type="number" step="0.01" min="0.1" max="3" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]"></label>
           <button class="eq-btn-utama self-end" :disabled="alat.processing">Simpan</button>
+          <p class="md:col-span-4 text-[11px] text-stone-400">Lebar unit dan diameter roda dipakai untuk memeriksa lebar jalan, tanggul, dan separator jalan tambang. Simpan ulang kode yang sama untuk memperbarui unit.</p>
         </form>
         <p v-for="(e, k) in alat.errors" :key="k" class="mt-2 text-[11px] text-red-600">{{ e }}</p>
       </section>
@@ -495,7 +503,7 @@ const lebarBagian: Record<string, string> = {
         <div class="overflow-x-auto"><table class="w-full text-[11.5px]">
           <thead class="bg-stone-50 text-left text-stone-400 uppercase text-[10px] tracking-wide">
             <tr><th class="px-5 py-2.5">Kode</th><th class="px-5 py-2.5">Nama</th><th class="px-5 py-2.5">Kelas</th>
-              <th class="px-5 py-2.5">Tipe</th><th class="px-5 py-2.5 text-right">Kapasitas</th><th class="px-5 py-2.5"></th></tr>
+              <th class="px-5 py-2.5">Tipe</th><th class="px-5 py-2.5 text-right">Kapasitas</th><th class="px-5 py-2.5 text-right">Lebar / roda</th><th class="px-5 py-2.5"></th></tr>
           </thead>
           <tbody>
             <tr v-for="a in props.alat || []" :key="a.id" class="border-b border-stone-50">
@@ -510,9 +518,10 @@ const lebarBagian: Record<string, string> = {
                 </template>
                 <template v-else>{{ a.bucket === null ? '—' : `${angka(a.bucket, 1)} m³` }}</template>
               </td>
+              <td class="px-5 py-3 text-right text-stone-500">{{ a.lebar === null ? '—' : `${angka(a.lebar, 2)} m` }} / {{ a.diameterRoda === null ? '—' : `${angka(a.diameterRoda, 2)} m` }}</td>
               <td class="px-5 py-3 text-right"><button v-if="isAdmin" type="button" class="py-1.5 -my-1.5 text-[11px] text-stone-400" @click="hapusAlat(a)">Hapus</button></td>
             </tr>
-            <tr v-if="!(props.alat || []).length"><td colspan="6" class="px-5 py-8 text-center text-stone-400">Belum ada unit terdaftar.</td></tr>
+            <tr v-if="!(props.alat || []).length"><td colspan="7" class="px-5 py-8 text-center text-stone-400">Belum ada unit terdaftar.</td></tr>
           </tbody>
         </table></div>
       </section>

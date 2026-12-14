@@ -29,6 +29,8 @@ class AngkutAlat extends Model
     protected $fillable = [
         'company_id', 'ko_object_id', 'kode', 'nama', 'kelas', 'tipe',
         'kapasitas_ton', 'kapasitas_bucket_m3', 'faktor_isi', 'aktif', 'catatan',
+        // Ukuran untuk syarat jalan tambang (Update 77).
+        'lebar_m', 'diameter_roda_m', 'lebar_roda_m',
     ];
 
     protected function casts(): array
@@ -37,6 +39,9 @@ class AngkutAlat extends Model
             'kapasitas_ton'       => 'float',
             'kapasitas_bucket_m3' => 'float',
             'faktor_isi'          => 'float',
+            'lebar_m'             => 'float',
+            'diameter_roda_m'     => 'float',
+            'lebar_roda_m'        => 'float',
             'aktif'               => 'boolean',
         ];
     }
@@ -71,6 +76,9 @@ class AngkutAlat extends Model
             'kapasitasDitetapkan' => $this->kapasitasDitetapkan(),
             'bucket'   => $this->kapasitas_bucket_m3,
             'faktorIsi'=> $this->faktor_isi,
+            'lebar'    => $this->lebar_m,
+            'diameterRoda' => $this->diameter_roda_m,
+            'lebarRoda'    => $this->lebar_roda_m,
             'aktif'    => $this->aktif,
             'catatan'  => $this->catatan,
         ];

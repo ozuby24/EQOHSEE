@@ -160,6 +160,7 @@ const jamRendah = (j: number) => (j >= 2 && j < 6) || (j >= 13 && j < 16);
         <Link v-for="i in [['Ringkasan', tautan.dashboard], ['Regu Angkut', tautan.regu], ['Penimbangan', tautan.muatan], ['Armada', tautan.armada]]" :key="i[0]"
               :href="i[1]" class="rounded-full px-4 py-2 text-[11px] font-bold bg-white text-stone-500 border border-stone-200">{{ i[0] }}</Link>
         <span class="rounded-full px-4 py-2 text-[11px] font-bold bg-cam-ink text-white">Kesiapan &amp; Kelelahan</span>
+        <Link :href="tautan.jalan" class="rounded-full px-4 py-2 text-[11px] font-bold bg-white text-stone-500 border border-stone-200">Jalan Tambang</Link>
       </nav>
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" class="eq-btn-lain" aria-label="Tanggal sebelumnya" @click="geser(-1)">‹</button>

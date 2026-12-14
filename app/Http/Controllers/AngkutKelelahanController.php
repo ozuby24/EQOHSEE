@@ -95,7 +95,7 @@ class AngkutKelelahanController extends Controller
             'tautan' => [
                 'dashboard' => route('angkutan.index'), 'regu' => route('angkutan.regu'),
                 'muatan' => route('angkutan.muatan'), 'armada' => route('angkutan.armada'),
-                'kesiapan' => route('angkutan.kesiapan'),
+                'kesiapan' => route('angkutan.kesiapan'), 'jalan' => route('angkutan.jalan'),
                 'simpanKesiapan' => route('angkutan.kesiapan.simpan'),
                 'hapusKesiapan' => route('angkutan.kesiapan.hapus', ['kesiapan' => '__ID__']),
                 'simpanLelah' => route('angkutan.lelah.simpan'),

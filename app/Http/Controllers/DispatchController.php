@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Rules\DalamPerusahaan;
 
 use App\Models\{ActivityLog, AngkutAlat, AngkutMuatan, AngkutRegu, Company, TindakLanjut};
-use App\Support\{Alur, Angkutan, KopDokumen, PeringatanAngkutan, PeringatanKelelahan};
+use App\Support\{Alur, Angkutan, KopDokumen, PeringatanAngkutan, PeringatanJalan, PeringatanKelelahan};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -40,6 +40,9 @@ class DispatchController extends Controller
             'kapasitas_ton'       => ['nullable', 'numeric', 'min:0.1', 'max:2000'],
             'kapasitas_bucket_m3' => ['nullable', 'numeric', 'min:0.1', 'max:200'],
             'faktor_isi'          => ['nullable', 'numeric', 'min:0.1', 'max:1.5'],
+            'lebar_m'             => ['nullable', 'numeric', 'min:1', 'max:20'],
+            'diameter_roda_m'     => ['nullable', 'numeric', 'min:0.3', 'max:5'],
+            'lebar_roda_m'        => ['nullable', 'numeric', 'min:0.1', 'max:3'],
             'ko_object_id'        => ['nullable', new DalamPerusahaan('ko_objects')],
             'catatan'             => ['nullable', 'string', 'max:2000'],
         ]));
@@ -268,8 +271,11 @@ class DispatchController extends Controller
             'kepatuhan' => $d['kepatuhan'],
             // Kesiapan kerja dan kelelahan operator (Update 76) ikut di sini:
             // operator yang lelah lebih berbahaya daripada truk yang antre.
+            // Jalan tambang (Update 77) juga: jalan yang ditutup, kurang
+            // lebar, atau belum diinspeksi menentukan apakah unit boleh jalan.
             'alerts'    => array_merge(
                 PeringatanKelelahan::susun(),
+                PeringatanJalan::susun(),
                 PeringatanAngkutan::susun($d['regu'], $d['muatan'], $d['alat']),
             ),
 
@@ -308,6 +314,7 @@ class DispatchController extends Controller
                 'muatan'    => route('angkutan.muatan'),
                 'cetak'     => route('angkutan.cetak'),
                 'kesiapan'  => route('angkutan.kesiapan'),
+                'jalan'     => route('angkutan.jalan'),
 
                 'alatSimpan' => route('angkutan.alat.simpan'),
                 'alatHapus'  => route('angkutan.alat.hapus', ['alat' => '__ID__']),

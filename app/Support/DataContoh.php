@@ -40,13 +40,14 @@ use App\Models\{CompliancePoint, ComplianceRecap, ComplianceSubject};
 use App\Models\{EnvAudit, EnvAuditRtp, EnvAuditScore, EnvAuditSertifikat};
 use App\Models\Frop\{Coaching as FropCoaching, Observasi as FropObservasi};
 use App\Support\AuditLingkungan;
+use App\Support\JalanTambang;
 use App\Support\Kelelahan;
 use App\Support\Kepatuhan;
 use App\Support\MasterInspeksi;
 use App\Support\Miners\Acuan;
 use App\Support\Miners\MasterMiners;
 use App\Support\Pembelian;
-use App\Models\{AngkutAlat, AngkutKesiapan, AngkutLelah, AngkutMuatan, AngkutRegu, BiayaAkun, BiayaAnggaran, BiayaRealisasi,
+use App\Models\{AngkutAlat, AngkutJalan, AngkutJalanInspeksi, AngkutJalanStatus, AngkutKesiapan, AngkutLelah, AngkutMuatan, AngkutRegu, BiayaAkun, BiayaAnggaran, BiayaRealisasi,
                 Company, Document, DocumentIso, DocumentRevision, EnergyEquipment,
                 EnergyFuelLog, GeoBacaan, GeoInspeksi, GeoInstrumen, GeoKejadian, GeoLereng, GeoPapan, GudangBarang, GudangLokasi,
                 GudangMutasi, HazardReport, Inspection, InspectionInspector, InspectionItem,
@@ -205,6 +206,7 @@ final class DataContoh
         \App\Models\Crocolie\Kategori::class, \App\Models\Crocolie\Pesanan::class, \App\Models\Crocolie\Komplain::class,
         \App\Models\Crocolie\Voucher::class, \App\Models\Crocolie\Pelanggan::class,
         \App\Models\Crocolie\Foto::class, \App\Models\Crocolie\Iklan::class,
+        AngkutJalanStatus::class, AngkutJalanInspeksi::class, AngkutJalan::class,
         AngkutLelah::class, AngkutKesiapan::class, AngkutMuatan::class, AngkutRegu::class, AngkutAlat::class,
         BiayaRealisasi::class, BiayaAnggaran::class, BiayaAkun::class,
         IzinGas::class, IzinPeriksa::class, IzinIsolasi::class, IzinPekerja::class,
@@ -1181,6 +1183,11 @@ final class DataContoh
                operatornya dipilih dari pemegang SIMPER, dan perusahaan
                contoh yang sudah menerbitkan SIMPER memakai mode ketat. */
             'Kesiapan kerja' => $this->kesiapanKerja(),
+
+            /* Jalan tambang memakai DT-01 dari Angkutan sebagai unit
+               terbesar yang melintas: syarat lebar, tanggul, dan
+               separatornya diturunkan dari ukuran truk itu. */
+            'Jalan tambang'  => $this->jalanTambang(),
 
             /* Roster disusun SESUDAH Miners, dan urutan itu mengikat:
                penyusunnya memeriksa MCU, induksi, dan Mine Permit tiap
@@ -4808,6 +4815,8 @@ final class DataContoh
         $truk = $this->baru(AngkutAlat::class, [
             'kode' => 'DT-01', 'nama' => 'Dump Truck HD785', 'kelas' => 'truk',
             'tipe' => 'HD785-7', 'kapasitas_ton' => 91, 'aktif' => true,
+            // Ukuran untuk syarat jalan tambang (Update 77).
+            'lebar_m' => 6.9, 'diameter_roda_m' => 2.7, 'lebar_roda_m' => 0.8,
         ]);
         $n = 2;
 
@@ -4943,6 +4952,114 @@ final class DataContoh
         $lelah('Sudarmin', $hari(22, 3, 30), 'microsleep', 'sistem', 'istirahat', 'DT-01', 'Jalan angkut KM 2');
         $lelah('Yulianto', $hari(15, 4, 10), 'distraksi', 'dispatcher', 'dihubungi', 'EX-01', 'Front loading Pit Utara');
         $lelah('Yulianto', $yulianto->waktu->copy()->addHours(2), 'microsleep', 'sistem', 'berhenti', 'EX-01', 'Area loading EX-01');
+
+        return $n;
+    }
+
+    /* ─────────── jalan tambang (Update 77) ─────────── */
+
+    /**
+     * Tiga ruas dengan tiga keadaan, masing-masing memicu peringatannya
+     * sendiri: jalan angkut yang memenuhi seluruh syarat dan pernah
+     * ditutup karena hujan; ramp yang terlalu curam tanpa kajian teknis
+     * dan tanggulnya kurang tinggi, baru diinspeksi licin sehingga
+     * terbatas; dan jalan akses satu arah yang cross slope-nya kurang
+     * dan sudah dua hari tidak diinspeksi.
+     */
+    private function jalanTambang(): int
+    {
+        $dt = AngkutAlat::withoutGlobalScopes()->where('company_id', $this->c->id)->where('kode', 'DT-01')->first();
+        if (!$dt) return 0;
+
+        $n = 0;
+        $pengawas = 'Pengawas Jalan Contoh';
+        $daftar = $this->kini->copy()->subDays(30);
+        $semuaBaik = array_fill_keys(array_keys(JalanTambang::BUTIR), 'baik');
+
+        $ruas = function (array $isi) use ($dt, $daftar, &$n) {
+            $j = $this->baru(AngkutJalan::class, $isi + [
+                'user_id' => $this->pengaju?->getKey(), 'angkut_alat_id' => $dt->id, 'status' => 'buka',
+                'status_alasan' => 'Ruas didaftarkan.', 'status_sejak' => $daftar, 'aktif' => true,
+            ]);
+            $this->baru(AngkutJalanStatus::class, [
+                'user_id' => $this->pengaju?->getKey(), 'angkut_jalan_id' => $j->id, 'status' => 'buka',
+                'alasan' => 'Ruas didaftarkan.', 'oleh' => 'Pengawas Shift Contoh', 'waktu' => $daftar,
+            ]);
+            $n += 2;
+
+            return $j;
+        };
+
+        $status = function (AngkutJalan $j, string $status, string $alasan, Carbon $waktu, ?AngkutJalanInspeksi $i = null) use (&$n) {
+            $this->baru(AngkutJalanStatus::class, [
+                'user_id' => $this->pengaju?->getKey(), 'angkut_jalan_id' => $j->id, 'angkut_jalan_inspeksi_id' => $i?->id,
+                'status' => $status, 'alasan' => $alasan, 'oleh' => $i?->pemeriksa ?? 'Pengawas Shift Contoh', 'waktu' => $waktu,
+            ]);
+            $j->update(['status' => $status, 'status_alasan' => $alasan, 'status_sejak' => $waktu]);
+            $n++;
+        };
+
+        $periksa = function (AngkutJalan $j, Carbon $waktu, array $temuan, string $st, string $cuaca, array $ukur = [],
+                             ?string $uraian = null, string $tindak = 'rencana') use ($semuaBaik, $pengawas, &$n) {
+            $jawaban = array_merge($semuaBaik, array_fill_keys($temuan, 'temuan'));
+            if (!$j->ada_simpang) $jawaban['separator'] = 'na';
+            $i = $this->baru(AngkutJalanInspeksi::class, $ukur + [
+                'user_id' => $this->pengaju?->getKey(), 'angkut_jalan_id' => $j->id, 'waktu' => $waktu,
+                'pemeriksa' => $pengawas, 'cuaca' => $cuaca, 'jawaban' => $jawaban, 'skor' => JalanTambang::skor($jawaban),
+                'status' => $st, 'temuan' => $uraian,
+            ]);
+            $n++;
+
+            if ($temuan !== []) {
+                $kritis = JalanTambang::kritis($jawaban) !== [];
+                $this->baru(TindakLanjut::class, [
+                    'user_id' => $this->pengaju?->getKey(), 'modul' => 'angkutan', 'kode_pemicu' => 'inspeksi-jalan-'.$i->id,
+                    'judul' => "Perbaikan jalan {$j->kode}: ".JalanTambang::masalah($temuan),
+                    'prioritas' => $kritis ? 'tinggi' : 'sedang', 'status' => $tindak, 'penanggung_jawab' => $pengawas,
+                    'target_selesai' => $waktu->copy()->addDays($kritis ? 1 : 3)->toDateString(), 'uraian' => $uraian,
+                ]);
+                $n++;
+            }
+
+            return $i;
+        };
+
+        $hr = $ruas([
+            'kode' => 'HR-01', 'nama' => 'Jalan angkut Pit Utara ke Disposal Barat', 'jenis' => 'angkut', 'arah' => 'dua',
+            'panjang_m' => 3400, 'lebar_m' => 25, 'grade_persen' => 8, 'cross_slope_persen' => 2.5, 'tinggi_tanggul_m' => 2.1,
+            'ada_simpang' => true, 'tinggi_separator_m' => 1.4, 'lebar_separator_m' => 0.9, 'sudut_simpang_derajat' => 75,
+            'batas_kecepatan_kmh' => 40,
+        ]);
+        $rp = $ruas([
+            'kode' => 'RP-01', 'nama' => 'Ramp keluar Pit Utara', 'jenis' => 'ramp', 'arah' => 'dua',
+            'panjang_m' => 650, 'lebar_m' => 24.5, 'grade_persen' => 13.5, 'kajian_grade' => false, 'cross_slope_persen' => 2.2,
+            'tinggi_tanggul_m' => 1.6, 'batas_kecepatan_kmh' => 20,
+            'catatan' => 'Grade terukur melebihi 12% sesudah pendalaman pit; kajian teknis belum ada.',
+        ]);
+        $ak = $ruas([
+            'kode' => 'AK-01', 'nama' => 'Jalan akses workshop ke pit', 'jenis' => 'akses', 'arah' => 'satu',
+            'panjang_m' => 1200, 'lebar_m' => 14, 'grade_persen' => 6, 'cross_slope_persen' => 1.5, 'tinggi_tanggul_m' => 2.1,
+            'batas_kecepatan_kmh' => 30,
+        ]);
+
+        // HR-01 ditutup karena hujan enam hari lalu, dibuka lagi sesudah inspeksi.
+        $hujan = $this->kiniSetempat()->subDays(6)->setTime(14, 0);
+        $status($hr, 'tutup', 'Hujan lebat, jalan licin di KM 1 sampai KM 2. Unit diarahkan ke jalan alternatif.', $hujan);
+        $i = $periksa($hr, $hujan->copy()->setTime(16, 30), [], 'buka', 'Sesudah hujan');
+        $status($hr, 'buka', 'Inspeksi tanpa temuan.', $hujan->copy()->setTime(16, 40), $i);
+        $periksa($hr, $this->kiniSetempat()->subHours(2)->startOfMinute(), [], 'buka', 'Cerah', ['lebar_m' => 25, 'cross_slope_persen' => 2.5]);
+
+        // RP-01: rambu roboh tiga hari lalu, pagi ini licin dan tanggulnya tergerus.
+        $periksa($rp, $this->kiniSetempat()->subDays(3)->setTime(6, 40), ['rambu'], 'buka', 'Cerah', [],
+            'Rambu batas kecepatan 20 km/jam di kaki ramp roboh tertabrak grader.', 'berjalan');
+        $pagi = $this->kiniSetempat()->subHours(5)->startOfMinute();
+        $i = $periksa($rp, $pagi, ['licin', 'tanggul'], 'terbatas', 'Sesudah hujan', ['grade_persen' => 13.5, 'tinggi_tanggul_m' => 1.6],
+            'KM 0+300 sampai 0+450 licin sesudah hujan subuh. Tanggul sisi luar tergerus di KM 0+380, tinggal 1,6 m. Grader dan timbunan tanggul dijadwalkan; unit naik satu per satu dengan pemandu.');
+        $status($rp, 'terbatas', 'Inspeksi menemukan '.JalanTambang::masalah(['licin', 'tanggul']).'.', $pagi->copy()->addMinutes(5), $i);
+
+        // AK-01: terakhir diinspeksi dua hari lalu, sehingga terlambat.
+        $periksa($ak, $this->kiniSetempat()->subDays(2)->setTime(7, 15), ['drainase'], 'buka', 'Berawan', [],
+            'Genangan di depan workshop; paritan kanan tersumbat lumpur.', 'berjalan');
 
         return $n;
     }
