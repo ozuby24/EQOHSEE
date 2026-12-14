@@ -235,7 +235,8 @@ class BayarController extends Controller
     }
 
     /**
-     * Alamat webhook dibuka di peramban (GET). Gateway selalu mengirim POST;
+     * Alamat webhook dibuka di peramban (GET). Tampilan: resources/views/
+     * bayar/webhook-aktif.blade.php (Update 61). Gateway selalu mengirim POST;
      * halaman ini hanya menjawab orang yang memeriksa alamatnya, supaya
      * tidak disangka rusak. Tidak menyentuh basis data dan tidak menyebut
      * apakah kunci gateway sudah terpasang.
@@ -246,14 +247,12 @@ class BayarController extends Controller
 
         $nama = $gerbang === Gerbang::XENDIT ? 'Xendit' : 'Midtrans';
 
-        return response(
-            "Webhook {$nama} EQOHSEE aktif.\n\n"
-            ."Alamat ini hanya menerima notifikasi pembayaran (POST) yang dikirim server {$nama}. "
-            ."Membukanya di peramban tidak memproses apa pun.\n",
-            200,
-        )->header('Content-Type', 'text/plain; charset=UTF-8')
-         ->header('X-Robots-Tag', 'noindex, nofollow')
-         ->header('Cache-Control', 'no-store');
+        return response()->view('bayar.webhook-aktif', [
+            'nama'   => $nama,
+            'alamat' => route('bayar.webhook', ['gerbang' => $gerbang]),
+            'waktu'  => now()->timezone('Asia/Jakarta')->translatedFormat('j F Y, H.i'),
+        ])->header('X-Robots-Tag', 'noindex, nofollow')
+          ->header('Cache-Control', 'no-store');
     }
 
     public function webhook(Request $request, string $gerbang)
