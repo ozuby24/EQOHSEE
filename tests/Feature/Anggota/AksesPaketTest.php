@@ -138,7 +138,7 @@ class AksesPaketTest extends TestCase
     public function halaman_admin_hanya_untuk_admin_dan_menolak_isian_asing(): void
     {
         $this->actingAs($this->admin())->get('/admin/akses-paket')->assertOk()
-            ->assertInertia(fn ($p) => $p->component('Admin/AksesPaket')->where('silver', ['modul.hazrep', 'modul.studio'])
+            ->assertInertia(fn ($p) => $p->component('Admin/AksesPaket')->where('silver', ['modul.hazrep', 'modul.studio', 'modul.darurat'])
                 ->where('silverDiatur', false)->where('iklan.menit', 60));
 
         $this->actingAs($this->bronze())->get('/admin/akses-paket')->assertForbidden();

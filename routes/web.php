@@ -1532,6 +1532,59 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('{dok}/cetak',                [$S, 'cetak'])->whereNumber('dok')->name('cetak');
     });
 
+    /* ================= Tanggap Darurat (Update 62) =================
+       Skenario keadaan darurat, Tim Tanggap Darurat, sarana darurat dan
+       pemeriksaannya, program dan laporan latihan dengan pengukur waktu
+       evakuasi, kontak darurat. Rilis pertama tanpa aktivasi darurat
+       nyata dan tanpa halaman publik. */
+    Route::prefix('darurat')->name('darurat.')->group(function () {
+        $D = \App\Http\Controllers\Darurat\DaruratController::class;
+        Route::get('/',                                  [$D, 'index'])->name('index');
+
+        Route::get('skenario',                           [$D, 'skenario'])->name('skenario');
+        Route::post('skenario',                          [$D, 'skenarioSimpan'])->name('skenario.simpan');
+        Route::put('skenario/{skenario}',                [$D, 'skenarioUbah'])->whereNumber('skenario')->name('skenario.ubah');
+        Route::delete('skenario/{skenario}',             [$D, 'skenarioHapus'])->whereNumber('skenario')->name('skenario.hapus');
+
+        Route::get('tim',                                [$D, 'tim'])->name('tim');
+        Route::post('tim',                               [$D, 'timSimpan'])->name('tim.simpan');
+        Route::put('tim/{tim}',                          [$D, 'timUbah'])->whereNumber('tim')->name('tim.ubah');
+        Route::delete('tim/{tim}',                       [$D, 'timHapus'])->whereNumber('tim')->name('tim.hapus');
+        Route::post('tim/{tim}/anggota',                 [$D, 'anggotaSimpan'])->whereNumber('tim')->name('anggota.simpan');
+        Route::put('anggota/{anggota}',                  [$D, 'anggotaUbah'])->whereNumber('anggota')->name('anggota.ubah');
+        Route::delete('anggota/{anggota}',               [$D, 'anggotaHapus'])->whereNumber('anggota')->name('anggota.hapus');
+        Route::get('tim/cetak',                          [$D, 'cetakErt'])->name('ert.cetak');
+
+        Route::get('sarana',                             [$D, 'sarana'])->name('sarana');
+        Route::post('sarana',                            [$D, 'saranaSimpan'])->name('sarana.simpan');
+        Route::put('sarana/{sarana}',                    [$D, 'saranaUbah'])->whereNumber('sarana')->name('sarana.ubah');
+        Route::delete('sarana/{sarana}',                 [$D, 'saranaHapus'])->whereNumber('sarana')->name('sarana.hapus');
+        Route::get('sarana/{sarana}/cek',                [$D, 'cek'])->whereNumber('sarana')->name('sarana.cek');
+        Route::post('sarana/{sarana}/cek',               [$D, 'cekSimpan'])->whereNumber('sarana')->name('sarana.cek.simpan');
+        Route::get('sarana/cetak',                       [$D, 'cetakSarana'])->name('sarana.cetak');
+
+        Route::get('latihan',                            [$D, 'latihan'])->name('latihan');
+        Route::post('latihan',                           [$D, 'latihanSimpan'])->name('latihan.simpan');
+        Route::post('latihan/{latihan}/setujui',         [$D, 'latihanSetujui'])->whereNumber('latihan')->name('latihan.setujui');
+        Route::post('latihan/{latihan}/batal',           [$D, 'latihanBatal'])->whereNumber('latihan')->name('latihan.batal');
+        Route::get('latihan/{latihan}',                  [$D, 'laporan'])->whereNumber('latihan')->name('latihan.laporan');
+        Route::patch('latihan/{latihan}',                [$D, 'laporanSimpan'])->whereNumber('latihan')->name('latihan.laporan.simpan');
+        Route::post('latihan/{latihan}/waktu/{titik}',   [$D, 'waktu'])->whereNumber('latihan')->whereIn('titik', ['alarm', 'kumpul', 'hitung'])->name('latihan.waktu');
+        Route::post('latihan/{latihan}/temuan',          [$D, 'temuanSimpan'])->whereNumber('latihan')->name('latihan.temuan');
+        Route::delete('temuan/{temuan}',                 [$D, 'temuanHapus'])->whereNumber('temuan')->name('temuan.hapus');
+        Route::post('latihan/{latihan}/ajukan',          [$D, 'ajukan'])->whereNumber('latihan')->name('latihan.ajukan');
+        Route::post('latihan/{latihan}/sahkan',          [$D, 'sahkan'])->whereNumber('latihan')->name('latihan.sahkan');
+        Route::post('latihan/{latihan}/revisi',          [$D, 'revisi'])->whereNumber('latihan')->name('latihan.revisi');
+        Route::post('latihan/{latihan}/ai',              [$D, 'ai'])->whereNumber('latihan')->middleware('throttle:20,1')->name('latihan.ai');
+        Route::post('latihan/{latihan}/ai/{putusan}',    [$D, 'aiPutus'])->whereNumber('latihan')->whereIn('putusan', ['terima', 'tolak'])->name('latihan.ai.putus');
+        Route::get('latihan/{latihan}/cetak',            [$D, 'cetakLatihan'])->whereNumber('latihan')->name('latihan.cetak');
+
+        Route::get('kontak',                             [$D, 'kontak'])->name('kontak');
+        Route::post('kontak',                            [$D, 'kontakSimpan'])->name('kontak.simpan');
+        Route::put('kontak/{kontak}',                    [$D, 'kontakUbah'])->whereNumber('kontak')->name('kontak.ubah');
+        Route::delete('kontak/{kontak}',                 [$D, 'kontakHapus'])->whereNumber('kontak')->name('kontak.hapus');
+    });
+
     /* ================= Lifting & Rigging Management =================
        Register PAA & alat bantu angkat, riksa uji, rencana pengangkatan
        dengan simulasi 4 fase, kajian teknis 6 pilar, persetujuan KTT. */

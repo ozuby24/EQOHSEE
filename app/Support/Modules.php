@@ -171,6 +171,11 @@ class Modules
              'ket'  => 'Register PAA dan alat bantu angkat, riksa uji dengan karantina otomatis, kalkulator rigging, simulasi pengangkatan 4 fase, kajian teknis 6 pilar, dan persetujuan KTT.',
              'ikon' => 'M4 21h7M7.5 21V4M3 4h17M7.5 9 12 4M17 4v7M17 11v2.2a1.8 1.8 0 1 1-1.8 1.8'],
 
+            ['nama' => 'Tanggap Darurat', 'status' => 'aktif', 'pilar' => 'safety',
+             'rute' => 'darurat.index',
+             'ket'  => 'Skenario keadaan darurat, Tim Tanggap Darurat dan sertifikatnya, sarana darurat dengan checklist per jenis, program dan laporan latihan dengan pengukur waktu evakuasi, serta kontak darurat.',
+             'ikon' => 'M12 2.5 3.5 6v5.6c0 5 3.6 9.3 8.5 10.4 4.9-1.1 8.5-5.4 8.5-10.4V6zM12 7.5v6M12 16.2v.3'],
+
             ['nama' => 'Rehabilitasi DAS', 'status' => 'aktif', 'pilar' => 'environment',
              'rute' => 'rdas.index',
              'ket'  => 'Kewajiban Rehab DAS pemegang PPKH: penetapan lokasi, RKP, P0–P2, Petak Ukur persen tumbuh, peta petak, penilaian keberhasilan, BAST bertahap, laporan semesteran, dan sanksi.',
@@ -308,6 +313,7 @@ class Modules
         'Kestabilan Lereng'                      => 'geoteknik',
         'ISO & Dokumen'                          => 'dokumen',
         'Studio Dokumen'                         => 'studio',
+        'Tanggap Darurat'                        => 'darurat',
     ];
 
     /** Kunci modul untuk sebuah nama jualan, atau null bila belum dipetakan. */
