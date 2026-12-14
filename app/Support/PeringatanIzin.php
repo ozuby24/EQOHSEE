@@ -37,6 +37,7 @@ final class PeringatanIzin
         foreach (self::ujiGas($izin, $ambang) as $q) $p[] = $q;
         foreach (self::bentrok($izin) as $q) $p[] = $q;
         foreach (self::isolasiDanOrang($izin) as $q) $p[] = $q;
+        foreach (self::jedaDanPerpanjangan($izin) as $q) $p[] = $q;
         foreach (self::mutuAcuan($izin, $ambangDitetapkan, $tanpaSyarat) as $q) $p[] = $q;
 
         return $p;
@@ -223,6 +224,48 @@ final class PeringatanIzin
                     'judul' => "{$i->nomor}: {$orang} orang di dalam, izin menulis {$i->jumlah_pekerja}",
                     'ket'   => 'Jumlah orang di area kerja melebihi yang dinilai saat izin diterbitkan.',
                     'saran' => 'Kurangi orang di area atau tinjau ulang izinnya bersama penerbit.',
+                ];
+            }
+        }
+
+        return $p;
+    }
+
+    /**
+     * Penangguhan dan perpanjangan (Update 68).
+     *
+     * @param Collection<int,IzinKerja> $izin
+     */
+    private static function jedaDanPerpanjangan(Collection $izin): array
+    {
+        $p = [];
+
+        foreach ($izin as $i) {
+            if (!$i->relationLoaded('jeda') || $i->sudahDitutup()) continue;
+
+            $j = $i->jedaBerjalan();
+            if ($j && $j->mulai && $j->mulai->diffInMinutes(now()) >= 60) {
+                $p[] = [
+                    'kode'  => 'jeda-lama-'.$i->id,
+                    'level' => self::SEDANG,
+                    'judul' => "{$i->nomor}: dihentikan sejak ".$j->mulai->format('H:i'),
+                    'ket'   => 'Alasan: '.(Izin::ALASAN_JEDA[$j->alasan] ?? $j->alasan).'. Izin yang lama dihentikan '
+                               .'sering berakhir dilanjutkan tanpa catatan, atau ditinggal tanpa ditutup.',
+                    'saran' => 'Putuskan: lanjutkan dengan pemeriksaan ulang, atau tutup izinnya.',
+                ];
+            }
+
+            if (!$i->relationLoaded('perpanjangan')) continue;
+
+            $menunggu = $i->perpanjangan->firstWhere('status', \App\Models\IzinPerpanjangan::DIAJUKAN);
+            $sisa = $i->keadaanWaktu()['sisaMenit'];
+            if ($menunggu && $i->sudahDisetujui() && $sisa !== null && $sisa <= 30) {
+                $p[] = [
+                    'kode'  => 'perpanjangan-menunggu-'.$i->id,
+                    'level' => self::TINGGI,
+                    'judul' => "{$i->nomor}: perpanjangan menunggu, izin ".($sisa < 0 ? 'sudah lewat' : "habis {$sisa} menit lagi"),
+                    'ket'   => 'Tanpa keputusan penerbit, pekerjaan harus berhenti saat jam selesai izin tercapai.',
+                    'saran' => 'Tinjau permohonan perpanjangan di berkas izin, atau hentikan pekerjaan.',
                 ];
             }
         }

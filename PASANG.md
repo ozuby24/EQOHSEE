@@ -1,3 +1,18 @@
+# Update 68: Izin Kerja tahap B, penghentian kerja, perpanjangan, serah terima shift, dan audit lapangan
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_15_200001_izin_kerja_jeda_perpanjangan_audit` menambah empat tabel (`izin_jedas`, `izin_perpanjangans`, `izin_serah_terimas`, `izin_audits`). Tanpa setelan `.env`. Pasang sesudah Update 67.
+
+- **Hentikan pekerjaan** (stop work) dari berkas izin, oleh siapa pun, dengan alasan (alarm gas, cuaca, keadaan darurat, perubahan kondisi, temuan inspeksi, jeda kerja). Semua orang di dalam izin otomatis dicatat keluar, dan izin tidak berlaku selama dihentikan walau jamnya masih di dalam masa berlaku. Hanya penerbit yang dapat melanjutkan, dengan catatan pemeriksaan ulang. Izin yang menuntut uji gas hanya dapat dilanjutkan dengan uji gas yang diambil sesudah penghentian dan dalam ambang.
+- **Perpanjangan** masa berlaku: paling banyak 2 kali dan 12 jam dari jam selesai semula. Disetujui penerbit selain pengajunya; ditolak bila izin sedang dihentikan atau uji gasnya basi. Jam selesai lama tersimpan di riwayat perpanjangan.
+- **Serah terima shift**: dari dan ke pengawas (harus orang berbeda), keadaan pekerjaan, bahaya yang tersisa. Bila ada gembok terpasang, penerima wajib menandai titik isolasi sudah diperiksa bersama. Pengawas izin berganti ke penerima.
+- **Audit lapangan izin**: sepuluh butir (izin terpasang, lingkup sesuai, orang tercatat, pengawas ada, isolasi utuh, gas segar, APD, barikade, kesiapan darurat, pemahaman bahaya) dijawab ya/tidak/N/A, skor otomatis. Skor di bawah 80 atau keputusan menghentikan pekerjaan membuat tindak lanjut; menghentikan pekerjaan langsung menangguhkan izin. Menu baru **Audit Lapangan Izin** merekap 90 hari: skor rata-rata, kelulusan, butir yang paling sering tidak sesuai, dan tren per bulan.
+- Peringatan baru: izin dihentikan lebih dari satu jam tanpa keputusan, dan perpanjangan yang masih menunggu saat izin hampir atau sudah habis.
+- Data contoh: penghentian karena petir yang sudah dilanjutkan, satu perpanjangan, serah terima shift, dan dua audit (satu di bawah ambang) pada izin IK-CTH-03. Semua nama rekaan.
+
 # Update 67: Izin Kerja tahap A, isolasi energi (LOTO), pekerja di bawah izin, dan penerbit berwenang
 
 ```bash
