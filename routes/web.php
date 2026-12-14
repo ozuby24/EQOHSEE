@@ -42,7 +42,7 @@ use App\Http\Controllers\{
 };
 use App\Http\Controllers\{CourseContentController, DocumentController, EvaluasiTemuanController, HazardController,
     HazardExportController, InspectionController, InspectionTemplateController,
-    BlastingController, BlastingGudangController, BlastingHariController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, PermitPapanController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
+    AngkutKelelahanController, BlastingController, BlastingGudangController, BlastingHariController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, PermitPapanController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
     TpkkpController, TpkkpLanjutController};
 use App\Http\Controllers\{BantuanController, BerkasController, ChatController, TemuanController};
 use App\Http\Controllers\Admin\{AiController, CompanyController, KeamananController, PemilikController, PengingatController, SystemController, UserController};
@@ -2174,6 +2174,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::post('tindak',         [DispatchController::class, 'simpanTindakLanjut'])->name('tindak.simpan');
         Route::put('tindak/{tindak}', [DispatchController::class, 'ubahTindakLanjut'])->name('tindak.ubah');
+
+        /* Kesiapan kerja operator dan kejadian kelelahan (Update 76). */
+        Route::get('kesiapan',               [AngkutKelelahanController::class, 'index'])->name('kesiapan');
+        Route::post('kesiapan',              [AngkutKelelahanController::class, 'simpanKesiapan'])->name('kesiapan.simpan');
+        Route::delete('kesiapan/{kesiapan}', [AngkutKelelahanController::class, 'hapusKesiapan'])->middleware('can:admin')->name('kesiapan.hapus');
+        Route::post('lelah',                 [AngkutKelelahanController::class, 'simpanLelah'])->name('lelah.simpan');
+        Route::delete('lelah/{lelah}',       [AngkutKelelahanController::class, 'hapusLelah'])->middleware('can:admin')->name('lelah.hapus');
     });
 
     /* ============ Pengendalian Biaya Operasi ============

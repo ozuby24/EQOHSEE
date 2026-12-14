@@ -40,12 +40,13 @@ use App\Models\{CompliancePoint, ComplianceRecap, ComplianceSubject};
 use App\Models\{EnvAudit, EnvAuditRtp, EnvAuditScore, EnvAuditSertifikat};
 use App\Models\Frop\{Coaching as FropCoaching, Observasi as FropObservasi};
 use App\Support\AuditLingkungan;
+use App\Support\Kelelahan;
 use App\Support\Kepatuhan;
 use App\Support\MasterInspeksi;
 use App\Support\Miners\Acuan;
 use App\Support\Miners\MasterMiners;
 use App\Support\Pembelian;
-use App\Models\{AngkutAlat, AngkutMuatan, AngkutRegu, BiayaAkun, BiayaAnggaran, BiayaRealisasi,
+use App\Models\{AngkutAlat, AngkutKesiapan, AngkutLelah, AngkutMuatan, AngkutRegu, BiayaAkun, BiayaAnggaran, BiayaRealisasi,
                 Company, Document, DocumentIso, DocumentRevision, EnergyEquipment,
                 EnergyFuelLog, GeoBacaan, GeoInspeksi, GeoInstrumen, GeoKejadian, GeoLereng, GeoPapan, GudangBarang, GudangLokasi,
                 GudangMutasi, HazardReport, Inspection, InspectionInspector, InspectionItem,
@@ -204,7 +205,7 @@ final class DataContoh
         \App\Models\Crocolie\Kategori::class, \App\Models\Crocolie\Pesanan::class, \App\Models\Crocolie\Komplain::class,
         \App\Models\Crocolie\Voucher::class, \App\Models\Crocolie\Pelanggan::class,
         \App\Models\Crocolie\Foto::class, \App\Models\Crocolie\Iklan::class,
-        AngkutMuatan::class, AngkutRegu::class, AngkutAlat::class,
+        AngkutLelah::class, AngkutKesiapan::class, AngkutMuatan::class, AngkutRegu::class, AngkutAlat::class,
         BiayaRealisasi::class, BiayaAnggaran::class, BiayaAkun::class,
         IzinGas::class, IzinPeriksa::class, IzinIsolasi::class, IzinPekerja::class,
         IzinJeda::class, IzinPerpanjangan::class, IzinSerahTerima::class, IzinAudit::class, IzinPapan::class, IzinKerja::class,
@@ -1175,6 +1176,11 @@ final class DataContoh
                kartu yang gugur karena MCU-nya habis, SIMPER yang gugur
                karena SIMPOL-nya habis. Keduanya sengaja ada di sini. */
             'Miners'         => $this->miners(),
+
+            /* Kesiapan kerja dan kelelahan operator SESUDAH Miners:
+               operatornya dipilih dari pemegang SIMPER, dan perusahaan
+               contoh yang sudah menerbitkan SIMPER memakai mode ketat. */
+            'Kesiapan kerja' => $this->kesiapanKerja(),
 
             /* Roster disusun SESUDAH Miners, dan urutan itu mengikat:
                penyusunnya memeriksa MCU, induksi, dan Mine Permit tiap
@@ -4844,6 +4850,99 @@ final class DataContoh
                 $n++;
             }
         }
+
+        return $n;
+    }
+
+    /* ─────────── kesiapan kerja & kelelahan (Update 76) ─────────── */
+
+    /**
+     * Empat keadaan pada shift ini: layak, layak dengan pengendalian,
+     * tidak layak karena kurang tidur, dan layak tidur tetapi tanpa
+     * SIMPER. Operator yang dinyatakan tidak layak tetap tercatat
+     * microsleep di unitnya, supaya peringatan "keputusan tidak
+     * dijalankan" punya kejadian untuk ditunjukkan. Bambang Irawan punya
+     * tiga kejadian dalam 30 hari, supaya pola berulang terbaca.
+     */
+    private function kesiapanKerja(): int
+    {
+        $orang = MnrPekerja::withoutGlobalScopes()->where('company_id', $this->c->id)
+            ->whereIn('nama', ['Sudarmin', 'Yulianto', 'Bambang Irawan', 'Haryanto'])->get()->keyBy('nama');
+        if ($orang->count() < 4) return 0;
+
+        $simper = MnrSimper::withoutGlobalScopes()->where('company_id', $this->c->id)->where('status', 'terbit')->get();
+        $ketat = $simper->isNotEmpty();
+        $alat = AngkutAlat::withoutGlobalScopes()->where('company_id', $this->c->id)->pluck('id', 'kode');
+        $n = 0;
+
+        $periksa = function (string $nama, ?string $unit, Carbon $waktu, float $t24, float $t48, float $bangunJamLalu, int $kss,
+                            array $kendali = [], string $keputusan = 'tugas-lain', ?string $shift = null) use ($orang, $simper, $ketat, $alat, &$n) {
+            $p = $orang[$nama];
+            $bangun = $waktu->copy()->subMinutes((int) round($bangunJamLalu * 60));
+            $nilai = Kelelahan::nilai(['tidur_24' => $t24, 'tidur_48' => $t48, 'bangun_pada' => $bangun, 'lama_shift_jam' => 12, 'kss' => $kss], $waktu);
+            $ok = $ketat ? $simper->where('pekerja_id', $p->id)->contains(fn ($s) => $s->berlaku()) : null;
+            $alasan = $nilai['alasan'];
+            if ($ok === false) $alasan[] = 'SIMPER tidak berlaku atau belum terbit.';
+            $boleh = $nilai['hasil'] !== 'tidak-layak' && $ok !== false;
+            $n++;
+
+            return $this->baru(AngkutKesiapan::class, [
+                'user_id' => $this->pengaju?->getKey(), 'mnr_pekerja_id' => $p->id, 'nama' => $p->nama, 'kunci' => Kelelahan::kunci($p->nama),
+                'angkut_alat_id' => $unit ? ($alat[$unit] ?? null) : null,
+                'tanggal' => Kelelahan::tanggalShift($waktu), 'shift' => $shift ?? Kelelahan::shiftPada($waktu), 'waktu' => $waktu,
+                'tidur_24' => $t24, 'tidur_48' => $t48, 'bangun_pada' => $bangun, 'lama_shift_jam' => 12, 'kss' => $kss,
+                'obat' => false, 'alkohol' => 'negatif',
+                'skor' => $nilai['skor'], 'terjaga_jam' => $nilai['terjaga'], 'hasil' => $nilai['hasil'], 'alasan' => $alasan,
+                'pengendalian' => $nilai['hasil'] === 'pantau' && $boleh ? ($kendali ?: ['kontak-radio']) : [],
+                'keputusan' => $boleh ? null : $keputusan,
+                'simper_ok' => $ok, 'boleh_operasi' => $boleh, 'pemeriksa' => 'Pengawas Shift Contoh',
+            ]);
+        };
+
+        // Shift ini, tiga jam lalu supaya tidak ada yang di masa depan.
+        $dasar = $this->kiniSetempat()->subHours(3)->startOfMinute();
+        $periksa('Sudarmin', 'DT-01', $dasar->copy(), 7, 14, 1.5, 3);
+        $yulianto = $periksa('Yulianto', 'EX-01', $dasar->copy()->addMinutes(6), 3, 9, 1, 6);
+        $periksa('Bambang Irawan', null, $dasar->copy()->addMinutes(12), 5, 12, 1, 5, ['kontak-radio', 'istirahat-2jam']);
+        $periksa('Haryanto', null, $dasar->copy()->addMinutes(18), 7, 14.5, 2, 3);
+
+        // Enam hari terakhir: pagi Sudarmin, malam Bambang (satu malam
+        // perlu pengendalian, satu malam tidak layak).
+        foreach (range(1, 6) as $h) {
+            $periksa('Sudarmin', 'DT-01', $this->kiniSetempat()->subDays($h)->setTime(5, 20 + $h), $h % 2 ? 7 : 6.5, 13.5, 1.5, 3, [], 'tugas-lain', '1');
+            [$t24, $t48, $bangun] = match ($h) { 3 => [5.5, 12, 3], 6 => [4, 10.5, 4], default => [7, 15, 2.5] };
+            $periksa('Bambang Irawan', 'EX-01', $this->kiniSetempat()->subDays($h)->setTime(17, 10 + $h), $t24, $t48, $bangun, $h === 6 ? 7 : 4,
+                ['kontak-radio', 'rekan'], 'istirahat', '2');
+        }
+
+        $lelah = function (string $nama, Carbon $waktu, string $jenis, string $sumber, string $ingin, ?string $unit, string $lokasi) use ($alat, &$n) {
+            $kunci = Kelelahan::kunci($nama);
+            $sebelum = AngkutLelah::withoutGlobalScopes()->where('company_id', $this->c->id)->where('kunci', $kunci)
+                ->where('waktu', '>=', $waktu->copy()->subHours(Kelelahan::JENDELA_ULANG_JAM))->where('waktu', '<=', $waktu)->count();
+            $k = AngkutKesiapan::withoutGlobalScopes()->where('company_id', $this->c->id)->where('kunci', $kunci)
+                ->where('waktu', '>=', $waktu->copy()->subHours(Kelelahan::JENDELA_PERIKSA_JAM))->where('waktu', '<=', $waktu)
+                ->orderByDesc('waktu')->first();
+            $min = Kelelahan::tingkatMinimum($sebelum, $jenis, $k !== null && !$k->boleh_operasi);
+            $tindakan = Kelelahan::tindakanUntuk(max($min, Kelelahan::tingkat($ingin)));
+            $n++;
+
+            $this->baru(AngkutLelah::class, [
+                'user_id' => $this->pengaju?->getKey(), 'nama' => $nama, 'kunci' => $kunci,
+                'angkut_alat_id' => $unit ? ($alat[$unit] ?? null) : $k?->angkut_alat_id, 'angkut_kesiapan_id' => $k?->id,
+                'waktu' => $waktu, 'jenis' => $jenis, 'sumber' => $sumber, 'tindakan' => $tindakan,
+                'tingkat' => Kelelahan::tingkat($tindakan), 'tingkat_minimum' => $min,
+                'lokasi' => $lokasi, 'pencatat' => 'Pengawas Shift Contoh',
+            ]);
+        };
+
+        $hari = fn (int $d, int $jam, int $menit) => $this->kiniSetempat()->subDays($d)->setTime($jam, $menit);
+        $lelah('Bambang Irawan', $hari(4, 3, 10), 'menguap', 'sistem', 'dihubungi', 'EX-01', 'Jalan angkut KM 3');
+        $lelah('Bambang Irawan', $hari(11, 4, 40), 'microsleep', 'sistem', 'istirahat', 'DT-01', 'Tanjakan jalan angkut KM 5');
+        $lelah('Bambang Irawan', $hari(19, 2, 55), 'keluar-jalur', 'pengawas', 'berhenti', 'DT-01', 'Simpang disposal barat');
+        $lelah('Sudarmin', $hari(8, 14, 30), 'laporan-sendiri', 'operator', 'dihubungi', 'DT-01', 'Front loading Pit Utara');
+        $lelah('Sudarmin', $hari(22, 3, 30), 'microsleep', 'sistem', 'istirahat', 'DT-01', 'Jalan angkut KM 2');
+        $lelah('Yulianto', $hari(15, 4, 10), 'distraksi', 'dispatcher', 'dihubungi', 'EX-01', 'Front loading Pit Utara');
+        $lelah('Yulianto', $yulianto->waktu->copy()->addHours(2), 'microsleep', 'sistem', 'berhenti', 'EX-01', 'Area loading EX-01');
 
         return $n;
     }

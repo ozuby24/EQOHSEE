@@ -405,6 +405,7 @@ final class RuteInertia
         'angkutan.armada',
         'angkutan.muatan',
         'angkutan.cetak',
+        'angkutan.kesiapan',
 
         /* Pengendalian Biaya */
         'biaya.index',

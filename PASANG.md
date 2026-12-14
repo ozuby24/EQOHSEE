@@ -1,3 +1,21 @@
+# Update 76: Angkutan tahap A, kesiapan kerja operator (fit to work) dan kelelahan
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_18_100001_angkutan_kesiapan_kelelahan` menambah dua tabel (`angkut_kesiapans`, `angkut_lelahs`). Tanpa setelan `.env`. Pasang sesudah Update 75.
+
+- **Kesiapan Kerja & Kelelahan** (menu baru di Dispatch & Hauling, juga tab di halaman Angkutan): pemeriksaan operator sebelum menerima kunci unit. Yang diisi jam tidur 24 dan 48 jam terakhir, jam bangun, lama shift, skala kantuk Karolinska (KSS 1 sampai 9), obat yang menimbulkan kantuk, keluhan kesehatan, dan uji alkohol.
+- **Skor kemungkinan lelah** dihitung dari model tidur dan terjaga sebelumnya: 4 poin per jam tidur di bawah 5 jam dalam 24 jam, 2 poin per jam tidur di bawah 12 jam dalam 48 jam, dan 1 poin per jam terjaga pada akhir shift yang melebihi jam tidur 48 jam. Skor 0 layak, 1 sampai 4 layak dengan pengendalian (wajib pilih minimal satu: kontak radio, istirahat terjadwal, tidur singkat, didampingi rekan, rute pendek, tugas ringan), di atas 4 tidak layak (wajib keputusan: istirahat lalu periksa ulang, tugas lain, atau tidak bekerja). KSS 7 perlu pengendalian, KSS 8 ke atas dan alkohol positif tidak layak. Formulir menampilkan hasil sementara sebelum disimpan; skor, alasan, dan keputusannya disimpan apa adanya.
+- **Mode ketat SIMPER**: begitu perusahaan punya SIMPER terbit di Miners, operator dipilih dari daftar pemegang SIMPER, dan operator yang SIMPER-nya tidak berlaku tidak boleh mengoperasikan unit meskipun tidurnya cukup. Perusahaan yang belum memakai SIMPER tetap mengetik nama.
+- **Kejadian kelelahan** selama shift (microsleep dari kamera kabin, keluar jalur, menguap berulang, hilang fokus, operator melapor mengantuk) dengan tangga tindakan: dihubungi lewat radio, istirahat 20 sampai 30 menit, atau dihentikan sampai akhir shift. Tindakan minimum naik satu tingkat untuk tiap kejadian lain dalam 12 jam dan untuk microsleep atau keluar jalur. Operator yang pemeriksaannya menyatakan tidak boleh mengoperasikan unit wajib dihentikan. Uji alkohol positif dan operator yang dihentikan otomatis menjadi tindak lanjut.
+- **Peringatan** (juga tampil di ringkasan Dispatch & Pengangkutan): operator tidak layak yang tetap tercatat lelah di unit, uji alkohol positif, operator dengan 3 kejadian atau lebih dalam 30 hari, dan jumlah operator yang diperiksa lebih sedikit dari unit yang dijadwalkan regu hari itu.
+- **Grafik**: kejadian per jam (dengan jam rawan dini hari dan selepas makan siang), tren 30 hari, sebaran hasil pemeriksaan, rata-rata tidur per shift, operator berulang, dan jenis kejadian.
+- Waktu pemeriksaan dan kejadian diisi (bawaan jam sekarang di lokasi tambang) dan disimpan sebagai jam setempat, jadi pemeriksaan dari lembar kertas dapat dicatat sesudahnya. Shift malam tercatat pada tanggal mulainya.
+- Ambang di atas kebijakan bawaan aplikasi, bukan angka peraturan; sesuaikan dengan prosedur manajemen kelelahan perusahaan.
+- Data contoh: empat pemeriksaan shift ini (layak, dengan pengendalian, tidak layak, dan layak tidur tetapi tanpa SIMPER), dua belas pemeriksaan enam hari terakhir, dan tujuh kejadian dalam 30 hari. Semua nama rekaan.
+
 # Update 75: Perbaikan selisih zona waktu jam isian (Izin Kerja, Peledakan, Geoteknik)
 
 ```bash
