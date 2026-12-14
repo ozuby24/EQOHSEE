@@ -2740,14 +2740,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('tujuan/{tujuan}',           [$B, 'simpanTujuan'])->whereNumber('tujuan')->name('.tujuan.simpan');
             Route::post('tujuan/{tujuan}/uji',      [$B, 'ujiTujuan'])->whereNumber('tujuan')->middleware('throttle:10,1')->name('.tujuan.uji');
             Route::delete('tujuan/{tujuan}',        [$B, 'hapusTujuan'])->whereNumber('tujuan')->name('.tujuan.hapus');
-            Route::get('google/hubungkan',          [$B, 'googleHubungkan'])->middleware('password.confirm')->name('.google.hubungkan');
-            Route::get('google/kembali',            [$B, 'googleKembali'])->name('.google.kembali');
             Route::get('{jalan}',                   [$B, 'rinci'])->name('.rinci');
             Route::get('{jalan}/status',            [$B, 'status'])->name('.status');
             Route::get('{jalan}/unduh',             [$B, 'unduh'])->middleware('password.confirm')->name('.unduh');
             Route::patch('{jalan}/simpan',          [$B, 'simpanPermanen'])->name('.simpan');
             Route::delete('{jalan}',                [$B, 'hapus'])->name('.hapus');
         });
+    });
+
+    /* ---- Backup Data: sambungan OAuth Google Drive (Update 67) ----
+       Di luar nama rute `admin.*` karena bukan halaman: yang satu
+       mengalihkan ke Google, yang lain menerima kembaliannya. Gerbangnya
+       tetap admin, dan menghubungkan menuntut sandi akun diketik ulang. */
+    Route::middleware('can:admin')->prefix('admin/backup/google')->name('backup.google.')->group(function () {
+        Route::get('hubungkan', [\App\Http\Controllers\Admin\BackupController::class, 'googleHubungkan'])
+            ->middleware('password.confirm')->name('hubungkan');
+        Route::get('kembali',   [\App\Http\Controllers\Admin\BackupController::class, 'googleKembali'])->name('kembali');
     });
 
     /* ---- Perangkat saya ----

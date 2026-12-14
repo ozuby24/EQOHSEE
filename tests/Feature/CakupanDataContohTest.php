@@ -73,6 +73,14 @@ class CakupanDataContohTest extends TestCase
         'jejak_akses'  => 'jejak masuk; terisi sendiri saat dipakai',
         'energi_jejak' => 'jejak perubahan data energi; terisi sendiri saat pengguna mengubah baris',
         'ai_kredit_pakai' => 'meteran kredit AI yang terisi sendiri saat AI dipakai; pemakaian karangan akan memotong kuota sungguhan perusahaan contoh',
+        /* Backup Data (Update 67): milik server, bukan milik perusahaan.
+           Jadwal dan tujuan Lokal VPS adalah bawaan migrasi; riwayat
+           backup terisi sendiri saat backup berjalan. Backup karangan akan
+           tampil sebagai arsip yang bisa diunduh padahal berkasnya tidak ada. */
+        'backup_jalan'   => 'riwayat backup server; terisi sendiri saat backup berjalan',
+        'backup_salinan' => 'salinan arsip backup per tujuan; terisi sendiri saat backup berjalan',
+        'backup_jadwal'  => 'jadwal backup bawaan migrasi, milik server',
+        'backup_tujuan'  => 'tujuan backup bawaan migrasi (Lokal VPS), milik server',
 
         /* Pustaka faktor dampak LCA bawaan (company_id NULL) dipasang
            `lca:pasang` dan dipakai bersama seluruh perusahaan, seperti

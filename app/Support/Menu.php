@@ -1317,7 +1317,8 @@ final class Menu
           ['Diagnosa Sistem',     'admin.system.diagnosa', 'admin/system/diagnosa*'],
           ['Keamanan & Jaringan', 'admin.keamanan',        'admin/keamanan*'],
           // Update 67: backup ZIP terenkripsi, salinan ke Google Drive/R2, dan pemantauannya.
-          ['Backup Data',         'admin.backup',          'admin/backup*'],
+          ['Backup Data',         'admin.backup',          'admin/backup'],
+          ['Pengaturan Backup',   'admin.backup.pengaturan', 'admin/backup/pengaturan*'],
           ['Integrasi AI',        'admin.ai',              'admin/ai*'],
         ],
       ],

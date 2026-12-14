@@ -7,6 +7,8 @@
 import { computed, ref, shallowRef, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import InputSandi from '../../../Components/InputSandi.vue';
+import Dialog from '../../../Components/Dialog.vue';
+import { useDialog } from '../../../dialog';
 import { propHalaman } from '../../../halaman';
 
 interface Tujuan {
@@ -99,9 +101,16 @@ function simpanBaru() {
 function uji(t: Tujuan) {
   router.post(`/admin/backup/tujuan/${t.id}/uji`, {}, { preserveScroll: true });
 }
+const { dialog, tanya, batal, lanjut } = useDialog();
 const putus = useForm({ sandi_akun: '' });
 const putusId = ref<number | null>(null);
-function hapusTujuan(t: Tujuan) {
+async function hapusTujuan(t: Tujuan) {
+  if (!(await tanya({
+    judul: `Putus ${t.nama}?`,
+    pesan: 'Backup berikutnya tidak lagi disalin ke tujuan ini. Berkas yang sudah ada di sana tidak dihapus.',
+    labelAksi: 'Putus tujuan',
+    nada: 'bahaya',
+  }))) return;
   putus.delete(`/admin/backup/tujuan/${t.id}`, { preserveScroll: true, onSuccess: () => { putusId.value = null; putus.reset(); } });
 }
 const warnaStatus: Record<string, string> = { ok: 'text-emerald-700', belum: 'text-stone-500', galat: 'text-red-600', perlu_hubung: 'text-red-600' };
@@ -304,4 +313,6 @@ const adaDrive = props.tujuan.some((t) => t.jenis === 'gdrive');
       </div>
     </section>
   </div>
+
+  <Dialog v-bind="dialog" @batal="batal" @lanjut="lanjut" />
 </template>

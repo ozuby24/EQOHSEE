@@ -188,7 +188,7 @@ class BackupController extends Controller
             ])->values(),
             'google' => [
                 'siap'     => GoogleDrive::siapDikonfigurasi(),
-                'kembali'  => route('admin.backup.google.kembali'),
+                'kembali'  => route('backup.google.kembali'),
             ],
             's3Paket' => S3::paketTersedia(),
             'mailer'  => Pemberitahu::mailerAktif(),
@@ -362,7 +362,7 @@ class BackupController extends Controller
 
         // Inertia::location: aman baik dari kunjungan biasa maupun dari XHR
         // Inertia sesudah konfirmasi sandi (pengalihan lintas asal lewat XHR gagal).
-        return Inertia::location(GoogleDrive::urlIzin($state, route('admin.backup.google.kembali')));
+        return Inertia::location(GoogleDrive::urlIzin($state, route('backup.google.kembali')));
     }
 
     public function googleKembali(Request $request)
@@ -376,7 +376,7 @@ class BackupController extends Controller
         }
 
         try {
-            $token = GoogleDrive::tukarKode((string) $request->query('code'), route('admin.backup.google.kembali'));
+            $token = GoogleDrive::tukarKode((string) $request->query('code'), route('backup.google.kembali'));
 
             $tujuan = Tujuan::query()->where('jenis', 'gdrive')->first() ?? new Tujuan([
                 'jenis' => 'gdrive', 'nama' => 'Google Drive', 'aktif' => true,

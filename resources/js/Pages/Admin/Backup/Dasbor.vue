@@ -188,7 +188,7 @@ onBeforeUnmount(() => { grafik?.destroy(); window.clearInterval(pengatur); });
       <p v-if="form.errors.profil" class="text-[11.5px] text-red-600 mt-2">{{ form.errors.profil }}</p>
 
       <div v-if="aktif" class="mt-4 rounded-xl border border-sky-200 bg-sky-50/60 p-3.5">
-        <div class="flex items-center justify-between text-[12px] text-sky-900">
+        <div class="flex items-center justify-between text-[12px] text-sky-800">
           <span><b>{{ label[progres?.status ?? aktif.status] }}</b> · {{ progres?.tahap ?? aktif.tahap ?? 'Menunggu giliran (paling lambat satu menit)' }}</span>
           <span class="num font-semibold">{{ progres?.persen ?? aktif.persen }}%</span>
         </div>

@@ -7,6 +7,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import InputSandi from '../../../Components/InputSandi.vue';
+import Dialog from '../../../Components/Dialog.vue';
+import { useDialog } from '../../../dialog';
 import { propHalaman } from '../../../halaman';
 
 const props = propHalaman<{
@@ -25,9 +27,16 @@ const label: Record<string, string> = { sukses: 'Sukses', sebagian: 'Sebagian', 
 const nada = (s: string) => (s === 'sukses' ? 'bg-emerald-100 text-emerald-800' : s === 'sebagian' ? 'bg-amber-100 text-amber-800' : s === 'gagal' ? 'bg-red-100 text-red-700' : 'bg-sky-100 text-sky-800');
 const mb = (b: number) => (b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
 
+const { dialog, tanya, batal, lanjut } = useDialog();
 const hapusForm = useForm({ sandi_akun: '' });
 const bukaHapus = ref(false);
-function hapus() {
+async function hapus() {
+  if (!(await tanya({
+    judul: 'Hapus arsip backup ini?',
+    pesan: 'Arsip lokal dan seluruh salinannya di Google Drive atau bucket dihapus permanen.',
+    labelAksi: 'Hapus arsip',
+    nada: 'bahaya',
+  }))) return;
   hapusForm.delete(`/admin/backup/${j.value.kode}`, { preserveScroll: true, onSuccess: () => { bukaHapus.value = false; hapusForm.reset(); } });
 }
 function togglePermanen() {
@@ -66,7 +75,7 @@ onBeforeUnmount(() => window.clearInterval(pengatur));
       </div>
 
       <div v-if="j.status === 'antri' || j.status === 'berjalan'" class="mt-4">
-        <div class="flex justify-between text-[12px] text-sky-900"><span>{{ j.tahap }}</span><span class="num">{{ j.persen }}%</span></div>
+        <div class="flex justify-between text-[12px] text-sky-800"><span>{{ j.tahap }}</span><span class="num">{{ j.persen }}%</span></div>
         <div class="mt-1.5 h-2 rounded-full bg-sky-100 overflow-hidden"><div class="h-full bg-sky-500" :style="{ width: j.persen + '%' }" /></div>
       </div>
 
@@ -141,4 +150,6 @@ onBeforeUnmount(() => window.clearInterval(pengatur));
       </ol>
     </section>
   </div>
+
+  <Dialog v-bind="dialog" @batal="batal" @lanjut="lanjut" />
 </template>
