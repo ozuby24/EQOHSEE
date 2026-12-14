@@ -49,7 +49,8 @@ use App\Models\{AngkutAlat, AngkutMuatan, AngkutRegu, BiayaAkun, BiayaAnggaran, 
                 Company, Document, DocumentIso, DocumentRevision, EnergyEquipment,
                 EnergyFuelLog, GeoBacaan, GeoInstrumen, GeoLereng, GudangBarang, GudangLokasi,
                 GudangMutasi, HazardReport, Inspection, InspectionInspector, InspectionItem,
-                IzinAmbang, IzinGas, IzinIsolasi, IzinKerja, IzinPekerja, IzinPeriksa, IzinSyarat,
+                IzinAmbang, IzinAudit, IzinGas, IzinIsolasi, IzinJeda, IzinKerja, IzinPekerja, IzinPeriksa,
+                IzinPerpanjangan, IzinSerahTerima, IzinSyarat,
                 KoAction, KoInspection, KoObject, KoReview, KoSafeguard,
                 KoUjiKelayakan, KoUnitMaster,
                 LedakHasil, LedakRencana, LedakTitik, LedakUkur, LingkunganArea,
@@ -205,7 +206,8 @@ final class DataContoh
         \App\Models\Crocolie\Foto::class, \App\Models\Crocolie\Iklan::class,
         AngkutMuatan::class, AngkutRegu::class, AngkutAlat::class,
         BiayaRealisasi::class, BiayaAnggaran::class, BiayaAkun::class,
-        IzinGas::class, IzinPeriksa::class, IzinIsolasi::class, IzinPekerja::class, IzinKerja::class,
+        IzinGas::class, IzinPeriksa::class, IzinIsolasi::class, IzinPekerja::class,
+        IzinJeda::class, IzinPerpanjangan::class, IzinSerahTerima::class, IzinAudit::class, IzinKerja::class,
         IzinAmbang::class, IzinSyarat::class,
         LedakUkur::class, LedakHasil::class, LedakRencana::class, LedakTitik::class,
         GeoBacaan::class, GeoInstrumen::class, GeoLereng::class,
@@ -4895,6 +4897,36 @@ final class DataContoh
             'peran' => 'operator', 'masuk_pada' => $mulai->copy()->addMinutes(10), 'keluar_pada' => $mulai->copy()->addMinutes(70),
         ]);
         $n++;
+
+        // Update 68: satu penghentian karena hujan petir yang sudah
+        // dilanjutkan, satu perpanjangan disetujui, serah terima shift,
+        // dan dua audit lapangan (satu di bawah ambang).
+        $this->baru(IzinJeda::class, [
+            'izin_kerja_id' => $izin->id, 'alasan' => 'cuaca', 'keterangan' => 'Petir dalam radius 10 km',
+            'mulai' => $mulai->copy()->addMinutes(30), 'orang_dikeluarkan' => 3,
+            'selesai' => $mulai->copy()->addMinutes(55), 'catatan_lanjut' => 'Petir menjauh, area diperiksa ulang.',
+            'dihentikan_oleh' => $this->pengaju?->id, 'dilanjutkan_oleh' => $this->peninjau?->id,
+        ]);
+        $this->baru(IzinPerpanjangan::class, [
+            'izin_kerja_id' => $izin->id, 'selesai_lama' => $izin->selesai->copy()->subHours(2), 'selesai_baru' => $izin->selesai,
+            'alasan' => 'Waktu hilang karena penghentian cuaca', 'status' => IzinPerpanjangan::DISETUJUI,
+            'diajukan_oleh' => $this->pengaju?->id, 'ditinjau_oleh' => $this->peninjau?->id, 'ditinjau_pada' => $mulai->copy()->addHour(),
+        ]);
+        $this->baru(IzinSerahTerima::class, [
+            'izin_kerja_id' => $izin->id, 'waktu' => $mulai->copy()->addMinutes(90),
+            'dari_pengawas' => 'Pengawas Listrik B', 'ke_pengawas' => 'Pengawas Contoh',
+            'keadaan_pekerjaan' => 'Kontaktor lama sudah dilepas, kabel daya diberi label.',
+            'bahaya_tersisa' => 'Panel MCC-2 terbuka, barikade terpasang', 'isolasi_diperiksa' => true,
+        ]);
+        foreach ([[100, null, false, 70], [70, 'Dua pekerja tidak tercatat masuk; barikade sisi utara roboh.', false, 100]] as [$skor, $temuan, $henti, $menit]) {
+            $jawaban = array_fill_keys(array_keys(Izin::BUTIR_AUDIT), 'ya');
+            if ($skor < 100) { $jawaban['orang-tercatat'] = 'tidak'; $jawaban['barikade'] = 'tidak'; $jawaban['gas-segar'] = 'na'; $jawaban['paham-bahaya'] = 'tidak'; }
+            $this->baru(IzinAudit::class, [
+                'izin_kerja_id' => $izin->id, 'waktu' => $mulai->copy()->addMinutes($menit), 'auditor' => 'Auditor HSE Contoh',
+                'jawaban' => $jawaban, 'skor' => Izin::skorAudit($jawaban), 'temuan' => $temuan, 'hentikan' => $henti,
+            ]);
+        }
+        $n += 5;
 
         // Gembok tertinggal pada izin ketinggian yang lewat waktu.
         $lama = IzinKerja::withoutGlobalScopes()->where('company_id', $this->c->id)->where('nomor', 'IK-CTH-02')->first();

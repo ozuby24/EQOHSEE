@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{ActivityLog, IzinAmbang, IzinIsolasi, IzinKerja, IzinPekerja, IzinPenerbit, User};
+use App\Models\{ActivityLog, IzinAmbang, IzinAudit, IzinIsolasi, IzinJeda, IzinKerja, IzinPekerja, IzinPenerbit, IzinPerpanjangan, IzinSerahTerima, User};
 use App\Support\{Alur, Izin};
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -26,7 +26,8 @@ class PermitDetailController extends Controller
 
     public function detail(IzinKerja $izin)
     {
-        $izin->load(['periksa', 'gas', 'penutup', 'isolasi', 'pekerja']);
+        $izin->load(['periksa', 'gas', 'penutup', 'isolasi', 'pekerja', 'jeda.penghenti', 'jeda.pelanjut',
+            'perpanjangan.pengaju', 'perpanjangan.peninjau', 'serahTerima', 'audit']);
         $ambang = IzinAmbang::berlaku(IzinAmbang::all());
         $wewenang = IzinPenerbit::wewenang(auth()->user(), $izin->jenis);
 
@@ -53,12 +54,25 @@ class PermitDetailController extends Controller
             'simultan' => $lain,
             'isolasi'  => $izin->isolasi->map(fn (IzinIsolasi $i) => $i->toView())->values(),
             'pekerja'  => $izin->pekerja->map(fn (IzinPekerja $p) => $p->toView())->values(),
+            'jeda'     => $izin->jeda->map(fn (IzinJeda $j) => $j->toView())->values(),
+            'perpanjangan' => $izin->perpanjangan->map(fn (IzinPerpanjangan $x) => $x->toView() + [
+                'bolehTinjau' => $x->status === IzinPerpanjangan::DIAJUKAN && $x->diajukan_oleh !== auth()->id()
+                    && \App\Support\Alur::peninjau(auth()->user()),
+            ])->values(),
+            'serahTerima' => $izin->serahTerima->map(fn (IzinSerahTerima $x) => $x->toView())->values(),
+            'audit'    => $izin->audit->map(fn (IzinAudit $x) => $x->toView())->values(),
+            'bolehLanjut' => \App\Support\Alur::peninjau(auth()->user()) && $wewenang['boleh'],
             'ambang'   => $ambang,
             'opsi' => [
                 'energi' => $this->opsi(Izin::JENIS_ENERGI),
                 'metode' => $this->opsi(Izin::METODE_ISOLASI),
                 'peran'  => $this->opsi(Izin::PERAN_PEKERJA),
                 'batasUjiBawaan' => Izin::USIA_UJI_GAS_MENIT,
+                'alasanJeda' => $this->opsi(Izin::ALASAN_JEDA),
+                'butirAudit' => $this->opsi(Izin::BUTIR_AUDIT),
+                'ambangAudit' => Izin::AMBANG_AUDIT,
+                'perpanjanganMaksKali' => Izin::PERPANJANGAN_MAKS_KALI,
+                'perpanjanganMaksJam' => Izin::PERPANJANGAN_MAKS_JAM,
             ],
             'tautan' => [
                 'daftar'        => route('izin.daftar'),
@@ -77,6 +91,13 @@ class PermitDetailController extends Controller
                 'terbitkan'     => route('izin.terbitkan', $izin->id),
                 'tolak'         => route('izin.tolak', $izin->id),
                 'tutup'         => route('izin.tutup', $izin->id),
+                'hentikan'      => route('izin.hentikan', $izin->id),
+                'lanjutkan'     => route('izin.lanjutkan', ['jeda' => '__ID__']),
+                'perpanjang'    => route('izin.perpanjangan.ajukan', $izin->id),
+                'tinjauPerpanjangan' => route('izin.perpanjangan.tinjau', ['perpanjangan' => '__ID__']),
+                'serahTerima'   => route('izin.serah-terima', $izin->id),
+                'auditSimpan'   => route('izin.audit.simpan', $izin->id),
+                'audit'         => route('izin.audit'),
             ],
         ]);
     }

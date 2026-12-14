@@ -104,6 +104,56 @@ final class Izin
         'rigger'        => 'Rigger / signalman',
     ];
 
+    /** Alasan penangguhan izin (stop work). */
+    public const ALASAN_JEDA = [
+        'alarm-gas'         => 'Alarm atau bacaan gas di luar ambang',
+        'cuaca'             => 'Cuaca: petir, hujan lebat, angin kencang',
+        'keadaan-darurat'   => 'Keadaan darurat di area',
+        'perubahan-kondisi' => 'Kondisi kerja berubah dari yang dinilai',
+        'temuan-inspeksi'   => 'Temuan inspeksi atau audit',
+        'istirahat'         => 'Jeda kerja / istirahat',
+        'lainnya'           => 'Lainnya',
+    ];
+
+    /** Batas perpanjangan: berapa kali, dan total jam dari jam selesai semula. */
+    public const PERPANJANGAN_MAKS_KALI = 2;
+    public const PERPANJANGAN_MAKS_JAM = 12;
+
+    /**
+     * Butir audit lapangan izin. Pemeriksa berdiri di lokasi dan
+     * membandingkan izin di atas kertas dengan yang terjadi.
+     */
+    public const BUTIR_AUDIT = [
+        'izin-terpasang'   => 'Izin (atau salinannya) terpasang di lokasi kerja',
+        'lingkup-sesuai'   => 'Pekerjaan yang berjalan sesuai uraian dan lokasi di izin',
+        'orang-tercatat'   => 'Semua orang di area tercatat masuk di izin',
+        'pengawas-ada'     => 'Pengawas yang tertulis berada di lokasi',
+        'isolasi-utuh'     => 'Gembok dan tag isolasi terpasang utuh sesuai register',
+        'gas-segar'        => 'Uji gas masih dalam batas umur dan alat ukur terkalibrasi',
+        'apd-sesuai'       => 'APD yang dipakai sesuai yang disyaratkan izin',
+        'barikade'         => 'Area dibarikade dan rambu terpasang',
+        'darurat-siap'     => 'APAR, jalur evakuasi, dan sarana penyelamatan siap',
+        'paham-bahaya'     => 'Pekerja yang ditanya dapat menyebut bahaya dan pengendaliannya',
+    ];
+
+    /** Skor audit di bawah ini memunculkan peringatan dan tindak lanjut. */
+    public const AMBANG_AUDIT = 80;
+
+    /**
+     * Skor audit: persen butir "ya" dari butir yang berlaku (bukan na).
+     *
+     * @param array<string,string> $jawaban
+     */
+    public static function skorAudit(array $jawaban): int
+    {
+        $berlaku = array_filter($jawaban, fn ($j) => $j === 'ya' || $j === 'tidak');
+        if ($berlaku === []) return 100;
+
+        $ya = count(array_filter($berlaku, fn ($j) => $j === 'ya'));
+
+        return (int) round($ya / count($berlaku) * 100);
+    }
+
     /** Hari sebelum masa wewenang penerbit dianggap segera habis. */
     public const PENERBIT_SEGERA_HARI = 30;
 
