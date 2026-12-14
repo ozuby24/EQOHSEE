@@ -73,7 +73,7 @@ class CakupanDataContohTest extends TestCase
         'jejak_akses'  => 'jejak masuk; terisi sendiri saat dipakai',
         'energi_jejak' => 'jejak perubahan data energi; terisi sendiri saat pengguna mengubah baris',
         'ai_kredit_pakai' => 'meteran kredit AI yang terisi sendiri saat AI dipakai; pemakaian karangan akan memotong kuota sungguhan perusahaan contoh',
-        /* Backup Data (Update 67): milik server, bukan milik perusahaan.
+        /* Backup Data (Update 70): milik server, bukan milik perusahaan.
            Jadwal dan tujuan Lokal VPS adalah bawaan migrasi; riwayat
            backup terisi sendiri saat backup berjalan. Backup karangan akan
            tampil sebagai arsip yang bisa diunduh padahal berkasnya tidak ada. */
@@ -164,6 +164,11 @@ class CakupanDataContohTest extends TestCase
            tata cetak saat petugas menyimpan pola lembar kartunya. */
         'mnr_riwayat_perpanjangan' => 'terisi saat perpanjangan disahkan',
         'mnr_tata_cetak'           => 'pengaturan lembar cetak kartu',
+
+        /* Penerbit izin berwenang (Update 70). Satu baris saja sudah
+           menyalakan mode ketat untuk perusahaan itu, dan data contoh
+           tidak boleh mengunci penerbitan izin pengguna demo. */
+        'izin_penerbits'           => 'menyalakan mode ketat penerbitan izin',
 
         /* Pola roster awal bersama — 14:7, 10:2 minggu, dan seterusnya.
            Alasannya sama persis dengan master Miners di atas: ia daftar

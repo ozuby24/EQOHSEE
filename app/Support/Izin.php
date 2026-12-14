@@ -63,6 +63,119 @@ final class Izin
     public const WAJIB_UJI_GAS = ['panas', 'ruang-terbatas'];
 
     /**
+     * Jenis yang selalu menuntut isolasi energi (LOTO) sebelum terbit.
+     * Jenis lain menuntutnya bila izinnya ditandai `perlu_isolasi`.
+     */
+    public const WAJIB_ISOLASI = ['listrik'];
+
+    /** Jenis yang menuntut petugas jaga dan rencana penyelamatan. */
+    public const WAJIB_PENJAGA = ['ruang-terbatas'];
+
+    /** Bentuk energi yang diisolasi. */
+    public const JENIS_ENERGI = [
+        'listrik'   => 'Listrik',
+        'mekanik'   => 'Mekanik (bergerak/berputar)',
+        'hidrolik'  => 'Hidrolik',
+        'pneumatik' => 'Pneumatik',
+        'gravitasi' => 'Gravitasi (beban tersimpan)',
+        'termal'    => 'Termal (panas/dingin)',
+        'kimia'     => 'Kimia / proses',
+        'radiasi'   => 'Radiasi',
+    ];
+
+    /** Cara energi diisolasi. */
+    public const METODE_ISOLASI = [
+        'gembok-tag'  => 'Gembok & tag pada pemutus',
+        'katup'       => 'Katup ditutup dan dikunci',
+        'blind'       => 'Blind / spade terpasang',
+        'lepas-fisik' => 'Dilepas fisik (sekring, kopling, sambungan)',
+        'ganjal'      => 'Ganjal / penahan mekanis',
+        'buang-tekanan' => 'Tekanan dibuang dan ventil terbuka',
+    ];
+
+    /** Peran orang yang tercatat di bawah satu izin. */
+    public const PERAN_PEKERJA = [
+        'pelaksana'     => 'Pelaksana',
+        'pengawas'      => 'Pengawas',
+        'penjaga-siaga' => 'Petugas jaga (standby)',
+        'entrant'       => 'Masuk ruang terbatas',
+        'fire-watch'    => 'Fire watch',
+        'operator'      => 'Operator alat',
+        'rigger'        => 'Rigger / signalman',
+    ];
+
+    /** Alasan penangguhan izin (stop work). */
+    public const ALASAN_JEDA = [
+        'alarm-gas'         => 'Alarm atau bacaan gas di luar ambang',
+        'cuaca'             => 'Cuaca: petir, hujan lebat, angin kencang',
+        'keadaan-darurat'   => 'Keadaan darurat di area',
+        'perubahan-kondisi' => 'Kondisi kerja berubah dari yang dinilai',
+        'temuan-inspeksi'   => 'Temuan inspeksi atau audit',
+        'istirahat'         => 'Jeda kerja / istirahat',
+        'lainnya'           => 'Lainnya',
+    ];
+
+    /** Batas perpanjangan: berapa kali, dan total jam dari jam selesai semula. */
+    public const PERPANJANGAN_MAKS_KALI = 2;
+    public const PERPANJANGAN_MAKS_JAM = 12;
+
+    /**
+     * Butir audit lapangan izin. Pemeriksa berdiri di lokasi dan
+     * membandingkan izin di atas kertas dengan yang terjadi.
+     */
+    public const BUTIR_AUDIT = [
+        'izin-terpasang'   => 'Izin (atau salinannya) terpasang di lokasi kerja',
+        'lingkup-sesuai'   => 'Pekerjaan yang berjalan sesuai uraian dan lokasi di izin',
+        'orang-tercatat'   => 'Semua orang di area tercatat masuk di izin',
+        'pengawas-ada'     => 'Pengawas yang tertulis berada di lokasi',
+        'isolasi-utuh'     => 'Gembok dan tag isolasi terpasang utuh sesuai register',
+        'gas-segar'        => 'Uji gas masih dalam batas umur dan alat ukur terkalibrasi',
+        'apd-sesuai'       => 'APD yang dipakai sesuai yang disyaratkan izin',
+        'barikade'         => 'Area dibarikade dan rambu terpasang',
+        'darurat-siap'     => 'APAR, jalur evakuasi, dan sarana penyelamatan siap',
+        'paham-bahaya'     => 'Pekerja yang ditanya dapat menyebut bahaya dan pengendaliannya',
+    ];
+
+    /** Skor audit di bawah ini memunculkan peringatan dan tindak lanjut. */
+    public const AMBANG_AUDIT = 80;
+
+    /**
+     * Skor audit: persen butir "ya" dari butir yang berlaku (bukan na).
+     *
+     * @param array<string,string> $jawaban
+     */
+    public static function skorAudit(array $jawaban): int
+    {
+        $berlaku = array_filter($jawaban, fn ($j) => $j === 'ya' || $j === 'tidak');
+        if ($berlaku === []) return 100;
+
+        $ya = count(array_filter($berlaku, fn ($j) => $j === 'ya'));
+
+        return (int) round($ya / count($berlaku) * 100);
+    }
+
+    /** Hari sebelum masa wewenang penerbit dianggap segera habis. */
+    public const PENERBIT_SEGERA_HARI = 30;
+
+    public static function wajibIsolasi(string $jenis): bool
+    {
+        return in_array($jenis, self::WAJIB_ISOLASI, true);
+    }
+
+    public static function wajibPenjaga(string $jenis): bool
+    {
+        return in_array($jenis, self::WAJIB_PENJAGA, true);
+    }
+
+    /** Dua nama dianggap orang yang sama bila sama setelah dirapikan. */
+    public static function orangSama(?string $a, ?string $b): bool
+    {
+        $rapi = fn (?string $s) => mb_strtolower(trim(preg_replace('/\s+/', ' ', (string) $s)));
+
+        return $rapi($a) !== '' && $rapi($a) === $rapi($b);
+    }
+
+    /**
      * Umur maksimum uji gas, menit.
      *
      * Angka acuan yang lazim dipakai, bukan ketentuan: kadar gas berubah

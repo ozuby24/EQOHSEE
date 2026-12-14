@@ -42,7 +42,7 @@ use App\Http\Controllers\{
 };
 use App\Http\Controllers\{CourseContentController, DocumentController, EvaluasiTemuanController, HazardController,
     HazardExportController, InspectionController, InspectionTemplateController,
-    BlastingController, CostController, DispatchController, PermitController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
+    BlastingController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, PermitPapanController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
     TpkkpController, TpkkpLanjutController};
 use App\Http\Controllers\{BantuanController, BerkasController, ChatController, TemuanController};
 use App\Http\Controllers\Admin\{AiController, CompanyController, KeamananController, PemilikController, PengingatController, SystemController, UserController};
@@ -82,6 +82,12 @@ Route::get('scafftag/{token}', \App\Http\Controllers\Perancah\VerifikasiControll
    ruang kendali: tanpa login, token acak, dibatasi 60 per menit. */
 Route::get('siaga/{token}', \App\Http\Controllers\Darurat\SiagaController::class)
     ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('darurat.siaga');
+/* Izin Kerja (Update 69): cek izin dari QR di lembar izin, dan papan
+   izin aktif untuk layar ruang kendali. Tanpa login, token acak. */
+Route::get('cek-izin/{token}', [\App\Http\Controllers\PermitPapanController::class, 'cek'])
+    ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('izin-publik.cek');
+Route::get('papan-izin/{token}', [\App\Http\Controllers\PermitPapanController::class, 'papanPublik'])
+    ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('izin-publik.papan');
 Route::get('verifikasi-lingkungan/{kode}', [\App\Http\Controllers\SertifikatLingkunganController::class, 'verifikasi'])
     ->middleware('throttle:30,1')->name('audit-lingkungan.verifikasi');
 
@@ -2201,6 +2207,40 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::post('tindak',         [PermitController::class, 'simpanTindakLanjut'])->name('tindak.simpan');
         Route::put('tindak/{tindak}', [PermitController::class, 'ubahTindakLanjut'])->name('tindak.ubah');
+
+        /* Update 67 — isolasi energi (LOTO), pekerja di bawah izin, penerbit berwenang. */
+        Route::get('isolasi',   [PermitDetailController::class, 'isolasi'])->name('isolasi');
+        Route::get('penerbit',  [PermitDetailController::class, 'penerbit'])->name('penerbit');
+        Route::post('penerbit', [PermitDetailController::class, 'simpanPenerbit'])->name('penerbit.simpan');
+        Route::delete('penerbit/{penerbit}', [PermitDetailController::class, 'hapusPenerbit'])->name('penerbit.hapus');
+
+        Route::get('{izin}', [PermitDetailController::class, 'detail'])->whereNumber('izin')->name('detail');
+        Route::put('{izin}/keselamatan', [PermitDetailController::class, 'simpanKeselamatan'])->name('keselamatan');
+
+        Route::post('{izin}/isolasi',              [PermitDetailController::class, 'simpanIsolasi'])->name('isolasi.simpan');
+        Route::post('isolasi/{isolasi}/pasang',     [PermitDetailController::class, 'pasangIsolasi'])->name('isolasi.pasang');
+        Route::post('isolasi/{isolasi}/verifikasi', [PermitDetailController::class, 'verifikasiIsolasi'])->name('isolasi.verifikasi');
+        Route::post('isolasi/{isolasi}/lepas',      [PermitDetailController::class, 'lepasIsolasi'])->name('isolasi.lepas');
+        Route::delete('isolasi/{isolasi}',          [PermitDetailController::class, 'hapusIsolasi'])->name('isolasi.hapus');
+
+        Route::post('{izin}/pekerja',           [PermitDetailController::class, 'masuk'])->name('pekerja.masuk');
+        Route::post('pekerja/{pekerja}/keluar', [PermitDetailController::class, 'keluar'])->name('pekerja.keluar');
+
+        /* Update 68 — penangguhan, perpanjangan, serah terima shift, audit lapangan. */
+        Route::get('audit', [PermitLanjutController::class, 'audit'])->name('audit');
+        Route::post('{izin}/hentikan',   [PermitLanjutController::class, 'hentikan'])->name('hentikan');
+        Route::post('jeda/{jeda}/lanjut', [PermitLanjutController::class, 'lanjutkan'])->name('lanjutkan');
+        Route::post('{izin}/perpanjangan', [PermitLanjutController::class, 'ajukanPerpanjangan'])->name('perpanjangan.ajukan');
+        Route::post('perpanjangan/{perpanjangan}/tinjau', [PermitLanjutController::class, 'tinjauPerpanjangan'])->name('perpanjangan.tinjau');
+        Route::post('{izin}/serah-terima', [PermitLanjutController::class, 'serahTerima'])->name('serah-terima');
+        Route::post('{izin}/audit',      [PermitLanjutController::class, 'simpanAudit'])->name('audit.simpan');
+
+        /* Update 69 — lembar izin ber-QR dan papan izin aktif. */
+        Route::get('{izin}/lembar', [PermitPapanController::class, 'lembar'])->whereNumber('izin')->name('lembar');
+        Route::get('papan',          [PermitPapanController::class, 'papan'])->name('papan');
+        Route::post('papan',         [PermitPapanController::class, 'simpanPapan'])->name('papan.simpan');
+        Route::put('papan/{papan}',  [PermitPapanController::class, 'ubahPapan'])->whereNumber('papan')->name('papan.ubah');
+        Route::delete('papan/{papan}', [PermitPapanController::class, 'hapusPapan'])->whereNumber('papan')->name('papan.hapus');
     });
 
     /* ============ Pemantauan Kestabilan Lereng ============
@@ -2725,7 +2765,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('pemilik',           [PemilikController::class,'index'])->name('pemilik');
         Route::post('pemilik/tetapkan', [PemilikController::class,'tetapkan'])->name('pemilik.tetapkan');
 
-        /* Backup Data (Update 67). Unduh arsip dan menghubungkan Google
+        /* Backup Data (Update 70). Unduh arsip dan menghubungkan Google
            Drive menuntut sandi akun diketik ulang (password.confirm);
            perubahan pengaturan menuntut sandi akun di formulirnya.
            Restore sengaja TIDAK ada di sini: hanya artisan di server. */
@@ -2748,7 +2788,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
     });
 
-    /* ---- Backup Data: sambungan OAuth Google Drive (Update 67) ----
+    /* ---- Backup Data: sambungan OAuth Google Drive (Update 70) ----
        Di luar nama rute `admin.*` karena bukan halaman: yang satu
        mengalihkan ke Google, yang lain menerima kembaliannya. Gerbangnya
        tetap admin, dan menghubungkan menuntut sandi akun diketik ulang. */

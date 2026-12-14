@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{ActivityLog, Company, IzinAmbang, IzinGas, IzinKerja, IzinPeriksa, IzinSyarat, TindakLanjut};
+use App\Models\{ActivityLog, Company, IzinAmbang, IzinGas, IzinKerja, IzinPenerbit, IzinPeriksa, IzinSyarat, TindakLanjut};
 use App\Support\{Izin, KopDokumen, PeringatanIzin};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -105,9 +105,13 @@ class PermitController extends Controller
             'selesai'           => ['required', 'date', 'after:mulai'],
             'batas_uji_menit'   => ['nullable', 'integer', 'min:5', 'max:720'],
             'catatan'           => ['nullable', 'string', 'max:3000'],
+            'perlu_isolasi'     => ['nullable', 'boolean'],
+            'penjaga_siaga'     => ['nullable', 'string', 'max:150'],
+            'rencana_penyelamatan' => ['nullable', 'string', 'max:3000'],
         ]));
 
         $data['user_id'] = auth()->id();
+        $data['perlu_isolasi'] = (bool) ($data['perlu_isolasi'] ?? false);
 
         $izin = IzinKerja::create($data);
 
@@ -177,12 +181,20 @@ class PermitController extends Controller
      */
     public function terbitkan(IzinKerja $izin)
     {
-        $izin->load(['periksa', 'gas']);
+        $izin->load(['periksa', 'gas', 'isolasi']);
 
         $siap = $izin->siapDiterbitkan($this->ambangBerlaku());
 
         if (!$siap['boleh']) {
             return back()->withErrors(['alur' => 'Izin belum dapat diterbitkan: '.implode(' ', $siap['alasan'])]);
+        }
+
+        // Mode ketat: begitu perusahaan mendaftarkan penerbit berwenang,
+        // hanya mereka yang dapat menerbitkan, sesuai jenis dan masa
+        // wewenangnya.
+        $wewenang = IzinPenerbit::wewenang(auth()->user(), $izin->jenis);
+        if (!$wewenang['boleh']) {
+            return back()->withErrors(['alur' => $wewenang['alasan']]);
         }
 
         return $this->jalankan($izin, fn () => $izin->setujui(),
@@ -215,6 +227,12 @@ class PermitController extends Controller
 
         if ($izin->sudahDitutup()) {
             return back()->withErrors(['alur' => 'Izin ini sudah ditutup.']);
+        }
+
+        $izin->load(['isolasi', 'pekerja']);
+        $siapTutup = $izin->siapDitutup();
+        if (!$siapTutup['boleh']) {
+            return back()->withErrors(['alur' => 'Izin belum dapat ditutup: '.implode(' ', $siapTutup['alasan'])]);
         }
 
         $data = $request->validate([
@@ -368,6 +386,8 @@ class PermitController extends Controller
             'daftarAmbang' => IzinAmbang::orderBy('parameter')->get()
                 ->map(fn (IzinAmbang $a) => $a->toView())->values(),
 
+            'grafik' => $mode === 'dashboard' ? $this->grafik($d['izin']) : null,
+
             'tindak' => $tindak->map(fn (TindakLanjut $t) => $t->toView())->values(),
             'kodeDitangani' => $tindak->filter(fn (TindakLanjut $t) => $t->terbuka())
                 ->pluck('kode_pemicu')->filter()->unique()->values(),
@@ -381,6 +401,8 @@ class PermitController extends Controller
                 'wajibUjiGas'     => Izin::WAJIB_UJI_GAS,
                 'batasUjiBawaan'  => Izin::USIA_UJI_GAS_MENIT,
                 'parameterGas'    => array_keys(Izin::ambangBawaan()),
+                'wajibIsolasi'    => Izin::WAJIB_ISOLASI,
+                'wajibPenjaga'    => Izin::WAJIB_PENJAGA,
                 'statusTindak'    => TindakLanjut::STATUS,
                 'prioritasTindak' => TindakLanjut::PRIORITAS,
             ],
@@ -391,6 +413,11 @@ class PermitController extends Controller
                 'syarat'    => route('izin.syarat'),
                 'ambang'    => route('izin.ambang'),
                 'cetak'     => route('izin.cetak'),
+                'isolasi'   => route('izin.isolasi'),
+                'penerbit'  => route('izin.penerbit'),
+                'audit'     => route('izin.audit'),
+                'papan'     => route('izin.papan'),
+                'detail'    => route('izin.detail', ['izin' => '__ID__']),
 
                 'izinSimpan'    => route('izin.simpan'),
                 'izinHapus'     => route('izin.hapus', ['izin' => '__ID__']),
@@ -414,6 +441,45 @@ class PermitController extends Controller
         ]);
     }
 
+    /**
+     * Bahan grafik dasbor (Update 69): izin per jenis pada rentang, tren
+     * dua belas bulan, penghentian per alasan, dan skor audit.
+     */
+    private function grafik($izin): array
+    {
+        $kini = now();
+        $awal = $kini->copy()->subMonths(11)->startOfMonth();
+
+        $tahun = IzinKerja::query()->where('mulai', '>=', $awal)->get(['id', 'mulai', 'status', 'ditutup_pada']);
+        $tren = [];
+        for ($b = $awal->copy(); $b->lte($kini); $b->addMonth()) {
+            $bulan = $tahun->filter(fn (IzinKerja $i) => $i->mulai?->format('Y-m') === $b->format('Y-m'));
+            $tren[] = [
+                'bulan' => $b->translatedFormat('M'),
+                'terbit' => $bulan->where('status', \App\Support\Alur::DISETUJUI)->count(),
+                'lain' => $bulan->where('status', '!=', \App\Support\Alur::DISETUJUI)->count(),
+            ];
+        }
+
+        $jeda = \App\Models\IzinJeda::query()->where('mulai', '>=', $awal)->get(['alasan']);
+        $audit = \App\Models\IzinAudit::query()->where('waktu', '>=', $kini->copy()->subDays(90))->get(['skor', 'hentikan']);
+
+        return [
+            'perJenis' => collect(Izin::JENIS)->map(fn ($j) => ['jenis' => $j, 'n' => $izin->where('jenis', $j)->count()])
+                ->filter(fn ($x) => $x['n'] > 0)->values(),
+            'tren' => $tren,
+            'jedaPerAlasan' => collect(Izin::ALASAN_JEDA)->map(fn ($label, $k) => ['label' => $label, 'n' => $jeda->where('alasan', $k)->count()])
+                ->filter(fn ($x) => $x['n'] > 0)->values(),
+            'audit' => [
+                'jumlah' => $audit->count(),
+                'rata' => $audit->isEmpty() ? null : (int) round($audit->avg('skor')),
+                'ambang' => Izin::AMBANG_AUDIT,
+            ],
+            'gembokTerpasang' => \App\Models\IzinIsolasi::query()->whereNotNull('dipasang_pada')->whereNull('dilepas_pada')->count(),
+            'orangDiDalam' => \App\Models\IzinPekerja::query()->whereNull('keluar_pada')->count(),
+        ];
+    }
+
     /** @return array<string,array<string,mixed>> */
     private function ambangBerlaku(): array
     {
@@ -424,7 +490,7 @@ class PermitController extends Controller
     {
         // Disaring pada masa berlakunya, bukan pada tanggal dibuatnya:
         // yang dicari orang adalah izin yang berlaku hari itu.
-        $izin = IzinKerja::with(['periksa', 'gas', 'penutup'])
+        $izin = IzinKerja::with(['periksa', 'gas', 'penutup', 'isolasi', 'pekerja', 'jeda', 'perpanjangan'])
             ->where('mulai', '<=', $sampai->copy()->endOfDay())
             ->where('selesai', '>=', $dari->copy()->startOfDay())
             ->orderByDesc('mulai')->get();

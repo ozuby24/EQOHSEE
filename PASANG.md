@@ -1,10 +1,10 @@
-# Update 67: modul Backup Data (ZIP terenkripsi, Google Drive, dashboard pemantauan)
+# Update 70: modul Backup Data (ZIP terenkripsi, Google Drive, dashboard pemantauan)
 
 ```bash
 # Di VPS, dari /var/www/EQOHSEE
 bash deploy/deploy.sh          # migrasi baru dan build ulang aset
 ```
-Migrasi `2026_12_14_600001_backup_data` menambah empat tabel (`backup_jalan`, `backup_tujuan`, `backup_salinan`, `backup_jadwal`) beserta bawaannya: tujuan Lokal VPS, jadwal penuh harian 01:30 dan basis data tiap 6 jam (zona `Waktu::zona()`). Menu baru: **Administrasi > Sistem & Keamanan > Backup Data**.
+Migrasi `2026_12_16_100001_backup_data` menambah empat tabel (`backup_jalan`, `backup_tujuan`, `backup_salinan`, `backup_jadwal`) beserta bawaannya: tujuan Lokal VPS, jadwal penuh harian 01:30 dan basis data tiap 6 jam (zona `Waktu::zona()`). Menu baru: **Administrasi > Sistem & Keamanan > Backup Data**.
 
 **Langkah sesudah deploy (wajib, sekali):**
 
@@ -46,6 +46,51 @@ Migrasi `2026_12_14_600001_backup_data` menambah empat tabel (`backup_jalan`, `b
 **deploy.sh** kini juga menjalankan `backup:jalankan --profil=db --pemicu=deploy` sebelum migrasi (dump lama di `storage/backup-otomatis` tetap ada). Langkah ini diam bila sandi arsip belum diatur dan tidak menghentikan deploy bila gagal.
 
 **Beda dari FSD:** salinan ke tiap tujuan dikirim berurutan di dalam satu proses (tiga percobaan per tujuan), tidak lewat job antrian terpisah, supaya backup berjalan tanpa `queue:work`. Unduh dan menghubungkan Drive dijaga konfirmasi ulang sandi akun (`password.confirm`); hak akses memakai gerbang admin yang sudah ada (belum ada peran super admin terpisah). Pecah volume, SFTP, dan notifikasi WhatsApp belum dibuat (fase 2).
+# Update 69: Izin Kerja tahap C, lembar izin ber-QR, cek izin publik, papan izin aktif, dan grafik dasbor
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_15_300001_izin_kerja_qr_papan` menambah kolom `token` pada `izin_kerjas` (izin lama langsung diberi token) dan tabel `izin_papans`. Tanpa setelan `.env`. Pasang sesudah Update 68.
+
+- **Lembar izin** (Cetak lembar izin di berkas izin): satu lembar untuk ditempel di lokasi kerja, berisi pekerjaan, masa berlaku dan perpanjangan, daftar periksa, uji gas, titik isolasi LOTO, daftar hadir pekerja dengan baris kosong untuk paraf, serah terima shift, kolom tanda tangan pemohon, penerbit, dan pengawas, serta kolom penutupan. Kop dokumen OHSE-IV.122.
+- **QR cek izin** di pojok lembar: siapa pun yang memindai (pengawas, inspektur tambang, shift berikutnya) langsung melihat tanpa masuk apakah izin itu BERLAKU, DIHENTIKAN, LEWAT WAKTU, BELUM DITERBITKAN, sudah DITUTUP, atau UJI GAS PERLU DIULANG, beserta jumlah orang di dalam dan gembok terpasang. Nama pekerja tidak ditampilkan.
+- **Papan Izin Aktif (QR)**: KTT atau admin membuat papan untuk layar ruang kendali atau pos, boleh disaring per lokasi. Papan dibuka tanpa masuk lewat alamat acak, memuat ulang tiap menit, dan menaruh izin yang dihentikan, lewat waktu, dan uji gasnya basi paling atas. Menonaktifkan atau menghapus papan mematikan alamatnya.
+- **Grafik dasbor izin**: tren izin 12 bulan (diterbitkan dan lainnya), izin per jenis, penghentian pekerjaan per alasan, rata-rata skor audit lapangan 90 hari, serta jumlah orang di area izin dan gembok terpasang saat ini.
+- Data contoh: satu papan izin aktif untuk ruang kendali.
+
+# Update 68: Izin Kerja tahap B, penghentian kerja, perpanjangan, serah terima shift, dan audit lapangan
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_15_200001_izin_kerja_jeda_perpanjangan_audit` menambah empat tabel (`izin_jedas`, `izin_perpanjangans`, `izin_serah_terimas`, `izin_audits`). Tanpa setelan `.env`. Pasang sesudah Update 67.
+
+- **Hentikan pekerjaan** (stop work) dari berkas izin, oleh siapa pun, dengan alasan (alarm gas, cuaca, keadaan darurat, perubahan kondisi, temuan inspeksi, jeda kerja). Semua orang di dalam izin otomatis dicatat keluar, dan izin tidak berlaku selama dihentikan walau jamnya masih di dalam masa berlaku. Hanya penerbit yang dapat melanjutkan, dengan catatan pemeriksaan ulang. Izin yang menuntut uji gas hanya dapat dilanjutkan dengan uji gas yang diambil sesudah penghentian dan dalam ambang.
+- **Perpanjangan** masa berlaku: paling banyak 2 kali dan 12 jam dari jam selesai semula. Disetujui penerbit selain pengajunya; ditolak bila izin sedang dihentikan atau uji gasnya basi. Jam selesai lama tersimpan di riwayat perpanjangan.
+- **Serah terima shift**: dari dan ke pengawas (harus orang berbeda), keadaan pekerjaan, bahaya yang tersisa. Bila ada gembok terpasang, penerima wajib menandai titik isolasi sudah diperiksa bersama. Pengawas izin berganti ke penerima.
+- **Audit lapangan izin**: sepuluh butir (izin terpasang, lingkup sesuai, orang tercatat, pengawas ada, isolasi utuh, gas segar, APD, barikade, kesiapan darurat, pemahaman bahaya) dijawab ya/tidak/N/A, skor otomatis. Skor di bawah 80 atau keputusan menghentikan pekerjaan membuat tindak lanjut; menghentikan pekerjaan langsung menangguhkan izin. Menu baru **Audit Lapangan Izin** merekap 90 hari: skor rata-rata, kelulusan, butir yang paling sering tidak sesuai, dan tren per bulan.
+- Peringatan baru: izin dihentikan lebih dari satu jam tanpa keputusan, dan perpanjangan yang masih menunggu saat izin hampir atau sudah habis.
+- Data contoh: penghentian karena petir yang sudah dilanjutkan, satu perpanjangan, serah terima shift, dan dua audit (satu di bawah ambang) pada izin IK-CTH-03. Semua nama rekaan.
+
+# Update 67: Izin Kerja tahap A, isolasi energi (LOTO), pekerja di bawah izin, dan penerbit berwenang
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_15_100001_izin_kerja_isolasi_pekerja` menambah tiga kolom pada `izin_kerjas` (`perlu_isolasi`, `penjaga_siaga`, `rencana_penyelamatan`) dan tiga tabel (`izin_isolasis`, `izin_pekerjas`, `izin_penerbits`). Tanpa setelan `.env`. Pasang sesudah Update 66.
+
+- **Berkas izin** (`/izin-kerja/{id}`): satu halaman per izin berisi daftar kesiapan terbit, alur ajukan/terbitkan/tolak/tutup, daftar periksa, uji gas, isolasi energi, pekerja di dalam, dan izin lain yang berbarengan di lokasi yang sama (SIMOPS). Nomor izin di Daftar Izin kini membuka berkas ini.
+- **Isolasi energi (LOTO)** per titik: peralatan, titik isolasi, bentuk energi, metode, nomor gembok dan tag. Alurnya rencana → terpasang → uji nol energi → dilepas, dengan nama dan jam tiap langkah. Uji nol energi harus dilakukan orang lain dari pemasang gemboknya. Izin jenis listrik, dan izin lain yang ditandai "menuntut isolasi", tidak dapat terbit sebelum semua titiknya terverifikasi.
+- **Pekerja di bawah izin** (sign on/sign off): nama, NIK/NRP, perusahaan, peran, gembok pribadi, jam masuk dan keluar. Orang hanya dapat masuk ke izin yang sedang berlaku. Izin tidak dapat ditutup, dan gembok tidak dapat dilepas, selama masih ada orang tercatat di dalam. Izin juga tidak dapat ditutup selama masih ada gembok terpasang.
+- **Ruang terbatas**: petugas jaga lubang masuk dan rencana penyelamatan wajib terisi sebelum terbit. Orang yang masuk ruang terbatas hanya dapat dicatat bila petugas jaga sudah tercatat di pos, dan petugas jaga tidak dapat keluar selama masih ada orang di dalam.
+- **Register Isolasi (LOTO)**: semua gembok yang sedang terpasang di site dari seluruh izin, yang belum diuji nol energi, dan gembok tertinggal (izinnya sudah ditutup atau lewat waktu), dengan saringan, pencarian, dan sebaran per bentuk energi.
+- **Penerbit Berwenang**: KTT atau admin menetapkan siapa yang boleh menerbitkan izin, untuk jenis apa, dengan dasar wewenang dan masa berlaku. Selama daftar kosong, penerbitan mengikuti hak peninjau seperti sebelumnya. Begitu satu penerbit aktif terdaftar, mode ketat berlaku: hanya penerbit terdaftar yang masih berlaku dan mencakup jenis izinnya yang dapat menerbitkan.
+- Peringatan baru di dasbor izin: gembok tertinggal, titik isolasi belum diuji pada izin yang berlaku, orang masih tercatat di dalam izin yang lewat waktu, dan jumlah orang melebihi yang tertulis di izin.
+- Data contoh: izin listrik IK-CTH-03 dengan dua titik isolasi terverifikasi dan regu di dalam, serta satu gembok tertinggal pada izin ketinggian yang lewat waktu. Semua nama rekaan. Data contoh tidak mengisi penerbit berwenang supaya pengguna demo tetap dapat menerbitkan izin.
 
 # Update 66: Tanggap Darurat tahap C, uji kompetensi, papan siaga, dan dasbor lengkap
 

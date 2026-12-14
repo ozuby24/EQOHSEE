@@ -369,9 +369,12 @@ class IzinKerjaTest extends TestCase
     public function test_izin_panas_dan_ruang_terbatas_berbarengan_di_lokasi_sama_terdeteksi(): void
     {
         foreach ([['IK-130', 'panas'], ['IK-131', 'ruang-terbatas']] as [$no, $jenis]) {
+            // Sejak Update 67 ruang terbatas menuntut petugas jaga dan
+            // rencana penyelamatan sebelum terbit.
             $i = $this->ajukanLewatFormulir([
                 'nomor' => $no, 'jenis' => $jenis, 'lokasi' => 'Tangki Solar 2',
                 'mulai' => '2026-08-15 08:00', 'selesai' => '2026-08-15 16:00',
+                'penjaga_siaga' => 'Petugas Jaga Uji', 'rencana_penyelamatan' => 'Tripod dan winch siaga di lubang masuk.',
             ]);
             $this->gas($i);
             $this->actingAs($this->pemohon)->post(route('izin.ajukan', $i));

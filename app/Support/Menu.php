@@ -1013,8 +1013,12 @@ final class Menu
         'Pengawasan' => [
           ['Dashboard Izin', 'izin.index',  'izin-kerja'],
           ['Daftar Izin',    'izin.daftar', 'izin-kerja/daftar*'],
+          ['Register Isolasi (LOTO)', 'izin.isolasi', 'izin-kerja/isolasi*'],
+          ['Audit Lapangan Izin', 'izin.audit', 'izin-kerja/audit*'],
+          ['Papan Izin Aktif (QR)', 'izin.papan', 'izin-kerja/papan*'],
         ],
         'Acuan & Data' => [
+          ['Penerbit Berwenang', 'izin.penerbit', 'izin-kerja/penerbit*'],
           ['Daftar Periksa', 'izin.syarat', 'izin-kerja/syarat*'],
           ['Ambang Gas',     'izin.ambang', 'izin-kerja/ambang-gas*'],
           ['Laporan Izin',   'izin.cetak',  'izin-kerja/cetak'],
@@ -1316,7 +1320,7 @@ final class Menu
         'Sistem & Keamanan' => [
           ['Diagnosa Sistem',     'admin.system.diagnosa', 'admin/system/diagnosa*'],
           ['Keamanan & Jaringan', 'admin.keamanan',        'admin/keamanan*'],
-          // Update 67: backup ZIP terenkripsi, salinan ke Google Drive/R2, dan pemantauannya.
+          // Update 70: backup ZIP terenkripsi, salinan ke Google Drive/R2, dan pemantauannya.
           ['Backup Data',         'admin.backup',          'admin/backup'],
           ['Pengaturan Backup',   'admin.backup.pengaturan', 'admin/backup/pengaturan*'],
           ['Integrasi AI',        'admin.ai',              'admin/ai*'],

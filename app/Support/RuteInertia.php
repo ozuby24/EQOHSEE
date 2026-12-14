@@ -416,6 +416,10 @@ final class RuteInertia
         'izin.syarat',
         'izin.ambang',
         'izin.cetak',
+        'izin.isolasi',
+        'izin.penerbit',
+        'izin.audit',
+        'izin.papan',
 
         /* Kestabilan Lereng */
         'geoteknik.index',

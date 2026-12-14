@@ -387,7 +387,7 @@ class LapanganController extends Controller
         $u = $request->user();
         $kini = Waktu::kini();
 
-        $izin = IzinKerja::with(['periksa', 'gas', 'penutup'])
+        $izin = IzinKerja::with(['periksa', 'gas', 'penutup', 'isolasi', 'pekerja', 'jeda', 'perpanjangan'])
             ->where('mulai', '<=', $kini->copy()->endOfDay())
             ->where('selesai', '>=', $kini->copy()->startOfDay())
             ->orderBy('mulai')->get();

@@ -49,7 +49,8 @@ use App\Models\{AngkutAlat, AngkutMuatan, AngkutRegu, BiayaAkun, BiayaAnggaran, 
                 Company, Document, DocumentIso, DocumentRevision, EnergyEquipment,
                 EnergyFuelLog, GeoBacaan, GeoInstrumen, GeoLereng, GudangBarang, GudangLokasi,
                 GudangMutasi, HazardReport, Inspection, InspectionInspector, InspectionItem,
-                IzinAmbang, IzinGas, IzinKerja, IzinPeriksa, IzinSyarat,
+                IzinAmbang, IzinAudit, IzinGas, IzinIsolasi, IzinJeda, IzinKerja, IzinPapan, IzinPekerja, IzinPeriksa,
+                IzinPerpanjangan, IzinSerahTerima, IzinSyarat,
                 KoAction, KoInspection, KoObject, KoReview, KoSafeguard,
                 KoUjiKelayakan, KoUnitMaster,
                 LedakHasil, LedakRencana, LedakTitik, LedakUkur, LingkunganArea,
@@ -205,7 +206,8 @@ final class DataContoh
         \App\Models\Crocolie\Foto::class, \App\Models\Crocolie\Iklan::class,
         AngkutMuatan::class, AngkutRegu::class, AngkutAlat::class,
         BiayaRealisasi::class, BiayaAnggaran::class, BiayaAkun::class,
-        IzinGas::class, IzinPeriksa::class, IzinKerja::class,
+        IzinGas::class, IzinPeriksa::class, IzinIsolasi::class, IzinPekerja::class,
+        IzinJeda::class, IzinPerpanjangan::class, IzinSerahTerima::class, IzinAudit::class, IzinPapan::class, IzinKerja::class,
         IzinAmbang::class, IzinSyarat::class,
         LedakUkur::class, LedakHasil::class, LedakRencana::class, LedakTitik::class,
         GeoBacaan::class, GeoInstrumen::class, GeoLereng::class,
@@ -4842,6 +4844,105 @@ final class DataContoh
             $this->kini->copy()->subDay()->setTime(8, 0),
             $this->kini->copy()->subDay()->setTime(17, 0), false, true,
         );
+
+        $n += $this->izinLoto();
+
+        return $n;
+    }
+
+    /**
+     * Izin listrik dengan isolasi energi dan pekerja di dalamnya
+     * (Update 67): dua titik terverifikasi, satu titik dari izin lama
+     * yang gemboknya tertinggal, dan regu yang masih bekerja.
+     */
+    private function izinLoto(): int
+    {
+        $mulai = $this->kini->copy()->subHours(2);
+        $n = $this->satuIzin('IK-CTH-03', 'listrik', 'Penggantian kontaktor motor CV-04', 'Substation SS-2',
+            $mulai, $this->kini->copy()->addHours(5), false, false);
+
+        $izin = IzinKerja::withoutGlobalScopes()->where('company_id', $this->c->id)->where('nomor', 'IK-CTH-03')->first();
+        if (!$izin) return $n;
+
+        $izin->forceFill(['perlu_isolasi' => true])->saveQuietly();
+
+        $titik = [
+            ['Motor CV-04', 'MCC-2 panel 4, pemutus Q12', 'listrik', 'gembok-tag', 'G-0412', 'T-0412', 'Teknisi Listrik A', 'Pengawas Listrik B'],
+            ['Motor CV-04', 'Kopling motor ke gearbox', 'mekanik', 'lepas-fisik', 'G-0413', 'T-0413', 'Mekanik C', 'Pengawas Listrik B'],
+        ];
+        foreach ($titik as $k => [$alat, $tempat, $energi, $metode, $gembok, $tag, $pasang, $uji]) {
+            $i = $this->baru(IzinIsolasi::class, [
+                'izin_kerja_id' => $izin->id, 'urutan' => $k + 1, 'peralatan' => $alat, 'titik' => $tempat,
+                'jenis_energi' => $energi, 'metode' => $metode, 'nomor_gembok' => $gembok, 'nomor_tag' => $tag,
+            ]);
+            $i->forceFill([
+                'dipasang_oleh' => $pasang, 'dipasang_pada' => $mulai->copy()->subMinutes(40),
+                'diverifikasi_oleh' => $uji, 'diverifikasi_pada' => $mulai->copy()->subMinutes(30),
+            ])->saveQuietly();
+            $n++;
+        }
+
+        $this->setujui($izin->fresh());
+
+        foreach ([['Pekerja Contoh 1', 'pelaksana', 'PG-01'], ['Pekerja Contoh 2', 'pelaksana', 'PG-02'],
+                  ['Pengawas Contoh', 'pengawas', null]] as [$nama, $peran, $gembok]) {
+            $this->baru(IzinPekerja::class, [
+                'izin_kerja_id' => $izin->id, 'nama' => $nama, 'perusahaan' => 'Kontraktor Contoh',
+                'peran' => $peran, 'gembok_pribadi' => $gembok, 'masuk_pada' => $mulai->copy()->addMinutes(10),
+            ]);
+            $n++;
+        }
+        $this->baru(IzinPekerja::class, [
+            'izin_kerja_id' => $izin->id, 'nama' => 'Pekerja Contoh 3', 'perusahaan' => 'Kontraktor Contoh',
+            'peran' => 'operator', 'masuk_pada' => $mulai->copy()->addMinutes(10), 'keluar_pada' => $mulai->copy()->addMinutes(70),
+        ]);
+        $n++;
+
+        // Update 68: satu penghentian karena hujan petir yang sudah
+        // dilanjutkan, satu perpanjangan disetujui, serah terima shift,
+        // dan dua audit lapangan (satu di bawah ambang).
+        $this->baru(IzinJeda::class, [
+            'izin_kerja_id' => $izin->id, 'alasan' => 'cuaca', 'keterangan' => 'Petir dalam radius 10 km',
+            'mulai' => $mulai->copy()->addMinutes(30), 'orang_dikeluarkan' => 3,
+            'selesai' => $mulai->copy()->addMinutes(55), 'catatan_lanjut' => 'Petir menjauh, area diperiksa ulang.',
+            'dihentikan_oleh' => $this->pengaju?->id, 'dilanjutkan_oleh' => $this->peninjau?->id,
+        ]);
+        $this->baru(IzinPerpanjangan::class, [
+            'izin_kerja_id' => $izin->id, 'selesai_lama' => $izin->selesai->copy()->subHours(2), 'selesai_baru' => $izin->selesai,
+            'alasan' => 'Waktu hilang karena penghentian cuaca', 'status' => IzinPerpanjangan::DISETUJUI,
+            'diajukan_oleh' => $this->pengaju?->id, 'ditinjau_oleh' => $this->peninjau?->id, 'ditinjau_pada' => $mulai->copy()->addHour(),
+        ]);
+        $this->baru(IzinSerahTerima::class, [
+            'izin_kerja_id' => $izin->id, 'waktu' => $mulai->copy()->addMinutes(90),
+            'dari_pengawas' => 'Pengawas Listrik B', 'ke_pengawas' => 'Pengawas Contoh',
+            'keadaan_pekerjaan' => 'Kontaktor lama sudah dilepas, kabel daya diberi label.',
+            'bahaya_tersisa' => 'Panel MCC-2 terbuka, barikade terpasang', 'isolasi_diperiksa' => true,
+        ]);
+        foreach ([[100, null, false, 70], [70, 'Dua pekerja tidak tercatat masuk; barikade sisi utara roboh.', false, 100]] as [$skor, $temuan, $henti, $menit]) {
+            $jawaban = array_fill_keys(array_keys(Izin::BUTIR_AUDIT), 'ya');
+            if ($skor < 100) { $jawaban['orang-tercatat'] = 'tidak'; $jawaban['barikade'] = 'tidak'; $jawaban['gas-segar'] = 'na'; $jawaban['paham-bahaya'] = 'tidak'; }
+            $this->baru(IzinAudit::class, [
+                'izin_kerja_id' => $izin->id, 'waktu' => $mulai->copy()->addMinutes($menit), 'auditor' => 'Auditor HSE Contoh',
+                'jawaban' => $jawaban, 'skor' => Izin::skorAudit($jawaban), 'temuan' => $temuan, 'hentikan' => $henti,
+            ]);
+        }
+        $n += 5;
+
+        // Gembok tertinggal pada izin ketinggian yang lewat waktu.
+        $lama = IzinKerja::withoutGlobalScopes()->where('company_id', $this->c->id)->where('nomor', 'IK-CTH-02')->first();
+        if ($lama) {
+            $t = $this->baru(IzinIsolasi::class, [
+                'izin_kerja_id' => $lama->id, 'urutan' => 1, 'peralatan' => 'Conveyor CV-03',
+                'titik' => 'Pull cord dan pemutus utama CV-03', 'jenis_energi' => 'mekanik', 'metode' => 'gembok-tag',
+                'nomor_gembok' => 'G-0388',
+            ]);
+            $t->forceFill(['dipasang_oleh' => 'Mekanik C', 'dipasang_pada' => $lama->mulai])->saveQuietly();
+            $n++;
+        }
+
+        // Update 69: satu papan izin aktif untuk layar ruang kendali.
+        $this->baru(IzinPapan::class, ['nama' => 'Ruang kendali tambang (contoh)', 'lokasi' => null, 'aktif' => true]);
+        $n++;
 
         return $n;
     }

@@ -109,7 +109,7 @@ Schedule::command('statistik:pantau')->everyFifteenMinutes()->withoutOverlapping
 Schedule::command('demo:rapikan')->hourlyAt(23)->withoutOverlapping();
 
 /*
- * Backup Data (PASANG Update 67).
+ * Backup Data (PASANG Update 70).
  *
  * backup:jadwal tiap menit menjalankan backup yang diantrekan tombol
  * "Backup sekarang" atau yang jadwalnya (diatur dari layar, tabel

@@ -36,6 +36,8 @@ final class PeringatanIzin
         foreach (self::lewatWaktu($izin) as $q) $p[] = $q;
         foreach (self::ujiGas($izin, $ambang) as $q) $p[] = $q;
         foreach (self::bentrok($izin) as $q) $p[] = $q;
+        foreach (self::isolasiDanOrang($izin) as $q) $p[] = $q;
+        foreach (self::jedaDanPerpanjangan($izin) as $q) $p[] = $q;
         foreach (self::mutuAcuan($izin, $ambangDitetapkan, $tanpaSyarat) as $q) $p[] = $q;
 
         return $p;
@@ -154,6 +156,116 @@ final class PeringatanIzin
                                .' Keduanya sah bila dilihat sendiri-sendiri, dan hanya berbahaya bila dilihat bersama.',
                     'saran' => 'Atur giliran agar keduanya tidak berjalan bersamaan, atau tinjau ulang salah satu '
                                .'bersama penerbit izin — penyaring ini menandai, bukan memutuskan.',
+                ];
+            }
+        }
+
+        return $p;
+    }
+
+    /**
+     * Gembok dan orang (Update 67).
+     *
+     * Gembok yang masih terpasang pada izin yang sudah ditutup atau lewat
+     * waktunya adalah gembok tertinggal: peralatannya tidak dapat
+     * dinyalakan, atau lebih buruk, gemboknya dipotong tanpa catatan.
+     * Orang yang masih tercatat di dalam izin yang lewat waktu berarti
+     * tidak ada yang tahu apakah mereka sudah keluar.
+     *
+     * @param Collection<int,IzinKerja> $izin
+     */
+    private static function isolasiDanOrang(Collection $izin): array
+    {
+        $p = [];
+
+        foreach ($izin as $i) {
+            if (!$i->relationLoaded('isolasi') || !$i->relationLoaded('pekerja')) continue;
+
+            $gembok = $i->isolasiTerpasang()->count();
+            $orang = $i->pekerjaDiDalam()->count();
+            $lewat = $i->sudahDitutup() || $i->keadaanWaktu()['kelas'] === 'lewat';
+
+            if ($gembok > 0 && $lewat) {
+                $p[] = [
+                    'kode'  => 'gembok-tertinggal-'.$i->id,
+                    'level' => self::TINGGI,
+                    'judul' => "{$i->nomor}: {$gembok} gembok isolasi masih terpasang",
+                    'ket'   => 'Izinnya sudah '.($i->sudahDitutup() ? 'ditutup' : 'lewat waktu').' tetapi titik isolasinya '
+                               .'belum tercatat dilepas. Gembok tertinggal sering berakhir dipotong tanpa catatan.',
+                    'saran' => 'Pastikan pekerjaan selesai dan area bersih, lalu lepas dan catat gemboknya di berkas izin.',
+                ];
+            }
+
+            if ($i->sedangBerlaku() && $i->perluIsolasi() && $i->isolasiBelumVerifikasi()->isNotEmpty()) {
+                $p[] = [
+                    'kode'  => 'isolasi-belum-verifikasi-'.$i->id,
+                    'level' => self::TINGGI,
+                    'judul' => "{$i->nomor}: ada titik isolasi yang belum diuji nol energi",
+                    'ket'   => 'Izin sedang berlaku, tetapi '.$i->isolasiBelumVerifikasi()->count()
+                               .' titik isolasi belum diverifikasi. Gembok yang belum diuji hanya membuktikan bahwa pemasangnya yakin.',
+                    'saran' => 'Minta orang lain dari pemasangnya menguji nol energi (try-out) dan mencatatnya.',
+                ];
+            }
+
+            if ($orang > 0 && $i->keadaanWaktu()['kelas'] === 'lewat' && !$i->sudahDitutup()) {
+                $p[] = [
+                    'kode'  => 'orang-di-dalam-'.$i->id,
+                    'level' => self::TINGGI,
+                    'judul' => "{$i->nomor}: {$orang} orang masih tercatat di dalam izin yang lewat waktu",
+                    'ket'   => 'Tidak ada catatan mereka sudah keluar dari '.$i->lokasi.'.',
+                    'saran' => 'Hubungi pengawas lapangan, pastikan semua orang sudah keluar, lalu catat keluarnya.',
+                ];
+            }
+
+            if ($i->sedangBerlaku() && $i->jumlah_pekerja && $orang > $i->jumlah_pekerja) {
+                $p[] = [
+                    'kode'  => 'orang-melebihi-'.$i->id,
+                    'level' => self::SEDANG,
+                    'judul' => "{$i->nomor}: {$orang} orang di dalam, izin menulis {$i->jumlah_pekerja}",
+                    'ket'   => 'Jumlah orang di area kerja melebihi yang dinilai saat izin diterbitkan.',
+                    'saran' => 'Kurangi orang di area atau tinjau ulang izinnya bersama penerbit.',
+                ];
+            }
+        }
+
+        return $p;
+    }
+
+    /**
+     * Penangguhan dan perpanjangan (Update 68).
+     *
+     * @param Collection<int,IzinKerja> $izin
+     */
+    private static function jedaDanPerpanjangan(Collection $izin): array
+    {
+        $p = [];
+
+        foreach ($izin as $i) {
+            if (!$i->relationLoaded('jeda') || $i->sudahDitutup()) continue;
+
+            $j = $i->jedaBerjalan();
+            if ($j && $j->mulai && $j->mulai->diffInMinutes(now()) >= 60) {
+                $p[] = [
+                    'kode'  => 'jeda-lama-'.$i->id,
+                    'level' => self::SEDANG,
+                    'judul' => "{$i->nomor}: dihentikan sejak ".$j->mulai->format('H:i'),
+                    'ket'   => 'Alasan: '.(Izin::ALASAN_JEDA[$j->alasan] ?? $j->alasan).'. Izin yang lama dihentikan '
+                               .'sering berakhir dilanjutkan tanpa catatan, atau ditinggal tanpa ditutup.',
+                    'saran' => 'Putuskan: lanjutkan dengan pemeriksaan ulang, atau tutup izinnya.',
+                ];
+            }
+
+            if (!$i->relationLoaded('perpanjangan')) continue;
+
+            $menunggu = $i->perpanjangan->firstWhere('status', \App\Models\IzinPerpanjangan::DIAJUKAN);
+            $sisa = $i->keadaanWaktu()['sisaMenit'];
+            if ($menunggu && $i->sudahDisetujui() && $sisa !== null && $sisa <= 30) {
+                $p[] = [
+                    'kode'  => 'perpanjangan-menunggu-'.$i->id,
+                    'level' => self::TINGGI,
+                    'judul' => "{$i->nomor}: perpanjangan menunggu, izin ".($sisa < 0 ? 'sudah lewat' : "habis {$sisa} menit lagi"),
+                    'ket'   => 'Tanpa keputusan penerbit, pekerjaan harus berhenti saat jam selesai izin tercapai.',
+                    'saran' => 'Tinjau permohonan perpanjangan di berkas izin, atau hentikan pekerjaan.',
                 ];
             }
         }
