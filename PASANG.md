@@ -1,3 +1,22 @@
+# Update 78: Angkutan tahap C, lalu lintas tambang (survei kecepatan, pelanggaran, papan status jalan)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_18_300001_angkutan_lalu_lintas` menambah empat tabel (`angkut_surveis`, `angkut_survei_ukurs`, `angkut_pelanggarans`, `angkut_papans`). Tanpa setelan `.env`. Pasang sesudah Update 77.
+
+- **Menu Dispatch & Hauling** kini punya grup **Jalan & Lalu Lintas** (Jalan Tambang, Inspeksi Jalan, Survei Kecepatan, Pelanggaran Lalu Lintas, Papan Status Jalan). Di halaman Angkutan, kelima halaman itu berbagi satu tab "Jalan & Lalu Lintas" dengan baris tab kedua.
+- **Survei Kecepatan**: pembacaan speed gun, GPS/FMS, atau stopwatch per ruas, dengan unit, muatan, dan nama pengemudi bila dikenali. Isian cepat menerima banyak angka sekaligus. Setiap survei diringkas menjadi rata-rata, V85 (kecepatan yang tidak dilampaui 85% pengemudi), tertinggi, dan jumlah pembacaan di atas batas. Batas yang dipakai disalin dari batas ruas saat survei. Selisih sampai 5 km/jam di atas batas dianggap ketelitian alat, bukan pelanggaran.
+- Halaman survei menampilkan V85 setiap ruas terhadap batasnya, ruas yang belum disurvei 30 hari, tren 12 minggu, dan riwayat survei beserta pembacaannya.
+- **Pelanggaran Lalu Lintas**: 12 jenis (kecepatan, jarak iring, mendahului, simpang, keluar jalur, melintasi jalan tutup, ponsel, sabuk, tanpa SIMPER, parkir, rambu, lainnya), masing-masing dengan tingkat paling ringan. Pelanggaran kecepatan dinilai dari lebihannya: sampai 10 km/jam ringan, sampai 20 sedang, di atasnya berat. Pembacaan survei yang bernama dan melanggar langsung tercatat sebagai pelanggaran.
+- **Saran tindakan** naik satu anak tangga (teguran, SP 1, SP 2, SP 3) untuk setiap pelanggaran orang yang sama dalam 90 hari; ringan mulai dari teguran, sedang dari SP 1, berat dari SP 2. Tindakan yang lebih ringan dari saran boleh dipilih asal alasannya ditulis, dan saran aslinya tetap tersimpan.
+- **Ke Riwayat Karyawan (Miners)**: pelanggar yang namanya cocok dengan tepat satu pekerja Miners dapat diajukan sebagai catatan pelanggaran kategori lalu lintas, dengan sanksi sama dengan tindakannya. Pengajuan oleh OHSE perusahaan pemilik data pekerja atau pengelola Miners; catatan dari pengelola langsung terverifikasi, selain itu menunggu verifikasi.
+- **Papan Status Jalan** (QR): layar pos, dispatch, atau ruang kendali menampilkan status setiap ruas aktif (tutup dan terbatas di atas, beserta alasannya), batas kecepatan, V85 terakhir, dan inspeksi terakhir. Dibuka tanpa masuk lewat alamat acak, dimuat ulang tiap menit. Dibuat dan dikelola oleh KTT atau admin.
+- **Peringatan** (juga tampil di ringkasan Dispatch & Pengangkutan): V85 survei terakhir di atas batas, 15% pembacaan atau lebih di atas batas, ruas berbatas yang belum disurvei 30 hari, pelanggar berulang (3 kali atau lebih dalam 90 hari), dan pelanggaran berat yang belum diajukan ke Riwayat Karyawan.
+- Toleransi, jendela 90 hari, dan tangga tindakan adalah kebijakan bawaan aplikasi, bukan angka peraturan; sesuaikan dengan prosedur lalu lintas tambang perusahaan.
+- Data contoh: empat survei (jalan angkut yang membaik sesudah kampanye lalu memburuk lagi sehingga V85-nya di atas batas, dan ramp yang patuh), tujuh pelanggaran (satu pengemudi tiga kali dengan saran naik sampai SP 3, satu teguran di bawah saran dengan alasan, satu sudah diajukan ke Riwayat Karyawan, satu tanpa SIMPER belum diajukan, dan satu pengemudi kontraktor yang tidak terdaftar di Miners), dan satu papan status jalan. Semua nama rekaan.
+
 # Update 77: Angkutan tahap B, jalan tambang (syarat geometri, status jalan, inspeksi jalan)
 
 ```bash

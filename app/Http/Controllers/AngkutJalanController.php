@@ -311,12 +311,23 @@ class AngkutJalanController extends Controller
             ->values()->take(6)->all();
     }
 
-    private function tautan(): array
+    /**
+     * Tautan navigasi bersama halaman keluarga jalan dan lalu lintas
+     * (Jalan Tambang, Inspeksi Jalan, Survei Kecepatan, Pelanggaran, Papan).
+     */
+    public static function tautanNav(): array
     {
         return [
             'dashboard' => route('angkutan.index'), 'regu' => route('angkutan.regu'), 'muatan' => route('angkutan.muatan'),
             'armada' => route('angkutan.armada'), 'kesiapan' => route('angkutan.kesiapan'),
             'jalan' => route('angkutan.jalan'), 'inspeksi' => route('angkutan.jalan.inspeksi'),
+            'kecepatan' => route('angkutan.kecepatan'), 'pelanggaran' => route('angkutan.pelanggaran'), 'papan' => route('angkutan.papan'),
+        ];
+    }
+
+    private function tautan(): array
+    {
+        return self::tautanNav() + [
             'simpan' => route('angkutan.jalan.simpan'), 'ubah' => route('angkutan.jalan.ubah', ['jalan' => '__ID__']),
             'hapus' => route('angkutan.jalan.hapus', ['jalan' => '__ID__']), 'status' => route('angkutan.jalan.status', ['jalan' => '__ID__']),
             'simpanInspeksi' => route('angkutan.jalan.inspeksi.simpan'),

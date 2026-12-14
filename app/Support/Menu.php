@@ -984,8 +984,13 @@ final class Menu
           ['Regu Angkut',        'angkutan.regu',   'angkutan/regu*'],
           ['Penimbangan Muatan', 'angkutan.muatan', 'angkutan/muatan*'],
           ['Kesiapan Kerja & Kelelahan', 'angkutan.kesiapan', 'angkutan/kesiapan*'],
+        ],
+        'Jalan & Lalu Lintas' => [
           ['Jalan Tambang',      'angkutan.jalan',  'angkutan/jalan*'],
           ['Inspeksi Jalan',     'angkutan.jalan.inspeksi', 'angkutan/inspeksi-jalan*'],
+          ['Survei Kecepatan',   'angkutan.kecepatan', 'angkutan/kecepatan*'],
+          ['Pelanggaran Lalu Lintas', 'angkutan.pelanggaran', 'angkutan/pelanggaran*'],
+          ['Papan Status Jalan (QR)', 'angkutan.papan', 'angkutan/papan*'],
         ],
         'Acuan & Data' => [
           ['Armada Angkut',    'angkutan.armada', 'angkutan/armada*'],

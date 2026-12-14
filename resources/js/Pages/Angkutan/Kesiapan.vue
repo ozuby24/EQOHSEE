@@ -6,9 +6,10 @@
  * App\Support\Kelelahan supaya pemeriksa melihat hasilnya sebelum
  * menyimpan. Yang menentukan tetap hitungan server.
  */
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import Dialog from '../../Components/Dialog.vue';
+import NavAngkutan from '../../Components/Angkutan/NavAngkutan.vue';
 import { useDialog } from '../../dialog';
 
 type Baris = Record<string, any>;
@@ -156,12 +157,7 @@ const jamRendah = (j: number) => (j >= 2 && j < 6) || (j >= 13 && j < 16);
   <div class="space-y-5">
     <!-- Judul dan subjudul dicetak kop kerangka dari props `judul` dan `subjudul`. -->
     <section class="flex flex-wrap items-center justify-between gap-4">
-      <nav class="flex flex-wrap gap-2">
-        <Link v-for="i in [['Ringkasan', tautan.dashboard], ['Regu Angkut', tautan.regu], ['Penimbangan', tautan.muatan], ['Armada', tautan.armada]]" :key="i[0]"
-              :href="i[1]" class="rounded-full px-4 py-2 text-[11px] font-bold bg-white text-stone-500 border border-stone-200">{{ i[0] }}</Link>
-        <span class="rounded-full px-4 py-2 text-[11px] font-bold bg-cam-ink text-white">Kesiapan &amp; Kelelahan</span>
-        <Link :href="tautan.jalan" class="rounded-full px-4 py-2 text-[11px] font-bold bg-white text-stone-500 border border-stone-200">Jalan Tambang</Link>
-      </nav>
+      <NavAngkutan :tautan="tautan" aktif="kesiapan" />
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" class="eq-btn-lain" aria-label="Tanggal sebelumnya" @click="geser(-1)">‹</button>
         <input v-model="tanggalPilih" type="date" class="rounded-lg border-stone-200 text-[11px]" aria-label="Tanggal shift">
