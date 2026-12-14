@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Rules\DalamPerusahaan;
 
 use App\Models\{ActivityLog, Company, GeoBacaan, GeoInstrumen, GeoLereng, TindakLanjut};
-use App\Support\{Alur, KelengkapanShift, KopDokumen, Kestabilan, PeringatanGeoteknik};
+use App\Support\{Alur, KelengkapanShift, KopDokumen, Kestabilan, PeringatanGeoteknik, Tarp};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -176,6 +176,14 @@ class GeotechnicalController extends Controller
         ActivityLog::write('Catat pembacaan lereng',
             $bacaan->lereng?->kode.' · '.$bacaan->tanggal->format('Y-m-d'), 'geoteknik');
 
+        // Update 72: gejala dan hujan lebat langsung membuka kejadian TARP,
+        // tanpa menunggu tinjauan.
+        $picu = Tarp::dariBacaan($bacaan);
+        $tarp = $picu && $bacaan->lereng ? Tarp::picu($bacaan->lereng, ...$picu) : null;
+        if ($tarp) {
+            return back()->with('ok', 'Pembacaan tersimpan. Kejadian TARP tingkat '.Tarp::LABEL[$tarp->tingkat].' dibuka untuk lereng ini; akui dan jalankan tindakannya.');
+        }
+
         return back()->with('ok', $bacaan->ada_gejala
             ? 'Pembacaan tersimpan sebagai draf. Gejala yang ditandai sudah langsung masuk ke peringatan.'
             : 'Pembacaan tersimpan sebagai draf.');
@@ -196,7 +204,21 @@ class GeotechnicalController extends Controller
     /* ---------- alur tinjauan ---------- */
 
     public function ajukan(GeoBacaan $bacaan)  { return $this->jalankan($bacaan, fn () => $bacaan->ajukan(), 'Ajukan pembacaan lereng', 'Pembacaan diajukan untuk ditinjau.'); }
-    public function setujui(GeoBacaan $bacaan) { return $this->jalankan($bacaan, fn () => $bacaan->setujui(), 'Setujui pembacaan lereng', 'Pembacaan disetujui dan kini ikut dihitung.'); }
+    public function setujui(GeoBacaan $bacaan)
+    {
+        $hasil = $this->jalankan($bacaan, fn () => $bacaan->setujui(), 'Setujui pembacaan lereng', 'Pembacaan disetujui dan kini ikut dihitung.');
+
+        // Update 72: laju yang kini terhitung dapat membuka atau menaikkan kejadian TARP.
+        if ($bacaan->fresh()?->sudahDisetujui() && $bacaan->lereng) {
+            $picu = Tarp::dariLaju($bacaan->lereng);
+            $tarp = $picu ? Tarp::picu($bacaan->lereng, ...$picu) : null;
+            if ($tarp) {
+                return back()->with('ok', 'Pembacaan disetujui. Laju lereng mencapai tingkat '.Tarp::LABEL[$tarp->tingkat].'; kejadian TARP dibuka.');
+            }
+        }
+
+        return $hasil;
+    }
 
     public function tolak(Request $request, GeoBacaan $bacaan)
     {
@@ -332,7 +354,7 @@ class GeotechnicalController extends Controller
 
             // Peringatan menerima seluruh bacaan, bukan hanya yang sah:
             // gejala lapangan sengaja tidak menunggu persetujuan.
-            'alerts' => PeringatanGeoteknik::susun($aktif, $semua, $kelengkapan),
+            'alerts' => array_merge(PeringatanGeoteknik::susun($aktif, $semua, $kelengkapan), GeoTarpController::peringatan()),
 
             'lereng' => $lerengs->map(fn (GeoLereng $l) => $l->toView($sah->where('geo_lereng_id', $l->id)) + [
                 'instrumenDaftar' => $l->instrumen->map(fn (GeoInstrumen $i) => $i->toView())->values(),
@@ -366,6 +388,7 @@ class GeotechnicalController extends Controller
                 'bacaan'    => route('geoteknik.bacaan'),
                 'lereng'    => route('geoteknik.lereng'),
                 'cetak'     => route('geoteknik.cetak'),
+                'tarp'      => route('geoteknik.tarp'),
                 'lerengSimpan'    => route('geoteknik.lereng.simpan'),
                 'lerengUbah'      => route('geoteknik.lereng.ubah', ['lereng' => '__ID__']),
                 'lerengHapus'     => route('geoteknik.lereng.hapus', ['lereng' => '__ID__']),

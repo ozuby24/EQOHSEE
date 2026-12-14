@@ -1131,6 +1131,7 @@ final class Menu
           ['Dashboard Lereng', 'geoteknik.index',  'geoteknik'],
           ['Pembacaan Alat',   'geoteknik.bacaan', 'geoteknik/bacaan*'],
           ['Lereng & Instrumen','geoteknik.lereng','geoteknik/lereng*'],
+          ['TARP Lereng',      'geoteknik.tarp',   'geoteknik/tarp*'],
         ],
         'Data' => [
           ['Laporan Geoteknik', 'geoteknik.cetak', 'geoteknik/cetak'],
@@ -1323,7 +1324,7 @@ final class Menu
         'Sistem & Keamanan' => [
           ['Diagnosa Sistem',     'admin.system.diagnosa', 'admin/system/diagnosa*'],
           ['Keamanan & Jaringan', 'admin.keamanan',        'admin/keamanan*'],
-          // Update 72: backup ZIP terenkripsi, salinan ke Google Drive/R2, dan pemantauannya.
+          // Update 73: backup ZIP terenkripsi, salinan ke Google Drive/R2, dan pemantauannya.
           ['Backup Data',         'admin.backup',          'admin/backup'],
           ['Pengaturan Backup',   'admin.backup.pengaturan', 'admin/backup/pengaturan*'],
           ['Integrasi AI',        'admin.ai',              'admin/ai*'],

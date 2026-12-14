@@ -47,7 +47,7 @@ use App\Support\Miners\MasterMiners;
 use App\Support\Pembelian;
 use App\Models\{AngkutAlat, AngkutMuatan, AngkutRegu, BiayaAkun, BiayaAnggaran, BiayaRealisasi,
                 Company, Document, DocumentIso, DocumentRevision, EnergyEquipment,
-                EnergyFuelLog, GeoBacaan, GeoInstrumen, GeoLereng, GudangBarang, GudangLokasi,
+                EnergyFuelLog, GeoBacaan, GeoInstrumen, GeoKejadian, GeoLereng, GudangBarang, GudangLokasi,
                 GudangMutasi, HazardReport, Inspection, InspectionInspector, InspectionItem,
                 IzinAmbang, IzinAudit, IzinGas, IzinIsolasi, IzinJeda, IzinKerja, IzinPapan, IzinPekerja, IzinPeriksa,
                 IzinPerpanjangan, IzinSerahTerima, IzinSyarat,
@@ -211,7 +211,7 @@ final class DataContoh
         IzinAmbang::class, IzinSyarat::class,
         LedakPosJaga::class, LedakPengamanan::class, LedakMisfire::class, LedakOpname::class, LedakMutasi::class, LedakUkur::class, LedakHasil::class, LedakRencana::class, LedakTitik::class,
         LedakBarang::class, LedakGudang::class, LedakJuru::class,
-        GeoBacaan::class, GeoInstrumen::class, GeoLereng::class,
+        GeoKejadian::class, GeoBacaan::class, GeoInstrumen::class, GeoLereng::class,
         ReklamasiKemajuan::class, LingkunganPantau::class,
         LingkunganArea::class, LingkunganParameter::class,
         WaterLog::class, WaterSumpPump::class, WaterSump::class,
@@ -4536,7 +4536,29 @@ final class DataContoh
             $n++;
         }
 
-        return $n;
+        // Update 72: satu kejadian TARP lama yang sudah ditutup, dan
+        // kejadian siaga yang sedang berjalan dari laju terakhir.
+        $lama = $this->kini->copy()->subDays(40)->setTime(6, 30);
+        $this->baru(GeoKejadian::class, [
+            'geo_lereng_id' => $lereng->id, 'tingkat' => 'waspada', 'pemicu' => 'hujan', 'nilai' => '72 mm/hari',
+            'mulai' => $lama, 'respons_menit' => 240, 'diakui_oleh' => 'Geoteknik Contoh', 'diakui_pada' => $lama->copy()->addMinutes(35),
+            'tindakan' => array_map(fn ($t) => ['teks' => $t, 'tingkat' => 'waspada', 'selesai' => $lama->copy()->addHours(3)->format('d M H:i'), 'oleh' => 'Geoteknik Contoh'], \App\Support\Tarp::BAWAAN['waspada']['tindakan']),
+            'riwayat' => [['waktu' => $lama->format('d M H:i'), 'teks' => 'Dibuka pada tingkat Waspada (Curah hujan: 72 mm/hari)']],
+            'status' => 'selesai', 'selesai_pada' => $lama->copy()->addDays(2), 'selesai_oleh' => 'KTT Contoh',
+            'alasan_selesai' => 'Dua hari tanpa hujan, laju prisma kembali di bawah 1 mm/hari, drainase dibersihkan.',
+        ]);
+        $k = \App\Support\Tarp::picu($lereng, 'siaga', 'laju', '22 mm/hari');
+        if ($k) {
+            $mulai = $this->kini->copy()->subHours(3);
+            $tindakan = $k->tindakan;
+            foreach ([0, 1] as $i) { $tindakan[$i]['selesai'] = $mulai->copy()->addMinutes(50 + $i * 20)->format('d M H:i'); $tindakan[$i]['oleh'] = 'Geoteknik Contoh'; }
+            $k->forceFill([
+                'mulai' => $mulai, 'diakui_oleh' => 'Geoteknik Contoh', 'diakui_pada' => $mulai->copy()->addMinutes(40), 'tindakan' => $tindakan,
+                'zona_ditutup' => true, 'zona_uraian' => 'Kaki highwall HW-01 jenjang 2 sampai 4, radius 60 m', 'orang_dievakuasi' => 6,
+            ])->saveQuietly();
+        }
+
+        return $n + 2;
     }
 
     /* ─────────── lingkungan ─────────── */

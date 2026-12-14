@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Modul Backup Data (PASANG Update 72).
+ * Modul Backup Data (PASANG Update 73).
  *
  * Hampir semua yang boleh diubah administrator (jadwal, tujuan, retensi,
  * sandi arsip, penerima pemberitahuan) disimpan di basis data lewat layar

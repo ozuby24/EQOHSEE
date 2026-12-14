@@ -2276,6 +2276,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('lereng',  [GeotechnicalController::class, 'lereng'])->name('lereng');
         Route::get('cetak',   [GeotechnicalController::class, 'cetak'])->name('cetak');
 
+        /* Update 72 — TARP lereng. */
+        Route::get('tarp',                          [\App\Http\Controllers\GeoTarpController::class, 'index'])->name('tarp');
+        Route::post('tarp/manual',                  [\App\Http\Controllers\GeoTarpController::class, 'manual'])->name('tarp.manual');
+        Route::post('tarp/rencana',                 [\App\Http\Controllers\GeoTarpController::class, 'simpanRencana'])->name('tarp.rencana');
+        Route::post('tarp/{kejadian}/akui',         [\App\Http\Controllers\GeoTarpController::class, 'akui'])->whereNumber('kejadian')->name('tarp.akui');
+        Route::post('tarp/{kejadian}/tindakan',     [\App\Http\Controllers\GeoTarpController::class, 'tindakan'])->whereNumber('kejadian')->name('tarp.tindakan');
+        Route::post('tarp/{kejadian}/zona',         [\App\Http\Controllers\GeoTarpController::class, 'zona'])->whereNumber('kejadian')->name('tarp.zona');
+        Route::post('tarp/{kejadian}/selesai',      [\App\Http\Controllers\GeoTarpController::class, 'selesai'])->whereNumber('kejadian')->name('tarp.selesai');
+
         Route::post('lereng',           [GeotechnicalController::class, 'simpanLereng'])->name('lereng.simpan');
         Route::put('lereng/{lereng}',   [GeotechnicalController::class, 'ubahLereng'])->name('lereng.ubah');
         Route::delete('lereng/{lereng}', [GeotechnicalController::class, 'hapusLereng'])->middleware('can:admin')->name('lereng.hapus');
@@ -2788,7 +2797,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('pemilik',           [PemilikController::class,'index'])->name('pemilik');
         Route::post('pemilik/tetapkan', [PemilikController::class,'tetapkan'])->name('pemilik.tetapkan');
 
-        /* Backup Data (Update 72). Unduh arsip dan menghubungkan Google
+        /* Backup Data (Update 73). Unduh arsip dan menghubungkan Google
            Drive menuntut sandi akun diketik ulang (password.confirm);
            perubahan pengaturan menuntut sandi akun di formulirnya.
            Restore sengaja TIDAK ada di sini: hanya artisan di server. */
@@ -2811,7 +2820,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
     });
 
-    /* ---- Backup Data: sambungan OAuth Google Drive (Update 72) ----
+    /* ---- Backup Data: sambungan OAuth Google Drive (Update 73) ----
        Di luar nama rute `admin.*` karena bukan halaman: yang satu
        mengalihkan ke Google, yang lain menerima kembaliannya. Gerbangnya
        tetap admin, dan menghubungkan menuntut sandi akun diketik ulang. */
