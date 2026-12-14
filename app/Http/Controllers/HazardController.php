@@ -210,6 +210,11 @@ class HazardController extends Controller
                    harus ditutup hari ini. */
                 'risiko'             => '',
                 'status'             => 'Open',
+
+                /* Uraian awal dari tautan "Jadikan Hazard Report" pada
+                   masukan P5M (Update 63). Hanya teks polos yang dapat
+                   diubah pelapor; tidak ada isian lain yang ikut. */
+                'deskripsi'          => mb_substr(trim((string) request()->query('deskripsi', '')), 0, 2000),
             ],
 
             'opsi' => [

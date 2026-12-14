@@ -412,6 +412,7 @@ final class Dasbor
         'studio'     => [\App\Models\Studio\Dokumen::class, 'Studio Dokumen', 'studio.index',      true],
         /* Tanggap Darurat: laporan latihan yang diajukan menunggu pengesahan. */
         'darurat'    => [\App\Models\Darurat\Latihan::class, 'Tanggap Darurat', 'darurat.index',   true],
+        'komite'     => [\App\Models\Komite\P5m::class,   'Komite KP & P5M', 'komite.index',     false],
     ];
 
     /** @return list<array<string,mixed>> */

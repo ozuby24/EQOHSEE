@@ -32,7 +32,7 @@ const form = useForm<Record<string, any>>({
   lokasi: '',
   lokasi_lain: '',
   kategori: '',
-  deskripsi: '',
+  deskripsi: props.awal.deskripsi ?? '',
   unsafe_action: [] as string[],
   unsafe_condition: [] as string[],
   hirarki: '',

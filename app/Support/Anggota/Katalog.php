@@ -63,6 +63,7 @@ final class Katalog
         'biaya'       => 'modul.biaya',
         'studio'      => 'modul.studio',
         'darurat'     => 'modul.darurat',
+        'komite'      => 'modul.komite',
     ];
 
     /**
@@ -153,6 +154,8 @@ final class Katalog
                     'modul.studio' => '0',
                     // Tanggap Darurat (Update 62): dibuka dengan iklan, hanya baca.
                     'modul.darurat' => '0',
+                    // Komite KP & P5M (Update 63): dibuka dengan iklan, hanya baca.
+                    'modul.komite' => '0',
                     'ekspor.pdf' => 'tanda_air', 'ekspor.excel' => '0', 'dasbor.konsolidasi' => '0',
                     'template.premium' => '3',
                     'iklan.tampil' => '1', 'iklan.pembuka_modul' => '1',
@@ -171,6 +174,8 @@ final class Katalog
                     'modul.studio' => '1',
                     // Tanggap Darurat (Update 62): modul penuh.
                     'modul.darurat' => '1',
+                    // Komite KP & P5M (Update 63): modul penuh.
+                    'modul.komite' => '1',
                     'ekspor.pdf' => '1', 'ekspor.excel' => '0', 'dasbor.konsolidasi' => '0',
                     'template.premium' => 'diskon_10',
                     'kuota.pengguna' => '3', 'kuota.iup' => '0', 'kuota.iujp' => '1',

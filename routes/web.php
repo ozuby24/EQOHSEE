@@ -1585,6 +1585,47 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('kontak/{kontak}',                 [$D, 'kontakHapus'])->whereNumber('kontak')->name('kontak.hapus');
     });
 
+    /* ================= Komite KP & P5M (Update 63) =================
+       Susunan Komite Keselamatan Pertambangan, program rapat, notulen
+       dengan keputusan yang menjadi tindak lanjut, P5M harian per regu,
+       pustaka topik P5M. */
+    Route::prefix('komite')->name('komite.')->group(function () {
+        $K = \App\Http\Controllers\Komite\KomiteController::class;
+        Route::get('/',                              [$K, 'index'])->name('index');
+        Route::get('cetak',                          [$K, 'cetak'])->name('cetak');
+
+        Route::get('anggota',                        [$K, 'anggota'])->name('anggota');
+        Route::post('anggota',                       [$K, 'anggotaSimpan'])->name('anggota.simpan');
+        Route::put('anggota/{anggota}',              [$K, 'anggotaUbah'])->whereNumber('anggota')->name('anggota.ubah');
+        Route::delete('anggota/{anggota}',           [$K, 'anggotaHapus'])->whereNumber('anggota')->name('anggota.hapus');
+
+        Route::get('rapat',                          [$K, 'rapat'])->name('rapat');
+        Route::post('rapat',                         [$K, 'rapatSimpan'])->name('rapat.simpan');
+        Route::post('rapat/program',                 [$K, 'rapatProgram'])->name('rapat.program');
+        Route::get('rapat/{rapat}',                  [$K, 'notulen'])->whereNumber('rapat')->name('rapat.notulen');
+        Route::patch('rapat/{rapat}',                [$K, 'notulenSimpan'])->whereNumber('rapat')->name('rapat.notulen.simpan');
+        Route::post('rapat/{rapat}/hadir',           [$K, 'hadir'])->whereNumber('rapat')->name('rapat.hadir');
+        Route::post('rapat/{rapat}/keputusan',       [$K, 'keputusan'])->whereNumber('rapat')->name('rapat.keputusan');
+        Route::delete('keputusan/{keputusan}',       [$K, 'keputusanHapus'])->whereNumber('keputusan')->name('keputusan.hapus');
+        Route::post('rapat/{rapat}/ajukan',          [$K, 'ajukan'])->whereNumber('rapat')->name('rapat.ajukan');
+        Route::post('rapat/{rapat}/sahkan',          [$K, 'sahkan'])->whereNumber('rapat')->name('rapat.sahkan');
+        Route::post('rapat/{rapat}/revisi',          [$K, 'revisi'])->whereNumber('rapat')->name('rapat.revisi');
+        Route::post('rapat/{rapat}/batal',           [$K, 'rapatBatal'])->whereNumber('rapat')->name('rapat.batal');
+        Route::get('rapat/{rapat}/cetak',            [$K, 'cetakNotulen'])->whereNumber('rapat')->name('rapat.cetak');
+
+        Route::get('p5m',                            [$K, 'p5m'])->name('p5m');
+        Route::get('p5m/baru',                       [$K, 'p5mBaru'])->name('p5m.baru');
+        Route::post('p5m',                           [$K, 'p5mSimpan'])->middleware('throttle:30,1')->name('p5m.simpan');
+        Route::get('p5m/cetak',                      [$K, 'cetakP5m'])->name('p5m.cetak');
+        Route::get('p5m/{p5m}',                      [$K, 'p5mRincian'])->whereNumber('p5m')->name('p5m.rincian');
+        Route::delete('p5m/{p5m}',                   [$K, 'p5mHapus'])->whereNumber('p5m')->name('p5m.hapus');
+
+        Route::get('topik',                          [$K, 'topik'])->name('topik');
+        Route::post('topik',                         [$K, 'topikSimpan'])->name('topik.simpan');
+        Route::put('topik/{topik}',                  [$K, 'topikUbah'])->whereNumber('topik')->name('topik.ubah');
+        Route::delete('topik/{topik}',               [$K, 'topikHapus'])->whereNumber('topik')->name('topik.hapus');
+    });
+
     /* ================= Lifting & Rigging Management =================
        Register PAA & alat bantu angkat, riksa uji, rencana pengangkatan
        dengan simulasi 4 fase, kajian teknis 6 pilar, persetujuan KTT. */
