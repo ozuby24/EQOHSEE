@@ -128,10 +128,12 @@ class WebhookMidtransTest extends TestCase
     {
         $this->get('/bayar/webhook/midtrans')
             ->assertOk()
-            ->assertSee('Webhook Midtrans EQOHSEE aktif.')
+            ->assertSee('Webhook Midtrans siap menerima notifikasi')
+            ->assertSee('AKTIF')
+            ->assertSee('/bayar/webhook/midtrans', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 
-        $this->get('/bayar/webhook/xendit')->assertOk()->assertSee('Webhook Xendit EQOHSEE aktif.');
+        $this->get('/bayar/webhook/xendit')->assertOk()->assertSee('Webhook Xendit siap menerima notifikasi');
         $this->get('/bayar/webhook/simulasi')->assertNotFound();
         $this->get('/bayar/webhook/asing')->assertNotFound();
 
