@@ -16,7 +16,7 @@ use Inertia\Inertia;
 use Throwable;
 
 /**
- * Administrasi › Sistem & Keamanan › Backup Data (PASANG Update 71).
+ * Administrasi › Sistem & Keamanan › Backup Data (PASANG Update 72).
  *
  * Dashboard pemantauan, rincian tiap jalan, unduh arsip, dan pengaturan
  * (sandi arsip, jadwal, tujuan, retensi, pemberitahuan). Restore TIDAK

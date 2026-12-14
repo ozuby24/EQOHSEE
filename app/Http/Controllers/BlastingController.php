@@ -347,7 +347,9 @@ class BlastingController extends Controller
                     LedakGudang::query()->get(), LedakJuru::query()->get(),
                     LedakOpname::query()->with(['gudang', 'barang'])->where('tanggal', '>=', now()->subDays(90)->toDateString())->get(),
                 ),
+                BlastingHariController::peringatan(),
             ),
+            'grafik' => $mode === 'dashboard' ? BlastingHariController::grafik() : null,
 
             'rencana' => $d['rencana']->map(fn (LedakRencana $r) => $r->toView($d['tetapan']) + [
                 'getaran' => $r->perkiraanGetaran($d['titik'], $d['tetapan']),
@@ -387,6 +389,7 @@ class BlastingController extends Controller
                 'cetak'     => route('peledakan.cetak'),
                 'juru'      => route('peledakan.juru'),
                 'gudang'    => route('peledakan.gudang'),
+                'hari'      => route('peledakan.hari'),
                 'titikSimpan'   => route('peledakan.titik.simpan'),
                 'titikHapus'    => route('peledakan.titik.hapus', ['titik' => '__ID__']),
                 'rencanaSimpan' => route('peledakan.rencana.simpan'),

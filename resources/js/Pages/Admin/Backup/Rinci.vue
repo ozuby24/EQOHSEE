@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Rincian satu jalan backup (Update 71): garis waktu tahap, isi arsip
+ * Rincian satu jalan backup (Update 72): garis waktu tahap, isi arsip
  * ringkas, SHA-256, status tiap salinan, galat lengkap, dan aksi
  * unduh, simpan permanen, hapus.
  */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Administrasi › Sistem & Keamanan › Backup Data (PASANG Update 71).
+ * Administrasi › Sistem & Keamanan › Backup Data (PASANG Update 72).
  *
  * Satu pertanyaan dijawab di layar pertama: apakah data aman hari ini?
  * Enam angka di atas, lalu grafik ukuran dan durasi, kesehatan tiap

@@ -62,6 +62,14 @@ class LedakRencana extends Model
     public function hasil(): HasOne      { return $this->hasOne(LedakHasil::class, 'ledak_rencana_id'); }
     public function ukur(): HasMany      { return $this->hasMany(LedakUkur::class, 'ledak_rencana_id'); }
     public function juru(): BelongsTo    { return $this->belongsTo(LedakJuru::class, 'ledak_juru_id'); }
+    public function pengamanan(): HasOne { return $this->hasOne(LedakPengamanan::class, 'ledak_rencana_id'); }
+    public function misfire(): HasMany   { return $this->hasMany(LedakMisfire::class, 'ledak_rencana_id'); }
+
+    /** Radius orang paling kecil untuk rencana ini, meter (Update 71). */
+    public function radiusOrangMin(): int
+    {
+        return (int) max(\App\Support\GudangHandak::RADIUS_ORANG_MIN, ceil((float) $this->radiusLemparan()));
+    }
 
     /** Total bahan peledak seluruh peledakan, kg. */
     public function totalBahanPeledak(): float

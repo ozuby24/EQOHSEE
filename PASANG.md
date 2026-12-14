@@ -1,4 +1,4 @@
-# Update 71: modul Backup Data (ZIP terenkripsi, Google Drive, dashboard pemantauan)
+# Update 72: modul Backup Data (ZIP terenkripsi, Google Drive, dashboard pemantauan)
 
 ```bash
 # Di VPS, dari /var/www/EQOHSEE
@@ -46,6 +46,22 @@ Migrasi `2026_12_16_900001_backup_data` menambah empat tabel (`backup_jalan`, `b
 **deploy.sh** kini juga menjalankan `backup:jalankan --profil=db --pemicu=deploy` sebelum migrasi (dump lama di `storage/backup-otomatis` tetap ada). Langkah ini diam bila sandi arsip belum diatur dan tidak menghentikan deploy bila gagal.
 
 **Beda dari FSD:** salinan ke tiap tujuan dikirim berurutan di dalam satu proses (tiga percobaan per tujuan), tidak lewat job antrian terpisah, supaya backup berjalan tanpa `queue:work`. Unduh dan menghubungkan Drive dijaga konfirmasi ulang sandi akun (`password.confirm`); hak akses memakai gerbang admin yang sudah ada (belum ada peran super admin terpisah). Pecah volume, SFTP, dan notifikasi WhatsApp belum dibuat (fase 2).
+# Update 71: Peledakan tahap B, pengamanan hari peledakan, pos jaga, misfire, dan tren
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_16_200001_peledakan_pengamanan_misfire` menambah tiga tabel (`ledak_pengamanans`, `ledak_pos_jagas`, `ledak_misfires`). Tanpa setelan `.env`. Pasang sesudah Update 70.
+
+- **Pengamanan & Misfire** (menu baru): untuk setiap peledakan disetujui dalam tujuh hari ke belakang dan ke depan, susun radius pengamanan orang dan alat, pengawas, dan rencana jam tembak. Radius orang tidak boleh kurang dari radius lemparan terburuk rencananya (paling kecil 500 m), radius alat paling kecil 300 m.
+- **Pos jaga** (blocking) di batas radius, dengan penjaga dan kanal radio. Tiap pos melapor siap.
+- **Urutan yang dipaksakan**: sirene awal (butuh sedikitnya satu pos), kunci area (semua pos harus siap), tembak (rencana disetujui, juru ledak ber-KIM bila mode ketat), lalu aman (all clear) setelah tunggu 5 menit dengan hasil pemeriksaan pasca-peledakan. Jam tiap langkah tercatat. Peledakan dapat dibatalkan sebelum ditembak dengan alasan.
+- **Register misfire**: jumlah dan lokasi lubang, dugaan penyebab, penemu. Area tidak dapat dinyatakan aman selama ada misfire terbuka. Lubang baru boleh ditangani 30 menit setelah ditemukan, dengan cara penanganan (ledak ulang, netralisasi, bongkar hati-hati), oleh juru ledak ber-KIM bila mode ketat.
+- **Tren 12 bulan** di dasbor peledakan dan halaman baru: peledakan terlaksana, lubang misfire, flyrock, dan getaran di atas ambang.
+- Peringatan baru: misfire belum ditangani, dan peledakan yang sudah ditembak lebih dari sejam tanpa pernyataan aman.
+- Data contoh: pengamanan lengkap dengan dua pos jaga untuk dua peledakan contoh, dan satu misfire yang sudah ditangani. Semua nama rekaan.
+
 # Update 70: Peledakan tahap A, juru ledak (KIM) dan gudang bahan peledak
 
 ```bash

@@ -962,6 +962,7 @@ final class Menu
           ['Rencana Peledakan',   'peledakan.rencana', 'peledakan/rencana*'],
           ['Juru Ledak (KIM)',    'peledakan.juru',    'peledakan/juru*'],
           ['Gudang Bahan Peledak', 'peledakan.gudang', 'peledakan/gudang*'],
+          ['Pengamanan & Misfire', 'peledakan.hari',  'peledakan/hari*'],
         ],
         'Pemantauan' => [
           ['Titik Terlindung', 'peledakan.titik',   'peledakan/titik*'],
@@ -1322,7 +1323,7 @@ final class Menu
         'Sistem & Keamanan' => [
           ['Diagnosa Sistem',     'admin.system.diagnosa', 'admin/system/diagnosa*'],
           ['Keamanan & Jaringan', 'admin.keamanan',        'admin/keamanan*'],
-          // Update 71: backup ZIP terenkripsi, salinan ke Google Drive/R2, dan pemantauannya.
+          // Update 72: backup ZIP terenkripsi, salinan ke Google Drive/R2, dan pemantauannya.
           ['Backup Data',         'admin.backup',          'admin/backup'],
           ['Pengaturan Backup',   'admin.backup.pengaturan', 'admin/backup/pengaturan*'],
           ['Integrasi AI',        'admin.ai',              'admin/ai*'],

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Pengaturan Backup (Update 71): sandi arsip, jadwal, tujuan (lokal,
+ * Pengaturan Backup (Update 72): sandi arsip, jadwal, tujuan (lokal,
  * Google Drive, S3/R2), retensi, dan pemberitahuan. Setiap perubahan
  * menuntut sandi akun diketik ulang.
  */

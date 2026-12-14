@@ -73,7 +73,7 @@ class CakupanDataContohTest extends TestCase
         'jejak_akses'  => 'jejak masuk; terisi sendiri saat dipakai',
         'energi_jejak' => 'jejak perubahan data energi; terisi sendiri saat pengguna mengubah baris',
         'ai_kredit_pakai' => 'meteran kredit AI yang terisi sendiri saat AI dipakai; pemakaian karangan akan memotong kuota sungguhan perusahaan contoh',
-        /* Backup Data (Update 71): milik server, bukan milik perusahaan.
+        /* Backup Data (Update 72): milik server, bukan milik perusahaan.
            Jadwal dan tujuan Lokal VPS adalah bawaan migrasi; riwayat
            backup terisi sendiri saat backup berjalan. Backup karangan akan
            tampil sebagai arsip yang bisa diunduh padahal berkasnya tidak ada. */
@@ -165,7 +165,7 @@ class CakupanDataContohTest extends TestCase
         'mnr_riwayat_perpanjangan' => 'terisi saat perpanjangan disahkan',
         'mnr_tata_cetak'           => 'pengaturan lembar cetak kartu',
 
-        /* Penerbit izin berwenang (Update 71). Satu baris saja sudah
+        /* Penerbit izin berwenang (Update 72). Satu baris saja sudah
            menyalakan mode ketat untuk perusahaan itu, dan data contoh
            tidak boleh mengunci penerbitan izin pengguna demo. */
         'izin_penerbits'           => 'menyalakan mode ketat penerbitan izin',

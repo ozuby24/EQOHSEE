@@ -13,7 +13,7 @@ use Tests\TestCase;
 use ZipArchive;
 
 /**
- * Modul Backup Data (PASANG Update 71).
+ * Modul Backup Data (PASANG Update 72).
  */
 class BackupDataTest extends TestCase
 {
