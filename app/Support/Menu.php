@@ -1077,6 +1077,12 @@ final class Menu
           ['Sarana Darurat',       'darurat.sarana',   'darurat/sarana*'],
           ['Kontak Darurat',       'darurat.kontak',   'darurat/kontak*'],
         ],
+        'Organisasi ERT' => [
+          ['Struktur Komando',     'darurat.struktur',   'darurat/struktur*'],
+          ['Roster Jaga',          'darurat.roster',     'darurat/roster*'],
+          ['Zona & Pos FAR',       'darurat.zona',       'darurat/zona*'],
+          ['Kompetensi ERT',       'darurat.kompetensi', 'darurat/kompetensi*'],
+        ],
       ],
     ],
     /* Komite KP & P5M (Update 63) — partisipasi pekerja: susunan komite,

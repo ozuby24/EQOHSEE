@@ -2,7 +2,7 @@
 
 namespace App\Support\Darurat;
 
-use App\Models\Darurat\{Anggota, Latihan, Sarana, Skenario, Temuan};
+use App\Models\Darurat\{Anggota, Kompetensi, Latihan, Roster, Sarana, Skenario, Temuan, Zona};
 use App\Models\TindakLanjut;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -28,6 +28,10 @@ final class Kesiapan
 
         if ($s->kedaluwarsa && $s->kedaluwarsa->lt($hari)) {
             return ['status' => Sarana::TIDAK_SIAP, 'alasan' => 'Kedaluwarsa sejak '.$s->kedaluwarsa->translatedFormat('d M Y')];
+        }
+
+        if ($s->kalibrasi_sampai && $s->kalibrasi_sampai->lt($hari)) {
+            return ['status' => Sarana::TIDAK_SIAP, 'alasan' => 'Kalibrasi lewat sejak '.$s->kalibrasi_sampai->translatedFormat('d M Y')];
         }
 
         if (!$s->cek_terakhir) {
@@ -143,6 +147,106 @@ final class Kesiapan
                 $ada->delete();
             }
         }
+    }
+
+    /* ═══════════ anggota, roster, zona (Update 64) ═══════════ */
+
+    /** Hari sebelum tanggal berakhir yang sudah ditandai "segera habis". */
+    public const AMBANG_SEGERA = 30;
+
+    /**
+     * Kesiapan penuh satu anggota terhadap kompetensi wajib regunya,
+     * MCU, dan fit test (bila regunya mewajibkan SCBA).
+     *
+     * Anggota yang kurang satu syarat tetap tercatat, hanya tidak
+     * dihitung siap. Alasannya disebut satu per satu supaya koordinator
+     * tahu apa yang harus diurus, bukan hanya bahwa ada yang kurang.
+     *
+     * @param  list<string>  $wajib
+     * @return array{status:string,kurang:list<string>,segera:list<string>}
+     */
+    public static function anggota(Anggota $a, array $wajib, ?Carbon $kini = null): array
+    {
+        $hari = ($kini ?? now())->copy()->startOfDay();
+        $ambang = $hari->copy()->addDays(self::AMBANG_SEGERA);
+        $kurang = [];
+        $segera = [];
+
+        $milik = $a->relationLoaded('kompetensi') ? $a->kompetensi : $a->kompetensi()->get();
+
+        foreach ($wajib as $kunci) {
+            $label = Katalog::KOMPETENSI[$kunci] ?? $kunci;
+            $sah = $milik->filter(fn (Kompetensi $k) => $k->kompetensi === $kunci && $k->berlaku($hari));
+            if ($sah->isEmpty()) {
+                $kurang[] = $label.($milik->contains('kompetensi', $kunci) ? ' kedaluwarsa' : ' belum ada');
+                continue;
+            }
+            $terlama = $sah->sortByDesc(fn (Kompetensi $k) => $k->berlaku_sampai?->timestamp ?? PHP_INT_MAX)->first();
+            if ($terlama->berlaku_sampai && $terlama->berlaku_sampai->lte($ambang)) {
+                $segera[] = $label.' habis '.$terlama->berlaku_sampai->translatedFormat('d M Y');
+            }
+        }
+
+        if (!$a->mcu_hasil) {
+            $kurang[] = 'MCU belum tercatat';
+        } elseif (in_array($a->mcu_hasil, ['unfit', 'unfit_sementara'], true)) {
+            $kurang[] = 'MCU '.strtolower(Katalog::HASIL_MCU[$a->mcu_hasil]);
+        } elseif ($a->mcu_berlaku_sampai && $a->mcu_berlaku_sampai->lt($hari)) {
+            $kurang[] = 'MCU lewat masa berlaku';
+        } elseif ($a->mcu_berlaku_sampai && $a->mcu_berlaku_sampai->lte($ambang)) {
+            $segera[] = 'MCU habis '.$a->mcu_berlaku_sampai->translatedFormat('d M Y');
+        }
+
+        if (in_array('scba', $wajib, true)) {
+            if ($a->fit_test_hasil !== 'lulus') {
+                $kurang[] = $a->fit_test_hasil === 'gagal' ? 'Fit test gagal' : 'Fit test belum tercatat';
+            } elseif ($a->fit_test_berlaku_sampai && $a->fit_test_berlaku_sampai->lt($hari)) {
+                $kurang[] = 'Fit test lewat masa berlaku';
+            }
+        }
+
+        return [
+            'status' => $kurang ? 'belum' : ($segera ? 'segera' : 'siap'),
+            'kurang' => $kurang,
+            'segera' => $segera,
+        ];
+    }
+
+    /**
+     * Shift yang sedang berjalan dan tanggal roster yang dipakainya.
+     * Shift malam yang lewat tengah malam tetap milik tanggal kemarin.
+     *
+     * @return array{shift:string,tanggal:Carbon}
+     */
+    public static function shiftKini(?Carbon $kini = null): array
+    {
+        $kini ??= now();
+        $jam = (int) $kini->format('G');
+
+        if ($jam >= Katalog::JAM_SIANG && $jam < Katalog::JAM_MALAM) {
+            return ['shift' => 'siang', 'tanggal' => $kini->copy()->startOfDay()];
+        }
+
+        return ['shift' => 'malam', 'tanggal' => ($jam < Katalog::JAM_SIANG ? $kini->copy()->subDay() : $kini->copy())->startOfDay()];
+    }
+
+    /** Baris roster yang sedang siaga. @return \Illuminate\Support\Collection<int,Roster> */
+    public static function siaga(?Carbon $kini = null)
+    {
+        ['shift' => $shift, 'tanggal' => $tgl] = self::shiftKini($kini);
+
+        return Roster::query()->with(['mitra:id,nama,singkatan', 'zona:id,kode,nama'])
+            ->where('shift', $shift)
+            ->whereDate('mulai', '<=', $tgl->toDateString())
+            ->whereDate('selesai', '>=', $tgl->toDateString())
+            ->orderByRaw("case posisi when 'leader' then 0 when 'paramedis' then 1 when 'pengemudi' then 2 else 3 end")
+            ->orderBy('nama')->get();
+    }
+
+    /** Zona yang mencakup kilometer itu, atau null. */
+    public static function zonaUntuk(float $km): ?Zona
+    {
+        return Zona::query()->orderBy('km_awal')->get()->first(fn (Zona $z) => $z->mencakup($km));
     }
 
     public static function menit(?int $detik): string

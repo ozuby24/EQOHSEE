@@ -16,11 +16,11 @@ class Tim extends Model
 
     protected $table = 'darurat_tim';
 
-    protected $fillable = ['company_id', 'nama', 'peran', 'shift', 'tugas', 'urutan'];
+    protected $fillable = ['company_id', 'nama', 'peran', 'shift', 'tugas', 'kompetensi_wajib', 'urutan'];
 
     protected function casts(): array
     {
-        return ['urutan' => 'integer'];
+        return ['urutan' => 'integer', 'kompetensi_wajib' => 'array'];
     }
 
     public function anggota(): HasMany { return $this->hasMany(Anggota::class, 'tim_id'); }

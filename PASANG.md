@@ -1,3 +1,23 @@
+# Update 64: Tanggap Darurat tahap A, organisasi ERT
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_14_300001_darurat_ert` menambah delapan tabel (`darurat_mitra`, `darurat_posisi`, `darurat_zona`, `darurat_jarak`, `darurat_roster`, `darurat_pelatihan`, `darurat_kompetensi`, `darurat_pelatihan_peserta`) dan beberapa kolom di `darurat_sarana`, `darurat_tim`, `darurat_anggota`, `darurat_kontak`. Tanpa setelan `.env`. Pasang sesudah Update 62 dan 63.
+
+- Grup menu baru **Organisasi ERT** di modul Tanggap Darurat: Struktur Komando, Roster Jaga, Zona & Pos FAR, Kompetensi ERT.
+- **Struktur komando** bertingkat dari ERMC (KTT), wakil, ERC, ECC dan ERT Leader, sampai fungsi Rescue, First Aider, Fire Fighter, Evacuation Warden, Fire Warden, dan Keamanan, masing-masing dengan tugasnya. Kerangka bawaan dipasang sekali klik; nama dan nomor diisi perusahaan. Struktur tidak dapat berputar, dan menghapus satu jabatan menaikkan bawahannya ke atasannya.
+- **Kontraktor mitra** yang ikut siaga: PIC, jumlah personel, sumber daya, dan perjanjian bantuan. Perjanjian yang lewat ditandai.
+- **Roster jaga** per shift (siang 06.00 sampai 18.00, malam 18.00 sampai 06.00) dan rentang tanggal, dengan kartu "Siaga sekarang" di roster dan dasbor. Shift malam yang lewat tengah malam membaca roster hari sebelumnya. Roster seminggu dapat disalin ke minggu berikutnya tanpa baris ganda.
+- **Zona dan Pos FAR** per kilometer jalan angkut: penggeser kilometer menunjuk pos, ambulans, dan PIC yang menjaga titik kejadian. Rentang zona tidak boleh bertumpuk. Matriks jarak tiap zona ke rumah sakit dan klinik; waktu tempuh dihitung dari kecepatan rata-rata yang dipilih (60 sampai 90 km/jam). Panduan rujukan cedera berat dan ringan tampil di sampingnya, dan kontak faskes dapat ditandai untuk rujukan berat atau ringan.
+- **Peralatan rescue** sebagai kelompok sendiri di Sarana: SCBA, gas detector, AED, rope rescue kit, alat rescue hidrolik, fire truck, radio HT, spinal board, tabung oksigen, baju pemadam, masing-masing dengan daftar periksa. Tanggal kalibrasi yang lewat membuat peralatan terhitung tidak siap. Sarana dapat ditautkan ke zona.
+- **Kompetensi ERT**: tiap regu menetapkan kompetensi wajib (usulan per peran dicentangkan otomatis, perusahaan yang memutuskan). Matriks anggota × kompetensi, sertifikat per anggota, pelatihan dengan peserta dan hasilnya. Peserta yang lulus pelatihan langsung mendapat kompetensi; bila kelulusannya dibatalkan, kompetensinya dicabut.
+- **Kesiapan fisik**: MCU (fit, fit dengan catatan, unfit), fit test masker atau SCBA, dan golongan darah. Anggota dihitung siap penuh bila kompetensi wajibnya berlaku, MCU fit dan belum lewat, dan fit test lulus untuk regu yang memakai SCBA. Alasan yang kurang disebut satu per satu di halaman Tim dan Kompetensi.
+- Dasbor kesiapan: panel siaga sekarang, anggota siap penuh, jabatan terisi, zona, dan mitra aktif. Cetak susunan ERT (dokumen SMKP No 14) kini memuat struktur komando, mitra, dan zona.
+- Data contoh: nama, nomor, dan perusahaan rekaan.
+- Tahap berikutnya: aktivasi darurat nyata (ECC, ETHANE, triase P1 sampai P4), panduan medis, bank soal dan ujian ERT, halaman QR publik, dan dasbor lengkap.
+
 # Update 63: modul Komite KP & P5M
 
 ```bash

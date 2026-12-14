@@ -16,11 +16,11 @@ class Sarana extends Model
 
     protected $table = 'darurat_sarana';
 
-    protected $fillable = ['company_id', 'kode', 'jenis', 'nama', 'lokasi', 'lat', 'lng', 'spesifikasi', 'isi_ulang_terakhir', 'kedaluwarsa', 'jadwal_cek_hari', 'status', 'cek_terakhir', 'token_qr', 'kode_barang', 'catatan'];
+    protected $fillable = ['company_id', 'kode', 'jenis', 'nama', 'lokasi', 'lat', 'lng', 'spesifikasi', 'isi_ulang_terakhir', 'kedaluwarsa', 'kalibrasi_sampai', 'zona_id', 'jadwal_cek_hari', 'status', 'cek_terakhir', 'token_qr', 'kode_barang', 'catatan'];
 
     protected function casts(): array
     {
-        return ['spesifikasi' => 'array', 'isi_ulang_terakhir' => 'date', 'kedaluwarsa' => 'date', 'cek_terakhir' => 'date', 'jadwal_cek_hari' => 'integer', 'lat' => 'float', 'lng' => 'float'];
+        return ['spesifikasi' => 'array', 'isi_ulang_terakhir' => 'date', 'kedaluwarsa' => 'date', 'kalibrasi_sampai' => 'date', 'cek_terakhir' => 'date', 'jadwal_cek_hari' => 'integer', 'lat' => 'float', 'lng' => 'float'];
     }
 
     public const SIAP = 'siap';
@@ -28,4 +28,5 @@ class Sarana extends Model
     public const TIDAK_SIAP = 'tidak_siap';
 
     public function cek(): HasMany { return $this->hasMany(Cek::class, 'sarana_id'); }
+    public function zona(): BelongsTo { return $this->belongsTo(Zona::class, 'zona_id'); }
 }

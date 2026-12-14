@@ -1583,6 +1583,38 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('kontak',                            [$D, 'kontakSimpan'])->name('kontak.simpan');
         Route::put('kontak/{kontak}',                    [$D, 'kontakUbah'])->whereNumber('kontak')->name('kontak.ubah');
         Route::delete('kontak/{kontak}',                 [$D, 'kontakHapus'])->whereNumber('kontak')->name('kontak.hapus');
+
+        /* Update 64: organisasi ERT (struktur, mitra, roster, zona, kompetensi). */
+        $E = \App\Http\Controllers\Darurat\ErtController::class;
+        Route::get('struktur',                           [$E, 'struktur'])->name('struktur');
+        Route::post('struktur/baku',                     [$E, 'strukturBaku'])->name('struktur.baku');
+        Route::post('posisi',                            [$E, 'posisiSimpan'])->name('posisi.simpan');
+        Route::put('posisi/{posisi}',                    [$E, 'posisiUbah'])->whereNumber('posisi')->name('posisi.ubah');
+        Route::delete('posisi/{posisi}',                 [$E, 'posisiHapus'])->whereNumber('posisi')->name('posisi.hapus');
+        Route::post('mitra',                             [$E, 'mitraSimpan'])->name('mitra.simpan');
+        Route::put('mitra/{mitra}',                      [$E, 'mitraUbah'])->whereNumber('mitra')->name('mitra.ubah');
+        Route::delete('mitra/{mitra}',                   [$E, 'mitraHapus'])->whereNumber('mitra')->name('mitra.hapus');
+
+        Route::get('roster',                             [$E, 'roster'])->name('roster');
+        Route::post('roster',                            [$E, 'rosterSimpan'])->name('roster.simpan');
+        Route::post('roster/salin',                      [$E, 'rosterSalin'])->name('roster.salin');
+        Route::put('roster/{roster}',                    [$E, 'rosterUbah'])->whereNumber('roster')->name('roster.ubah');
+        Route::delete('roster/{roster}',                 [$E, 'rosterHapus'])->whereNumber('roster')->name('roster.hapus');
+
+        Route::get('zona',                               [$E, 'zona'])->name('zona');
+        Route::post('zona',                              [$E, 'zonaSimpan'])->name('zona.simpan');
+        Route::put('zona/{zona}',                        [$E, 'zonaUbah'])->whereNumber('zona')->name('zona.ubah');
+        Route::delete('zona/{zona}',                     [$E, 'zonaHapus'])->whereNumber('zona')->name('zona.hapus');
+        Route::post('jarak',                             [$E, 'jarakSimpan'])->name('jarak.simpan');
+
+        Route::get('kompetensi',                         [$E, 'kompetensi'])->name('kompetensi');
+        Route::post('anggota/{anggota}/kompetensi',      [$E, 'kompetensiSimpan'])->whereNumber('anggota')->name('kompetensi.simpan');
+        Route::put('kompetensi/{kompetensi}',            [$E, 'kompetensiUbah'])->whereNumber('kompetensi')->name('kompetensi.ubah');
+        Route::delete('kompetensi/{kompetensi}',         [$E, 'kompetensiHapus'])->whereNumber('kompetensi')->name('kompetensi.hapus');
+        Route::put('anggota/{anggota}/fisik',            [$E, 'fisikSimpan'])->whereNumber('anggota')->name('fisik');
+        Route::post('pelatihan',                         [$E, 'pelatihanSimpan'])->name('pelatihan.simpan');
+        Route::post('pelatihan/{pelatihan}/hasil',       [$E, 'pelatihanHasil'])->whereNumber('pelatihan')->name('pelatihan.hasil');
+        Route::delete('pelatihan/{pelatihan}',           [$E, 'pelatihanHapus'])->whereNumber('pelatihan')->name('pelatihan.hapus');
     });
 
     /* ================= Komite KP & P5M (Update 63) =================
