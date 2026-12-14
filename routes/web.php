@@ -2796,6 +2796,38 @@ Route::middleware(['auth', 'verified'])->group(function () {
            bertuan — akibat yang disengaja dari migrasi tanpa backfill. */
         Route::get('pemilik',           [PemilikController::class,'index'])->name('pemilik');
         Route::post('pemilik/tetapkan', [PemilikController::class,'tetapkan'])->name('pemilik.tetapkan');
+
+        /* Backup Data (Update 73). Unduh arsip dan menghubungkan Google
+           Drive menuntut sandi akun diketik ulang (password.confirm);
+           perubahan pengaturan menuntut sandi akun di formulirnya.
+           Restore sengaja TIDAK ada di sini: hanya artisan di server. */
+        Route::prefix('backup')->name('backup')->group(function () {
+            $B = \App\Http\Controllers\Admin\BackupController::class;
+            Route::get('/',                         [$B, 'index']);
+            Route::post('jalankan',                 [$B, 'jalankan'])->middleware('throttle:3,60')->name('.jalankan');
+            Route::get('pengaturan',                [$B, 'pengaturan'])->name('.pengaturan');
+            Route::put('pengaturan',                [$B, 'simpanPengaturan'])->middleware('throttle:20,1')->name('.pengaturan.simpan');
+            Route::put('jadwal',                    [$B, 'simpanJadwal'])->name('.jadwal.simpan');
+            Route::post('tujuan',                   [$B, 'simpanTujuan'])->name('.tujuan.buat');
+            Route::put('tujuan/{tujuan}',           [$B, 'simpanTujuan'])->whereNumber('tujuan')->name('.tujuan.simpan');
+            Route::post('tujuan/{tujuan}/uji',      [$B, 'ujiTujuan'])->whereNumber('tujuan')->middleware('throttle:10,1')->name('.tujuan.uji');
+            Route::delete('tujuan/{tujuan}',        [$B, 'hapusTujuan'])->whereNumber('tujuan')->name('.tujuan.hapus');
+            Route::get('{jalan}',                   [$B, 'rinci'])->name('.rinci');
+            Route::get('{jalan}/status',            [$B, 'status'])->name('.status');
+            Route::get('{jalan}/unduh',             [$B, 'unduh'])->middleware('password.confirm')->name('.unduh');
+            Route::patch('{jalan}/simpan',          [$B, 'simpanPermanen'])->name('.simpan');
+            Route::delete('{jalan}',                [$B, 'hapus'])->name('.hapus');
+        });
+    });
+
+    /* ---- Backup Data: sambungan OAuth Google Drive (Update 73) ----
+       Di luar nama rute `admin.*` karena bukan halaman: yang satu
+       mengalihkan ke Google, yang lain menerima kembaliannya. Gerbangnya
+       tetap admin, dan menghubungkan menuntut sandi akun diketik ulang. */
+    Route::middleware('can:admin')->prefix('admin/backup/google')->name('backup.google.')->group(function () {
+        Route::get('hubungkan', [\App\Http\Controllers\Admin\BackupController::class, 'googleHubungkan'])
+            ->middleware('password.confirm')->name('hubungkan');
+        Route::get('kembali',   [\App\Http\Controllers\Admin\BackupController::class, 'googleKembali'])->name('kembali');
     });
 
     /* ---- Perangkat saya ----

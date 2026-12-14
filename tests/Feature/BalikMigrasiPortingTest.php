@@ -99,6 +99,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_16_100001_peledakan_juru_gudang',
         // Update 71: pengamanan hari peledakan dan misfire.
         '2026_12_16_200001_peledakan_pengamanan_misfire',
+        // Update 73: Backup Data.
+        '2026_12_16_900001_backup_data',
         // Update 72: TARP lereng.
         '2026_12_17_100001_geoteknik_tarp',
     ];
@@ -140,6 +142,7 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertFalse(Schema::hasColumn('izin_kerjas', 'perlu_isolasi'));
         $this->assertFalse(Schema::hasTable('komite_rapat'));
         $this->assertFalse(Schema::hasTable('p5m'));
+        $this->assertFalse(Schema::hasTable('backup_jalan'));
 
         $this->artisan('migrate', ['--force' => true])->assertSuccessful();
         $this->assertTrue(Schema::hasTable('studio_saran'));
@@ -161,6 +164,7 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasColumn('darurat_sarana', 'kalibrasi_sampai'));
         $this->assertTrue(Schema::hasTable('p5m_masukan'));
         $this->assertTrue(Schema::hasTable('komite_keputusan'));
+        $this->assertTrue(Schema::hasTable('backup_salinan'));
         $this->assertTrue(Schema::hasColumn('mnr_alur', 'ditugaskan_user_id'));
         $this->assertTrue(Schema::hasColumn('mnr_pekerja', 'dibuat_oleh'));
         $this->assertFalse(Schema::hasTable('smkp_ofi'));

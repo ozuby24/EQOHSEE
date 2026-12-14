@@ -1,3 +1,51 @@
+# Update 73: modul Backup Data (ZIP terenkripsi, Google Drive, dashboard pemantauan)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_16_900001_backup_data` menambah empat tabel (`backup_jalan`, `backup_tujuan`, `backup_salinan`, `backup_jadwal`) beserta bawaannya: tujuan Lokal VPS, jadwal penuh harian 01:30 dan basis data tiap 6 jam (zona `Waktu::zona()`). Menu baru: **Administrasi > Sistem & Keamanan > Backup Data**.
+
+**Langkah sesudah deploy (wajib, sekali):**
+
+1. Buka Backup Data > Pengaturan, isi **sandi arsip** (minimal 12 karakter), simpan salinannya di pengelola sandi. Sebelum sandi diisi, tidak ada backup yang berjalan.
+2. Pastikan cron penjadwal sudah aktif (dipakai fitur lain juga): `* * * * * cd /var/www/EQOHSEE && php artisan schedule:run >> /dev/null 2>&1`. Backup tidak butuh `queue:work`.
+3. Pastikan PHP punya ekstensi zip dengan AES: `php -r "var_dump(defined('ZipArchive::EM_AES_256'));"` harus `bool(true)`. Bila MySQL: `mysqldump --version` harus ada (PostgreSQL: `pg_dump`).
+4. Pastikan surel terkirim: `MAIL_MAILER` bukan `log` (lihat `.env.example`). Tanpa itu, pemberitahuan backup gagal hanya tercatat di log.
+5. Tekan **Backup sekarang** sekali, tunggu sampai sukses, lalu unduh arsipnya dan buka dengan 7-Zip memakai sandi arsip.
+
+**Google Drive (opsional, dianjurkan):**
+
+1. Di Google Cloud Console (proyek yang sama dengan login Google boleh), aktifkan **Google Drive API**, buat **OAuth client ID** jenis Web application baru, redirect URI `https://eqohsee.id/admin/backup/google/kembali`.
+2. Layar persetujuan OAuth: ubah status ke **In production**. Pada status Testing, Google memutus akses setelah 7 hari.
+3. Isi `.env` lalu `php artisan config:cache`:
+   ```
+   GOOGLE_DRIVE_CLIENT_ID=...
+   GOOGLE_DRIVE_CLIENT_SECRET=...
+   ```
+4. Backup Data > Pengaturan > **Hubungkan Google Drive**. Izin yang diminta hanya `drive.file`: aplikasi hanya melihat berkas yang dibuatnya sendiri. Folder "EQOHSEE Backup - eqohsee.id" dibuat otomatis.
+
+**S3 / Cloudflare R2 (opsional):** butuh paket yang belum ada di `composer.json`: `composer require league/flysystem-aws-s3-v3 "^3.0"`. Lalu tambah tujuan dari layar (endpoint, bucket, access key, secret), tekan Uji koneksi.
+
+**Isi arsip:** basis data (`mysqldump --single-transaction`, `pg_dump -Fc`, atau `VACUUM INTO` untuk SQLite), `storage/app/private`, `storage/app/public`, `.env` (terenkripsi dua lapis, bisa dimatikan), manifest berisi SHA-256 tiap berkas. Arsip ditulis di `storage/backup-data` (tidak di bawah akar web, diabaikan Git).
+
+**Perintah artisan:**
+
+| Perintah | Fungsi |
+| --- | --- |
+| `backup:jalankan --profil=penuh\|db\|berkas` | Backup sekarang dari SSH |
+| `backup:jadwal` | Dipanggil penjadwal tiap menit |
+| `backup:retensi --kering` | Bersihkan arsip lama sesuai retensi |
+| `backup:pantau` | Peringatan backup terlalu tua, disk, kuota, izin Drive (tiap jam) |
+| `backup:verifikasi [arsip]` | Uji pulih tanpa menyentuh data (otomatis tiap tanggal 1) |
+| `backup:pulihkan arsip [--bagian=db,berkas,env] [--ya]` | Pulihkan; tanpa `--ya` hanya uji kering |
+| `backup:daftar` | Riwayat dan lokasi salinan |
+
+**Pemulihan ke VPS baru:** siapkan server sesuai VPS.md, `git clone`, `composer install`, `npm ci && npm run build`, salin `.env` lama (ambil dari `.env.dipulihkan` atau pengelola sandi; `APP_KEY` harus sama), `php artisan migrate --force`, unduh arsip dari Google Drive ke `storage/backup-data/`, lalu `php artisan backup:pulihkan storage/backup-data/<arsip>.zip --ya`. Berkas storage yang tidak ada di arsip dipindah ke `storage/backup-karantina/`, tidak dihapus.
+
+**deploy.sh** kini juga menjalankan `backup:jalankan --profil=db --pemicu=deploy` sebelum migrasi (dump lama di `storage/backup-otomatis` tetap ada). Langkah ini diam bila sandi arsip belum diatur dan tidak menghentikan deploy bila gagal.
+
+**Beda dari FSD:** salinan ke tiap tujuan dikirim berurutan di dalam satu proses (tiga percobaan per tujuan), tidak lewat job antrian terpisah, supaya backup berjalan tanpa `queue:work`. Unduh dan menghubungkan Drive dijaga konfirmasi ulang sandi akun (`password.confirm`); hak akses memakai gerbang admin yang sudah ada (belum ada peran super admin terpisah). Pecah volume, SFTP, dan notifikasi WhatsApp belum dibuat (fase 2).
 # Update 72: Geoteknik tahap A, TARP lereng (Trigger Action Response Plan)
 
 ```bash
