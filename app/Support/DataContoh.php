@@ -47,7 +47,7 @@ use App\Support\Miners\MasterMiners;
 use App\Support\Pembelian;
 use App\Models\{AngkutAlat, AngkutMuatan, AngkutRegu, BiayaAkun, BiayaAnggaran, BiayaRealisasi,
                 Company, Document, DocumentIso, DocumentRevision, EnergyEquipment,
-                EnergyFuelLog, GeoBacaan, GeoInstrumen, GeoKejadian, GeoLereng, GudangBarang, GudangLokasi,
+                EnergyFuelLog, GeoBacaan, GeoInspeksi, GeoInstrumen, GeoKejadian, GeoLereng, GeoPapan, GudangBarang, GudangLokasi,
                 GudangMutasi, HazardReport, Inspection, InspectionInspector, InspectionItem,
                 IzinAmbang, IzinAudit, IzinGas, IzinIsolasi, IzinJeda, IzinKerja, IzinPapan, IzinPekerja, IzinPeriksa,
                 IzinPerpanjangan, IzinSerahTerima, IzinSyarat,
@@ -211,7 +211,7 @@ final class DataContoh
         IzinAmbang::class, IzinSyarat::class,
         LedakPosJaga::class, LedakPengamanan::class, LedakMisfire::class, LedakOpname::class, LedakMutasi::class, LedakUkur::class, LedakHasil::class, LedakRencana::class, LedakTitik::class,
         LedakBarang::class, LedakGudang::class, LedakJuru::class,
-        GeoKejadian::class, GeoBacaan::class, GeoInstrumen::class, GeoLereng::class,
+        GeoInspeksi::class, GeoPapan::class, GeoKejadian::class, GeoBacaan::class, GeoInstrumen::class, GeoLereng::class,
         ReklamasiKemajuan::class, LingkunganPantau::class,
         LingkunganArea::class, LingkunganParameter::class,
         WaterLog::class, WaterSumpPump::class, WaterSump::class,
@@ -4558,7 +4558,20 @@ final class DataContoh
             ])->saveQuietly();
         }
 
-        return $n + 2;
+        // Update 73: inspeksi visual dan papan status lereng.
+        foreach ([[30, []], [6, ['retakan-muka' => 'temuan', 'rembesan' => 'temuan']]] as [$jamLalu, $ubah]) {
+            $jawaban = array_merge(array_fill_keys(array_keys(\App\Support\Tarp::BUTIR_INSPEKSI), 'baik'), $ubah);
+            $this->baru(GeoInspeksi::class, [
+                'user_id' => $this->pengaju?->getKey(), 'geo_lereng_id' => $lereng->id,
+                'waktu' => $this->kini->copy()->subHours($jamLalu), 'pemeriksa' => 'Geoteknik Contoh', 'cuaca' => 'Berawan',
+                'jawaban' => $jawaban, 'skor' => \App\Support\Tarp::skorInspeksi($jawaban),
+                'temuan' => $ubah ? 'Bukaan kekar baru 2 cm di jenjang 3; rembesan di kaki jenjang 2.' : null,
+                'geo_kejadian_id' => $ubah ? $k?->id : null,
+            ]);
+        }
+        $this->baru(GeoPapan::class, ['nama' => 'Pos pit utara (contoh)', 'aktif' => true]);
+
+        return $n + 5;
     }
 
     /* ─────────── lingkungan ─────────── */

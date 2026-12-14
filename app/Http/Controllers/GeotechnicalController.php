@@ -354,7 +354,7 @@ class GeotechnicalController extends Controller
 
             // Peringatan menerima seluruh bacaan, bukan hanya yang sah:
             // gejala lapangan sengaja tidak menunggu persetujuan.
-            'alerts' => array_merge(PeringatanGeoteknik::susun($aktif, $semua, $kelengkapan), GeoTarpController::peringatan()),
+            'alerts' => array_merge(PeringatanGeoteknik::susun($aktif, $semua, $kelengkapan), GeoTarpController::peringatan(), GeoInspeksiController::peringatan()),
 
             'lereng' => $lerengs->map(fn (GeoLereng $l) => $l->toView($sah->where('geo_lereng_id', $l->id)) + [
                 'instrumenDaftar' => $l->instrumen->map(fn (GeoInstrumen $i) => $i->toView())->values(),
@@ -389,6 +389,7 @@ class GeotechnicalController extends Controller
                 'lereng'    => route('geoteknik.lereng'),
                 'cetak'     => route('geoteknik.cetak'),
                 'tarp'      => route('geoteknik.tarp'),
+                'inspeksi'  => route('geoteknik.inspeksi'),
                 'lerengSimpan'    => route('geoteknik.lereng.simpan'),
                 'lerengUbah'      => route('geoteknik.lereng.ubah', ['lereng' => '__ID__']),
                 'lerengHapus'     => route('geoteknik.lereng.hapus', ['lereng' => '__ID__']),

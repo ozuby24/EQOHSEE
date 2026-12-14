@@ -28,6 +28,33 @@ final class Tarp
         'manual' => 'Dinaikkan manual',
     ];
 
+    /* ═══════════ inspeksi visual (Update 73) ═══════════ */
+
+    /** Butir inspeksi visual lereng. Butir kritis yang bertemuan langsung membuka kejadian TARP waspada. */
+    public const BUTIR_INSPEKSI = [
+        'retakan-crest' => ['Retakan tarik di crest atau bidang atas', true],
+        'retakan-muka' => ['Retakan atau bukaan kekar baru di muka lereng', false],
+        'longsoran' => ['Longsoran kecil, runtuhan, atau material jatuh', true],
+        'tonjolan-kaki' => ['Tonjolan atau pengangkatan di kaki lereng', true],
+        'rembesan' => ['Rembesan atau mata air baru', false],
+        'batu-lepas' => ['Batu menggantung atau lepas di muka dan berm', false],
+        'drainase' => ['Saluran dan paritan berfungsi, tidak tersumbat', false],
+        'tanggul' => ['Tanggul pengaman (safety bund) utuh dan cukup tinggi', false],
+        'berm' => ['Berm bersih dan lebarnya cukup menahan runtuhan', false],
+        'alat-pantau' => ['Prisma dan alat pantau utuh dan terbaca', false],
+    ];
+
+    /** Lereng aktif yang belum diinspeksi lebih dari sekian jam diperingatkan. */
+    public const INSPEKSI_MAKS_JAM = 36;
+
+    /** Persen butir "baik" di antara yang dinilai. */
+    public static function skorInspeksi(array $jawaban): int
+    {
+        $dinilai = array_filter($jawaban, fn ($v) => $v !== 'na');
+
+        return $dinilai === [] ? 100 : (int) round(count(array_filter($dinilai, fn ($v) => $v === 'baik')) / count($dinilai) * 100);
+    }
+
     /** Curah hujan harian yang memicu tingkat waspada, mm. */
     public const HUJAN_WASPADA_MM = 50.0;
 
