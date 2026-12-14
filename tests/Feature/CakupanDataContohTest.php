@@ -161,6 +161,7 @@ class CakupanDataContohTest extends TestCase
            menyalakan mode ketat untuk perusahaan itu, dan data contoh
            tidak boleh mengunci penerbitan izin pengguna demo. */
         'izin_penerbits'           => 'menyalakan mode ketat penerbitan izin',
+        'geo_tarps'                => 'TARP milik perusahaan; selama kosong dipakai TARP bawaan',
 
         /* Pola roster awal bersama — 14:7, 10:2 minggu, dan seterusnya.
            Alasannya sama persis dengan master Miners di atas: ia daftar

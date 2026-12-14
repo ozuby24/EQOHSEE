@@ -1,3 +1,18 @@
+# Update 72: Geoteknik tahap A, TARP lereng (Trigger Action Response Plan)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_17_100001_geoteknik_tarp` menambah dua tabel (`geo_tarps`, `geo_kejadians`). Tanpa setelan `.env`. Pasang sesudah Update 71.
+
+- **Kejadian TARP otomatis**: tingkat waspada, siaga, dan awas yang selama ini hanya tampil di dasbor kini membuka kejadian. Pemicunya laju perpindahan dari pembacaan yang disetujui, gejala lapangan (langsung, tanpa menunggu tinjauan), dan curah hujan ≥ 50 mm/hari. Satu lereng hanya punya satu kejadian terbuka; pemicu yang lebih tinggi menaikkan tingkatnya dan menambah tindakannya. Tingkat dapat dinaikkan manual atas penilaian lapangan, tetapi tidak pernah turun sendiri.
+- **Respons**: kejadian harus diakui dalam batas waktu tingkatnya (bawaan waspada 4 jam, siaga 1 jam, awas 15 menit). Yang lewat batas ditandai terlambat dan masuk peringatan dasbor. Tindakan dicentang satu per satu dengan nama dan jam; penutupan zona dan jumlah orang dievakuasi dicatat.
+- **Penutupan** hanya oleh KTT atau admin, setelah diakui dan semua tindakan dicentang, dengan dasar penilaian tertulis. Kejadian ditolak ditutup selama laju terhitung lereng masih pada tingkatnya.
+- **Rencana TARP perusahaan**: KTT atau admin mengganti daftar tindakan, batas respons, dan penanggung jawab tiap tingkat. Selama belum ditetapkan, dipakai TARP bawaan dari praktik umum pemantauan lereng.
+- Menu baru **TARP Lereng** dengan ringkasan kejadian terbuka, terlambat, respons rata-rata, dan persentase diakui tepat waktu, serta riwayat kejadian.
+- Data contoh: satu kejadian waspada karena hujan yang sudah ditutup, dan kejadian siaga yang sedang berjalan pada HW-01 dengan zona ditutup. Semua nama rekaan.
+
 # Update 71: Peledakan tahap B, pengamanan hari peledakan, pos jaga, misfire, dan tren
 
 ```bash
