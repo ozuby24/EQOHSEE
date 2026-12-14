@@ -83,6 +83,7 @@ final class SampulModul
         'crocolie'  => 'pelabuhan-muat',
         'dokumen' => 'pelabuhan-senja',
         'studio'  => 'pelabuhan-muat',
+        'darurat' => 'pit-panorama',
         'admin'   => 'pelabuhan-senja',
     ];
 

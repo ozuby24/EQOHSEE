@@ -62,6 +62,7 @@ final class Katalog
         'gudang'      => 'modul.gudang',
         'biaya'       => 'modul.biaya',
         'studio'      => 'modul.studio',
+        'darurat'     => 'modul.darurat',
     ];
 
     /**
@@ -150,6 +151,8 @@ final class Katalog
                     'modul.hazrep' => '0',
                     // Studio Dokumen (Update 58): dibuka dengan iklan, hanya baca.
                     'modul.studio' => '0',
+                    // Tanggap Darurat (Update 62): dibuka dengan iklan, hanya baca.
+                    'modul.darurat' => '0',
                     'ekspor.pdf' => 'tanda_air', 'ekspor.excel' => '0', 'dasbor.konsolidasi' => '0',
                     'template.premium' => '3',
                     'iklan.tampil' => '1', 'iklan.pembuka_modul' => '1',
@@ -166,6 +169,8 @@ final class Katalog
                     'modul.hazrep' => '1',
                     // Studio Dokumen (Update 58): modul penuh, kuota 50 kredit AI.
                     'modul.studio' => '1',
+                    // Tanggap Darurat (Update 62): modul penuh.
+                    'modul.darurat' => '1',
                     'ekspor.pdf' => '1', 'ekspor.excel' => '0', 'dasbor.konsolidasi' => '0',
                     'template.premium' => 'diskon_10',
                     'kuota.pengguna' => '3', 'kuota.iup' => '0', 'kuota.iujp' => '1',

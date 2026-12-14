@@ -1059,6 +1059,26 @@ final class Menu
         ],
       ],
     ],
+    /* Tanggap Darurat (Update 62) — kesiapan menghadapi keadaan darurat:
+       skenario, tim, sarana, latihan dengan pengukur waktu evakuasi. */
+    'darurat' => [
+      'label' => 'Tanggap Darurat',
+      'semboyan' => 'Ready Before It Happens',
+      'kutipan' => 'Latihan yang diukur hari ini menyelamatkan menit yang paling mahal nanti.',
+      'icon'  => 'M12 2.5 3.5 6v5.6c0 5 3.6 9.3 8.5 10.4 4.9-1.1 8.5-5.4 8.5-10.4V6zM12 7.5v6M12 16.2v.3',
+      'groups' => [
+        'Pantau' => [
+          ['Dasbor Kesiapan',      'darurat.index',    'darurat'],
+          ['Program Latihan',      'darurat.latihan',  'darurat/latihan*'],
+        ],
+        'Kesiapan' => [
+          ['Skenario',             'darurat.skenario', 'darurat/skenario*'],
+          ['Tim Tanggap Darurat',  'darurat.tim',      'darurat/tim*'],
+          ['Sarana Darurat',       'darurat.sarana',   'darurat/sarana*'],
+          ['Kontak Darurat',       'darurat.kontak',   'darurat/kontak*'],
+        ],
+      ],
+    ],
     'geoteknik' => [
       'label' => 'Kestabilan Lereng',
       'semboyan' => 'Ground You Can Trust',
@@ -1311,6 +1331,7 @@ final class Menu
         [['lca*'],                                 'lca'],
         [['perancah*'],                            'perancah'],
         [['pengangkatan*'],                        'angkat'],
+        [['darurat', 'darurat/*'],                 'darurat'],
         [['rehab-das*'],                           'rdas'],
         [['meranti*'],                             'meranti'],
         [['propertia*'],                           'propertia'],

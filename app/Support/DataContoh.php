@@ -125,6 +125,7 @@ final class DataContoh
     use ContohStatistik;
     use ContohMohis;
     use ContohStudio;
+    use ContohDarurat;
 
     /**
      * Tabel yang dibersihkan, anak lebih dulu daripada induknya.
@@ -134,6 +135,12 @@ final class DataContoh
      * terbuang, separuh tertinggal.
      */
     private const URUTAN_HAPUS = [
+        /* Tanggap Darurat: temuan → latihan (merujuk skenario) → cek →
+           anggota → regu → skenario (merujuk sarana titik kumpul dan
+           dokumen Studio, karena itu sebelum Studio) → kontak → sarana. */
+        \App\Models\Darurat\Temuan::class, \App\Models\Darurat\Latihan::class, \App\Models\Darurat\Cek::class,
+        \App\Models\Darurat\Anggota::class, \App\Models\Darurat\Tim::class, \App\Models\Darurat\Skenario::class,
+        \App\Models\Darurat\Kontak::class, \App\Models\Darurat\Sarana::class,
         /* Studio Dokumen: usulan dan bagian lebih dulu, lalu dokumennya. */
         \App\Models\Studio\Saran::class, \App\Models\Studio\Bagian::class, \App\Models\Studio\Dokumen::class,
         /* Scaffolding: tag → inspeksi → kajian → hitungan → unit. LCA: jejak,
@@ -1195,6 +1202,7 @@ final class DataContoh
             'PROPERTIA'      => $this->propertia(),
             'Crocolie'       => $this->crocolie(),
             'Studio Dokumen' => $this->studio(),
+            'Tanggap Darurat' => $this->darurat(),
 
             /* MOHIS dua tahap mengapit OHSEC Statistik. Tahap pertama
                di sini: keputusan kelayakan dan PAK yang ditandatangani

@@ -115,7 +115,8 @@ class Pillars
                     ['Tingkat kematangan',        '194 item penilaian, dari Dasar sampai Resilient.'],
                 ],
                 'modul' => ['Hazard Report & Inspeksi', 'Safety Maturity Level', 'SMKP Audit',
-                            'Pemantauan Perusahaan Jasa (PJP)', 'Scaffolding Management', 'Lifting & Rigging Management'],
+                            'Pemantauan Perusahaan Jasa (PJP)', 'Scaffolding Management', 'Lifting & Rigging Management',
+                            'Tanggap Darurat'],
             ],
 
             'environment' => [

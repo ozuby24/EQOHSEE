@@ -410,6 +410,8 @@ final class Dasbor
         'meh'        => [Procedure::class,                 'Mining Engineering', 'meh.index',         false],
         /* Studio Dokumen: draf yang diajukan menunggu paraf pemeriksa. */
         'studio'     => [\App\Models\Studio\Dokumen::class, 'Studio Dokumen', 'studio.index',      true],
+        /* Tanggap Darurat: laporan latihan yang diajukan menunggu pengesahan. */
+        'darurat'    => [\App\Models\Darurat\Latihan::class, 'Tanggap Darurat', 'darurat.index',   true],
     ];
 
     /** @return list<array<string,mixed>> */

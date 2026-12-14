@@ -1,3 +1,20 @@
+# Update 62: modul Tanggap Darurat
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_14_100001_tanggap_darurat` menambah delapan tabel `darurat_*`. Tanpa setelan `.env`.
+
+- Menu baru **Tanggap Darurat** di pilar Safety (kunci paket `modul.darurat`: Bronze baca dengan iklan, Silver penuh, Gold ke atas semua).
+- Skenario keadaan darurat per lokasi dan tingkat, dengan titik kumpul, target waktu evakuasi, dan tautan prosedur dari Studio Dokumen.
+- Tim Tanggap Darurat: regu per peran dan shift, anggota dari data pekerja atau nama manual, sertifikat dan masa berlakunya. Cetak susunan tim (dokumen SMKP No 14).
+- Sarana darurat (APAR, hydrant, P3K, ambulans, tandu, alarm, titik kumpul, eyewash, spill kit) dengan checklist bawaan per jenis. Status yang tampil adalah status efektif: lewat jadwal cek, kedaluwarsa, atau belum pernah dicek dihitung tidak siap. Butir cek yang tidak sesuai otomatis menjadi tindak lanjut.
+- Program latihan: rencana disetujui orang lain, laporan dengan pengukur waktu alarm, tiba di titik kumpul, dan hitung orang selesai (jam server). Evakuasi yang melebihi target menambah temuan otomatis beserta tindak lanjutnya. Laporan diajukan lalu disahkan orang lain, dicetak sebagai rekaman simulasi (dokumen SMKP No 21).
+- Usulan ringkasan evaluasi dari AI (1 kredit), berupa usulan yang dapat diterima atau ditolak.
+- Kontak darurat dengan waktu tempuh. Dasbor kesiapan: sarana siap, latihan terlaksana, evakuasi dalam target, sertifikat anggota yang berlaku.
+- Belum termasuk: aktivasi keadaan darurat sungguhan dan halaman publik QR sarana.
+
 # Update 55d: pita unduh aplikasi Android di halaman depan
 
 ```bash

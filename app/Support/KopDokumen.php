@@ -392,6 +392,27 @@ final class KopDokumen
                 'kode'  => 'OHSE-MCU.02',
                 'urut'  => 26,
 ],
+            /* Tanggap Darurat (Update 62). Urut 30–32: nomor sampai 29
+               sudah terpakai. Susunan tim mengisi dokumen SMKP No 14,
+               laporan latihan menjadi rekaman simulasi dokumen No 21. */
+            'darurat-ert' => [
+                'jenis' => 'DOKUMEN',
+                'judul' => 'SUSUNAN DAN PROGRAM TIM TANGGAP DARURAT',
+                'kode'  => 'OHSE-ERT.01',
+                'urut'  => 30,
+],
+            'darurat-sarana' => [
+                'jenis' => 'FORM & CHECKLIST',
+                'judul' => 'REGISTER SARANA TANGGAP DARURAT',
+                'kode'  => 'OHSE-ERT.02',
+                'urut'  => 31,
+],
+            'darurat-latihan' => [
+                'jenis' => 'LAPORAN',
+                'judul' => 'LAPORAN LATIHAN TANGGAP DARURAT',
+                'kode'  => 'OHSE-ERT.03',
+                'urut'  => 32,
+],
         ];
     }
 
