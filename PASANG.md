@@ -12,6 +12,19 @@ Tanpa migrasi dan tanpa setelan `.env`. Update 60 dan sebelumnya tetap berlaku.
 - Tanpa JavaScript, tanpa akses basis data, tidak menyebut kunci gateway; `noindex`.
 - Notifikasi POST dari Midtrans/Xendit tidak berubah.
 
+# Update 55c: unggah APK di Admin tidak lagi ditolak "413 Request Entity Too Large"
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menulis ulang vhost nginx; tanpa migrasi
+```
+Vhost bawaan membatasi unggahan 32 MB, dan deploy menulis ulang vhost tiap
+kali, jadi menaikkan batas langsung di server ikut tertimpa. Kini hanya
+alamat `/admin/aplikasi` yang menerima sampai 256 MB (nginx dan PHP lewat
+`PHP_VALUE`, tanpa mengubah php.ini); seluruh halaman lain tetap 32 MB.
+`nginx -t` lulus untuk kedua templat; uji 50 MB: `/admin/aplikasi` lolos,
+alamat lain tetap 413.
+
 # Update 60: alamat webhook yang dibuka di peramban menjawab "aktif", bukan 405
 
 ```bash
