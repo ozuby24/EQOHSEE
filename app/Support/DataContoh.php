@@ -4648,7 +4648,7 @@ final class DataContoh
                 'pihak' => 'Pemasok Bahan Peledak Contoh', 'petugas' => 'Petugas Gudang Contoh',
             ]);
         }
-        $n += 8;
+        $n += 9; // 2 juru, 1 gudang, 3 barang, 3 mutasi masuk
 
         foreach ([[6, 40, 60.0], [13, 44, 66.0]] as [$lalu, $lubang, $isi]) {
             $r = $this->baru(LedakRencana::class, [
