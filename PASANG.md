@@ -1,3 +1,17 @@
+# Update 69: Izin Kerja tahap C, lembar izin ber-QR, cek izin publik, papan izin aktif, dan grafik dasbor
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_15_300001_izin_kerja_qr_papan` menambah kolom `token` pada `izin_kerjas` (izin lama langsung diberi token) dan tabel `izin_papans`. Tanpa setelan `.env`. Pasang sesudah Update 68.
+
+- **Lembar izin** (Cetak lembar izin di berkas izin): satu lembar untuk ditempel di lokasi kerja, berisi pekerjaan, masa berlaku dan perpanjangan, daftar periksa, uji gas, titik isolasi LOTO, daftar hadir pekerja dengan baris kosong untuk paraf, serah terima shift, kolom tanda tangan pemohon, penerbit, dan pengawas, serta kolom penutupan. Kop dokumen OHSE-IV.122.
+- **QR cek izin** di pojok lembar: siapa pun yang memindai (pengawas, inspektur tambang, shift berikutnya) langsung melihat tanpa masuk apakah izin itu BERLAKU, DIHENTIKAN, LEWAT WAKTU, BELUM DITERBITKAN, sudah DITUTUP, atau UJI GAS PERLU DIULANG, beserta jumlah orang di dalam dan gembok terpasang. Nama pekerja tidak ditampilkan.
+- **Papan Izin Aktif (QR)**: KTT atau admin membuat papan untuk layar ruang kendali atau pos, boleh disaring per lokasi. Papan dibuka tanpa masuk lewat alamat acak, memuat ulang tiap menit, dan menaruh izin yang dihentikan, lewat waktu, dan uji gasnya basi paling atas. Menonaktifkan atau menghapus papan mematikan alamatnya.
+- **Grafik dasbor izin**: tren izin 12 bulan (diterbitkan dan lainnya), izin per jenis, penghentian pekerjaan per alasan, rata-rata skor audit lapangan 90 hari, serta jumlah orang di area izin dan gembok terpasang saat ini.
+- Data contoh: satu papan izin aktif untuk ruang kendali.
+
 # Update 68: Izin Kerja tahap B, penghentian kerja, perpanjangan, serah terima shift, dan audit lapangan
 
 ```bash

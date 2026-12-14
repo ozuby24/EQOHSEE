@@ -77,6 +77,8 @@ class PermitDetailController extends Controller
             'tautan' => [
                 'daftar'        => route('izin.daftar'),
                 'isolasi'       => route('izin.isolasi'),
+                'lembar'        => route('izin.lembar', $izin->id),
+                'cek'           => $izin->token ? route('izin-publik.cek', $izin->token) : '',
                 'keselamatan'   => route('izin.keselamatan', $izin->id),
                 'isolasiSimpan' => route('izin.isolasi.simpan', $izin->id),
                 'isolasiPasang' => route('izin.isolasi.pasang', ['isolasi' => '__ID__']),

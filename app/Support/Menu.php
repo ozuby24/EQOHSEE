@@ -1015,6 +1015,7 @@ final class Menu
           ['Daftar Izin',    'izin.daftar', 'izin-kerja/daftar*'],
           ['Register Isolasi (LOTO)', 'izin.isolasi', 'izin-kerja/isolasi*'],
           ['Audit Lapangan Izin', 'izin.audit', 'izin-kerja/audit*'],
+          ['Papan Izin Aktif (QR)', 'izin.papan', 'izin-kerja/papan*'],
         ],
         'Acuan & Data' => [
           ['Penerbit Berwenang', 'izin.penerbit', 'izin-kerja/penerbit*'],
