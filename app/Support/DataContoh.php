@@ -53,7 +53,7 @@ use App\Models\{AngkutAlat, AngkutMuatan, AngkutRegu, BiayaAkun, BiayaAnggaran, 
                 IzinPerpanjangan, IzinSerahTerima, IzinSyarat,
                 KoAction, KoInspection, KoObject, KoReview, KoSafeguard,
                 KoUjiKelayakan, KoUnitMaster,
-                LedakHasil, LedakRencana, LedakTitik, LedakUkur, LingkunganArea,
+                LedakBarang, LedakGudang, LedakHasil, LedakJuru, LedakMutasi, LedakOpname, LedakRencana, LedakTitik, LedakUkur, LingkunganArea,
                 LingkunganPantau, LingkunganParameter, MineOperationalRecord,
                 MineOperationalTarget, News, Procedure, ReklamasiKemajuan, SmkpAttendee, SmkpAudit, SmkpBukti, SmkpTindakLanjut,
                 SmkpFinding, SopEvaluation, SopEvaluationAttempt,
@@ -209,7 +209,8 @@ final class DataContoh
         IzinGas::class, IzinPeriksa::class, IzinIsolasi::class, IzinPekerja::class,
         IzinJeda::class, IzinPerpanjangan::class, IzinSerahTerima::class, IzinAudit::class, IzinPapan::class, IzinKerja::class,
         IzinAmbang::class, IzinSyarat::class,
-        LedakUkur::class, LedakHasil::class, LedakRencana::class, LedakTitik::class,
+        LedakOpname::class, LedakMutasi::class, LedakUkur::class, LedakHasil::class, LedakRencana::class, LedakTitik::class,
+        LedakBarang::class, LedakGudang::class, LedakJuru::class,
         GeoBacaan::class, GeoInstrumen::class, GeoLereng::class,
         ReklamasiKemajuan::class, LingkunganPantau::class,
         LingkunganArea::class, LingkunganParameter::class,
@@ -4622,8 +4623,36 @@ final class DataContoh
         ]);
         $n = 1;
 
+        // Update 70: juru ledak, gudang, dan buku gudangnya. Semua rekaan.
+        $juru = $this->baru(LedakJuru::class, [
+            'nama' => 'Juru Ledak Contoh', 'nomor_kim' => 'KIM-CTH-0001', 'kelas' => 'kelas-1',
+            'perusahaan' => 'Kontraktor Peledakan Contoh', 'diterbitkan_oleh' => 'Kepala Inspektur Tambang (contoh)',
+            'berlaku_sampai' => $this->kini->copy()->addMonths(20)->toDateString(), 'aktif' => true,
+        ]);
+        $this->baru(LedakJuru::class, [
+            'nama' => 'Juru Ledak Cadangan', 'nomor_kim' => 'KIM-CTH-0002', 'kelas' => 'kelas-2',
+            'perusahaan' => 'Kontraktor Peledakan Contoh', 'berlaku_sampai' => $this->kini->copy()->addDays(20)->toDateString(), 'aktif' => true,
+        ]);
+        $gudang = $this->baru(LedakGudang::class, [
+            'kode' => 'GDH-01', 'nama' => 'Gudang Handak Utama', 'jenis' => 'utama', 'lokasi' => '1,2 km timur pit',
+            'nomor_izin' => 'IZN-GDH-CTH-01', 'izin_berlaku_sampai' => $this->kini->copy()->addYear()->toDateString(),
+            'kapasitas_kg' => 20000, 'kapasitas_detonator' => 3000, 'aktif' => true,
+        ]);
+        $anfo = $this->baru(LedakBarang::class, ['kode' => 'ANFO', 'nama' => 'ANFO curah', 'golongan' => 'bahan-peledak', 'satuan' => 'kg', 'aktif' => true]);
+        $booster = $this->baru(LedakBarang::class, ['kode' => 'BST-400', 'nama' => 'Booster 400 g', 'golongan' => 'penguat', 'satuan' => 'buah', 'isi_bersih_kg' => 0.4, 'aktif' => true]);
+        $det = $this->baru(LedakBarang::class, ['kode' => 'NONEL', 'nama' => 'Detonator nonel', 'golongan' => 'detonator', 'satuan' => 'buah', 'aktif' => true]);
+        foreach ([[$anfo, 9000], [$booster, 300], [$det, 400]] as [$b, $jml]) {
+            $this->baru(LedakMutasi::class, [
+                'ledak_gudang_id' => $gudang->id, 'ledak_barang_id' => $b->id, 'jenis' => 'masuk', 'jumlah' => $jml,
+                'waktu' => $this->kini->copy()->subDays(20)->setTime(9, 0), 'nomor_dokumen' => 'SJ-CTH-001',
+                'pihak' => 'Pemasok Bahan Peledak Contoh', 'petugas' => 'Petugas Gudang Contoh',
+            ]);
+        }
+        $n += 8;
+
         foreach ([[6, 40, 60.0], [13, 44, 66.0]] as [$lalu, $lubang, $isi]) {
             $r = $this->baru(LedakRencana::class, [
+                'ledak_juru_id' => $juru->id,
                 'user_id' => $this->pengaju?->getKey(),
                 'kode' => 'BL-CTH-'.$lalu, 'lokasi' => 'Pit Utara',
                 'tanggal_rencana' => $this->kini->copy()->subDays($lalu)->toDateString(),
@@ -4637,6 +4666,24 @@ final class DataContoh
             ]);
             $this->setujui($r);
             $n++;
+
+            // Keluar sesuai rencana, sisa ANFO kembali ke gudang.
+            $waktuKeluar = $this->kini->copy()->subDays($lalu)->setTime(7, 30);
+            foreach ([[$anfo, $lubang * $isi + 50], [$booster, $lubang], [$det, $lubang + 2]] as [$b, $jml]) {
+                $this->baru(LedakMutasi::class, [
+                    'ledak_gudang_id' => $gudang->id, 'ledak_barang_id' => $b->id, 'jenis' => 'keluar', 'jumlah' => $jml,
+                    'waktu' => $waktuKeluar, 'ledak_rencana_id' => $r->id, 'ledak_juru_id' => $juru->id,
+                    'nomor_dokumen' => 'BK-'.$r->kode, 'petugas' => 'Petugas Gudang Contoh',
+                ]);
+            }
+            foreach ([[$anfo, 50], [$det, 2]] as [$b, $jml]) {
+                $this->baru(LedakMutasi::class, [
+                    'ledak_gudang_id' => $gudang->id, 'ledak_barang_id' => $b->id, 'jenis' => 'kembali', 'jumlah' => $jml,
+                    'waktu' => $waktuKeluar->copy()->setTime(13, 30), 'ledak_rencana_id' => $r->id, 'ledak_juru_id' => $juru->id,
+                    'petugas' => 'Petugas Gudang Contoh',
+                ]);
+            }
+            $n += 5;
 
             $h = $this->baru(LedakHasil::class, [
                 'user_id' => $this->pengaju?->getKey(), 'ledak_rencana_id' => $r->id,
@@ -4660,7 +4707,13 @@ final class DataContoh
             $n += 2;
         }
 
-        return $n;
+        $this->baru(LedakOpname::class, [
+            'ledak_gudang_id' => $gudang->id, 'ledak_barang_id' => $det->id, 'tanggal' => $this->kini->copy()->subDays(1)->toDateString(),
+            'stok_buku' => $gudang->stok($det->id), 'stok_fisik' => $gudang->stok($det->id), 'selisih' => 0,
+            'petugas' => 'Petugas Gudang Contoh', 'saksi' => 'Pengawas Peledakan Contoh',
+        ]);
+
+        return $n + 1;
     }
 
     /* ─────────── angkutan ─────────── */
