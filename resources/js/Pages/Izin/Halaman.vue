@@ -32,7 +32,10 @@ const dipilih = reactive<{ id: number | null }>({ id: null });
 const izin = useForm<any>({
   company_id: '', nomor: '', jenis: 'panas', lokasi: '', uraian: '', pelaksana: '',
   jumlah_pekerja: '', pengawas_lapangan: '', mulai: '', selesai: '', batas_uji_menit: '', catatan: '',
+  perlu_isolasi: false, penjaga_siaga: '', rencana_penyelamatan: '',
 });
+const wajibIsolasi = computed(() => (props.opsi?.wajibIsolasi || []).includes(izin.jenis));
+const wajibPenjaga = computed(() => (props.opsi?.wajibPenjaga || []).includes(izin.jenis));
 const gas = useForm<any>({ company_id: '', waktu_uji: '', o2: '', lel: '', co: '', h2s: '', alat: '', petugas: '', catatan: '' });
 const syarat = useForm<any>({ company_id: '', jenis: 'panas', teks: '', urutan: 0, wajib: true });
 const ambang = useForm<any>({ company_id: '', parameter: 'o2', batas_min: '', batas_maks: '', satuan: '', acuan: '' });
@@ -155,7 +158,7 @@ const warnaWaktu: Record<string, string> = {
     </section>
 
     <nav class="flex flex-wrap gap-2">
-      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['daftar','Daftar Izin',tautan.daftar],['syarat','Daftar Periksa',tautan.syarat],['ambang','Ambang Gas',tautan.ambang]]"
+      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['daftar','Daftar Izin',tautan.daftar],['isolasi','Register Isolasi',tautan.isolasi],['penerbit','Penerbit',tautan.penerbit],['syarat','Daftar Periksa',tautan.syarat],['ambang','Ambang Gas',tautan.ambang]]"
             :key="i[0]" :href="i[2] as string" class="rounded-full px-4 py-2 text-[11px] font-bold"
             :class="props.mode === i[0] ? 'bg-cam-ink text-white' : 'bg-white text-stone-500 border border-stone-200'">{{ i[1] }}</Link>
       <a :href="tautan.cetak" class="ml-auto rounded-full px-4 py-2 text-[11px] font-bold bg-white text-cam-orange border border-cam-orange/40">Cetak laporan</a>
@@ -215,8 +218,8 @@ const warnaWaktu: Record<string, string> = {
           </div>
 
           <div class="mt-3 flex items-center justify-between text-[11.5px]">
-            <span class="text-stone-500">{{ (i.periksa || []).length }} butir periksa</span>
-            <button type="button" class="font-bold text-cam-orange-dark" @click="tutup(i)">Tutup izin</button>
+            <span class="text-stone-500">{{ i.pekerjaDiDalam }} orang di dalam · {{ i.isolasiTerpasang }} gembok</span>
+            <Link :href="untuk(tautan.detail, i.id)" class="font-bold text-cam-orange-dark">Buka berkas</Link>
           </div>
         </div>
         <p v-if="!berlaku.length" class="text-[12px] text-stone-400">Tidak ada izin yang sedang berlaku pada rentang ini.</p>
@@ -260,6 +263,16 @@ const warnaWaktu: Record<string, string> = {
             <input v-model="izin.batas_uji_menit" type="number" :disabled="!perluGas"
                    :placeholder="perluGas ? String(props.opsi?.batasUjiBawaan) : 'jenis ini tidak menuntut uji gas'"
                    class="mt-1 w-full rounded-lg border-stone-200 text-[12px] disabled:bg-stone-50"></label>
+          <label class="md:col-span-2 flex items-center gap-2 text-[11px] font-bold text-stone-500">
+            <input v-model="izin.perlu_isolasi" type="checkbox" class="rounded border-stone-300" :disabled="wajibIsolasi">
+            Menuntut isolasi energi (LOTO){{ wajibIsolasi ? ' — selalu untuk jenis ini' : '' }}</label>
+          <template v-if="wajibPenjaga">
+            <label class="md:col-span-2 text-[11px] font-bold text-stone-500">Petugas jaga lubang masuk
+              <input v-model="izin.penjaga_siaga" type="text" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]"></label>
+            <label class="md:col-span-4 text-[11px] font-bold text-stone-500">Rencana penyelamatan
+              <input v-model="izin.rencana_penyelamatan" type="text" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]"
+                     placeholder="Alat penyelamat, tim siaga, jalur evakuasi, komunikasi"></label>
+          </template>
           <button class="eq-btn-utama self-end" :disabled="izin.processing">Simpan draf</button>
         </form>
         <p v-for="(e, k) in izin.errors" :key="k" class="mt-2 text-[11px] text-red-600">{{ e }}</p>
@@ -280,7 +293,10 @@ const warnaWaktu: Record<string, string> = {
               <tr v-for="i in props.izin || []" :key="i.id" class="border-b border-stone-50"
                   :class="i.lewatBelumDitutup ? 'bg-red-50/60' : ''">
                 <td class="px-5 py-3 font-semibold">
-                  <button type="button" class="underline decoration-dotted" @click="dipilih.id = dipilih.id === i.id ? null : i.id">{{ i.nomor }}</button>
+                  <Link :href="untuk(tautan.detail, i.id)" class="underline decoration-dotted hover:text-cam-orange-dark">{{ i.nomor }}</Link>
+                  <button type="button" class="ml-1 text-[10px] text-stone-400" :aria-label="`Ringkas ${i.nomor}`" @click="dipilih.id = dipilih.id === i.id ? null : i.id">▾</button>
+                  <span v-if="i.pekerjaDiDalam" class="block text-[10.5px] font-bold text-emerald-700">{{ i.pekerjaDiDalam }} orang di dalam</span>
+                  <span v-if="i.isolasiTerpasang" class="block text-[10.5px] font-bold text-amber-700">{{ i.isolasiTerpasang }} gembok terpasang</span>
                 </td>
                 <td class="px-5 py-3 text-stone-500">{{ label(i.jenis) }}</td>
                 <td class="px-5 py-3">{{ i.lokasi }}</td>
@@ -302,8 +318,8 @@ const warnaWaktu: Record<string, string> = {
                     <button type="button" class="ml-3 text-[11px] font-bold text-red-600 disabled:opacity-40"
                             :disabled="sibuk[i.id]" @click="tolak(i)">Tolak</button>
                   </template>
-                  <button v-if="i.alur?.dapatDitutup" type="button" class="ml-3 text-[11px] font-bold text-cam-orange-dark"
-                          @click="tutup(i)">Tutup</button>
+                  <button v-if="i.alur?.dapatDitutup" type="button" class="ml-3 text-[11px] font-bold text-cam-orange-dark disabled:opacity-40"
+                          :disabled="!i.siapTutup?.boleh" :title="(i.siapTutup?.alasan || []).join(' ')" @click="tutup(i)">Tutup</button>
                   <button v-if="isAdmin && i.status !== 'disetujui'" type="button" class="ml-3 text-[11px] font-bold text-stone-400" @click="hapusIzin(i)">Hapus</button>
                 </td>
               </tr>

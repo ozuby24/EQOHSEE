@@ -63,6 +63,69 @@ final class Izin
     public const WAJIB_UJI_GAS = ['panas', 'ruang-terbatas'];
 
     /**
+     * Jenis yang selalu menuntut isolasi energi (LOTO) sebelum terbit.
+     * Jenis lain menuntutnya bila izinnya ditandai `perlu_isolasi`.
+     */
+    public const WAJIB_ISOLASI = ['listrik'];
+
+    /** Jenis yang menuntut petugas jaga dan rencana penyelamatan. */
+    public const WAJIB_PENJAGA = ['ruang-terbatas'];
+
+    /** Bentuk energi yang diisolasi. */
+    public const JENIS_ENERGI = [
+        'listrik'   => 'Listrik',
+        'mekanik'   => 'Mekanik (bergerak/berputar)',
+        'hidrolik'  => 'Hidrolik',
+        'pneumatik' => 'Pneumatik',
+        'gravitasi' => 'Gravitasi (beban tersimpan)',
+        'termal'    => 'Termal (panas/dingin)',
+        'kimia'     => 'Kimia / proses',
+        'radiasi'   => 'Radiasi',
+    ];
+
+    /** Cara energi diisolasi. */
+    public const METODE_ISOLASI = [
+        'gembok-tag'  => 'Gembok & tag pada pemutus',
+        'katup'       => 'Katup ditutup dan dikunci',
+        'blind'       => 'Blind / spade terpasang',
+        'lepas-fisik' => 'Dilepas fisik (sekring, kopling, sambungan)',
+        'ganjal'      => 'Ganjal / penahan mekanis',
+        'buang-tekanan' => 'Tekanan dibuang dan ventil terbuka',
+    ];
+
+    /** Peran orang yang tercatat di bawah satu izin. */
+    public const PERAN_PEKERJA = [
+        'pelaksana'     => 'Pelaksana',
+        'pengawas'      => 'Pengawas',
+        'penjaga-siaga' => 'Petugas jaga (standby)',
+        'entrant'       => 'Masuk ruang terbatas',
+        'fire-watch'    => 'Fire watch',
+        'operator'      => 'Operator alat',
+        'rigger'        => 'Rigger / signalman',
+    ];
+
+    /** Hari sebelum masa wewenang penerbit dianggap segera habis. */
+    public const PENERBIT_SEGERA_HARI = 30;
+
+    public static function wajibIsolasi(string $jenis): bool
+    {
+        return in_array($jenis, self::WAJIB_ISOLASI, true);
+    }
+
+    public static function wajibPenjaga(string $jenis): bool
+    {
+        return in_array($jenis, self::WAJIB_PENJAGA, true);
+    }
+
+    /** Dua nama dianggap orang yang sama bila sama setelah dirapikan. */
+    public static function orangSama(?string $a, ?string $b): bool
+    {
+        $rapi = fn (?string $s) => mb_strtolower(trim(preg_replace('/\s+/', ' ', (string) $s)));
+
+        return $rapi($a) !== '' && $rapi($a) === $rapi($b);
+    }
+
+    /**
      * Umur maksimum uji gas, menit.
      *
      * Angka acuan yang lazim dipakai, bukan ketentuan: kadar gas berubah

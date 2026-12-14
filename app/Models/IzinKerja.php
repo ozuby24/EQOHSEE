@@ -39,6 +39,7 @@ class IzinKerja extends Model
     protected $fillable = [
         'company_id', 'user_id', 'nomor', 'jenis', 'lokasi', 'uraian', 'pelaksana',
         'jumlah_pekerja', 'pengawas_lapangan', 'mulai', 'selesai', 'batas_uji_menit', 'catatan',
+        'perlu_isolasi', 'penjaga_siaga', 'rencana_penyelamatan',
     ];
 
     protected function casts(): array
@@ -51,6 +52,7 @@ class IzinKerja extends Model
             'ditinjau_pada'   => 'datetime',
             'jumlah_pekerja'  => 'integer',
             'batas_uji_menit' => 'integer',
+            'perlu_isolasi'   => 'boolean',
         ];
     }
 
@@ -79,6 +81,8 @@ class IzinKerja extends Model
     public function penutup(): BelongsTo  { return $this->belongsTo(User::class, 'ditutup_oleh'); }
     public function periksa(): HasMany    { return $this->hasMany(IzinPeriksa::class, 'izin_kerja_id'); }
     public function gas(): HasMany        { return $this->hasMany(IzinGas::class, 'izin_kerja_id')->orderByDesc('waktu_uji'); }
+    public function isolasi(): HasMany    { return $this->hasMany(IzinIsolasi::class, 'izin_kerja_id')->orderBy('urutan')->orderBy('id'); }
+    public function pekerja(): HasMany    { return $this->hasMany(IzinPekerja::class, 'izin_kerja_id')->orderByDesc('masuk_pada'); }
 
     /* ---------- keadaan ---------- */
 
@@ -116,6 +120,57 @@ class IzinKerja extends Model
     public function perluUjiGas(): bool
     {
         return Izin::perluUjiGas($this->jenis);
+    }
+
+    public function perluIsolasi(): bool
+    {
+        return $this->perlu_isolasi || Izin::wajibIsolasi($this->jenis);
+    }
+
+    public function perluPenjaga(): bool
+    {
+        return Izin::wajibPenjaga($this->jenis);
+    }
+
+    /** @return \Illuminate\Support\Collection<int,IzinPekerja> */
+    public function pekerjaDiDalam()
+    {
+        return $this->pekerja->filter(fn (IzinPekerja $p) => $p->diDalam())->values();
+    }
+
+    /** @return \Illuminate\Support\Collection<int,IzinIsolasi> */
+    public function isolasiTerpasang()
+    {
+        return $this->isolasi->filter(fn (IzinIsolasi $i) => $i->masihTerpasang())->values();
+    }
+
+    /** Titik isolasi yang terpasang tetapi belum diuji nol energi. */
+    public function isolasiBelumVerifikasi()
+    {
+        return $this->isolasi->filter(fn (IzinIsolasi $i) => $i->keadaan() !== IzinIsolasi::TERVERIFIKASI
+            && $i->keadaan() !== IzinIsolasi::DILEPAS)->values();
+    }
+
+    /**
+     * Apakah izin ini boleh ditutup.
+     *
+     * Orang yang masih tercatat di dalam dan gembok yang masih
+     * menggantung menghalangi penutupan: izin yang ditutup di atas
+     * keduanya membuat area tercatat bebas padahal belum.
+     *
+     * @return array{boleh:bool,alasan:list<string>}
+     */
+    public function siapDitutup(): array
+    {
+        $alasan = [];
+
+        $orang = $this->pekerjaDiDalam()->count();
+        if ($orang > 0) $alasan[] = $orang.' orang masih tercatat di dalam izin; catat keluarnya lebih dulu.';
+
+        $gembok = $this->isolasiTerpasang()->count();
+        if ($gembok > 0) $alasan[] = $gembok.' titik isolasi masih terpasang; lepas dan catat lebih dulu.';
+
+        return ['boleh' => $alasan === [], 'alasan' => $alasan];
     }
 
     public function batasUji(): int
@@ -175,6 +230,20 @@ class IzinKerja extends Model
             }
         }
 
+        if ($this->perluIsolasi()) {
+            if ($this->isolasi->isEmpty()) {
+                $alasan[] = 'Izin ini menuntut isolasi energi, dan belum ada satu pun titik isolasi tercatat.';
+            } else {
+                $belum = $this->isolasiBelumVerifikasi()->count();
+                if ($belum > 0) $alasan[] = $belum.' titik isolasi belum diverifikasi nol energi.';
+            }
+        }
+
+        if ($this->perluPenjaga()) {
+            if (trim((string) $this->penjaga_siaga) === '') $alasan[] = 'Petugas jaga lubang masuk belum ditunjuk.';
+            if (trim((string) $this->rencana_penyelamatan) === '') $alasan[] = 'Rencana penyelamatan ruang terbatas belum diisi.';
+        }
+
         if ($this->selesai && $this->mulai && $this->selesai->lessThanOrEqualTo($this->mulai)) {
             $alasan[] = 'Waktu selesai tidak setelah waktu mulai.';
         }
@@ -206,6 +275,17 @@ class IzinKerja extends Model
             'batasUji'    => $this->batasUji(),
             'ujiSegar'    => $this->ujiMasihSegar($sekarang),
             'gas'         => $this->gas->map(fn (IzinGas $g) => $g->toView($ambang, $this->batasUji()))->values(),
+
+            'perluIsolasi' => $this->perluIsolasi(),
+            'perluPenjaga' => $this->perluPenjaga(),
+            'penjagaSiaga' => $this->penjaga_siaga,
+            'rencanaPenyelamatan' => $this->rencana_penyelamatan,
+            'isolasiJumlah'   => $this->isolasi->count(),
+            'isolasiTerpasang'=> $this->isolasiTerpasang()->count(),
+            'isolasiBelumVerifikasi' => $this->isolasiBelumVerifikasi()->count(),
+            'pekerjaDiDalam'  => $this->pekerjaDiDalam()->count(),
+            'siapTutup'       => $this->siapDitutup(),
+            'url'             => $this->id ? route('izin.detail', $this->id) : null,
 
             'periksa'      => $this->periksa->map(fn (IzinPeriksa $p) => $p->toView())->values(),
             'wajibKurang'  => $this->wajibBelumTerpenuhi()->count(),

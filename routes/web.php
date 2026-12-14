@@ -42,7 +42,7 @@ use App\Http\Controllers\{
 };
 use App\Http\Controllers\{CourseContentController, DocumentController, EvaluasiTemuanController, HazardController,
     HazardExportController, InspectionController, InspectionTemplateController,
-    BlastingController, CostController, DispatchController, PermitController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
+    BlastingController, CostController, DispatchController, PermitController, PermitDetailController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
     TpkkpController, TpkkpLanjutController};
 use App\Http\Controllers\{BantuanController, BerkasController, ChatController, TemuanController};
 use App\Http\Controllers\Admin\{AiController, CompanyController, KeamananController, PemilikController, PengingatController, SystemController, UserController};
@@ -2201,6 +2201,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::post('tindak',         [PermitController::class, 'simpanTindakLanjut'])->name('tindak.simpan');
         Route::put('tindak/{tindak}', [PermitController::class, 'ubahTindakLanjut'])->name('tindak.ubah');
+
+        /* Update 67 — isolasi energi (LOTO), pekerja di bawah izin, penerbit berwenang. */
+        Route::get('isolasi',   [PermitDetailController::class, 'isolasi'])->name('isolasi');
+        Route::get('penerbit',  [PermitDetailController::class, 'penerbit'])->name('penerbit');
+        Route::post('penerbit', [PermitDetailController::class, 'simpanPenerbit'])->name('penerbit.simpan');
+        Route::delete('penerbit/{penerbit}', [PermitDetailController::class, 'hapusPenerbit'])->name('penerbit.hapus');
+
+        Route::get('{izin}', [PermitDetailController::class, 'detail'])->whereNumber('izin')->name('detail');
+        Route::put('{izin}/keselamatan', [PermitDetailController::class, 'simpanKeselamatan'])->name('keselamatan');
+
+        Route::post('{izin}/isolasi',              [PermitDetailController::class, 'simpanIsolasi'])->name('isolasi.simpan');
+        Route::post('isolasi/{isolasi}/pasang',     [PermitDetailController::class, 'pasangIsolasi'])->name('isolasi.pasang');
+        Route::post('isolasi/{isolasi}/verifikasi', [PermitDetailController::class, 'verifikasiIsolasi'])->name('isolasi.verifikasi');
+        Route::post('isolasi/{isolasi}/lepas',      [PermitDetailController::class, 'lepasIsolasi'])->name('isolasi.lepas');
+        Route::delete('isolasi/{isolasi}',          [PermitDetailController::class, 'hapusIsolasi'])->name('isolasi.hapus');
+
+        Route::post('{izin}/pekerja',           [PermitDetailController::class, 'masuk'])->name('pekerja.masuk');
+        Route::post('pekerja/{pekerja}/keluar', [PermitDetailController::class, 'keluar'])->name('pekerja.keluar');
     });
 
     /* ============ Pemantauan Kestabilan Lereng ============

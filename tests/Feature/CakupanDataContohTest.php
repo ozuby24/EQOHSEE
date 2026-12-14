@@ -157,6 +157,11 @@ class CakupanDataContohTest extends TestCase
         'mnr_riwayat_perpanjangan' => 'terisi saat perpanjangan disahkan',
         'mnr_tata_cetak'           => 'pengaturan lembar cetak kartu',
 
+        /* Penerbit izin berwenang (Update 67). Satu baris saja sudah
+           menyalakan mode ketat untuk perusahaan itu, dan data contoh
+           tidak boleh mengunci penerbitan izin pengguna demo. */
+        'izin_penerbits'           => 'menyalakan mode ketat penerbitan izin',
+
         /* Pola roster awal bersama — 14:7, 10:2 minggu, dan seterusnya.
            Alasannya sama persis dengan master Miners di atas: ia daftar
            acuan tanpa pemilik, dipasang `roster:pasang`, dan
