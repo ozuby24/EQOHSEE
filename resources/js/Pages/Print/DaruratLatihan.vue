@@ -67,7 +67,7 @@ const baris = [
           <table class="eq-reg-tabel">
             <thead><tr><th class="w-8">No</th><th>Temuan</th><th>Tingkat</th><th>Status tindak lanjut</th><th>Target</th></tr></thead>
             <tbody>
-              <tr v-for="(t, i) in props.temuan" :key="i">
+              <tr v-for="(t, i) in temuan" :key="i">
                 <td>{{ i + 1 }}</td><td class="whitespace-pre-line">{{ t.uraian }}</td><td>{{ t.tingkat }}</td><td>{{ t.status || '—' }}</td><td>{{ t.target || '—' }}</td>
               </tr>
               <tr v-if="!props.temuan.length"><td colspan="5">Tidak ada temuan.</td></tr>

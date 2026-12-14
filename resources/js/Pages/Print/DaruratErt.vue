@@ -60,7 +60,7 @@ const props = defineProps<{
       <table class="eq-reg-tabel mb-4">
         <thead><tr><th class="w-8">No</th><th>Tanggal</th><th>Kode</th><th>Skenario</th><th>Jenis</th><th>Status</th></tr></thead>
         <tbody>
-          <tr v-for="(p, i) in props.program" :key="p.kode">
+          <tr v-for="(p, i) in program" :key="p.kode">
             <td>{{ i + 1 }}</td><td>{{ p.rencana }}</td><td>{{ p.kode }}</td><td>{{ p.skenario }}</td><td>{{ p.jenis }}</td><td>{{ p.labelStatus }}</td>
           </tr>
           <tr v-if="!props.program.length"><td colspan="6">Belum ada latihan direncanakan.</td></tr>
@@ -71,7 +71,7 @@ const props = defineProps<{
       <table class="eq-reg-tabel">
         <thead><tr><th class="w-8">No</th><th>Nama</th><th>Jenis</th><th>Telepon</th><th>Waktu tempuh</th></tr></thead>
         <tbody>
-          <tr v-for="(k, i) in props.kontak" :key="i">
+          <tr v-for="(k, i) in kontak" :key="i">
             <td>{{ i + 1 }}</td><td>{{ k.nama }}</td><td>{{ k.jenis }}</td><td>{{ k.telepon }}</td><td>{{ k.tempuh !== null ? k.tempuh + ' menit' : '—' }}</td>
           </tr>
           <tr v-if="!props.kontak.length"><td colspan="5">Belum ada kontak.</td></tr>

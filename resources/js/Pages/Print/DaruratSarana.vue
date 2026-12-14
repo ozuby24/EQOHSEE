@@ -26,7 +26,7 @@ const props = defineProps<{
           <tr><th class="w-8">No</th><th>Kode</th><th>Jenis</th><th>Nama</th><th>Lokasi</th><th>Cek terakhir</th><th>Kedaluwarsa</th><th>Status</th><th>Keterangan</th></tr>
         </thead>
         <tbody>
-          <tr v-for="(s, i) in props.sarana" :key="s.kode">
+          <tr v-for="(s, i) in sarana" :key="s.kode">
             <td>{{ i + 1 }}</td><td>{{ s.kode }}</td><td>{{ s.jenis }}</td><td>{{ s.nama }}</td><td>{{ s.lokasi || '—' }}</td>
             <td>{{ s.cek || 'Belum pernah' }}</td><td>{{ s.kedaluwarsa || '—' }}</td>
             <td :class="s.siap ? '' : 'font-bold'">{{ s.status }}</td><td>{{ s.alasan || '—' }}</td>
