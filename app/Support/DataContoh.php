@@ -527,6 +527,17 @@ final class DataContoh
     ) {}
 
     /**
+     * Sekarang menurut jam setempat, untuk baris yang menyebut JAM:
+     * "kemarin pukul 08.00" adalah pukul delapan WITA. Dari $this->kini
+     * yang UTC, setTime(8, 0) menjadi pukul 16.00 WITA begitu kolomnya
+     * dibaca dalam zona setempat (JamSetempat, SaatUtc).
+     */
+    private function kiniSetempat(): Carbon
+    {
+        return $this->kini->copy()->setTimezone(Waktu::zona());
+    }
+
+    /**
      * Muat ulang data contoh satu perusahaan.
      *
      * @param  User|null  $peninjau  yang menekan tombolnya; dialah yang
@@ -4505,7 +4516,7 @@ final class DataContoh
             'tinggi_jenjang_aktual_m' => 8.6, 'lebar_berm_aktual_m' => 4.2,
             'fk_rencana' => 1.3, 'ppa_rencana_persen' => 15,
             'kajian_oleh' => 'Kajian geoteknik contoh',
-            'kajian_tanggal' => $this->kini->copy()->subDays(210)->toDateString(),
+            'kajian_tanggal' => $this->kiniSetempat()->subDays(210)->toDateString(),
             'interval_kajian_hari' => 180,
             'ambang_waspada_mm_hari' => 5, 'ambang_siaga_mm_hari' => 15,
             'ambang_awas_mm_hari' => 30, 'status' => 'aktif',
@@ -4514,7 +4525,7 @@ final class DataContoh
         $alat = $this->baru(GeoInstrumen::class, [
             'geo_lereng_id' => $lereng->id, 'kode' => 'PRISM-01',
             'jenis' => 'prisma', 'status' => 'siap', 'elevasi_m' => 78,
-            'kalibrasi_terakhir' => $this->kini->copy()->subDays(40)->toDateString(),
+            'kalibrasi_terakhir' => $this->kiniSetempat()->subDays(40)->toDateString(),
         ]);
         $n = 2;
 
@@ -4525,7 +4536,7 @@ final class DataContoh
             $r = $this->baru(GeoBacaan::class, [
                 'user_id' => $this->pengaju?->getKey(),
                 'geo_lereng_id' => $lereng->id, 'geo_instrumen_id' => $alat->id,
-                'tanggal' => $this->kini->copy()->subDays(7 - $i)->toDateString(),
+                'tanggal' => $this->kiniSetempat()->subDays(7 - $i)->toDateString(),
                 'perpindahan_mm' => $mm, 'retakan_mm' => round($mm * 0.4, 1),
                 'muka_air_m' => 6.2 - $i * 0.1,
                 'curah_hujan_mm' => [4, 0, 12, 0, 38, 96, 22][$i],
@@ -4538,7 +4549,7 @@ final class DataContoh
 
         // Update 72: satu kejadian TARP lama yang sudah ditutup, dan
         // kejadian siaga yang sedang berjalan dari laju terakhir.
-        $lama = $this->kini->copy()->subDays(40)->setTime(6, 30);
+        $lama = $this->kiniSetempat()->subDays(40)->setTime(6, 30);
         $this->baru(GeoKejadian::class, [
             'geo_lereng_id' => $lereng->id, 'tingkat' => 'waspada', 'pemicu' => 'hujan', 'nilai' => '72 mm/hari',
             'mulai' => $lama, 'respons_menit' => 240, 'diakui_oleh' => 'Geoteknik Contoh', 'diakui_pada' => $lama->copy()->addMinutes(35),
@@ -4549,7 +4560,7 @@ final class DataContoh
         ]);
         $k = \App\Support\Tarp::picu($lereng, 'siaga', 'laju', '22 mm/hari');
         if ($k) {
-            $mulai = $this->kini->copy()->subHours(3);
+            $mulai = $this->kiniSetempat()->subHours(3);
             $tindakan = $k->tindakan;
             foreach ([0, 1] as $i) { $tindakan[$i]['selesai'] = $mulai->copy()->addMinutes(50 + $i * 20)->format('d M H:i'); $tindakan[$i]['oleh'] = 'Geoteknik Contoh'; }
             $k->forceFill([
@@ -4563,7 +4574,7 @@ final class DataContoh
             $jawaban = array_merge(array_fill_keys(array_keys(\App\Support\Tarp::BUTIR_INSPEKSI), 'baik'), $ubah);
             $this->baru(GeoInspeksi::class, [
                 'user_id' => $this->pengaju?->getKey(), 'geo_lereng_id' => $lereng->id,
-                'waktu' => $this->kini->copy()->subHours($jamLalu), 'pemeriksa' => 'Geoteknik Contoh', 'cuaca' => 'Berawan',
+                'waktu' => $this->kiniSetempat()->subHours($jamLalu), 'pemeriksa' => 'Geoteknik Contoh', 'cuaca' => 'Berawan',
                 'jawaban' => $jawaban, 'skor' => \App\Support\Tarp::skorInspeksi($jawaban),
                 'temuan' => $ubah ? 'Bukaan kekar baru 2 cm di jenjang 3; rembesan di kaki jenjang 2.' : null,
                 'geo_kejadian_id' => $ubah ? $k?->id : null,
@@ -4662,15 +4673,15 @@ final class DataContoh
         $juru = $this->baru(LedakJuru::class, [
             'nama' => 'Juru Ledak Contoh', 'nomor_kim' => 'KIM-CTH-0001', 'kelas' => 'kelas-1',
             'perusahaan' => 'Kontraktor Peledakan Contoh', 'diterbitkan_oleh' => 'Kepala Inspektur Tambang (contoh)',
-            'berlaku_sampai' => $this->kini->copy()->addMonths(20)->toDateString(), 'aktif' => true,
+            'berlaku_sampai' => $this->kiniSetempat()->addMonths(20)->toDateString(), 'aktif' => true,
         ]);
         $this->baru(LedakJuru::class, [
             'nama' => 'Juru Ledak Cadangan', 'nomor_kim' => 'KIM-CTH-0002', 'kelas' => 'kelas-2',
-            'perusahaan' => 'Kontraktor Peledakan Contoh', 'berlaku_sampai' => $this->kini->copy()->addDays(20)->toDateString(), 'aktif' => true,
+            'perusahaan' => 'Kontraktor Peledakan Contoh', 'berlaku_sampai' => $this->kiniSetempat()->addDays(20)->toDateString(), 'aktif' => true,
         ]);
         $gudang = $this->baru(LedakGudang::class, [
             'kode' => 'GDH-01', 'nama' => 'Gudang Handak Utama', 'jenis' => 'utama', 'lokasi' => '1,2 km timur pit',
-            'nomor_izin' => 'IZN-GDH-CTH-01', 'izin_berlaku_sampai' => $this->kini->copy()->addYear()->toDateString(),
+            'nomor_izin' => 'IZN-GDH-CTH-01', 'izin_berlaku_sampai' => $this->kiniSetempat()->addYear()->toDateString(),
             'kapasitas_kg' => 20000, 'kapasitas_detonator' => 3000, 'aktif' => true,
         ]);
         $anfo = $this->baru(LedakBarang::class, ['kode' => 'ANFO', 'nama' => 'ANFO curah', 'golongan' => 'bahan-peledak', 'satuan' => 'kg', 'aktif' => true]);
@@ -4679,7 +4690,7 @@ final class DataContoh
         foreach ([[$anfo, 9000], [$booster, 300], [$det, 400]] as [$b, $jml]) {
             $this->baru(LedakMutasi::class, [
                 'ledak_gudang_id' => $gudang->id, 'ledak_barang_id' => $b->id, 'jenis' => 'masuk', 'jumlah' => $jml,
-                'waktu' => $this->kini->copy()->subDays(20)->setTime(9, 0), 'nomor_dokumen' => 'SJ-CTH-001',
+                'waktu' => $this->kiniSetempat()->subDays(20)->setTime(9, 0), 'nomor_dokumen' => 'SJ-CTH-001',
                 'pihak' => 'Pemasok Bahan Peledak Contoh', 'petugas' => 'Petugas Gudang Contoh',
             ]);
         }
@@ -4690,7 +4701,7 @@ final class DataContoh
                 'ledak_juru_id' => $juru->id,
                 'user_id' => $this->pengaju?->getKey(),
                 'kode' => 'BL-CTH-'.$lalu, 'lokasi' => 'Pit Utara',
-                'tanggal_rencana' => $this->kini->copy()->subDays($lalu)->toDateString(),
+                'tanggal_rencana' => $this->kiniSetempat()->subDays($lalu)->toDateString(),
                 'jenis_batuan' => 'Batupasir sedang', 'faktor_batuan' => 7,
                 'diameter_lubang_mm' => 150, 'burden_m' => 4, 'spasi_m' => 5,
                 'kedalaman_m' => 11.2, 'subdrill_m' => 1.2, 'stemming_m' => 3.2,
@@ -4703,7 +4714,7 @@ final class DataContoh
             $n++;
 
             // Keluar sesuai rencana, sisa ANFO kembali ke gudang.
-            $waktuKeluar = $this->kini->copy()->subDays($lalu)->setTime(7, 30);
+            $waktuKeluar = $this->kiniSetempat()->subDays($lalu)->setTime(7, 30);
             foreach ([[$anfo, $lubang * $isi + 50], [$booster, $lubang], [$det, $lubang + 2]] as [$b, $jml]) {
                 $this->baru(LedakMutasi::class, [
                     'ledak_gudang_id' => $gudang->id, 'ledak_barang_id' => $b->id, 'jenis' => 'keluar', 'jumlah' => $jml,
@@ -4721,7 +4732,7 @@ final class DataContoh
             $n += 5;
 
             // Update 71: pengamanan yang berjalan lengkap sampai aman.
-            $hari = $this->kini->copy()->subDays($lalu);
+            $hari = $this->kiniSetempat()->subDays($lalu);
             $aman = $this->baru(LedakPengamanan::class, [
                 'ledak_rencana_id' => $r->id, 'radius_orang_m' => max(500, $r->radiusOrangMin()), 'radius_alat_m' => 300,
                 'rencana_tembak' => $hari->copy()->setTime(12, 0), 'pengawas' => 'Pengawas Peledakan Contoh', 'status' => 'aman',
@@ -4750,7 +4761,7 @@ final class DataContoh
 
             $h = $this->baru(LedakHasil::class, [
                 'user_id' => $this->pengaju?->getKey(), 'ledak_rencana_id' => $r->id,
-                'waktu_ledak' => $this->kini->copy()->subDays($lalu)->setTime(12, 5),
+                'waktu_ledak' => $this->kiniSetempat()->subDays($lalu)->setTime(12, 5),
                 'volume_bcm' => $lubang * 4 * 5 * 10,
                 'ada_misfire' => false, 'ada_flyrock' => false,
                 'backbreak_m' => 1.4, 'bongkah_persen' => 6,
@@ -4771,7 +4782,7 @@ final class DataContoh
         }
 
         $this->baru(LedakOpname::class, [
-            'ledak_gudang_id' => $gudang->id, 'ledak_barang_id' => $det->id, 'tanggal' => $this->kini->copy()->subDays(1)->toDateString(),
+            'ledak_gudang_id' => $gudang->id, 'ledak_barang_id' => $det->id, 'tanggal' => $this->kiniSetempat()->subDays(1)->toDateString(),
             'stok_buku' => $gudang->stok($det->id), 'stok_fisik' => $gudang->stok($det->id), 'selisih' => 0,
             'petugas' => 'Petugas Gudang Contoh', 'saksi' => 'Pengawas Peledakan Contoh',
         ]);
@@ -4957,8 +4968,8 @@ final class DataContoh
 
         $n += $this->satuIzin(
             'IK-CTH-02', 'ketinggian', 'Penggantian idler atas', 'Conveyor CV-03',
-            $this->kini->copy()->subDay()->setTime(8, 0),
-            $this->kini->copy()->subDay()->setTime(17, 0), false, true,
+            $this->kiniSetempat()->subDay()->setTime(8, 0),
+            $this->kiniSetempat()->subDay()->setTime(17, 0), false, true,
         );
 
         $n += $this->izinLoto();

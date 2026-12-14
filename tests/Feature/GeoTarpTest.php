@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\{Company, GeoBacaan, GeoInstrumen, GeoKejadian, GeoLereng, GeoTarp, User};
+use App\Support\Waktu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -24,7 +25,7 @@ class GeoTarpTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Carbon::setTestNow('2026-08-31 08:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-31 08:00:00', Waktu::zona()));
 
         $this->company = Company::create(['name' => 'Tambang Uji']);
         $this->pengawas = User::factory()->create(['company_id' => $this->company->id]);
@@ -111,7 +112,7 @@ class GeoTarpTest extends TestCase
         $k = GeoKejadian::firstOrFail();
 
         $this->actingAs($this->pengawas)->post(route('geoteknik.tarp.tindakan', $k), ['urutan' => 0])->assertSessionHasErrors('tarp');
-        Carbon::setTestNow('2026-08-31 08:20:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-31 08:20:00', Waktu::zona()));
         $this->actingAs($this->pengawas)->post(route('geoteknik.tarp.akui', $k))->assertSessionHasNoErrors();
         $this->assertSame(20, $k->fresh()->menitRespons());
 
@@ -168,7 +169,7 @@ class GeoTarpTest extends TestCase
         $this->actingAs($this->pengawas)->post(route('geoteknik.tarp.manual'), [
             'geo_lereng_id' => $this->lereng->id, 'tingkat' => 'awas', 'nilai' => 'Longsoran kecil',
         ]);
-        Carbon::setTestNow('2026-08-31 09:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-31 09:00:00', Waktu::zona()));
 
         $this->actingAs($this->pengawas)->get(route('geoteknik.tarp'))->assertOk()
             ->assertInertia(fn (Assert $p) => $p->component('Geoteknik/Tarp')

@@ -48,7 +48,7 @@ const untuk = (pola: string | undefined, id: number | string) => String(pola || 
 const sibuk = reactive<Record<number, boolean>>({});
 
 const rencana = useForm<any>({
-  company_id: '', kode: '', ledak_juru_id: '', lokasi: '', tanggal_rencana: new Date().toISOString().slice(0, 10),
+  company_id: '', kode: '', ledak_juru_id: '', lokasi: '', tanggal_rencana: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
   jenis_batuan: '', faktor_batuan: 7, diameter_lubang_mm: 150, burden_m: 4, spasi_m: 5,
   kedalaman_m: 11, subdrill_m: 1, stemming_m: 3.2, tinggi_jenjang_m: 10,
   jumlah_lubang: 40, pola: 'selang-seling', bahan_peledak: 'ANFO', kekuatan_relatif: 100,

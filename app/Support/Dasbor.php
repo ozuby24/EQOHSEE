@@ -288,7 +288,8 @@ final class Dasbor
                 'modul' => 'izin', 'nama' => 'Izin Kerja',
                 'ket'   => 'Lewat jam selesai, belum ditutup',
                 'nilai' => IzinKerja::whereNull('ditutup_pada')
-                    ->whereNotNull('selesai')->where('selesai', '<', $kini)->count(),
+                    // Jam selesai disimpan sebagai jam setempat (JamSetempat).
+                    ->whereNotNull('selesai')->where('selesai', '<', Waktu::kini())->count(),
                 'total' => IzinKerja::count(),
                 'rute'  => 'izin.index', 'nada' => 'gawat',
             ],

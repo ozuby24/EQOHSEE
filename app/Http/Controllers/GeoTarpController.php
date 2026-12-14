@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, GeoKejadian, GeoLereng, GeoTarp};
-use App\Support\{Alur, Tarp};
+use App\Support\{Alur, Tarp, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -89,7 +89,7 @@ class GeoTarpController extends Controller
         abort_unless(isset($daftar[$data['urutan']]), 404);
         if (!empty($daftar[$data['urutan']]['selesai'])) return back();
 
-        $daftar[$data['urutan']]['selesai'] = now()->format('d M H:i');
+        $daftar[$data['urutan']]['selesai'] = Waktu::kini()->format('d M H:i');
         $daftar[$data['urutan']]['oleh'] = auth()->user()?->name;
         $kejadian->update(['tindakan' => $daftar]);
 
@@ -153,7 +153,7 @@ class GeoTarpController extends Controller
     private function catat(GeoKejadian $k, string $teks): void
     {
         $r = $k->riwayat ?: [];
-        $r[] = ['waktu' => now()->format('d M H:i'), 'teks' => $teks];
+        $r[] = ['waktu' => Waktu::kini()->format('d M H:i'), 'teks' => $teks];
         $k->update(['riwayat' => $r]);
     }
 

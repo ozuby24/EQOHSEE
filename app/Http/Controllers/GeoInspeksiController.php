@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, GeoBacaan, GeoInspeksi, GeoKejadian, GeoLereng, GeoPapan, TindakLanjut};
-use App\Rules\DalamPerusahaan;
-use App\Support\{Alur, Tarp};
+use App\Rules\{BukanMasaDepan, DalamPerusahaan};
+use App\Support\{Alur, Tarp, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -18,7 +18,8 @@ class GeoInspeksiController extends Controller
 {
     public function index()
     {
-        $kini = now();
+        // Jam setempat: waktu inspeksi disimpan sebagai jam setempat (JamSetempat).
+        $kini = Waktu::kini();
         $lereng = GeoLereng::query()->where('status', 'aktif')->orderBy('kode')->get();
         $inspeksi = GeoInspeksi::with('lereng')->where('waktu', '>=', $kini->copy()->subDays(90))->orderByDesc('waktu')->get();
         $terakhir = $inspeksi->groupBy('geo_lereng_id')->map->first();
@@ -45,7 +46,7 @@ class GeoInspeksiController extends Controller
     {
         $data = $request->validate([
             'geo_lereng_id' => ['required', new DalamPerusahaan('geo_lerengs')],
-            'waktu' => ['required', 'date', 'before_or_equal:now'],
+            'waktu' => ['required', 'date', new BukanMasaDepan()],
             'pemeriksa' => ['required', 'string', 'max:120'],
             'cuaca' => ['nullable', 'string', 'max:60'],
             'jawaban' => ['required', 'array'],
@@ -159,7 +160,7 @@ class GeoInspeksiController extends Controller
             ->with(['instrumen' => $tanpa])->get();
         $bacaan = GeoBacaan::withoutGlobalScopes()->whereIn('geo_lereng_id', $lereng->pluck('id'))->get()->groupBy('geo_lereng_id');
         $kejadian = GeoKejadian::withoutGlobalScopes()->where('company_id', $cid)->where('status', 'terbuka')->get()->keyBy('geo_lereng_id');
-        $inspeksi = GeoInspeksi::withoutGlobalScopes()->where('company_id', $cid)->where('waktu', '>=', now()->subDays(14))
+        $inspeksi = GeoInspeksi::withoutGlobalScopes()->where('company_id', $cid)->where('waktu', '>=', Waktu::kini()->subDays(14))
             ->orderByDesc('waktu')->get()->groupBy('geo_lereng_id')->map->first();
 
         $baris = $lereng->map(function (GeoLereng $l) use ($bacaan, $kejadian, $inspeksi) {
@@ -178,14 +179,16 @@ class GeoInspeksiController extends Controller
         return Inertia::render('Geoteknik/PapanPublik', [
             'papan' => ['nama' => $p->nama, 'perusahaan' => $c?->nama_pendek ?: $c?->name],
             'baris' => $baris,
-            'diperbarui' => now()->format('H:i'),
+            'diperbarui' => Waktu::kini()->format('H:i'),
         ]);
     }
 
     /** @return list<array{kode:string,level:string,judul:string,ket:string,saran:string}> */
     public static function peringatan(): array
     {
-        $batas = now()->subHours(Tarp::INSPEKSI_MAKS_JAM);
+        // Jam setempat, seperti kolom waktunya (JamSetempat). Dengan now()
+        // yang UTC, peringatannya baru muncul delapan jam terlambat.
+        $batas = Waktu::kini()->subHours(Tarp::INSPEKSI_MAKS_JAM);
         $sudah = GeoInspeksi::query()->where('waktu', '>=', $batas)->pluck('geo_lereng_id')->unique();
         $belum = GeoLereng::query()->where('status', 'aktif')->whereNotIn('id', $sudah)->orderBy('kode')->pluck('kode');
         if ($belum->isEmpty() || !GeoInspeksi::query()->exists()) return [];

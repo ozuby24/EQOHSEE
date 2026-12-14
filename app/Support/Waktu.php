@@ -84,6 +84,31 @@ final class Waktu
         return Carbon::now('UTC');
     }
 
+    /**
+     * Isian waktu dari formulir sebagai waktu setempat.
+     *
+     * Untaian tanpa zona ("2026-12-14T08:00" dari `datetime-local`)
+     * adalah jam dinding setempat, jadi dibaca dalam zona tampilan.
+     * Untaian yang menyebut zonanya sendiri ("...Z", "+08:00") dan objek
+     * waktu dipertahankan SAATNYA; hanya zonanya dipindah ke zona
+     * tampilan. Bedakan dengan lokal(), yang membaca untaian tanpa zona
+     * sebagai UTC karena untuk nilai yang dibaca dari kolom penyimpanan.
+     */
+    public static function isian(\DateTimeInterface|string $nilai): Carbon
+    {
+        $c = $nilai instanceof \DateTimeInterface
+            ? Carbon::instance($nilai)
+            : Carbon::parse($nilai, self::zona());
+
+        return $c->setTimezone(self::zona());
+    }
+
+    /** Isian waktu dari formulir menjadi saat UTC; lihat isian(). */
+    public static function dariIsian(\DateTimeInterface|string $nilai): Carbon
+    {
+        return self::isian($nilai)->utc();
+    }
+
     /** Sebuah waktu dipindah ke zona tampilan; null tetap null. */
     public static function lokal($waktu): ?Carbon
     {

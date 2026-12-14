@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\{Company, GeoInstrumen, GeoLereng, GudangBarang, IzinKerja,
                 MineOperationalRecord, User, WaterSump, WaterSumpPump};
-use App\Support\{Alur, DataContoh};
+use App\Support\{Alur, DataContoh, Waktu};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -463,7 +463,10 @@ class DataContohTest extends TestCase
             ->where('company_id', $this->contoh->id)
             ->where('status', Alur::DISETUJUI)
             ->whereNull('ditutup_pada')
-            ->where('selesai', '<', now())
+            // `selesai` jam setempat (JamSetempat), jadi batasnya juga jam
+            // setempat. now() adalah UTC: antara pukul 00.00 dan 08.00 WITA
+            // izin "kemarin 17.00" terbaca belum lewat.
+            ->where('selesai', '<', Waktu::kini())
             ->count();
 
         $this->assertGreaterThan(0, $lewat,

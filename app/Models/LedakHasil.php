@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\JamSetempat;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Concerns\Ditinjau;
 use App\Models\Scopes\MilikPerusahaan;
@@ -34,7 +35,7 @@ class LedakHasil extends Model
     protected function casts(): array
     {
         return [
-            'waktu_ledak'     => 'datetime',
+            'waktu_ledak'     => JamSetempat::class,
             'volume_bcm'      => 'float',
             'ada_misfire'     => 'boolean',
             'ada_flyrock'     => 'boolean',

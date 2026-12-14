@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SaatUtc;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
@@ -17,6 +18,6 @@ class LedakPosJaga extends Model
 
     protected function casts(): array
     {
-        return ['siap_pada' => 'datetime'];
+        return ['siap_pada' => SaatUtc::class];
     }
 }

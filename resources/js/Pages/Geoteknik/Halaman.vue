@@ -55,7 +55,7 @@ const lereng = useForm<any>({
 
 const bacaan = useForm<any>({
   company_id: '', geo_lereng_id: '', geo_instrumen_id: '',
-  tanggal: new Date().toISOString().slice(0, 10),
+  tanggal: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
   perpindahan_mm: 0, retakan_mm: '', muka_air_m: '', curah_hujan_mm: '',
   ada_gejala: false, gejala: '', catatan: '',
 });

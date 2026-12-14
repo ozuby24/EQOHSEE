@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\{Company, IzinAudit, IzinGas, IzinJeda, IzinKerja, IzinPekerja, IzinPerpanjangan, IzinSerahTerima, TindakLanjut, User};
 use App\Support\Izin;
+use App\Support\Waktu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -25,7 +26,7 @@ class IzinLanjutTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Carbon::setTestNow('2026-08-15 10:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 10:00:00', Waktu::zona()));
 
         $this->company = Company::create(['name' => 'Tambang Uji', 'doc_no_prefix' => 'TU']);
         $this->pemohon = User::factory()->create(['company_id' => $this->company->id]);
@@ -107,7 +108,7 @@ class IzinLanjutTest extends TestCase
         $this->actingAs($this->penerbit)->post(route('izin.lanjutkan', $j), ['catatan_lanjut' => 'Ventilasi berjalan lagi.'])
             ->assertSessionHasErrors('jeda');
 
-        Carbon::setTestNow('2026-08-15 10:20:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 10:20:00', Waktu::zona()));
         $this->gas($i, '2026-08-15 10:15');
 
         $this->post(route('izin.lanjutkan', $j), ['catatan_lanjut' => 'Ventilasi berjalan lagi.'])->assertSessionHasNoErrors();

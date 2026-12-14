@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\{Company, IzinAmbang, IzinGas, IzinKerja, IzinPeriksa, IzinSyarat, TindakLanjut, User};
+use App\Support\Waktu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -39,7 +40,7 @@ class IzinKerjaTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Carbon::setTestNow('2026-08-15 10:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 10:00:00', Waktu::zona()));
 
         $this->company = Company::create(['name' => 'Tambang Uji', 'doc_no_prefix' => 'TU']);
         $this->pemohon = User::factory()->create(['company_id' => $this->company->id]);

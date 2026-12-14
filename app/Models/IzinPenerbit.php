@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use App\Support\Izin;
+use App\Support\Waktu;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,9 +43,10 @@ class IzinPenerbit extends Model
 
     public function masihBerlaku(?Carbon $kini = null): bool
     {
-        $kini ??= now();
-
-        return $this->aktif && ($this->berlaku_sampai === null || $this->berlaku_sampai->endOfDay()->gte($kini));
+        // Dibandingkan sebagai TANGGAL setempat (lihat Waktu::sisaHari).
+        // Ujung hari UTC jatuh pukul 08.00 WITA esok harinya, sehingga
+        // yang habis kemarin masih dianggap berlaku sampai pagi.
+        return $this->aktif && ($this->berlaku_sampai === null || Waktu::sisaHari($this->berlaku_sampai, $kini ?? now()) >= 0);
     }
 
     public function segeraHabis(?Carbon $kini = null): bool

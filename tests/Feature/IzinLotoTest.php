@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\{Company, IzinIsolasi, IzinKerja, IzinPekerja, IzinPenerbit, User};
+use App\Support\Waktu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -23,7 +24,7 @@ class IzinLotoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Carbon::setTestNow('2026-08-15 10:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 10:00:00', Waktu::zona()));
 
         $this->company = Company::create(['name' => 'Tambang Uji', 'doc_no_prefix' => 'TU']);
         $this->pemohon = User::factory()->create(['company_id' => $this->company->id]);
@@ -277,7 +278,7 @@ class IzinLotoTest extends TestCase
     {
         $i = $this->izinTerbit();
 
-        Carbon::setTestNow('2026-08-15 19:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 19:00:00', Waktu::zona()));
 
         $this->actingAs($this->pemohon)->get(route('izin.index', ['dari' => '2026-08-01', 'sampai' => '2026-08-31']))
             ->assertInertia(fn (Assert $p) => $p->where('alerts', fn ($x) => collect($x)->contains(

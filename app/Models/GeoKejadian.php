@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SaatUtc;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use App\Support\Tarp;
@@ -28,7 +29,7 @@ class GeoKejadian extends Model
     protected function casts(): array
     {
         return [
-            'mulai' => 'datetime', 'diakui_pada' => 'datetime', 'selesai_pada' => 'datetime',
+            'mulai' => SaatUtc::class, 'diakui_pada' => SaatUtc::class, 'selesai_pada' => SaatUtc::class,
             'tindakan' => 'array', 'riwayat' => 'array', 'zona_ditutup' => 'boolean',
             'respons_menit' => 'integer', 'orang_dievakuasi' => 'integer',
         ];

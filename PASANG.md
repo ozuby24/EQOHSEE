@@ -1,3 +1,25 @@
+# Update 75: Perbaikan selisih zona waktu jam isian (Izin Kerja, Peledakan, Geoteknik)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset; tidak ada migrasi baru
+```
+Tanpa migrasi dan tanpa setelan `.env`. Data yang sudah tersimpan TIDAK diubah. Pasang sesudah Update 74.
+
+Masalahnya: jam dari formulir (misalnya izin mulai 08.00) tersimpan sebagai jam setempat, tetapi dibaca dan dibandingkan sebagai jam UTC. Di WITA selisihnya delapan jam. Akibatnya antara lain:
+- QR lembar izin menjawab "IZIN BERLAKU" sampai delapan jam sesudah jam selesainya, dan izin yang sudah lewat tidak masuk peringatan "lewat belum ditutup" sampai malam.
+- Uji gas, inspeksi lereng, dan misfire yang baru dicatat ditolak sebagai "waktu di masa depan". Umur uji gas terbaca salah, sehingga izin dapat dilanjutkan dengan uji gas lama sesudah penghentian.
+- Jam yang dicatat sistem (pekerja masuk dan keluar, gembok dipasang, sirene, kunci, tembak, aman, kejadian TARP) tampil dalam jam UTC, misalnya sirene 11.45 WITA tampil 03.45.
+- Peringatan lereng belum diinspeksi muncul delapan jam terlambat.
+- KIM juru ledak, izin gudang handak, dan penerbit izin yang habis kemarin masih dianggap berlaku sampai pukul 08.00 pagi.
+
+Perbaikannya:
+- Jam isian formulir tetap disimpan sebagai jam setempat (data lama memang begitu, jadi tidak digeser), tetapi kini dibaca sebagai jam setempat. Jam yang dicatat sistem tetap disimpan UTC dan kini ditampilkan dalam jam setempat.
+- Semua pembandingan "sekarang", "hari ini", dan "bulan ini" di ketiga modul memakai jam setempat. Masa berlaku KIM, izin gudang, dan penerbit dibandingkan per tanggal setempat.
+- Isian bawaan tanggal pada formulir rencana peledakan, bacaan geoteknik, dan opname gudang kini tanggal setempat (sebelumnya tanggal UTC, yang sebelum pukul 08.00 WITA masih kemarin).
+
+Catatan: data contoh yang dimuat sebelum update ini menampilkan beberapa jam peledakan dan TARP bergeser delapan jam. Tekan **Muat ulang data contoh** bila dipakai untuk demo. Riwayat TARP yang ditulis sebelum update ini tetap menyimpan jam UTC sebagai teks.
+
 # Update 74: Geoteknik tahap B, inspeksi visual lereng dan papan status lereng
 
 ```bash

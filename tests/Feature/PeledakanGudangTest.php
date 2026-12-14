@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\{Company, LedakBarang, LedakGudang, LedakJuru, LedakMutasi, LedakOpname, LedakRencana, TindakLanjut, User};
+use App\Support\Waktu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -26,7 +27,7 @@ class PeledakanGudangTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Carbon::setTestNow('2026-08-15 08:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 08:00:00', Waktu::zona()));
 
         $this->company = Company::create(['name' => 'Tambang Uji']);
         $this->petugas = User::factory()->create(['company_id' => $this->company->id]);

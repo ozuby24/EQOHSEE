@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SaatUtc;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use App\Support\Izin;
@@ -25,7 +26,7 @@ class IzinJeda extends Model
 
     protected function casts(): array
     {
-        return ['mulai' => 'datetime', 'selesai' => 'datetime', 'orang_dikeluarkan' => 'integer'];
+        return ['mulai' => SaatUtc::class, 'selesai' => SaatUtc::class, 'orang_dikeluarkan' => 'integer'];
     }
 
     public function izin(): BelongsTo { return $this->belongsTo(IzinKerja::class, 'izin_kerja_id'); }

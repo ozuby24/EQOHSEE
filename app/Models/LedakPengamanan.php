@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\JamSetempat;
+use App\Casts\SaatUtc;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use App\Support\GudangHandak;
@@ -27,8 +29,8 @@ class LedakPengamanan extends Model
     protected function casts(): array
     {
         return [
-            'rencana_tembak' => 'datetime', 'sirene_pada' => 'datetime', 'terkunci_pada' => 'datetime',
-            'ditembak_pada' => 'datetime', 'aman_pada' => 'datetime',
+            'rencana_tembak' => JamSetempat::class, 'sirene_pada' => SaatUtc::class, 'terkunci_pada' => SaatUtc::class,
+            'ditembak_pada' => SaatUtc::class, 'aman_pada' => SaatUtc::class,
         ];
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\JamSetempat;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use App\Support\GudangHandak;
@@ -22,7 +23,7 @@ class LedakMutasi extends Model
 
     protected function casts(): array
     {
-        return ['jumlah' => 'float', 'waktu' => 'datetime'];
+        return ['jumlah' => 'float', 'waktu' => JamSetempat::class];
     }
 
     public function gudang(): BelongsTo  { return $this->belongsTo(LedakGudang::class, 'ledak_gudang_id'); }

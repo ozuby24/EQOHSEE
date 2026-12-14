@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SaatUtc;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
@@ -21,7 +22,7 @@ class IzinSerahTerima extends Model
 
     protected function casts(): array
     {
-        return ['waktu' => 'datetime', 'isolasi_diperiksa' => 'boolean'];
+        return ['waktu' => SaatUtc::class, 'isolasi_diperiksa' => 'boolean'];
     }
 
     public function izin(): BelongsTo { return $this->belongsTo(IzinKerja::class, 'izin_kerja_id'); }

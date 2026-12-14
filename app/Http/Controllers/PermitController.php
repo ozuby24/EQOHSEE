@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, IzinAmbang, IzinGas, IzinKerja, IzinPenerbit, IzinPeriksa, IzinSyarat, TindakLanjut};
-use App\Support\{Izin, KopDokumen, PeringatanIzin};
+use App\Support\{Izin, KopDokumen, PeringatanIzin, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -267,8 +267,10 @@ class PermitController extends Controller
         ]));
 
         // Pengukuran bertanggal masa depan bukan pengukuran. Menerimanya
-        // membuka izin atas dasar angka yang belum pernah diambil.
-        if (Carbon::parse($data['waktu_uji'])->greaterThan(now()->addMinutes(5))) {
+        // membuka izin atas dasar angka yang belum pernah diambil. Isiannya
+        // jam setempat; dibaca sebagai UTC, jam yang baru lewat pun tampak
+        // delapan jam di depan dan ditolak.
+        if (Waktu::dariIsian($data['waktu_uji'])->greaterThan(now()->addMinutes(5))) {
             return back()->withErrors(['waktu_uji' => 'Waktu uji berada di masa depan.']);
         }
 
@@ -447,7 +449,10 @@ class PermitController extends Controller
      */
     private function grafik($izin): array
     {
-        $kini = now();
+        // Bulan menurut jam setempat. Mulai izin disimpan sebagai jam
+        // setempat (JamSetempat), jadi batasnya diikat apa adanya;
+        // penghentian dan audit disimpan UTC (SaatUtc), jadi dipindah dulu.
+        $kini = Waktu::kini();
         $awal = $kini->copy()->subMonths(11)->startOfMonth();
 
         $tahun = IzinKerja::query()->where('mulai', '>=', $awal)->get(['id', 'mulai', 'status', 'ditutup_pada']);
@@ -461,8 +466,8 @@ class PermitController extends Controller
             ];
         }
 
-        $jeda = \App\Models\IzinJeda::query()->where('mulai', '>=', $awal)->get(['alasan']);
-        $audit = \App\Models\IzinAudit::query()->where('waktu', '>=', $kini->copy()->subDays(90))->get(['skor', 'hentikan']);
+        $jeda = \App\Models\IzinJeda::query()->where('mulai', '>=', $awal->copy()->utc())->get(['alasan']);
+        $audit = \App\Models\IzinAudit::query()->where('waktu', '>=', $kini->copy()->subDays(90)->utc())->get(['skor', 'hentikan']);
 
         return [
             'perJenis' => collect(Izin::JENIS)->map(fn ($j) => ['jenis' => $j, 'n' => $izin->where('jenis', $j)->count()])
@@ -522,8 +527,10 @@ class PermitController extends Controller
     /** @return array{0:Carbon,1:Carbon} */
     private function rentang(Request $request): array
     {
-        $dari = $request->date('dari') ?: now()->startOfMonth();
-        $sampai = $request->date('sampai') ?: now()->endOfMonth();
+        // Tanggal setempat: batas ini diikat pada mulai dan selesai izin,
+        // yang disimpan sebagai jam setempat.
+        $dari = Waktu::tanggal($request->input('dari')) ?? Waktu::kini()->startOfMonth();
+        $sampai = Waktu::tanggal($request->input('sampai')) ?? Waktu::kini()->endOfMonth();
 
         return $dari->greaterThan($sampai) ? [$sampai, $dari] : [$dari, $sampai];
     }

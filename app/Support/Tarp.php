@@ -127,7 +127,9 @@ final class Tarp
      */
     public static function picu(GeoLereng $l, string $tingkat, string $pemicu, ?string $nilai): ?GeoKejadian
     {
-        $kini = now();
+        // Jam setempat: riwayat menyimpan jamnya sebagai teks yang dibaca
+        // orang. Kolom mulai tetap tersimpan UTC (SaatUtc memindahkannya).
+        $kini = Waktu::kini();
         $buka = GeoKejadian::withoutGlobalScopes()->where('geo_lereng_id', $l->id)->where('status', 'terbuka')->first();
         $rencana = self::rencana($tingkat, $l->company_id);
         $baru = array_map(fn ($t) => ['teks' => $t, 'tingkat' => $tingkat, 'selesai' => null, 'oleh' => null], $rencana['tindakan']);

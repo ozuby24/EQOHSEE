@@ -57,7 +57,7 @@ async function hapusMutasi(m: any) {
   router.delete(untuk(props.tautan.mutasiHapus, m.id), { preserveScroll: true });
 }
 
-const opname = useForm<any>({ ledak_gudang_id: '', ledak_barang_id: '', tanggal: new Date().toISOString().slice(0, 10), stok_fisik: '', petugas: '', saksi: '', catatan: '' });
+const opname = useForm<any>({ ledak_gudang_id: '', ledak_barang_id: '', tanggal: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), stok_fisik: '', petugas: '', saksi: '', catatan: '' });
 function simpanOpname() { opname.post(props.tautan.opnameSimpan, { preserveScroll: true, onSuccess: () => opname.reset('stok_fisik', 'catatan') }); }
 
 const gudangForm = useForm<any>({ kode: '', nama: '', jenis: 'utama', lokasi: '', nomor_izin: '', izin_berlaku_sampai: '', kapasitas_kg: '', kapasitas_detonator: '', catatan: '' });
