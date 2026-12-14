@@ -42,7 +42,7 @@ use App\Http\Controllers\{
 };
 use App\Http\Controllers\{CourseContentController, DocumentController, EvaluasiTemuanController, HazardController,
     HazardExportController, InspectionController, InspectionTemplateController,
-    BlastingController, CostController, DispatchController, PermitController, PermitDetailController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
+    BlastingController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
     TpkkpController, TpkkpLanjutController};
 use App\Http\Controllers\{BantuanController, BerkasController, ChatController, TemuanController};
 use App\Http\Controllers\Admin\{AiController, CompanyController, KeamananController, PemilikController, PengingatController, SystemController, UserController};
@@ -2219,6 +2219,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::post('{izin}/pekerja',           [PermitDetailController::class, 'masuk'])->name('pekerja.masuk');
         Route::post('pekerja/{pekerja}/keluar', [PermitDetailController::class, 'keluar'])->name('pekerja.keluar');
+
+        /* Update 68 — penangguhan, perpanjangan, serah terima shift, audit lapangan. */
+        Route::get('audit', [PermitLanjutController::class, 'audit'])->name('audit');
+        Route::post('{izin}/hentikan',   [PermitLanjutController::class, 'hentikan'])->name('hentikan');
+        Route::post('jeda/{jeda}/lanjut', [PermitLanjutController::class, 'lanjutkan'])->name('lanjutkan');
+        Route::post('{izin}/perpanjangan', [PermitLanjutController::class, 'ajukanPerpanjangan'])->name('perpanjangan.ajukan');
+        Route::post('perpanjangan/{perpanjangan}/tinjau', [PermitLanjutController::class, 'tinjauPerpanjangan'])->name('perpanjangan.tinjau');
+        Route::post('{izin}/serah-terima', [PermitLanjutController::class, 'serahTerima'])->name('serah-terima');
+        Route::post('{izin}/audit',      [PermitLanjutController::class, 'simpanAudit'])->name('audit.simpan');
     });
 
     /* ============ Pemantauan Kestabilan Lereng ============

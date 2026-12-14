@@ -413,6 +413,7 @@ class PermitController extends Controller
                 'cetak'     => route('izin.cetak'),
                 'isolasi'   => route('izin.isolasi'),
                 'penerbit'  => route('izin.penerbit'),
+                'audit'     => route('izin.audit'),
                 'detail'    => route('izin.detail', ['izin' => '__ID__']),
 
                 'izinSimpan'    => route('izin.simpan'),
@@ -447,7 +448,7 @@ class PermitController extends Controller
     {
         // Disaring pada masa berlakunya, bukan pada tanggal dibuatnya:
         // yang dicari orang adalah izin yang berlaku hari itu.
-        $izin = IzinKerja::with(['periksa', 'gas', 'penutup', 'isolasi', 'pekerja'])
+        $izin = IzinKerja::with(['periksa', 'gas', 'penutup', 'isolasi', 'pekerja', 'jeda', 'perpanjangan'])
             ->where('mulai', '<=', $sampai->copy()->endOfDay())
             ->where('selesai', '>=', $dari->copy()->startOfDay())
             ->orderByDesc('mulai')->get();

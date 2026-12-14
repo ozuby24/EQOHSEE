@@ -158,7 +158,7 @@ const warnaWaktu: Record<string, string> = {
     </section>
 
     <nav class="flex flex-wrap gap-2">
-      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['daftar','Daftar Izin',tautan.daftar],['isolasi','Register Isolasi',tautan.isolasi],['penerbit','Penerbit',tautan.penerbit],['syarat','Daftar Periksa',tautan.syarat],['ambang','Ambang Gas',tautan.ambang]]"
+      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['daftar','Daftar Izin',tautan.daftar],['isolasi','Register Isolasi',tautan.isolasi],['audit','Audit Lapangan',tautan.audit],['penerbit','Penerbit',tautan.penerbit],['syarat','Daftar Periksa',tautan.syarat],['ambang','Ambang Gas',tautan.ambang]]"
             :key="i[0]" :href="i[2] as string" class="rounded-full px-4 py-2 text-[11px] font-bold"
             :class="props.mode === i[0] ? 'bg-cam-ink text-white' : 'bg-white text-stone-500 border border-stone-200'">{{ i[1] }}</Link>
       <a :href="tautan.cetak" class="ml-auto rounded-full px-4 py-2 text-[11px] font-bold bg-white text-cam-orange border border-cam-orange/40">Cetak laporan</a>

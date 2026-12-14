@@ -31,8 +31,16 @@ const props = defineProps<{
   simultan: Simultan[];
   isolasi: Isolasi[];
   pekerja: Pekerja[];
+  jeda: any[];
+  perpanjangan: any[];
+  serahTerima: any[];
+  audit: any[];
+  bolehLanjut: boolean;
   ambang: Record<string, any>;
-  opsi: { energi: Opsi[]; metode: Opsi[]; peran: Opsi[]; batasUjiBawaan: number };
+  opsi: {
+    energi: Opsi[]; metode: Opsi[]; peran: Opsi[]; batasUjiBawaan: number;
+    alasanJeda: Opsi[]; butirAudit: Opsi[]; ambangAudit: number; perpanjanganMaksKali: number; perpanjanganMaksJam: number;
+  };
   tautan: Record<string, string>;
 }>();
 
@@ -126,6 +134,49 @@ async function tutup() {
   kirim(props.tautan.tutup, { catatan_penutupan: c });
 }
 
+/* ── penangguhan (stop work) ── */
+const henti = reactive({ buka: false, alasan: 'perubahan-kondisi', keterangan: '' });
+async function hentikan() {
+  if (!await tanya({ judul: `Hentikan pekerjaan ${i.value.nomor}?`, pesan: 'Semua orang di dalam izin dicatat keluar. Hanya penerbit yang dapat melanjutkan.', labelAksi: 'Hentikan', nada: 'bahaya' })) return;
+  kirim(props.tautan.hentikan, { alasan: henti.alasan, keterangan: henti.keterangan });
+  henti.buka = false;
+}
+async function lanjutkan(j: any) {
+  const c = await minta({ judul: `Lanjutkan izin ${i.value.nomor}?`, label: 'Catatan pemeriksaan ulang',
+    pesan: i.value.perluUjiGas ? 'Pastikan uji gas sesudah penghentian sudah dicatat dan dalam ambang.' : 'Apa yang sudah diperiksa sebelum pekerjaan dilanjutkan.',
+    jenis: 'panjang', min: 5, labelAksi: 'Lanjutkan' });
+  if (c === null) return;
+  kirim(untuk(props.tautan.lanjutkan, j.id), { catatan_lanjut: c });
+}
+
+/* ── perpanjangan ── */
+const panjang = useForm({ selesai_baru: '', alasan: '' });
+function ajukanPanjang() { panjang.post(props.tautan.perpanjang, { preserveScroll: true, onSuccess: () => panjang.reset() }); }
+async function tinjauPanjang(x: any, keputusan: 'setuju' | 'tolak') {
+  const c = await minta({ judul: keputusan === 'setuju' ? 'Setujui perpanjangan?' : 'Tolak perpanjangan?', label: 'Catatan',
+    jenis: 'panjang', wajib: keputusan === 'tolak', labelAksi: keputusan === 'setuju' ? 'Setujui' : 'Tolak', nada: keputusan === 'tolak' ? 'bahaya' : 'utama' });
+  if (c === null) return;
+  kirim(untuk(props.tautan.tinjauPerpanjangan, x.id), { keputusan, catatan: c });
+}
+
+/* ── serah terima ── */
+const serah = useForm({ dari_pengawas: props.izin.pengawas ?? '', ke_pengawas: '', keadaan_pekerjaan: '', bahaya_tersisa: '', isolasi_diperiksa: false });
+function catatSerah() { serah.post(props.tautan.serahTerima, { preserveScroll: true, onSuccess: () => serah.reset('ke_pengawas', 'keadaan_pekerjaan', 'bahaya_tersisa', 'isolasi_diperiksa') }); }
+
+/* ── audit lapangan ── */
+const auditBuka = reactive({ buka: false });
+const auditForm = useForm<{ auditor: string; temuan: string; hentikan: boolean; jawaban: Record<string, string> }>({
+  auditor: '', temuan: '', hentikan: false,
+  jawaban: Object.fromEntries(props.opsi.butirAudit.map((b) => [b.nilai, 'ya'])),
+});
+const skorAudit = computed(() => {
+  const v = Object.values(auditForm.jawaban).filter((j) => j !== 'na');
+  return v.length ? Math.round((v.filter((j) => j === 'ya').length / v.length) * 100) : 100;
+});
+function simpanAudit() {
+  auditForm.post(props.tautan.auditSimpan, { preserveScroll: true, onSuccess: () => { auditBuka.buka = false; auditForm.reset(); } });
+}
+
 /* ── langkah kesiapan ── */
 const langkah = computed(() => {
   const x = i.value;
@@ -158,12 +209,29 @@ const warnaStatus: Record<string, string> = {
       <div class="flex flex-wrap items-center gap-2">
         <span class="rounded-full px-3 py-1 text-[11px] font-bold" :class="warnaStatus[i.status]">{{ i.statusLabel }}</span>
         <span v-if="i.ditutup" class="rounded-full px-3 py-1 text-[11px] font-bold bg-stone-800 text-white">Ditutup</span>
+        <span v-else-if="i.ditangguhkan" class="rounded-full px-3 py-1 text-[11px] font-bold bg-red-700 text-white">Dihentikan</span>
         <span v-else-if="i.sedangBerlaku" class="rounded-full px-3 py-1 text-[11px] font-bold bg-emerald-600 text-white">Sedang berlaku</span>
         <span v-else-if="i.lewatBelumDitutup" class="rounded-full px-3 py-1 text-[11px] font-bold bg-red-600 text-white">Lewat waktu</span>
       </div>
     </section>
 
     <p v-if="galat.alur" class="rounded-xl bg-red-50 border border-red-100 px-4 py-2.5 text-[12px] text-red-700">{{ galat.alur }}</p>
+    <p v-if="galat.jeda" class="rounded-xl bg-red-50 border border-red-100 px-4 py-2.5 text-[12px] text-red-700">{{ galat.jeda }}</p>
+
+    <section v-if="i.jedaBerjalan" class="rounded-2xl p-5 text-white shadow-card" style="background: linear-gradient(135deg, #7f1d1d, #b91c1c)">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-[10.5px] font-bold uppercase tracking-wide text-white/70">Pekerjaan dihentikan</p>
+          <p class="text-[15px] font-bold">{{ i.jedaBerjalan.labelAlasan }}</p>
+          <p class="text-[12px] text-white/85">Sejak {{ i.jedaBerjalan.mulai }} oleh {{ i.jedaBerjalan.olehHenti || '—' }} · {{ i.jedaBerjalan.menit }} menit
+            <template v-if="i.jedaBerjalan.orangDikeluarkan"> · {{ i.jedaBerjalan.orangDikeluarkan }} orang dikeluarkan</template></p>
+          <p v-if="i.jedaBerjalan.keterangan" class="mt-1 text-[12px]">{{ i.jedaBerjalan.keterangan }}</p>
+        </div>
+        <button v-if="bolehLanjut" type="button" class="rounded-full bg-white px-4 py-2 text-[12px] font-bold text-red-700" :disabled="sibuk.alur"
+                @click="lanjutkan(i.jedaBerjalan)">Lanjutkan pekerjaan</button>
+        <p v-else class="text-[11.5px] text-white/80">Hanya penerbit izin yang dapat melanjutkan.</p>
+      </div>
+    </section>
 
     <!-- Kesiapan dan alur -->
     <div class="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
@@ -205,7 +273,18 @@ const warnaStatus: Record<string, string> = {
           </template>
           <button v-if="i.alur?.dapatDitutup" type="button" class="eq-btn-lain" :disabled="sibuk.alur || !i.siapTutup?.boleh"
                   :title="(i.siapTutup?.alasan || []).join(' ')" @click="tutup">Tutup izin</button>
+          <button v-if="i.status === 'disetujui' && !i.ditutup && !i.ditangguhkan" type="button"
+                  class="rounded-full border border-red-200 bg-red-50 px-4 py-2 text-[12px] font-bold text-red-700" :disabled="sibuk.alur"
+                  @click="henti.buka = !henti.buka">Hentikan pekerjaan</button>
         </div>
+        <form v-if="henti.buka" class="grid gap-2 rounded-xl border border-red-100 bg-red-50 p-3" @submit.prevent="hentikan">
+          <p class="text-[11.5px] text-red-700">Siapa pun boleh menghentikan pekerjaan bila keadaannya tidak aman.</p>
+          <select v-model="henti.alasan" aria-label="Alasan penghentian" class="rounded-lg border-stone-200 text-[12px]">
+            <option v-for="o in opsi.alasanJeda" :key="o.nilai" :value="o.nilai">{{ o.label }}</option>
+          </select>
+          <input v-model="henti.keterangan" type="text" placeholder="Keterangan" aria-label="Keterangan" class="rounded-lg border-stone-200 text-[12px]">
+          <button class="rounded-full bg-red-600 px-4 py-2 text-[12px] font-bold text-white" :disabled="sibuk.alur">Hentikan sekarang</button>
+        </form>
         <p v-for="(a, n) in (i.alur?.dapatDitutup ? i.siapTutup?.alasan : [])" :key="'t' + n" class="text-[11.5px] text-amber-700">{{ a }}</p>
         <div v-if="i.ditutup" class="rounded-xl bg-stone-50 px-3 py-2 text-[11.5px]">
           Ditutup {{ i.ditutupPada }} oleh {{ i.ditutupOleh || '—' }}. {{ i.catatanPenutupan }}
@@ -351,6 +430,117 @@ const warnaStatus: Record<string, string> = {
           </tbody>
         </table>
       </details>
+    </section>
+
+    <div v-if="i.status === 'disetujui'" class="grid gap-5 lg:grid-cols-2">
+      <!-- Perpanjangan -->
+      <section :class="kartu">
+        <h2 class="text-[14px] font-bold text-cam-ink">Perpanjangan</h2>
+        <p class="text-[11.5px] text-stone-500 mt-1">
+          Paling banyak {{ opsi.perpanjanganMaksKali }} kali dan {{ opsi.perpanjanganMaksJam }} jam dari jam selesai semula ({{ i.selesaiSemula }}).
+          Disetujui penerbit selain pengajunya; izin dengan uji gas butuh uji yang masih segar.
+        </p>
+        <p v-if="galat.perpanjangan || galat.selesai_baru" class="mt-2 text-[11.5px] text-red-600">{{ galat.perpanjangan || galat.selesai_baru }}</p>
+        <ul class="mt-2 space-y-2">
+          <li v-for="x in perpanjangan" :key="x.id" class="rounded-xl px-3 py-2 text-[12px]"
+              :class="x.status === 'disetujui' ? 'bg-emerald-50' : x.status === 'ditolak' ? 'bg-stone-50' : 'bg-amber-50'">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span><b>{{ x.selesaiLama }} → {{ x.selesaiBaru }}</b> · +{{ Math.round((x.tambahMenit || 0) / 60 * 10) / 10 }} jam · {{ x.status }}</span>
+              <span v-if="x.bolehTinjau" class="whitespace-nowrap">
+                <button type="button" class="font-bold text-emerald-700 py-1" @click="tinjauPanjang(x, 'setuju')">Setujui</button>
+                <button type="button" class="ml-3 font-bold text-red-600 py-1" @click="tinjauPanjang(x, 'tolak')">Tolak</button>
+              </span>
+            </div>
+            <p class="text-stone-600">{{ x.alasan }} · diajukan {{ x.pengaju || '—' }}<template v-if="x.peninjau">, ditinjau {{ x.peninjau }}</template></p>
+          </li>
+        </ul>
+        <form v-if="!i.ditutup && !i.perpanjanganMenunggu && i.jumlahPerpanjangan < opsi.perpanjanganMaksKali"
+              class="mt-3 grid gap-2 sm:grid-cols-[12rem_1fr_auto]" @submit.prevent="ajukanPanjang">
+          <input v-model="panjang.selesai_baru" type="datetime-local" required aria-label="Jam selesai baru" class="rounded-lg border-stone-200 text-[12px]">
+          <input v-model="panjang.alasan" type="text" required placeholder="Alasan perpanjangan" class="rounded-lg border-stone-200 text-[12px]">
+          <button class="eq-btn-lain" :disabled="panjang.processing">Ajukan</button>
+        </form>
+      </section>
+
+      <!-- Serah terima -->
+      <section :class="kartu">
+        <h2 class="text-[14px] font-bold text-cam-ink">Serah terima shift</h2>
+        <p class="text-[11.5px] text-stone-500 mt-1">Pengawas bertugas sekarang: <b>{{ i.pengawas || '—' }}</b>. Bila ada gembok terpasang, penerima memeriksa titik isolasi bersama.</p>
+        <p v-if="galat.serah" class="mt-2 text-[11.5px] text-red-600">{{ galat.serah }}</p>
+        <form v-if="!i.ditutup" class="mt-2 grid gap-2 sm:grid-cols-2" @submit.prevent="catatSerah">
+          <input v-model="serah.dari_pengawas" type="text" required placeholder="Dari pengawas" aria-label="Dari pengawas" class="rounded-lg border-stone-200 text-[12px]">
+          <input v-model="serah.ke_pengawas" type="text" required placeholder="Ke pengawas" aria-label="Ke pengawas" class="rounded-lg border-stone-200 text-[12px]">
+          <textarea v-model="serah.keadaan_pekerjaan" rows="2" required placeholder="Keadaan pekerjaan saat diserahkan" aria-label="Keadaan pekerjaan" class="sm:col-span-2 rounded-lg border-stone-200 text-[12px]" />
+          <input v-model="serah.bahaya_tersisa" type="text" placeholder="Bahaya yang masih ada" aria-label="Bahaya tersisa" class="sm:col-span-2 rounded-lg border-stone-200 text-[12px]">
+          <label class="flex items-center gap-2 text-[12px] text-stone-600">
+            <input v-model="serah.isolasi_diperiksa" type="checkbox" class="rounded border-stone-300"> Titik isolasi diperiksa bersama</label>
+          <button class="eq-btn-lain" :disabled="serah.processing">Catat serah terima</button>
+        </form>
+        <ul class="mt-3 space-y-2">
+          <li v-for="x in serahTerima" :key="x.id" class="rounded-xl bg-stone-50 px-3 py-2 text-[12px]">
+            <b>{{ x.waktu }} · {{ x.dari }} → {{ x.ke }}</b>
+            <p class="text-stone-600">{{ x.keadaan }}</p>
+            <p v-if="x.bahaya" class="text-amber-700">Bahaya: {{ x.bahaya }}</p>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Audit lapangan -->
+      <section :class="kartu" class="lg:col-span-2">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="text-[14px] font-bold text-cam-ink">Audit lapangan</h2>
+          <span class="text-[12px]">
+            <Link :href="tautan.audit" class="font-bold text-cam-orange-dark hover:underline">Rekap audit</Link>
+            <button v-if="!auditBuka.buka" type="button" class="ml-4 font-bold text-cam-orange-dark py-1" @click="auditBuka.buka = true">+ Audit izin ini</button>
+          </span>
+        </div>
+        <p v-if="galat.audit" class="mt-2 text-[11.5px] text-red-600">{{ galat.audit }}</p>
+        <form v-if="auditBuka.buka" class="mt-3 space-y-3" @submit.prevent="simpanAudit">
+          <div class="overflow-x-auto">
+            <table class="w-full text-[12px]">
+              <tbody>
+                <tr v-for="b in opsi.butirAudit" :key="b.nilai" class="border-t border-stone-100">
+                  <td class="py-2 pr-3">{{ b.label }}</td>
+                  <td class="py-2 whitespace-nowrap text-right">
+                    <label v-for="j in ['ya', 'tidak', 'na']" :key="j" class="ml-2 inline-flex items-center gap-1">
+                      <input v-model="auditForm.jawaban[b.nilai]" type="radio" :name="'a-' + b.nilai" :value="j"> {{ j === 'na' ? 'N/A' : j }}
+                    </label>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid gap-2 sm:grid-cols-[1fr_2fr]">
+            <input v-model="auditForm.auditor" type="text" required placeholder="Nama auditor" aria-label="Auditor" class="rounded-lg border-stone-200 text-[12px]">
+            <input v-model="auditForm.temuan" type="text" placeholder="Temuan" aria-label="Temuan" class="rounded-lg border-stone-200 text-[12px]">
+          </div>
+          <div class="flex flex-wrap items-center gap-4">
+            <span class="text-[13px] font-bold" :class="skorAudit >= opsi.ambangAudit ? 'text-emerald-700' : 'text-red-600'">Skor {{ skorAudit }}</span>
+            <label class="flex items-center gap-2 text-[12px] font-bold text-red-700">
+              <input v-model="auditForm.hentikan" type="checkbox" class="rounded border-stone-300"> Hentikan pekerjaan</label>
+            <button class="eq-btn-utama ml-auto" :disabled="auditForm.processing">Simpan audit</button>
+            <button type="button" class="eq-btn-lain" @click="auditBuka.buka = false">Batal</button>
+          </div>
+        </form>
+        <ul class="mt-3 space-y-2">
+          <li v-for="a in audit" :key="a.id" class="rounded-xl px-3 py-2 text-[12px]" :class="a.lulus ? 'bg-emerald-50' : 'bg-red-50'">
+            <b>{{ a.waktu }} · {{ a.auditor }} · skor {{ a.skor }}</b><span v-if="a.hentikan" class="font-bold text-red-700"> · pekerjaan dihentikan</span>
+            <p v-if="a.tidak.length" class="text-stone-600">Tidak sesuai: {{ a.tidak.join('; ') }}</p>
+            <p v-if="a.temuan" class="text-stone-600">{{ a.temuan }}</p>
+          </li>
+          <li v-if="!audit.length" class="text-[12px] text-stone-400">Belum ada audit lapangan untuk izin ini.</li>
+        </ul>
+      </section>
+    </div>
+
+    <section v-if="jeda.length" :class="kartu">
+      <h2 class="text-[14px] font-bold text-cam-ink">Riwayat penghentian</h2>
+      <ul class="mt-2 space-y-1.5 text-[12px]">
+        <li v-for="j in jeda" :key="j.id">
+          <b>{{ j.mulai }}<template v-if="j.selesai"> – {{ j.selesai }}</template></b> · {{ j.labelAlasan }} · {{ j.menit }} menit
+          <span class="text-stone-500">· dihentikan {{ j.olehHenti || '—' }}<template v-if="j.olehLanjut">, dilanjutkan {{ j.olehLanjut }}: {{ j.catatanLanjut }}</template></span>
+        </li>
+      </ul>
     </section>
 
     <div class="grid gap-5 lg:grid-cols-2">

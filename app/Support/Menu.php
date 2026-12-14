@@ -1014,6 +1014,7 @@ final class Menu
           ['Dashboard Izin', 'izin.index',  'izin-kerja'],
           ['Daftar Izin',    'izin.daftar', 'izin-kerja/daftar*'],
           ['Register Isolasi (LOTO)', 'izin.isolasi', 'izin-kerja/isolasi*'],
+          ['Audit Lapangan Izin', 'izin.audit', 'izin-kerja/audit*'],
         ],
         'Acuan & Data' => [
           ['Penerbit Berwenang', 'izin.penerbit', 'izin-kerja/penerbit*'],

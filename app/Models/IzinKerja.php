@@ -73,6 +73,10 @@ class IzinKerja extends Model
     {
         return array_merge(Alur::KOLOM_SETELAH_DISETUJUI, [
             'ditutup_pada', 'ditutup_oleh', 'catatan_penutupan',
+            // Update 68: perpanjangan yang disetujui menggeser jam
+            // selesai (jam lamanya tersimpan di izin_perpanjangans), dan
+            // serah terima shift mengganti pengawas yang bertugas.
+            'selesai', 'pengawas_lapangan',
         ]);
     }
 
@@ -83,6 +87,10 @@ class IzinKerja extends Model
     public function gas(): HasMany        { return $this->hasMany(IzinGas::class, 'izin_kerja_id')->orderByDesc('waktu_uji'); }
     public function isolasi(): HasMany    { return $this->hasMany(IzinIsolasi::class, 'izin_kerja_id')->orderBy('urutan')->orderBy('id'); }
     public function pekerja(): HasMany    { return $this->hasMany(IzinPekerja::class, 'izin_kerja_id')->orderByDesc('masuk_pada'); }
+    public function jeda(): HasMany       { return $this->hasMany(IzinJeda::class, 'izin_kerja_id')->orderByDesc('mulai'); }
+    public function perpanjangan(): HasMany { return $this->hasMany(IzinPerpanjangan::class, 'izin_kerja_id')->orderByDesc('id'); }
+    public function serahTerima(): HasMany { return $this->hasMany(IzinSerahTerima::class, 'izin_kerja_id')->orderByDesc('waktu'); }
+    public function audit(): HasMany      { return $this->hasMany(IzinAudit::class, 'izin_kerja_id')->orderByDesc('waktu'); }
 
     /* ---------- keadaan ---------- */
 
@@ -106,7 +114,33 @@ class IzinKerja extends Model
     {
         return $this->sudahDisetujui()
             && !$this->sudahDitutup()
+            && !$this->ditangguhkan()
             && $this->keadaanWaktu($sekarang)['kelas'] === 'berlaku';
+    }
+
+    /** Penangguhan yang sedang berjalan, bila ada (Update 68). */
+    public function jedaBerjalan(): ?IzinJeda
+    {
+        return $this->jeda->first(fn (IzinJeda $j) => $j->berjalan());
+    }
+
+    public function ditangguhkan(): bool
+    {
+        return $this->jedaBerjalan() !== null;
+    }
+
+    /** @return \Illuminate\Support\Collection<int,IzinPerpanjangan> */
+    public function perpanjanganDisetujui()
+    {
+        return $this->perpanjangan->where('status', IzinPerpanjangan::DISETUJUI)->values();
+    }
+
+    /** Jam selesai sebelum perpanjangan pertama. */
+    public function selesaiSemula(): ?Carbon
+    {
+        $pertama = $this->perpanjanganDisetujui()->sortBy('id')->first();
+
+        return $pertama?->selesai_lama ?? $this->selesai;
     }
 
     /** Sudah lewat waktunya tetapi tidak pernah ditutup. */
@@ -286,6 +320,11 @@ class IzinKerja extends Model
             'pekerjaDiDalam'  => $this->pekerjaDiDalam()->count(),
             'siapTutup'       => $this->siapDitutup(),
             'url'             => $this->id ? route('izin.detail', $this->id) : null,
+            'ditangguhkan'    => $this->ditangguhkan(),
+            'jedaBerjalan'    => $this->jedaBerjalan()?->toView(),
+            'jumlahPerpanjangan' => $this->perpanjanganDisetujui()->count(),
+            'perpanjanganMenunggu' => $this->perpanjangan->where('status', IzinPerpanjangan::DIAJUKAN)->count(),
+            'selesaiSemula'   => $this->selesaiSemula()?->format('d M Y H:i'),
 
             'periksa'      => $this->periksa->map(fn (IzinPeriksa $p) => $p->toView())->values(),
             'wajibKurang'  => $this->wajibBelumTerpenuhi()->count(),
