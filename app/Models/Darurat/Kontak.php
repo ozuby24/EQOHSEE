@@ -16,10 +16,12 @@ class Kontak extends Model
 
     protected $table = 'darurat_kontak';
 
-    protected $fillable = ['company_id', 'nama', 'jenis', 'instansi', 'telepon', 'waktu_tempuh_menit', 'catatan', 'urutan'];
+    protected $fillable = ['company_id', 'nama', 'jenis', 'instansi', 'telepon', 'waktu_tempuh_menit', 'rujukan', 'catatan', 'urutan'];
 
     protected function casts(): array
     {
         return ['waktu_tempuh_menit' => 'integer', 'urutan' => 'integer'];
     }
+
+    public function jarak(): HasMany { return $this->hasMany(Jarak::class, 'kontak_id'); }
 }

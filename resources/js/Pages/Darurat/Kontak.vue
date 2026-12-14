@@ -13,6 +13,7 @@ interface Opsi { nilai: string; label: string }
 interface Baris {
   id: number; nama: string; jenis: string; labelJenis: string; instansi: string | null; telepon: string;
   waktu_tempuh_menit: number | null; catatan: string | null; urutan: number; urlUbah: string; urlHapus: string;
+  rujukan: string | null; labelRujukan: string | null;
 }
 
 const props = defineProps<{
@@ -20,13 +21,14 @@ const props = defineProps<{
   subjudul: string;
   utama: string | null;
   kontak: Baris[];
-  opsi: { jenis: Opsi[] };
-  tautan: { simpan: string; dasbor: string };
+  opsi: { jenis: Opsi[]; rujukan: Opsi[] };
+  tautan: { simpan: string; dasbor: string; zona: string };
 }>();
 
 const { dialog, tanya, batal: tutupDialog, lanjut } = useDialog();
 
-const kosong = () => ({ nama: '', jenis: 'rumah_sakit', instansi: '', telepon: '', waktu_tempuh_menit: '' as number | '', catatan: '', urutan: 0 as number });
+const kosong = () => ({ nama: '', jenis: 'rumah_sakit', instansi: '', telepon: '', waktu_tempuh_menit: '' as number | '', rujukan: '', catatan: '', urutan: 0 as number });
+const faskes = (j: string) => j === 'rumah_sakit' || j === 'klinik';
 const form = useForm(kosong());
 const sunting = ref<Baris | null>(null);
 const buka = ref(false);
@@ -41,13 +43,16 @@ function ubah(k: Baris) {
   sunting.value = k;
   Object.assign(form, {
     nama: k.nama, jenis: k.jenis, instansi: k.instansi ?? '', telepon: k.telepon,
-    waktu_tempuh_menit: k.waktu_tempuh_menit ?? '', catatan: k.catatan ?? '', urutan: k.urutan,
+    waktu_tempuh_menit: k.waktu_tempuh_menit ?? '', rujukan: k.rujukan ?? '', catatan: k.catatan ?? '', urutan: k.urutan,
   });
   form.clearErrors();
   buka.value = true;
 }
 function simpan() {
-  const kirim = form.transform((d) => ({ ...d, waktu_tempuh_menit: d.waktu_tempuh_menit === '' ? null : d.waktu_tempuh_menit }));
+  const kirim = form.transform((d) => ({
+    ...d, waktu_tempuh_menit: d.waktu_tempuh_menit === '' ? null : d.waktu_tempuh_menit,
+    rujukan: faskes(d.jenis) && d.rujukan ? d.rujukan : null,
+  }));
   const selesai = { preserveScroll: true, onSuccess: () => { buka.value = false; } };
   if (sunting.value) kirim.put(sunting.value.urlUbah, selesai);
   else kirim.post(props.tautan.simpan, selesai);
@@ -70,7 +75,10 @@ const tombolKecil = 'rounded-lg border border-stone-200 px-3 py-1.5 text-[11.5px
   <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <Link :href="tautan.dasbor" class="text-[12px] font-bold text-stone-500 hover:underline">Kembali ke dasbor</Link>
-      <button type="button" class="lime-gradient shadow-glow rounded-xl text-white px-4 py-2.5 text-[12.5px] font-bold hover:brightness-105 transition" @click="baru">+ Kontak</button>
+      <div class="flex flex-wrap gap-2">
+        <Link :href="tautan.zona" class="rounded-xl border border-stone-200 px-4 py-2.5 text-[12.5px] font-bold text-stone-600 hover:bg-stone-50">Matriks waktu tempuh</Link>
+        <button type="button" class="lime-gradient shadow-glow rounded-xl text-white px-4 py-2.5 text-[12.5px] font-bold hover:brightness-105 transition" @click="baru">+ Kontak</button>
+      </div>
     </div>
 
     <div class="bg-white rounded-2xl shadow-card border border-stone-100 p-4 text-[12.5px] text-stone-600">
@@ -97,6 +105,12 @@ const tombolKecil = 'rounded-lg border border-stone-200 px-3 py-1.5 text-[11.5px
         <label><span :class="label">Waktu tempuh (menit)</span>
           <input v-model="form.waktu_tempuh_menit" type="number" min="0" max="1440" :class="isian">
         </label>
+        <label v-if="faskes(form.jenis)"><span :class="label">Rujukan untuk</span>
+          <select v-model="form.rujukan" :class="isian">
+            <option value="">Belum ditetapkan</option>
+            <option v-for="o in opsi.rujukan" :key="o.nilai" :value="o.nilai">{{ o.label }}</option>
+          </select>
+        </label>
         <label><span :class="label">Urutan</span>
           <input v-model.number="form.urutan" type="number" min="0" max="999" :class="isian">
         </label>
@@ -115,6 +129,7 @@ const tombolKecil = 'rounded-lg border border-stone-200 px-3 py-1.5 text-[11.5px
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <span :class="chip" class="bg-stone-100 text-stone-500">{{ k.labelJenis }}</span>
+            <span v-if="k.labelRujukan" :class="chip" class="bg-red-50 text-red-700">{{ k.labelRujukan }}</span>
             <span v-if="k.waktu_tempuh_menit !== null" class="text-[11px] text-stone-400">{{ k.waktu_tempuh_menit }} menit</span>
           </div>
           <div class="text-[13px] font-bold text-cam-ink mt-1">{{ k.nama }}</div>

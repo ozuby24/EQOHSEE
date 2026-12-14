@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use App\Models\Darurat\{Anggota, Cek, Kontak, Latihan, Sarana, Skenario, Temuan, Tim};
+use App\Models\Darurat\{Anggota, Cek, Jarak, Kompetensi, Kontak, Latihan, Mitra, Pelatihan, Peserta, Posisi, Roster, Sarana, Skenario, Temuan, Tim, Zona};
 use App\Models\TindakLanjut;
 use App\Support\Darurat\Katalog;
 
@@ -16,6 +16,15 @@ use App\Support\Darurat\Katalog;
  * yang melebihi target menunggu pengesahan beserta temuan otomatisnya,
  * dan satu rencana yang belum disetujui. Skenario tanah longsor sengaja
  * belum pernah dilatih supaya peringatan di dasbor menyala.
+ *
+ * Update 64 menambah organisasi ERT: dua kontraktor mitra (satu dengan
+ * perjanjian lewat), struktur komando bawaan berisi nama rekaan dengan
+ * satu jabatan dibiarkan kosong, empat zona koridor jalan angkut dengan
+ * jarak ke dua faskes, roster dua minggu, peralatan rescue (satu gas
+ * detector yang kalibrasinya lewat), dan kompetensi anggota yang sengaja
+ * beragam: siap penuh, segera habis, dan belum siap.
+ *
+ * Semua nama, nomor, dan perusahaan di sini rekaan.
  */
 trait ContohDarurat
 {
@@ -37,6 +46,11 @@ trait ContohDarurat
             ['hydrant', 'HYD-001', 'Hydrant pilar fuel station', 'Fuel station', 30, $kini->copy()->subDays(8), null, Sarana::PERLU_PERBAIKAN],
             ['p3k', 'P3K-001', 'Kotak P3K kantor site', 'Kantor site lantai 1', 30, $kini->copy()->subDays(10), null, Sarana::SIAP],
             ['ambulans', 'AMB-001', 'Ambulans site', 'Klinik site', 7, null, null, Sarana::SIAP],
+            ['scba', 'SCBA-001', 'SCBA 6,8 L set 1', 'Pos FAR KM 22', 30, $kini->copy()->subDays(9), null, Sarana::SIAP],
+            ['gas_detector', 'GD-001', 'Gas detector 4 gas', 'Pos FAR KM 40', 7, $kini->copy()->subDays(2), null, Sarana::SIAP],
+            ['aed', 'AED-001', 'AED kantor site', 'Lobi kantor site', 30, $kini->copy()->subDays(6), $kini->copy()->addMonths(10), Sarana::SIAP],
+            ['fire_truck', 'FT-001', 'Fire truck 5.000 L', 'Pos FAR KM 22', 7, $kini->copy()->subDays(3), null, Sarana::SIAP],
+            ['rope_rescue', 'RRK-001', 'Rope rescue kit tim A', 'Gudang ERT', 30, $kini->copy()->subDays(14), null, Sarana::SIAP],
         ];
         foreach ($daftar as [$jenis, $kode, $nama, $lokasi, $hari, $cek, $kedaluwarsa, $status]) {
             $sarana[$kode] = $this->baru(Sarana::class, [
@@ -61,6 +75,11 @@ trait ContohDarurat
                 $n++;
             }
         }
+
+        /* Kalibrasi: gas detector sengaja lewat supaya terbaca tidak siap
+           walau cek fungsinya lulus kemarin lusa. */
+        $sarana['GD-001']->update(['kalibrasi_sampai' => $kini->copy()->subDays(4)->toDateString()]);
+        $sarana['SCBA-001']->update(['kalibrasi_sampai' => $kini->copy()->addMonths(5)->toDateString()]);
 
         /* ── skenario ── */
         $kebakaran = $this->baru(Skenario::class, [
@@ -96,10 +115,15 @@ trait ContohDarurat
             ['Regu P3K', 'p3k', null, [
                 ['Paramedis Klinik', 'Paramedis', true, 'P3K tempat kerja', 12],
             ]],
+            ['Regu Rescue Shift A', 'rescue', 'A', [
+                ['Rescue A Satu', 'Operator', true, 'Penyelamat tambang', 20],
+                ['Rescue A Dua', 'Mekanik', false, 'Penyelamat tambang', 20],
+            ]],
         ];
         foreach ($regu as $i => [$nama, $peran, $shift, $anggota]) {
             $tim = $this->baru(Tim::class, ['nama' => $nama, 'peran' => $peran, 'shift' => $shift, 'urutan' => $i,
-                'tugas' => $peran === 'ketua' ? 'Memimpin penanganan keadaan darurat dan memutuskan evakuasi.' : null]);
+                'tugas' => $peran === 'ketua' ? 'Memimpin penanganan keadaan darurat dan memutuskan evakuasi.' : null,
+                'kompetensi_wajib' => Katalog::USULAN_KOMPETENSI[$peran] ?? []]);
             $n++;
             foreach ($anggota as [$an, $jab, $pimpin, $sert, $bulan]) {
                 $this->baru(Anggota::class, [
@@ -158,6 +182,8 @@ trait ContohDarurat
         $this->baru(Temuan::class, ['latihan_id' => $l1->id, 'uraian' => 'Rambu jalur evakuasi fuel station pudar.', 'tingkat' => 'rendah', 'otomatis' => false]);
         $n++;
 
+        $n += $this->daruratOrganisasi($kini, $u1, $sarana);
+
         /* ── kontak ── */
         foreach ([
             ['IGD RSUD Kabupaten', 'rumah_sakit', 'RSUD', '(0541) 000000', 45, 0],
@@ -166,6 +192,167 @@ trait ContohDarurat
             ['BPBD Kabupaten', 'bpbd', 'BPBD', '(0541) 000001', 60, 3],
         ] as [$nama, $jenis, $instansi, $tel, $menit, $urut]) {
             $this->baru(Kontak::class, ['nama' => $nama, 'jenis' => $jenis, 'instansi' => $instansi, 'telepon' => $tel, 'waktu_tempuh_menit' => $menit, 'urutan' => $urut]);
+            $n++;
+        }
+
+        $n += $this->daruratJarak();
+
+        return $n;
+    }
+
+    /** Mitra, struktur komando, zona, roster, dan kompetensi (Update 64). */
+    private function daruratOrganisasi(\Illuminate\Support\Carbon $kini, ?int $u1, array $sarana): int
+    {
+        $n = 0;
+
+        $mitraA = $this->baru(Mitra::class, [
+            'nama' => 'PT Contoh Angkut Nusantara', 'singkatan' => 'CAN', 'pic' => 'Bayu Rekaan', 'jabatan_pic' => 'PJO',
+            'telepon' => '0800-0000-1101', 'jumlah_personel' => 8, 'sumber_daya' => "1 ambulans\n1 tim rescue jalan angkut",
+            'nomor_perjanjian' => 'MA/CAN/2026/01', 'berlaku_sampai' => $kini->copy()->addMonths(9)->toDateString(), 'aktif' => true, 'urutan' => 0,
+        ]);
+        $mitraB = $this->baru(Mitra::class, [
+            'nama' => 'PT Contoh Pelabuhan Mandiri', 'singkatan' => 'CPM', 'pic' => 'Sari Rekaan', 'jabatan_pic' => 'HSE Dept Head',
+            'telepon' => '0800-0000-1102', 'jumlah_personel' => 5, 'sumber_daya' => 'Pompa portabel dan perahu karet',
+            'nomor_perjanjian' => 'MA/CPM/2025/03', 'berlaku_sampai' => $kini->copy()->subDays(10)->toDateString(), 'aktif' => true, 'urutan' => 1,
+        ]);
+        $n += 2;
+
+        /* Struktur bawaan dengan nama rekaan; Fire Warden sengaja kosong. */
+        $nama = [
+            'ermc' => ['Kepala Teknik Rekaan', '0800-0000-2001'], 'wermc' => ['Wakil KTT Rekaan', '0800-0000-2002'],
+            'erc' => ['Koordinator Rekaan', '0800-0000-2003'], 'ecc' => ['Leader ECC Rekaan', '0800-0000-2004'],
+            'rescue' => ['Rescue A Satu', '0800-0000-2005'], 'p3k' => ['Paramedis Klinik', '0800-0000-2006'],
+            'pemadam' => ['Regu A Satu', '0800-0000-2007'], 'evakuasi' => ['Warden Rekaan', '0800-0000-2008'],
+            'keamanan' => ['Danru Keamanan Rekaan', '0800-0000-2009'],
+        ];
+        $id = [];
+        foreach (Katalog::STRUKTUR_BAKU as $i => [$kunci, $induk, $lapis, $jabatan, $singkatan, $fungsi, $tugas]) {
+            $id[$kunci] = $this->baru(Posisi::class, [
+                'induk_id' => $induk ? $id[$induk] : null, 'lapis' => $lapis, 'jabatan' => $jabatan, 'singkatan' => $singkatan,
+                'fungsi' => $fungsi, 'tugas' => $tugas, 'urutan' => $i,
+                'nama' => $nama[$kunci][0] ?? null, 'telepon' => $nama[$kunci][1] ?? null,
+            ])->id;
+            $n++;
+        }
+        $this->baru(Posisi::class, [
+            'induk_id' => $id['erc'], 'mitra_id' => $mitraA->id, 'lapis' => 'pendukung', 'jabatan' => 'Koordinator rescue jalan angkut',
+            'fungsi' => 'rescue', 'nama' => 'Bayu Rekaan', 'telepon' => '0800-0000-1101', 'urutan' => 20,
+            'tugas' => ['Mengerahkan tim rescue mitra di jalan angkut atas permintaan ERC.'],
+        ]);
+        $n++;
+
+        /* Zona koridor jalan angkut. */
+        $zona = [];
+        foreach ([
+            ['Z1', 'Zona hilir / pelabuhan', 0, 14, 'Pos FAR KM 5', 'Pelabuhan dan jalan angkut KM 0 sampai 14', 'Ambulans KM 5 (mitra CAN)', 'emerald'],
+            ['Z2', 'Zona tengah bawah', 15, 30, 'Pos FAR KM 22', 'Jalan angkut KM 15 sampai 30', 'Ambulans KM 5', 'amber'],
+            ['Z3', 'Zona tengah atas', 31, 49, 'Pos FAR KM 40', 'Jalan angkut KM 31 sampai 49', 'Ambulans KM 5 dan KM 63', 'orange'],
+            ['Z4', 'Zona hulu / tambang', 50, 63, 'Pos FAR KM 63', 'Pit, workshop, CPP, dan KM 50 sampai 63', 'Ambulans KM 63', 'red'],
+        ] as $i => [$kode, $nm, $a, $b, $pos, $cakupan, $amb, $warna]) {
+            $zona[$kode] = $this->baru(Zona::class, [
+                'kode' => $kode, 'nama' => $nm, 'km_awal' => $a, 'km_akhir' => $b, 'pos_far' => $pos, 'cakupan' => $cakupan,
+                'ambulans' => $amb, 'pic' => 'PIC zona '.$kode, 'telepon' => '0800-0000-30'.str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT),
+                'warna' => $warna, 'urutan' => $i,
+            ]);
+            $n++;
+        }
+        foreach (['SCBA-001' => 'Z2', 'FT-001' => 'Z2', 'GD-001' => 'Z3', 'AMB-001' => 'Z4'] as $kode => $z) {
+            $sarana[$kode]->update(['zona_id' => $zona[$z]->id]);
+        }
+
+        /* Anggota: mitra, golongan darah, MCU; kompetensi beragam. */
+        $anggota = Anggota::withoutGlobalScopes()->where('company_id', $this->c->id)->with('tim')->get()->keyBy('nama');
+        $gol = ['A+', 'O+', 'B+', 'AB+', 'O+', 'A+', 'B+'];
+        $i = 0;
+        foreach ($anggota as $a) {
+            $a->update([
+                'golongan_darah' => $gol[$i++ % count($gol)],
+                'mcu_tanggal' => $kini->copy()->subMonths(4)->toDateString(), 'mcu_hasil' => 'fit',
+                'mcu_berlaku_sampai' => $kini->copy()->addMonths(8)->toDateString(),
+            ]);
+        }
+        $anggota['Rescue A Dua']?->update(['mitra_id' => $mitraA->id, 'mcu_hasil' => 'fit_catatan', 'mcu_berlaku_sampai' => $kini->copy()->addDays(20)->toDateString()]);
+        $anggota['Regu A Tiga']?->update(['mcu_hasil' => null, 'mcu_tanggal' => null, 'mcu_berlaku_sampai' => null]);
+        foreach (['Rescue A Satu', 'Rescue A Dua', 'Regu A Satu'] as $nm) {
+            $anggota[$nm]?->update(['fit_test_tanggal' => $kini->copy()->subMonths(2)->toDateString(), 'fit_test_hasil' => 'lulus',
+                'fit_test_berlaku_sampai' => $kini->copy()->addMonths(10)->toDateString()]);
+        }
+
+        $pelatihan = $this->baru(Pelatihan::class, [
+            'user_id' => $u1, 'kode' => 'PLT/'.$kini->year.'/001', 'judul' => 'Pertolongan pertama dan CPR untuk ERT', 'kompetensi' => 'first_aid',
+            'tanggal' => $kini->copy()->subMonths(3)->toDateString(), 'jam' => 16, 'penyelenggara' => 'Lembaga Pelatihan Rekaan',
+            'lokasi' => 'Ruang rapat site', 'masa_berlaku_bulan' => 24,
+        ]);
+        $n++;
+
+        $berlaku = $kini->copy()->subMonths(3)->addMonths(24)->toDateString();
+        foreach ($anggota as $a) {
+            $lulus = $a->nama !== 'Regu A Tiga';
+            $k = $lulus ? $this->baru(Kompetensi::class, [
+                'anggota_id' => $a->id, 'pelatihan_id' => $pelatihan->id, 'kompetensi' => 'first_aid', 'nomor' => $pelatihan->kode,
+                'lembaga' => 'Lembaga Pelatihan Rekaan', 'terbit' => $pelatihan->tanggal->toDateString(), 'berlaku_sampai' => $berlaku,
+            ]) : null;
+            $this->baru(Peserta::class, ['pelatihan_id' => $pelatihan->id, 'anggota_id' => $a->id, 'hadir' => $lulus, 'lulus' => $lulus,
+                'nilai' => $lulus ? 80 + ($a->id % 15) : null, 'kompetensi_id' => $k?->id]);
+            $n += $lulus ? 2 : 1;
+        }
+
+        $sert = [
+            ['Dept Head HSE', 'ics', 18], ['Regu A Satu', 'fire_fighting', 14], ['Regu A Satu', 'scba', 14],
+            ['Regu A Dua', 'fire_fighting', 0.7], ['Regu A Dua', 'scba', 14], ['Paramedis Klinik', 'cpr_aed', 10],
+            ['Rescue A Satu', 'rescue_tambang', 20], ['Rescue A Satu', 'rope_rescue', 12], ['Rescue A Satu', 'confined_space', 12], ['Rescue A Satu', 'scba', 12],
+            ['Rescue A Dua', 'rescue_tambang', 20], ['Rescue A Dua', 'rope_rescue', -1], ['Rescue A Dua', 'scba', 12],
+        ];
+        foreach ($sert as [$nm, $komp, $bulan]) {
+            if (!isset($anggota[$nm])) continue;
+            $this->baru(Kompetensi::class, [
+                'anggota_id' => $anggota[$nm]->id, 'kompetensi' => $komp, 'nomor' => strtoupper($komp).'-'.str_pad((string) $anggota[$nm]->id, 4, '0', STR_PAD_LEFT),
+                'lembaga' => 'Lembaga Sertifikasi Rekaan', 'terbit' => $kini->copy()->subYear()->toDateString(),
+                'berlaku_sampai' => $kini->copy()->addDays((int) round($bulan * 30))->toDateString(),
+            ]);
+            $n++;
+        }
+
+        /* Roster: minggu ini dan minggu depan, dua shift. */
+        $senin = $kini->copy()->startOfWeek();
+        $jaga = [
+            ['siang', 'leader', 'Rescue A Satu', null, 'Z2'], ['siang', 'paramedis', 'Paramedis Klinik', null, 'Z4'],
+            ['siang', 'anggota', 'Regu A Satu', null, 'Z2'], ['siang', 'pengemudi', 'Pengemudi Ambulans Rekaan', $mitraA, 'Z1'],
+            ['malam', 'leader', 'Regu A Dua', null, 'Z2'], ['malam', 'anggota', 'Rescue A Dua', $mitraA, 'Z3'],
+            ['malam', 'paramedis', 'Paramedis Malam Rekaan', null, 'Z4'], ['off', 'anggota', 'Regu A Tiga', null, null],
+        ];
+        foreach ([0, 7] as $geser) {
+            foreach ($jaga as $j => [$shift, $posisi, $nm, $mitra, $z]) {
+                /* Minggu depan shift bergilir: siang menjadi malam dan sebaliknya. */
+                $s = $geser === 0 ? $shift : ['siang' => 'malam', 'malam' => 'siang', 'off' => 'off'][$shift];
+                $this->baru(Roster::class, [
+                    'anggota_id' => $anggota[$nm]->id ?? null, 'mitra_id' => $mitra?->id ?? $anggota[$nm]->mitra_id ?? null,
+                    'zona_id' => $z ? $zona[$z]->id : null, 'nama' => $nm, 'posisi' => $posisi,
+                    'telepon' => '0800-0000-40'.str_pad((string) ($j + 1), 2, '0', STR_PAD_LEFT), 'shift' => $s,
+                    'mulai' => $senin->copy()->addDays($geser)->toDateString(), 'selesai' => $senin->copy()->addDays($geser + 6)->toDateString(),
+                ]);
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    /** Klinik rujukan dan jarak tiap zona ke faskes (Update 64). */
+    private function daruratJarak(): int
+    {
+        $rs = Kontak::withoutGlobalScopes()->where('company_id', $this->c->id)->where('jenis', 'rumah_sakit')->first();
+        $rs?->update(['rujukan' => 'berat']);
+        $klinik = $this->baru(Kontak::class, ['nama' => 'Klinik Pratama Rekaan', 'jenis' => 'klinik', 'instansi' => 'Klinik swasta',
+            'telepon' => '0800-0000-5001', 'waktu_tempuh_menit' => 15, 'rujukan' => 'ringan', 'urutan' => 4]);
+        $n = 1;
+
+        $zona = Zona::withoutGlobalScopes()->where('company_id', $this->c->id)->orderBy('km_awal')->get()->values();
+        $jarakRs = [42, 25, 43, 66];
+        $jarakKlinik = [12, 34, 52, 75];
+        foreach ($zona as $i => $z) {
+            if ($rs) { $this->baru(Jarak::class, ['zona_id' => $z->id, 'kontak_id' => $rs->id, 'jarak_km' => $jarakRs[$i] ?? 50]); $n++; }
+            $this->baru(Jarak::class, ['zona_id' => $z->id, 'kontak_id' => $klinik->id, 'jarak_km' => $jarakKlinik[$i] ?? 50]);
             $n++;
         }
 

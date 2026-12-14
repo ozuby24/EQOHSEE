@@ -83,6 +83,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_14_100001_tanggap_darurat',
         // Update 63: Komite KP & P5M.
         '2026_12_14_200001_komite_p5m',
+        // Update 64: organisasi ERT (struktur, mitra, roster, zona, kompetensi).
+        '2026_12_14_300001_darurat_ert',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -107,6 +109,8 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertFalse(Schema::hasTable('ai_kredit_pakai'));
         $this->assertFalse(Schema::hasTable('darurat_latihan'));
         $this->assertFalse(Schema::hasTable('darurat_sarana'));
+        $this->assertFalse(Schema::hasTable('darurat_roster'));
+        $this->assertFalse(Schema::hasTable('darurat_zona'));
         $this->assertFalse(Schema::hasTable('komite_rapat'));
         $this->assertFalse(Schema::hasTable('p5m'));
 
@@ -115,6 +119,8 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasTable('ai_kredit_pakai'));
         $this->assertTrue(Schema::hasTable('darurat_temuan'));
         $this->assertTrue(Schema::hasTable('darurat_kontak'));
+        $this->assertTrue(Schema::hasTable('darurat_pelatihan_peserta'));
+        $this->assertTrue(Schema::hasColumn('darurat_sarana', 'kalibrasi_sampai'));
         $this->assertTrue(Schema::hasTable('p5m_masukan'));
         $this->assertTrue(Schema::hasTable('komite_keputusan'));
         $this->assertTrue(Schema::hasColumn('mnr_alur', 'ditugaskan_user_id'));

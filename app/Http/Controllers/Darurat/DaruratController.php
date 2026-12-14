@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Darurat;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
-use App\Models\Darurat\{Anggota, Cek, Kontak, Latihan, Sarana, Skenario, Temuan, Tim};
+use App\Models\Darurat\{Anggota, Cek, Kontak, Latihan, Mitra, Posisi, Roster, Sarana, Skenario, Temuan, Tim, Zona};
 use App\Models\Miners\Pekerja;
 use App\Models\Studio\Dokumen as StudioDokumen;
 use App\Models\TindakLanjut;
@@ -69,11 +69,45 @@ class DaruratController extends Controller
             ], Kesiapan::belumDilatih($kini)),
             'latihan'  => $berikut,
             'tindakLanjut' => $tl,
+            'organisasi' => $this->ringkasOrganisasi($kini),
             'tautan'   => [
                 'skenario' => route('darurat.skenario'), 'tim' => route('darurat.tim'), 'sarana' => route('darurat.sarana'),
                 'latihan' => route('darurat.latihan'), 'kontak' => route('darurat.kontak'), 'ert' => route('darurat.ert.cetak'),
+                'struktur' => route('darurat.struktur'), 'roster' => route('darurat.roster'), 'zona' => route('darurat.zona'),
+                'kompetensi' => route('darurat.kompetensi'), 'peralatan' => route('darurat.sarana', ['kelompok' => 'peralatan']),
             ],
         ]);
+    }
+
+    /**
+     * Ringkasan organisasi ERT untuk dasbor: siapa yang siaga sekarang,
+     * jabatan struktur yang sudah terisi orang, dan anggota yang siap
+     * penuh terhadap kompetensi wajib regunya.
+     */
+    private function ringkasOrganisasi(Carbon $kini): array
+    {
+        $sekarang = Kesiapan::shiftKini($kini);
+        $siaga = Kesiapan::siaga($kini);
+        $posisi = Posisi::query()->get(['id', 'nama']);
+
+        $status = ['siap' => 0, 'segera' => 0, 'belum' => 0];
+        foreach (Anggota::query()->with(['kompetensi', 'tim:id,kompetensi_wajib'])->get() as $a) {
+            $status[Kesiapan::anggota($a, array_values($a->tim?->kompetensi_wajib ?? []), $kini)['status']]++;
+        }
+
+        return [
+            'shift' => Katalog::SHIFT_ROSTER[$sekarang['shift']],
+            'siaga' => $siaga->take(8)->map(fn (Roster $r) => [
+                'id' => $r->id, 'nama' => $r->nama, 'posisi' => Katalog::POSISI_ROSTER[$r->posisi] ?? $r->posisi,
+                'telepon' => $r->telepon, 'mitra' => $r->mitra?->singkatan ?: $r->mitra?->nama, 'zona' => $r->zona?->kode,
+            ])->values()->all(),
+            'jumlahSiaga' => $siaga->count(),
+            'leaderSiaga' => $siaga->contains('posisi', 'leader'),
+            'posisi' => ['terisi' => $posisi->filter(fn ($p) => filled($p->nama))->count(), 'total' => $posisi->count()],
+            'kompetensi' => $status,
+            'zona' => Zona::query()->count(),
+            'mitra' => Mitra::query()->where('aktif', true)->count(),
+        ];
     }
 
     /* ═══════════ skenario ═══════════ */
@@ -177,7 +211,7 @@ class DaruratController extends Controller
     public function tim(Request $request)
     {
         $kini = now();
-        $tim = Tim::query()->with(['anggota' => fn ($q) => $q->orderByDesc('pimpinan_regu')->orderBy('nama')])
+        $tim = Tim::query()->with(['anggota' => fn ($q) => $q->with(['kompetensi', 'mitra:id,nama,singkatan'])->orderByDesc('pimpinan_regu')->orderBy('nama')])
             ->orderBy('urutan')->orderBy('id')->get();
 
         return Inertia::render('Darurat/Tim', [
@@ -186,11 +220,15 @@ class DaruratController extends Controller
             'tim' => $tim->map(fn (Tim $t) => [
                 'id' => $t->id, 'nama' => $t->nama, 'peran' => $t->peran, 'labelPeran' => Katalog::PERAN_TIM[$t->peran] ?? $t->peran,
                 'shift' => $t->shift, 'tugas' => $t->tugas, 'urutan' => $t->urutan,
+                'kompetensi_wajib' => array_values($t->kompetensi_wajib ?? []),
+                'labelWajib' => array_map(fn ($k) => Katalog::KOMPETENSI[$k] ?? $k, array_values($t->kompetensi_wajib ?? [])),
                 'urlUbah' => route('darurat.tim.ubah', $t->id), 'urlHapus' => route('darurat.tim.hapus', $t->id),
                 'urlAnggota' => route('darurat.anggota.simpan', $t->id),
                 'anggota' => $t->anggota->map(fn (Anggota $a) => [
                     'id' => $a->id, 'nama' => $a->nama, 'jabatan' => $a->jabatan, 'telepon' => $a->telepon,
                     'pimpinan_regu' => $a->pimpinan_regu, 'sertifikat' => $a->sertifikat, 'pekerja_id' => $a->pekerja_id,
+                    'mitra_id' => $a->mitra_id, 'mitra' => $a->mitra?->singkatan ?: $a->mitra?->nama, 'golongan_darah' => $a->golongan_darah,
+                    'kesiapan' => Kesiapan::anggota($a, array_values($t->kompetensi_wajib ?? []), $kini),
                     'berlaku_sampai' => $a->berlaku_sampai?->toDateString(),
                     'berlakuLabel' => $a->berlaku_sampai?->translatedFormat('d M Y'),
                     'siap' => $a->siap($kini),
@@ -200,10 +238,14 @@ class DaruratController extends Controller
             ])->all(),
             'opsi' => [
                 'peran' => Katalog::opsi(Katalog::PERAN_TIM),
+                'kompetensi' => Katalog::opsi(array_diff_key(Katalog::KOMPETENSI, ['lainnya' => true])),
+                'usulan' => Katalog::USULAN_KOMPETENSI,
+                'mitra' => Mitra::query()->orderBy('urutan')->orderBy('nama')->get(['id', 'nama'])->map(fn ($m) => ['nilai' => (string) $m->id, 'label' => $m->nama])->all(),
                 'pekerja' => Pekerja::query()->where('status', 'aktif')->orderBy('nama')->limit(1000)->get(['id', 'nama', 'telepon'])
                     ->map(fn ($p) => ['nilai' => (string) $p->id, 'label' => $p->nama, 'telepon' => $p->telepon])->all(),
             ],
-            'tautan' => ['simpan' => route('darurat.tim.simpan'), 'dasbor' => route('darurat.index'), 'cetak' => route('darurat.ert.cetak')],
+            'tautan' => ['simpan' => route('darurat.tim.simpan'), 'dasbor' => route('darurat.index'), 'cetak' => route('darurat.ert.cetak'),
+                'kompetensi' => route('darurat.kompetensi'), 'struktur' => route('darurat.struktur')],
         ]);
     }
 
@@ -235,13 +277,19 @@ class DaruratController extends Controller
 
     private function validasiTim(Request $request): array
     {
-        return $request->validate([
+        $v = $request->validate([
             'nama'   => ['required', 'string', 'max:120'],
             'peran'  => ['required', Rule::in(array_keys(Katalog::PERAN_TIM))],
             'shift'  => ['nullable', 'string', 'max:40'],
             'tugas'  => ['nullable', 'string', 'max:2000'],
             'urutan' => ['nullable', 'integer', 'min:0', 'max:999'],
+            'kompetensi_wajib'   => ['nullable', 'array'],
+            'kompetensi_wajib.*' => [Rule::in(array_keys(Katalog::KOMPETENSI))],
         ]) + ['urutan' => 0];
+        $v['urutan'] ??= 0;
+        $v['kompetensi_wajib'] = array_values(array_unique($v['kompetensi_wajib'] ?? []));
+
+        return $v;
     }
 
     public function anggotaSimpan(Request $request, int $tim)
@@ -278,7 +326,10 @@ class DaruratController extends Controller
             'pimpinan_regu'  => ['boolean'],
             'sertifikat'     => ['nullable', 'string', 'max:160'],
             'berlaku_sampai' => ['nullable', 'date'],
+            'mitra_id'       => ['nullable', 'integer'],
+            'golongan_darah' => ['nullable', Rule::in(['A', 'B', 'AB', 'O', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'])],
         ]);
+        $v['mitra_id'] = !empty($v['mitra_id']) ? Mitra::query()->find($v['mitra_id'])?->id : null;
 
         $p = !empty($v['pekerja_id']) ? Pekerja::query()->find($v['pekerja_id']) : null;
         $v['pekerja_id'] = $p?->id;
@@ -299,13 +350,19 @@ class DaruratController extends Controller
     {
         $kini = now();
         $jenis = $this->teks($request, 'jenis');
+        $kelompok = $this->teks($request, 'kelompok');
+        if (!array_key_exists($kelompok, Katalog::KELOMPOK_SARANA)) $kelompok = '';
+        $jenisKelompok = array_keys(array_filter(Katalog::SARANA, fn ($d) => ($d['kelompok'] ?? 'sarana') === $kelompok));
 
-        $daftar = Sarana::query()->when($jenis !== '', fn ($q) => $q->where('jenis', $jenis))->orderBy('jenis')->orderBy('kode')->get();
+        $daftar = Sarana::query()->with('zona:id,kode,nama')
+            ->when($jenis !== '', fn ($q) => $q->where('jenis', $jenis))
+            ->when($kelompok !== '', fn ($q) => $q->whereIn('jenis', $jenisKelompok))
+            ->orderBy('jenis')->orderBy('kode')->get();
 
         return Inertia::render('Darurat/Sarana', [
             'judul'    => 'Sarana Darurat',
             'subjudul' => 'APAR, hydrant, P3K, titik kumpul, dan sarana lain beserta pemeriksaannya',
-            'f' => ['jenis' => $jenis],
+            'f' => ['jenis' => $jenis, 'kelompok' => $kelompok],
             'sarana' => $daftar->map(function (Sarana $s) use ($kini) {
                 $k = Kesiapan::sarana($s, $kini);
 
@@ -313,6 +370,9 @@ class DaruratController extends Controller
                     'id' => $s->id, 'kode' => $s->kode, 'jenis' => $s->jenis, 'labelJenis' => Katalog::SARANA[$s->jenis]['label'] ?? $s->jenis,
                     'nama' => $s->nama, 'lokasi' => $s->lokasi, 'lat' => $s->lat, 'lng' => $s->lng,
                     'isi_ulang_terakhir' => $s->isi_ulang_terakhir?->toDateString(), 'kedaluwarsa' => $s->kedaluwarsa?->toDateString(),
+                    'kalibrasi_sampai' => $s->kalibrasi_sampai?->toDateString(), 'kalibrasiLabel' => $s->kalibrasi_sampai?->translatedFormat('d M Y'),
+                    'zona_id' => $s->zona_id, 'zona' => $s->zona ? $s->zona->kode.' · '.$s->zona->nama : null,
+                    'kelompok' => Katalog::kelompok($s->jenis),
                     'jadwal_cek_hari' => $s->jadwal_cek_hari, 'kode_barang' => $s->kode_barang, 'catatan' => $s->catatan,
                     'cekTerakhir' => $s->cek_terakhir?->translatedFormat('d M Y'),
                     'status' => $k['status'], 'labelStatus' => Katalog::STATUS_SARANA[$k['status']], 'alasan' => $k['alasan'],
@@ -320,7 +380,11 @@ class DaruratController extends Controller
                     'urlHapus' => route('darurat.sarana.hapus', $s->id),
                 ];
             })->all(),
-            'opsi' => ['jenis' => Katalog::opsi(Katalog::SARANA)],
+            'opsi' => [
+                'jenis' => array_map(fn ($o) => $o + ['kelompok' => Katalog::kelompok($o['nilai'])], Katalog::opsi(Katalog::SARANA)),
+                'kelompok' => Katalog::opsi(Katalog::KELOMPOK_SARANA),
+                'zona' => Zona::query()->orderBy('km_awal')->get(['id', 'kode', 'nama'])->map(fn ($z) => ['nilai' => (string) $z->id, 'label' => $z->kode.' · '.$z->nama])->all(),
+            ],
             'tautan' => ['simpan' => route('darurat.sarana.simpan'), 'daftar' => route('darurat.sarana'), 'dasbor' => route('darurat.index'), 'cetak' => route('darurat.sarana.cetak')],
         ]);
     }
@@ -359,7 +423,7 @@ class DaruratController extends Controller
 
     private function validasiSarana(Request $request): array
     {
-        return $request->validate([
+        $v = $request->validate([
             'jenis'   => ['required', Rule::in(array_keys(Katalog::SARANA))],
             'nama'    => ['required', 'string', 'max:160'],
             'lokasi'  => ['nullable', 'string', 'max:160'],
@@ -367,10 +431,15 @@ class DaruratController extends Controller
             'lng'     => ['nullable', 'numeric', 'between:-180,180'],
             'isi_ulang_terakhir' => ['nullable', 'date'],
             'kedaluwarsa' => ['nullable', 'date'],
+            'kalibrasi_sampai' => ['nullable', 'date'],
+            'zona_id' => ['nullable', 'integer'],
             'jadwal_cek_hari' => ['required', 'integer', 'min:1', 'max:366'],
             'kode_barang' => ['nullable', 'string', 'max:60'],
             'catatan' => ['nullable', 'string', 'max:2000'],
         ]);
+        $v['zona_id'] = !empty($v['zona_id']) ? Zona::query()->find($v['zona_id'])?->id : null;
+
+        return $v;
     }
 
     public function cek(Request $request, int $sarana)
@@ -761,11 +830,12 @@ class DaruratController extends Controller
             'kontak'   => Kontak::query()->orderBy('urutan')->orderBy('jenis')->orderBy('nama')->get()->map(fn (Kontak $k) => [
                 'id' => $k->id, 'nama' => $k->nama, 'jenis' => $k->jenis, 'labelJenis' => Katalog::JENIS_KONTAK[$k->jenis] ?? $k->jenis,
                 'instansi' => $k->instansi, 'telepon' => $k->telepon, 'waktu_tempuh_menit' => $k->waktu_tempuh_menit,
-                'catatan' => $k->catatan, 'urutan' => $k->urutan,
+                'catatan' => $k->catatan, 'urutan' => $k->urutan, 'rujukan' => $k->rujukan,
+                'labelRujukan' => $k->rujukan ? (Katalog::RUJUKAN[$k->rujukan] ?? $k->rujukan) : null,
                 'urlUbah' => route('darurat.kontak.ubah', $k->id), 'urlHapus' => route('darurat.kontak.hapus', $k->id),
             ])->all(),
-            'opsi' => ['jenis' => Katalog::opsi(Katalog::JENIS_KONTAK)],
-            'tautan' => ['simpan' => route('darurat.kontak.simpan'), 'dasbor' => route('darurat.index')],
+            'opsi' => ['jenis' => Katalog::opsi(Katalog::JENIS_KONTAK), 'rujukan' => Katalog::opsi(Katalog::RUJUKAN)],
+            'tautan' => ['simpan' => route('darurat.kontak.simpan'), 'dasbor' => route('darurat.index'), 'zona' => route('darurat.zona')],
         ]);
     }
 
@@ -798,6 +868,7 @@ class DaruratController extends Controller
             'instansi' => ['nullable', 'string', 'max:160'],
             'telepon'  => ['required', 'string', 'max:40'],
             'waktu_tempuh_menit' => ['nullable', 'integer', 'min:0', 'max:1440'],
+            'rujukan'  => ['nullable', Rule::in(array_keys(Katalog::RUJUKAN))],
             'catatan'  => ['nullable', 'string', 'max:300'],
             'urutan'   => ['nullable', 'integer', 'min:0', 'max:999'],
         ]) + ['urutan' => 0];
@@ -829,6 +900,25 @@ class DaruratController extends Controller
             'kontak'  => Kontak::query()->orderBy('urutan')->orderBy('nama')->get(['nama', 'jenis', 'telepon', 'waktu_tempuh_menit'])
                 ->map(fn ($k) => ['nama' => $k->nama, 'jenis' => Katalog::JENIS_KONTAK[$k->jenis] ?? $k->jenis, 'telepon' => $k->telepon, 'tempuh' => $k->waktu_tempuh_menit])->all(),
             'utama'   => $c?->channel_darurat,
+            'struktur' => (function () {
+                $semua = Posisi::query()->with('mitra:id,nama,singkatan')->orderBy('urutan')->orderBy('id')->get();
+                $per = $semua->keyBy('id');
+
+                return $semua->map(fn (Posisi $p) => [
+                    'jabatan' => $p->jabatan, 'singkatan' => $p->singkatan, 'lapis' => Katalog::LAPIS_POSISI[$p->lapis] ?? $p->lapis,
+                    'nama' => $p->nama, 'telepon' => $p->telepon, 'mitra' => $p->mitra?->singkatan ?: $p->mitra?->nama,
+                    'atasan' => $p->induk_id && $per->has($p->induk_id) ? ($per[$p->induk_id]->singkatan ?: $per[$p->induk_id]->jabatan) : null,
+                    'tugas' => array_values($p->tugas ?? []),
+                ])->all();
+            })(),
+            'mitra' => Mitra::query()->where('aktif', true)->orderBy('urutan')->orderBy('nama')->get()->map(fn (Mitra $m) => [
+                'nama' => $m->nama, 'pic' => $m->pic, 'telepon' => $m->telepon, 'personel' => $m->jumlah_personel,
+                'perjanjian' => $m->nomor_perjanjian, 'berlaku' => $m->berlaku_sampai?->translatedFormat('d M Y'),
+            ])->all(),
+            'zona' => Zona::query()->orderBy('km_awal')->get()->map(fn (Zona $z) => [
+                'kode' => $z->kode, 'nama' => $z->nama, 'km' => 'KM '.$z->km_awal.' sampai '.$z->km_akhir,
+                'pos' => $z->pos_far, 'ambulans' => $z->ambulans, 'pic' => $z->pic, 'telepon' => $z->telepon,
+            ])->all(),
             'kembali' => route('darurat.tim'),
         ]);
     }

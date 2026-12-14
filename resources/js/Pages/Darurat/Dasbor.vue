@@ -7,6 +7,10 @@
  * program tahun ini yang sudah terlaksana, berapa evakuasi yang selesai
  * dalam target, dan berapa anggota tim yang sertifikatnya masih berlaku.
  * Di bawahnya daftar yang perlu dikerjakan, bukan daftar semua data.
+ *
+ * Update 64: panel organisasi ERT. Siapa yang siaga pada shift ini
+ * beserta nomornya, jabatan struktur yang sudah terisi, dan anggota yang
+ * siap penuh terhadap kompetensi wajib regunya.
  */
 import { Head, Link } from '@inertiajs/vue3';
 
@@ -29,7 +33,17 @@ const props = defineProps<{
   belumDilatih: Array<{ kode: string; nama: string; tingkat: number; rentang: string }>;
   latihan: Latihan[];
   tindakLanjut: Tl[];
-  tautan: { skenario: string; tim: string; sarana: string; latihan: string; kontak: string; ert: string };
+  organisasi: {
+    shift: string; jumlahSiaga: number; leaderSiaga: boolean;
+    siaga: Array<{ id: number; nama: string; posisi: string; telepon: string | null; mitra: string | null; zona: string | null }>;
+    posisi: { terisi: number; total: number };
+    kompetensi: { siap: number; segera: number; belum: number };
+    zona: number; mitra: number;
+  };
+  tautan: {
+    skenario: string; tim: string; sarana: string; latihan: string; kontak: string; ert: string;
+    struktur: string; roster: string; zona: string; kompetensi: string; peralatan: string;
+  };
 }>();
 
 const persen = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
@@ -47,7 +61,16 @@ const menu = [
   { label: 'Sarana', ket: 'APAR, hydrant, P3K, titik kumpul', href: props.tautan.sarana },
   { label: 'Program Latihan', ket: 'Rencana dan laporan latihan', href: props.tautan.latihan },
   { label: 'Kontak Darurat', ket: 'Rumah sakit, pemadam, instansi', href: props.tautan.kontak },
+  { label: 'Struktur Komando', ket: 'ERMC, ERC, ECC, fungsi, mitra', href: props.tautan.struktur },
+  { label: 'Roster Jaga', ket: 'Siapa siaga per shift', href: props.tautan.roster },
+  { label: 'Zona & Pos FAR', ket: 'Cakupan ambulans, waktu tempuh', href: props.tautan.zona },
+  { label: 'Kompetensi ERT', ket: 'Sertifikat, pelatihan, MCU', href: props.tautan.kompetensi },
+  { label: 'Peralatan Rescue', ket: 'SCBA, gas detector, AED', href: props.tautan.peralatan },
 ];
+
+const o = props.organisasi;
+const totalKomp = o.kompetensi.siap + o.kompetensi.segera + o.kompetensi.belum;
+const lebar = (n: number) => (totalKomp > 0 ? `${(n / totalKomp) * 100}%` : '0%');
 
 const warna = (p: number) => (p >= 90 ? '#16A34A' : p >= 70 ? '#D97706' : '#DC2626');
 const kartu = 'bg-white rounded-2xl shadow-card border border-stone-100 p-5';
@@ -65,7 +88,57 @@ const chip = 'text-[9.5px] font-bold uppercase tracking-wide px-2 py-0.5 rounded
       </div>
     </div>
 
-    <div class="grid gap-3 grid-cols-2 lg:grid-cols-5">
+    <div class="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
+      <section class="rounded-2xl p-5 text-white shadow-card" style="background: linear-gradient(135deg, #7f1d1d, #b91c1c 55%, #ea580c)">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="text-[14px] font-bold">Siaga sekarang · shift {{ o.shift }}</h2>
+          <Link :href="tautan.roster" class="text-[12px] font-bold text-amber-200 hover:underline py-1">Roster lengkap</Link>
+        </div>
+        <p v-if="o.jumlahSiaga && !o.leaderSiaga" class="mt-1 text-[11.5px] font-bold text-amber-200">Tidak ada leader dalam roster shift ini.</p>
+        <ul v-if="o.siaga.length" class="mt-3 grid gap-2 sm:grid-cols-2">
+          <li v-for="s in o.siaga" :key="s.id" class="rounded-xl bg-white/10 border border-white/15 px-3 py-2">
+            <div class="text-[10.5px] uppercase tracking-wide text-white/70 font-bold">{{ s.posisi }}<template v-if="s.mitra"> · {{ s.mitra }}</template><template v-if="s.zona"> · {{ s.zona }}</template></div>
+            <div class="text-[13px] font-bold">{{ s.nama }}</div>
+            <a v-if="s.telepon" :href="'tel:' + s.telepon" class="inline-block py-0.5 text-[12px] font-bold text-amber-200 hover:underline">{{ s.telepon }}</a>
+          </li>
+        </ul>
+        <p v-else class="mt-2 text-[12.5px] text-white/85">Belum ada roster untuk shift ini.</p>
+        <p v-if="o.jumlahSiaga > o.siaga.length" class="mt-2 text-[11.5px] text-white/75">dan {{ o.jumlahSiaga - o.siaga.length }} orang lainnya.</p>
+      </section>
+
+      <section :class="kartu" class="space-y-4">
+        <h2 class="text-[13.5px] font-bold text-cam-ink">Organisasi ERT</h2>
+        <div>
+          <div class="flex items-baseline justify-between text-[12px]">
+            <span class="text-stone-500">Anggota siap penuh</span>
+            <Link :href="tautan.kompetensi" class="font-bold text-cam-lime-deep hover:underline">{{ o.kompetensi.siap }}/{{ totalKomp }}</Link>
+          </div>
+          <div class="mt-1.5 flex h-2.5 rounded-full overflow-hidden bg-stone-100" role="img"
+               :aria-label="`${o.kompetensi.siap} siap penuh, ${o.kompetensi.segera} segera habis, ${o.kompetensi.belum} belum siap`">
+            <div class="bg-emerald-500" :style="{ width: lebar(o.kompetensi.siap) }" />
+            <div class="bg-amber-400" :style="{ width: lebar(o.kompetensi.segera) }" />
+            <div class="bg-red-500" :style="{ width: lebar(o.kompetensi.belum) }" />
+          </div>
+          <div class="mt-1 text-[11px] text-stone-400">{{ o.kompetensi.segera }} segera habis · {{ o.kompetensi.belum }} belum siap</div>
+        </div>
+        <dl class="grid grid-cols-3 gap-3 text-center">
+          <div class="rounded-xl bg-stone-50 p-3">
+            <dt class="text-[10.5px] text-stone-400">Jabatan terisi</dt>
+            <dd class="stat stat-sm leading-none mt-1" :class="o.posisi.total && o.posisi.terisi === o.posisi.total ? 'text-emerald-600' : 'text-amber-600'">{{ o.posisi.terisi }}/{{ o.posisi.total }}</dd>
+          </div>
+          <div class="rounded-xl bg-stone-50 p-3">
+            <dt class="text-[10.5px] text-stone-400">Zona Pos FAR</dt>
+            <dd class="stat stat-sm leading-none mt-1 text-cam-ink">{{ o.zona }}</dd>
+          </div>
+          <div class="rounded-xl bg-stone-50 p-3">
+            <dt class="text-[10.5px] text-stone-400">Mitra aktif</dt>
+            <dd class="stat stat-sm leading-none mt-1 text-cam-ink">{{ o.mitra }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+
+    <div class="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
       <Link v-for="m in menu" :key="m.label" :href="m.href"
             class="block bg-white rounded-2xl shadow-card border border-stone-100 p-4 hover:border-cam-lime/40 transition">
         <div class="text-[13px] font-bold text-cam-ink">{{ m.label }}</div>

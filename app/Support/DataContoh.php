@@ -145,9 +145,15 @@ final class DataContoh
         /* Tanggap Darurat: temuan → latihan (merujuk skenario) → cek →
            anggota → regu → skenario (merujuk sarana titik kumpul dan
            dokumen Studio, karena itu sebelum Studio) → kontak → sarana. */
+        /* Organisasi ERT (Update 64): peserta → kompetensi → pelatihan →
+           roster → jarak → jabatan lebih dulu, karena semuanya merujuk
+           anggota, kontak, atau mitra; zona dan mitra paling akhir. */
+        \App\Models\Darurat\Peserta::class, \App\Models\Darurat\Kompetensi::class, \App\Models\Darurat\Pelatihan::class,
+        \App\Models\Darurat\Roster::class, \App\Models\Darurat\Jarak::class, \App\Models\Darurat\Posisi::class,
         \App\Models\Darurat\Temuan::class, \App\Models\Darurat\Latihan::class, \App\Models\Darurat\Cek::class,
         \App\Models\Darurat\Anggota::class, \App\Models\Darurat\Tim::class, \App\Models\Darurat\Skenario::class,
         \App\Models\Darurat\Kontak::class, \App\Models\Darurat\Sarana::class,
+        \App\Models\Darurat\Mitra::class, \App\Models\Darurat\Zona::class,
         /* Studio Dokumen: usulan dan bagian lebih dulu, lalu dokumennya. */
         \App\Models\Studio\Saran::class, \App\Models\Studio\Bagian::class, \App\Models\Studio\Dokumen::class,
         /* Scaffolding: tag → inspeksi → kajian → hitungan → unit. LCA: jejak,
