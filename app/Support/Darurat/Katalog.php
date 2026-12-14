@@ -357,6 +357,117 @@ final class Katalog
 
     public const HASIL_FIT_TEST = ['lulus' => 'Lulus', 'gagal' => 'Gagal'];
 
+    /* ═══════════ aktivasi darurat dan ECC (Update 65) ═══════════ */
+
+    public const STATUS_AKTIVASI = [
+        'aktif'      => 'Aktif',
+        'terkendali' => 'Terkendali',
+        'ditutup'    => 'Ditutup',
+    ];
+
+    public const KANAL = [
+        'radio'    => 'Radio',
+        'telepon'  => 'Telepon hotline',
+        'langsung' => 'Lapor langsung',
+        'aplikasi' => 'Aplikasi atau pesan',
+    ];
+
+    public const JENIS_LOG = [
+        'catatan'    => 'Catatan',
+        'komunikasi' => 'Komunikasi',
+        'tindakan'   => 'Tindakan',
+        'eskalasi'   => 'Eskalasi',
+        'pengerahan' => 'Pengerahan',
+        'korban'     => 'Korban',
+        'status'     => 'Status',
+    ];
+
+    public const JENIS_PENGERAHAN = [
+        'regu'   => 'Regu ERT',
+        'sarana' => 'Sarana atau unit',
+        'mitra'  => 'Kontraktor mitra',
+        'luar'   => 'Bantuan luar',
+    ];
+
+    /** Laporan cepat ETHANE: urutan yang disampaikan pelapor lewat radio atau telepon. */
+    public const ETHANE = [
+        ['kunci' => 'E', 'medan' => 'lokasi',        'judul' => 'Exact location',       'uraian' => 'Lokasi persis: area, kilometer jalan angkut, grid atau patok terdekat.'],
+        ['kunci' => 'T', 'medan' => 'kejadian',      'judul' => 'Type of event',        'uraian' => 'Jenis kejadian: tabrakan unit, jatuh dari ketinggian, sengatan listrik, kebakaran, kolaps.'],
+        ['kunci' => 'H', 'medan' => 'bahaya',        'judul' => 'Hazards',              'uraian' => 'Bahaya yang masih aktif: gas, kabel listrik, tumpahan BBM, potensi longsor.'],
+        ['kunci' => 'A', 'medan' => 'akses',         'judul' => 'Access',               'uraian' => 'Jalur masuk yang aman dan tercepat untuk ambulans, unit rescue, atau tandu.'],
+        ['kunci' => 'N', 'medan' => 'jumlah_korban', 'judul' => 'Number of casualties', 'uraian' => 'Jumlah korban, perkiraan triase P1 sampai P4, dan kesadarannya.'],
+        ['kunci' => 'E', 'medan' => 'kebutuhan',     'judul' => 'Emergency needs',      'uraian' => 'Yang harus dibawa segera: AED, oksigen, spinal board, APAR, alat hidrolik.'],
+    ];
+
+    /** Alur respon lima tahap, tanpa nama dan nomor: nama dan nomor diambil dari struktur dan kontak perusahaan. */
+    public const ALUR_RESPON = [
+        ['judul' => 'Saksi atau pelapor', 'sub' => 'Amankan diri dan lokasi', 'uraian' => 'Terapkan 3A: aman diri, aman lingkungan, aman korban. Hentikan sumber bahaya bila aman dilakukan, periksa kesadaran dan napas korban.'],
+        ['judul' => 'Panggilan darurat', 'sub' => 'Radio atau hotline ECC', 'uraian' => 'Laporkan ke ECC lewat kanal radio darurat atau hotline memakai format ETHANE.'],
+        ['judul' => 'Komando dan dispatch', 'sub' => 'Aktivasi ERC, ERT, ambulans', 'uraian' => 'ECC dan ERT Leader berkoordinasi dengan ERC mengerahkan regu rescue, first aider, fire fighter, dan ambulans Pos FAR terdekat.'],
+        ['judul' => 'Respon golden time', 'sub' => 'Triase dan stabilisasi', 'uraian' => 'Penyelamatan, kontrol perdarahan, RJP dan AED, imobilisasi, dan stabilisasi di lokasi atau Pos FAR.'],
+        ['judul' => 'Rujukan faskes', 'sub' => 'Evakuasi medis lanjutan', 'uraian' => 'Cedera ringan ke klinik rujukan, cedera berat ke rumah sakit rujukan atas persetujuan ERMC.'],
+    ];
+
+    /** Kategori triase. */
+    public const TRIASE = [
+        'P1' => ['label' => 'Mengancam nyawa', 'warna' => 'red',     'respon' => 'Tindakan penyelamatan nyawa segera, tanpa waktu tunggu.', 'contoh' => 'Henti jantung, perdarahan masif, sumbatan jalan napas, gangguan napas berat, syok.'],
+        'P2' => ['label' => 'Mendesak',        'warna' => 'orange',  'respon' => 'Penilaian dan penanganan segera, rujukan cepat ke rumah sakit.', 'contoh' => 'Trauma berat tanpa henti napas atau jantung, patah tulang terbuka, luka bakar luas.'],
+        'P3' => ['label' => 'Sedang',          'warna' => 'amber',   'respon' => 'Penilaian medis dan penanganan sesuai temuan, pantau perubahan.', 'contoh' => 'Cedera lokal stabil, patah tulang tertutup atau dislokasi stabil.'],
+        'P4' => ['label' => 'Ringan',          'warna' => 'emerald', 'respon' => 'P3K di Pos FAR, observasi, rujukan bila perlu.', 'contoh' => 'Lecet atau memar ringan tanpa tanda bahaya.'],
+    ];
+
+    public const KESADARAN = [
+        'A' => 'A · sadar penuh',
+        'V' => 'V · respons suara',
+        'P' => 'P · respons nyeri',
+        'U' => 'U · tidak respons',
+    ];
+
+    public const STATUS_KORBAN = [
+        'di_tkp'    => 'Di lokasi, belum ditangani',
+        'ditangani' => 'Ditangani di lokasi',
+        'dirujuk'   => 'Dalam perjalanan ke faskes',
+        'di_faskes' => 'Tiba di faskes',
+        'pulang'    => 'Selesai, tidak dirujuk',
+        'meninggal' => 'Meninggal',
+    ];
+
+    /**
+     * Matriks kondisi medis golden time. Panduan umum pertolongan pertama
+     * untuk dibaca cepat di lapangan; tindakan dilakukan sesuai kompetensi
+     * dan protokol medis perusahaan, dan tidak menggantikan arahan tenaga
+     * medis.
+     */
+    public const KONDISI_MEDIS = [
+        1  => ['nama' => 'Henti jantung', 'golden' => 'Segera; setiap menit tanpa RJP dan AED menurunkan peluang selamat', 'tindakan' => 'Mulai RJP dan pasang AED secepat mungkin', 'prioritas' => ['P1'], 'catatan' => 'Tidak ada waktu tunggu yang aman.'],
+        2  => ['nama' => 'Perdarahan masif', 'golden' => 'Segera, tanpa menunggu', 'tindakan' => 'Tekan langsung; tourniquet untuk perdarahan anggota gerak bila terlatih', 'prioritas' => ['P1'], 'catatan' => 'Kendalikan perdarahan sebelum pemeriksaan lain.'],
+        3  => ['nama' => 'Sumbatan jalan napas', 'golden' => 'Segera, tanpa menunggu', 'tindakan' => 'Buka dan pertahankan jalan napas, panggil bantuan medis', 'prioritas' => ['P1'], 'catatan' => 'Tindakan sesuai kompetensi.'],
+        4  => ['nama' => 'Pneumotoraks tensi', 'golden' => 'Segera; dapat memburuk dalam hitungan menit', 'tindakan' => 'Kenali sesak berat atau syok, evakuasi dan serah terima darurat', 'prioritas' => ['P1'], 'catatan' => 'Dekompresi hanya oleh tenaga medis berwenang.'],
+        5  => ['nama' => 'Tenggelam dengan gangguan napas', 'golden' => 'Segera; mulai resusitasi secepatnya', 'tindakan' => 'Angkat dari air dengan aman, dukung napas atau RJP', 'prioritas' => ['P1'], 'catatan' => 'Jangan membahayakan penolong.'],
+        6  => ['nama' => 'Syok akibat perdarahan', 'golden' => 'Segera, tanpa menunggu', 'tindakan' => 'Kendalikan sumber perdarahan, cegah hipotermia, evakuasi', 'prioritas' => ['P1'], 'catatan' => 'Jangan menunggu tekanan darah turun.'],
+        7  => ['nama' => 'Cedera kepala berat', 'golden' => 'Segera; nilai saat kontak pertama', 'tindakan' => 'Pantau kesadaran, jalan napas, dan napas; rujuk segera', 'prioritas' => ['P1'], 'catatan' => 'Cegah kekurangan oksigen; jangan menunda rujukan.'],
+        8  => ['nama' => 'Cedera tulang belakang', 'golden' => 'Segera; lindungi sejak kontak pertama', 'tindakan' => 'Batasi gerakan, pindahkan dengan alat dan teknik sesuai pelatihan', 'prioritas' => ['P1', 'P2'], 'catatan' => 'Pindahkan segera bila ada bahaya langsung.'],
+        9  => ['nama' => 'Trauma dada', 'golden' => 'Segera; nilai saat kontak pertama', 'tindakan' => 'Nilai napas, perdarahan, tanda syok; evakuasi', 'prioritas' => ['P1'], 'catatan' => 'Dapat menyebabkan gangguan napas atau perdarahan dalam.'],
+        10 => ['nama' => 'Perdarahan dalam rongga dada', 'golden' => 'Segera; tidak ada batas menit baku', 'tindakan' => 'Kenali sesak, pucat, lemah, syok; rujuk darurat', 'prioritas' => ['P1'], 'catatan' => 'Penanganan tuntas di fasilitas medis.'],
+        11 => ['nama' => 'Trauma perut', 'golden' => 'Segera; tidak ada batas menit baku', 'tindakan' => 'Curigai perdarahan dalam, jangan beri makan atau minum, evakuasi', 'prioritas' => ['P1', 'P2'], 'catatan' => 'Tanda luar bisa minim walau cedera berat.'],
+        12 => ['nama' => 'Patah tulang panggul', 'golden' => 'Segera; tidak ada batas menit baku', 'tindakan' => 'Minimalkan gerakan, pelvic binder bila terlatih, evakuasi', 'prioritas' => ['P1', 'P2'], 'catatan' => 'Risiko perdarahan dalam yang besar.'],
+        13 => ['nama' => 'Tertimpa atau terjepit (crush injury)', 'golden' => 'Segera; nilai saat korban ditemukan', 'tindakan' => 'Amankan lokasi, koordinasikan pelepasan, pantau syok; rujuk', 'prioritas' => ['P1', 'P2'], 'catatan' => 'Jangan melepas tanpa rencana dan koordinasi medis.'],
+        14 => ['nama' => 'Sindrom kompartemen', 'golden' => 'Darurat; periksa medis tanpa penundaan', 'tindakan' => 'Kenali nyeri tidak sebanding, tegang, baal; rujuk darurat', 'prioritas' => ['P1', 'P2'], 'catatan' => 'Penanganan tuntas dapat memerlukan pembedahan.'],
+        15 => ['nama' => 'Patah tulang terbuka', 'golden' => 'Segera; tidak ada batas menit baku', 'tindakan' => 'Kendalikan perdarahan, tutup luka steril, bidai, rujuk', 'prioritas' => ['P2', 'P1'], 'catatan' => 'Jangan mendorong tulang masuk atau meluruskan paksa.'],
+        16 => ['nama' => 'Patah tulang tertutup', 'golden' => 'Segera setelah ditemukan', 'tindakan' => 'Bidai pada posisi ditemukan, periksa sirkulasi sebelum dan sesudah', 'prioritas' => ['P2', 'P3'], 'catatan' => 'Naikkan prioritas bila ada gangguan saraf atau sirkulasi.'],
+        17 => ['nama' => 'Amputasi', 'golden' => 'Kendalikan perdarahan segera', 'tindakan' => 'Kendalikan perdarahan; bagian terputus dibungkus kasa lembap, dimasukkan kantong tertutup, didinginkan tidak langsung', 'prioritas' => ['P1'], 'catatan' => 'Jangan letakkan jaringan langsung di atas es atau di dalam air.'],
+        18 => ['nama' => 'Luka tusuk', 'golden' => 'Segera; tidak ada batas menit baku', 'tindakan' => 'Jangan cabut benda tertancap, stabilkan, kendalikan perdarahan sekitar, rujuk', 'prioritas' => ['P1', 'P2'], 'catatan' => 'Jangan menekan benda tertancap.'],
+        19 => ['nama' => 'Luka tembak', 'golden' => 'Segera; kendalikan perdarahan saat kontak pertama', 'tindakan' => 'Kendalikan perdarahan, nilai ABC, evakuasi darurat', 'prioritas' => ['P1'], 'catatan' => 'Cedera dalam mungkin tidak terlihat.'],
+        20 => ['nama' => 'Dislokasi sendi', 'golden' => 'Segera diperiksa; tidak ada batas menit baku', 'tindakan' => 'Bidai, periksa sirkulasi dan rasa, rujuk', 'prioritas' => ['P2', 'P3'], 'catatan' => 'Jangan mengembalikan sendi tanpa kewenangan.'],
+        21 => ['nama' => 'Cedera mata', 'golden' => 'Segera; lindungi lalu rujuk', 'tindakan' => 'Jangan menekan bola mata, lindungi tanpa tekanan, rujuk', 'prioritas' => ['P2'], 'catatan' => 'Benda tertancap tidak boleh dicabut.'],
+        22 => ['nama' => 'Kecelakaan kendaraan atau unit', 'golden' => 'Nilai segera setelah lokasi aman', 'tindakan' => 'Amankan lokasi, triase, C-ABCDE, panggil bantuan, evakuasi', 'prioritas' => [], 'catatan' => 'Benturan energi tinggi dianggap berisiko trauma berat.'],
+        23 => ['nama' => 'Jatuh dari ketinggian', 'golden' => 'Nilai segera setelah lokasi aman', 'tindakan' => 'C-ABCDE, batasi gerakan, nilai cedera kepala dan tulang belakang', 'prioritas' => [], 'catatan' => 'Korban yang masih sadar atau berjalan belum tentu aman.'],
+        24 => ['nama' => 'Cedera ledakan', 'golden' => 'Nilai segera', 'tindakan' => 'Nilai jalan napas, dada, pendengaran, luka tembus, cedera dalam; rujuk', 'prioritas' => ['P1', 'P2'], 'catatan' => 'Cedera dalam dapat tidak langsung tampak.'],
+    ];
+
+    /** Prinsip sebelum menolong. */
+    public const PRINSIP_3A = ['Aman diri', 'Aman lingkungan', 'Aman korban'];
+
     /** @return list<array{nilai:string,label:string}> */
     public static function opsi(array $daftar): array
     {

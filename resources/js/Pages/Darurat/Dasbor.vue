@@ -11,6 +11,9 @@
  * Update 64: panel organisasi ERT. Siapa yang siaga pada shift ini
  * beserta nomornya, jabatan struktur yang sudah terisi, dan anggota yang
  * siap penuh terhadap kompetensi wajib regunya.
+ *
+ * Update 65: keadaan darurat yang sedang berjalan tampil paling atas,
+ * di atas angka kesiapan, beserta ringkasan aktivasi tahun berjalan.
  */
 import { Head, Link } from '@inertiajs/vue3';
 
@@ -40,9 +43,14 @@ const props = defineProps<{
     kompetensi: { siap: number; segera: number; belum: number };
     zona: number; mitra: number;
   };
+  aktivasi: {
+    terbuka: Array<{ id: number; nomor: string; judul: string; tingkat: number; simulasi: boolean; labelStatus: string; lokasi: string; sejak: string; korban: number; url: string }>;
+    tahun: number; jumlah: number; responRata: string | null; triase: Record<string, number>;
+  };
   tautan: {
     skenario: string; tim: string; sarana: string; latihan: string; kontak: string; ert: string;
     struktur: string; roster: string; zona: string; kompetensi: string; peralatan: string;
+    aktivasi: string; medis: string;
   };
 }>();
 
@@ -56,6 +64,8 @@ const kpi = [
 ];
 
 const menu = [
+  { label: 'Aktivasi & ECC', ket: 'Laporan ETHANE, korban, log', href: props.tautan.aktivasi },
+  { label: 'Panduan Medis', ket: 'Triase P1–P4, golden time', href: props.tautan.medis },
   { label: 'Skenario', ket: 'Potensi darurat dan prosedurnya', href: props.tautan.skenario },
   { label: 'Tim Tanggap Darurat', ket: 'Regu, anggota, sertifikat', href: props.tautan.tim },
   { label: 'Sarana', ket: 'APAR, hydrant, P3K, titik kumpul', href: props.tautan.sarana },
@@ -67,6 +77,11 @@ const menu = [
   { label: 'Kompetensi ERT', ket: 'Sertifikat, pelatihan, MCU', href: props.tautan.kompetensi },
   { label: 'Peralatan Rescue', ket: 'SCBA, gas detector, AED', href: props.tautan.peralatan },
 ];
+
+const urutTriase = ['P1', 'P2', 'P3', 'P4'];
+const nadaTriase: Record<string, string> = {
+  P1: 'bg-red-600 text-white', P2: 'bg-orange-500 text-white', P3: 'bg-amber-400 text-amber-950', P4: 'bg-emerald-500 text-white',
+};
 
 const o = props.organisasi;
 const totalKomp = o.kompetensi.siap + o.kompetensi.segera + o.kompetensi.belum;
@@ -81,6 +96,20 @@ const chip = 'text-[9.5px] font-bold uppercase tracking-wide px-2 py-0.5 rounded
   <Head :title="judul" />
 
   <div class="space-y-5">
+    <section v-if="aktivasi.terbuka.length" class="rounded-2xl border border-red-100 bg-red-50 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <h3 class="text-[13.5px] font-bold text-red-700">Keadaan darurat berjalan</h3>
+        <Link :href="tautan.aktivasi" class="text-[12px] font-bold text-red-700 hover:underline py-1">Semua aktivasi</Link>
+      </div>
+      <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <Link v-for="t in aktivasi.terbuka" :key="t.id" :href="t.url" class="block rounded-xl bg-white border border-red-100 px-3.5 py-2.5 hover:shadow-card">
+          <div class="text-[11px] font-bold text-red-700">{{ t.nomor }} · {{ t.labelStatus }} · tingkat {{ t.tingkat }}<template v-if="t.simulasi"> · simulasi</template></div>
+          <div class="text-[13px] font-bold text-cam-ink">{{ t.judul }}</div>
+          <div class="text-[11.5px] text-stone-500">{{ t.lokasi }} · sejak {{ t.sejak }} · {{ t.korban }} korban</div>
+        </Link>
+      </div>
+    </section>
+
     <div class="grid gap-3 grid-cols-2 lg:grid-cols-4">
       <div v-for="k in kpi" :key="k.label" class="bg-white rounded-2xl shadow-card border border-stone-100 p-4">
         <div class="stat stat-sm leading-none" :style="{ color: warna(k.p) }">{{ k.nilai }}</div>
@@ -187,6 +216,29 @@ const chip = 'text-[9.5px] font-bold uppercase tracking-wide px-2 py-0.5 rounded
         </div>
       </section>
     </div>
+
+    <section :class="kartu">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <h2 class="text-[13.5px] font-bold text-cam-ink">Respon darurat {{ aktivasi.tahun }}</h2>
+        <Link :href="tautan.aktivasi" class="text-[12px] font-bold text-cam-lime-deep hover:underline">Aktivasi dan ECC</Link>
+      </div>
+      <div class="grid gap-3 grid-cols-2 lg:grid-cols-3">
+        <div>
+          <div class="text-[22px] font-extrabold text-cam-ink leading-none">{{ aktivasi.jumlah }}</div>
+          <div class="text-[11px] text-stone-400 mt-1">Aktivasi nyata</div>
+        </div>
+        <div>
+          <div class="text-[22px] font-extrabold text-cam-ink leading-none">{{ aktivasi.responRata ?? '—' }}</div>
+          <div class="text-[11px] text-stone-400 mt-1">Rata-rata waktu respon</div>
+        </div>
+        <div class="col-span-2 lg:col-span-1">
+          <div class="flex flex-wrap gap-1.5">
+            <span v-for="t in urutTriase" :key="t" :class="[chip, nadaTriase[t]]">{{ t }} · {{ aktivasi.triase[t] ?? 0 }}</span>
+          </div>
+          <div class="text-[11px] text-stone-400 mt-1">Korban per triase</div>
+        </div>
+      </div>
+    </section>
 
     <section :class="kartu">
       <h2 class="text-[13.5px] font-bold text-cam-ink mb-3">Tindak lanjut terbuka ({{ ringkas.tindakLanjut }})</h2>

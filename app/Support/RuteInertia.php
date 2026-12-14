@@ -194,6 +194,8 @@ final class RuteInertia
         'darurat.roster',
         'darurat.zona',
         'darurat.kompetensi',
+        'darurat.aktivasi',
+        'darurat.medis',
         'komite.index',
         'komite.cetak',
         'komite.anggota',

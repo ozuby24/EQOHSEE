@@ -1071,6 +1071,10 @@ final class Menu
           ['Dasbor Kesiapan',      'darurat.index',    'darurat'],
           ['Program Latihan',      'darurat.latihan',  'darurat/latihan*'],
         ],
+        'Respon' => [
+          ['Aktivasi & ECC',       'darurat.aktivasi', 'darurat/aktivasi*'],
+          ['Panduan Medis',        'darurat.medis',    'darurat/medis*'],
+        ],
         'Kesiapan' => [
           ['Skenario',             'darurat.skenario', 'darurat/skenario*'],
           ['Tim Tanggap Darurat',  'darurat.tim',      'darurat/tim*'],

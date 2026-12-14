@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use App\Models\Darurat\{Anggota, Cek, Jarak, Kompetensi, Kontak, Latihan, Mitra, Pelatihan, Peserta, Posisi, Roster, Sarana, Skenario, Temuan, Tim, Zona};
+use App\Models\Darurat\{Aktivasi, Anggota, Cek, Jarak, Korban, LogEcc, Pengerahan, Kompetensi, Kontak, Latihan, Mitra, Pelatihan, Peserta, Posisi, Roster, Sarana, Skenario, Temuan, Tim, Zona};
 use App\Models\TindakLanjut;
 use App\Support\Darurat\Katalog;
 
@@ -23,6 +23,11 @@ use App\Support\Darurat\Katalog;
  * jarak ke dua faskes, roster dua minggu, peralatan rescue (satu gas
  * detector yang kalibrasinya lewat), dan kompetensi anggota yang sengaja
  * beragam: siap penuh, segera habis, dan belum siap.
+ *
+ * Update 65 menambah satu aktivasi nyata yang sudah ditutup (unit
+ * terguling di jalan angkut, dua korban P2 dan P4, ambulans dan regu
+ * rescue dikerahkan, satu korban dirujuk ke rumah sakit) dan satu
+ * simulasi yang masih berjalan, supaya layar ECC dan dasbor punya isi.
  *
  * Semua nama, nomor, dan perusahaan di sini rekaan.
  */
@@ -196,6 +201,7 @@ trait ContohDarurat
         }
 
         $n += $this->daruratJarak();
+        $n += $this->daruratAktivasi($kini, $u1, $sarana);
 
         return $n;
     }
@@ -355,6 +361,99 @@ trait ContohDarurat
             $this->baru(Jarak::class, ['zona_id' => $z->id, 'kontak_id' => $klinik->id, 'jarak_km' => $jarakKlinik[$i] ?? 50]);
             $n++;
         }
+
+        return $n;
+    }
+    /** Aktivasi darurat contoh (Update 65): satu nyata ditutup, satu simulasi berjalan. */
+    private function daruratAktivasi(\Illuminate\Support\Carbon $kini, ?int $u1, array $sarana): int
+    {
+        $cid = $this->c->id;
+        $zona = Zona::withoutGlobalScopes()->where('company_id', $cid)->where('kode', 'Z2')->first();
+        $rs = Kontak::withoutGlobalScopes()->where('company_id', $cid)->where('jenis', 'rumah_sakit')->first();
+        $regu = Tim::withoutGlobalScopes()->where('company_id', $cid)->where('peran', 'rescue')->first();
+        $n = 0;
+
+        $lapor = $kini->copy()->subDays(18)->setTime(14, 12);
+        $a = $this->baru(Aktivasi::class, [
+            'nomor' => 'ERA/'.$lapor->year.'/001', 'simulasi' => false, 'judul' => 'Dump truck terguling di tikungan jalan angkut',
+            'jenis' => 'kecelakaan_unit', 'tingkat' => 2, 'status' => Aktivasi::DITUTUP,
+            'lokasi' => 'Jalan angkut, tikungan dekat patok rekaan 27', 'km' => 27.5, 'zona_id' => $zona?->id,
+            'kejadian' => 'Dump truck terguling ke sisi kiri, operator terjepit di kabin', 'bahaya' => 'Tumpahan solar dari tangki, unit belum stabil',
+            'akses' => 'Masuk dari arah KM 22, jalur kanan aman', 'jumlah_korban' => 2, 'kebutuhan' => 'Ambulans, alat hidrolik, spinal board, APAR',
+            'pelapor' => 'Pengawas Rekaan Satu', 'kanal' => 'radio', 'komandan' => 'Leader ERT Rekaan',
+            'waktu_lapor' => $lapor, 'waktu_dispatch' => $lapor->copy()->addMinutes(2), 'waktu_tiba' => $lapor->copy()->addMinutes(11),
+            'waktu_terkendali' => $lapor->copy()->addMinutes(48), 'waktu_ditutup' => $lapor->copy()->addMinutes(150),
+            'ringkasan' => 'Operator dievakuasi dengan alat hidrolik dan spinal board, dirujuk ke rumah sakit. Pengemudi unit pengawal luka ringan, ditangani di Pos FAR. Tumpahan solar diserap spill kit.',
+            'pelajaran' => 'Alat hidrolik tiba 8 menit setelah regu karena disimpan di pos lain. Usulkan satu set di Pos FAR KM 22.',
+            'user_id' => $u1,
+        ]);
+        $n++;
+
+        foreach ([
+            [$regu ? 'regu' : 'luar', $regu?->id, null, $regu?->nama ?? 'Regu rescue', 2, 11, 140],
+            ['sarana', null, $sarana['AMB-001']->id ?? null, 'AMB-001 · Ambulans site', 2, 13, 120],
+            ['sarana', null, $sarana['FT-001']->id ?? null, 'FT-001 · Fire truck 5.000 L', 4, 15, 95],
+        ] as [$jenis, $tim, $sid, $nama, $kirim, $tiba, $kembali]) {
+            $this->baru(Pengerahan::class, [
+                'aktivasi_id' => $a->id, 'jenis' => $jenis, 'tim_id' => $tim, 'sarana_id' => $sid, 'nama' => $nama,
+                'dikirim' => $lapor->copy()->addMinutes($kirim), 'tiba' => $lapor->copy()->addMinutes($tiba), 'kembali' => $lapor->copy()->addMinutes($kembali),
+            ]);
+            $n++;
+        }
+
+        $this->baru(Korban::class, [
+            'aktivasi_id' => $a->id, 'nama' => 'Operator Rekaan Dua', 'perusahaan' => 'Kontraktor Rekaan', 'jabatan' => 'Operator dump truck',
+            'triase' => 'P2', 'kesadaran' => 'V', 'kondisi' => [8, 13, 22], 'keluhan' => 'Nyeri punggung, kaki kiri terjepit',
+            'tindakan' => 'Imobilisasi spinal board, oksigen, pembebasan dengan alat hidrolik', 'status' => 'di_faskes', 'kontak_id' => $rs?->id,
+            'ditemukan' => $lapor->copy()->addMinutes(11), 'ditangani' => $lapor->copy()->addMinutes(12),
+            'berangkat' => $lapor->copy()->addMinutes(41), 'tiba_faskes' => $lapor->copy()->addMinutes(78),
+        ]);
+        $this->baru(Korban::class, [
+            'aktivasi_id' => $a->id, 'nama' => 'Pengemudi Rekaan Tiga', 'perusahaan' => 'Kontraktor Rekaan', 'jabatan' => 'Pengemudi LV',
+            'triase' => 'P4', 'kesadaran' => 'A', 'kondisi' => [], 'keluhan' => 'Lecet di lengan kanan',
+            'tindakan' => 'Pembersihan dan pembalutan luka', 'status' => 'pulang', 'kontak_id' => null,
+            'ditemukan' => $lapor->copy()->addMinutes(11), 'ditangani' => $lapor->copy()->addMinutes(20),
+        ]);
+        $n += 2;
+
+        foreach ([
+            [0, 'status', 'Aktivasi dibuka. Tingkat 2 · mengerahkan tim site. Laporan dari Pengawas Rekaan Satu lewat Radio.', true],
+            [2, 'pengerahan', 'Dikerahkan: regu rescue dan ambulans site.', true],
+            [4, 'pengerahan', 'Dikerahkan: FT-001 untuk antisipasi tumpahan solar.', true],
+            [11, 'pengerahan', 'Regu rescue tiba di lokasi.', true],
+            [12, 'korban', 'Operator Rekaan Dua mulai ditangani, triase P2.', true],
+            [19, 'tindakan', 'Alat hidrolik diminta dari pos lain.', false],
+            [36, 'tindakan', 'Korban terbebas dari kabin, dipasang spinal board.', false],
+            [41, 'korban', 'Operator Rekaan Dua: status dalam perjalanan ke faskes, rujukan ke '.($rs?->nama ?? 'rumah sakit').'.', true],
+            [48, 'status', 'Keadaan darurat dinyatakan terkendali.', true],
+            [78, 'korban', 'Operator Rekaan Dua tiba di faskes.', true],
+            [150, 'status', 'Aktivasi ditutup.', true],
+        ] as [$menit, $jenis, $isi, $oto]) {
+            $this->baru(LogEcc::class, [
+                'aktivasi_id' => $a->id, 'waktu' => $lapor->copy()->addMinutes($menit), 'jenis' => $jenis, 'isi' => $isi,
+                'oleh' => 'Petugas ECC Rekaan', 'otomatis' => $oto, 'user_id' => $u1,
+            ]);
+            $n++;
+        }
+
+        /* Simulasi berjalan: menyalakan panel "keadaan darurat berjalan". */
+        $mulai = $kini->copy()->subMinutes(25);
+        $sim = $this->baru(Aktivasi::class, [
+            'nomor' => 'SIM/'.$mulai->year.'/001', 'simulasi' => true, 'judul' => 'Simulasi kebakaran fuel station',
+            'jenis' => 'kebakaran', 'tingkat' => 2, 'status' => Aktivasi::AKTIF, 'lokasi' => 'Fuel station', 'km' => 3.0,
+            'zona_id' => Zona::withoutGlobalScopes()->where('company_id', $cid)->where('kode', 'Z1')->value('id'),
+            'kejadian' => 'Api di nozzle dispenser 2', 'bahaya' => 'Uap BBM, tangki timbun di dekatnya', 'akses' => 'Gerbang utara',
+            'jumlah_korban' => 1, 'kebutuhan' => 'Fire truck, APAR, AED', 'pelapor' => 'Operator fuel rekaan', 'kanal' => 'telepon',
+            'waktu_lapor' => $mulai, 'waktu_dispatch' => $mulai->copy()->addMinutes(1), 'user_id' => $u1,
+        ]);
+        $this->baru(Korban::class, [
+            'aktivasi_id' => $sim->id, 'nama' => 'Peran korban simulasi', 'triase' => 'P1', 'kesadaran' => 'U', 'kondisi' => [1],
+            'status' => 'di_tkp', 'ditemukan' => $mulai->copy()->addMinutes(6),
+        ]);
+        $this->baru(LogEcc::class, [
+            'aktivasi_id' => $sim->id, 'waktu' => $mulai, 'jenis' => 'status', 'isi' => 'Aktivasi simulasi dibuka.', 'otomatis' => true, 'user_id' => $u1,
+        ]);
+        $n += 3;
 
         return $n;
     }
