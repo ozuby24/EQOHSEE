@@ -122,4 +122,19 @@ class WebhookMidtransTest extends TestCase
         Http::assertSent(fn ($r) => $r['transaction_details']['gross_amount'] === (int) $p->total);
         $this->assertNotNull($p->refresh()->ref_gerbang);
     }
+
+    /** Update 60: alamat webhook yang dibuka di peramban tidak lagi 405. */
+    public function test_alamat_webhook_dibuka_di_peramban_menjawab_aktif(): void
+    {
+        $this->get('/bayar/webhook/midtrans')
+            ->assertOk()
+            ->assertSee('Webhook Midtrans EQOHSEE aktif.')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+        $this->get('/bayar/webhook/xendit')->assertOk()->assertSee('Webhook Xendit EQOHSEE aktif.');
+        $this->get('/bayar/webhook/simulasi')->assertNotFound();
+        $this->get('/bayar/webhook/asing')->assertNotFound();
+
+        $this->assertDatabaseCount('beli_webhook', 0);
+    }
 }
