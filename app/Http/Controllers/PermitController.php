@@ -386,6 +386,8 @@ class PermitController extends Controller
             'daftarAmbang' => IzinAmbang::orderBy('parameter')->get()
                 ->map(fn (IzinAmbang $a) => $a->toView())->values(),
 
+            'grafik' => $mode === 'dashboard' ? $this->grafik($d['izin']) : null,
+
             'tindak' => $tindak->map(fn (TindakLanjut $t) => $t->toView())->values(),
             'kodeDitangani' => $tindak->filter(fn (TindakLanjut $t) => $t->terbuka())
                 ->pluck('kode_pemicu')->filter()->unique()->values(),
@@ -414,6 +416,7 @@ class PermitController extends Controller
                 'isolasi'   => route('izin.isolasi'),
                 'penerbit'  => route('izin.penerbit'),
                 'audit'     => route('izin.audit'),
+                'papan'     => route('izin.papan'),
                 'detail'    => route('izin.detail', ['izin' => '__ID__']),
 
                 'izinSimpan'    => route('izin.simpan'),
@@ -436,6 +439,45 @@ class PermitController extends Controller
                 'tindakUbah'   => route('izin.tindak.ubah', ['tindak' => '__ID__']),
             ],
         ]);
+    }
+
+    /**
+     * Bahan grafik dasbor (Update 69): izin per jenis pada rentang, tren
+     * dua belas bulan, penghentian per alasan, dan skor audit.
+     */
+    private function grafik($izin): array
+    {
+        $kini = now();
+        $awal = $kini->copy()->subMonths(11)->startOfMonth();
+
+        $tahun = IzinKerja::query()->where('mulai', '>=', $awal)->get(['id', 'mulai', 'status', 'ditutup_pada']);
+        $tren = [];
+        for ($b = $awal->copy(); $b->lte($kini); $b->addMonth()) {
+            $bulan = $tahun->filter(fn (IzinKerja $i) => $i->mulai?->format('Y-m') === $b->format('Y-m'));
+            $tren[] = [
+                'bulan' => $b->translatedFormat('M'),
+                'terbit' => $bulan->where('status', \App\Support\Alur::DISETUJUI)->count(),
+                'lain' => $bulan->where('status', '!=', \App\Support\Alur::DISETUJUI)->count(),
+            ];
+        }
+
+        $jeda = \App\Models\IzinJeda::query()->where('mulai', '>=', $awal)->get(['alasan']);
+        $audit = \App\Models\IzinAudit::query()->where('waktu', '>=', $kini->copy()->subDays(90))->get(['skor', 'hentikan']);
+
+        return [
+            'perJenis' => collect(Izin::JENIS)->map(fn ($j) => ['jenis' => $j, 'n' => $izin->where('jenis', $j)->count()])
+                ->filter(fn ($x) => $x['n'] > 0)->values(),
+            'tren' => $tren,
+            'jedaPerAlasan' => collect(Izin::ALASAN_JEDA)->map(fn ($label, $k) => ['label' => $label, 'n' => $jeda->where('alasan', $k)->count()])
+                ->filter(fn ($x) => $x['n'] > 0)->values(),
+            'audit' => [
+                'jumlah' => $audit->count(),
+                'rata' => $audit->isEmpty() ? null : (int) round($audit->avg('skor')),
+                'ambang' => Izin::AMBANG_AUDIT,
+            ],
+            'gembokTerpasang' => \App\Models\IzinIsolasi::query()->whereNotNull('dipasang_pada')->whereNull('dilepas_pada')->count(),
+            'orangDiDalam' => \App\Models\IzinPekerja::query()->whereNull('keluar_pada')->count(),
+        ];
     }
 
     /** @return array<string,array<string,mixed>> */

@@ -42,7 +42,7 @@ use App\Http\Controllers\{
 };
 use App\Http\Controllers\{CourseContentController, DocumentController, EvaluasiTemuanController, HazardController,
     HazardExportController, InspectionController, InspectionTemplateController,
-    BlastingController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
+    BlastingController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, PermitPapanController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
     TpkkpController, TpkkpLanjutController};
 use App\Http\Controllers\{BantuanController, BerkasController, ChatController, TemuanController};
 use App\Http\Controllers\Admin\{AiController, CompanyController, KeamananController, PemilikController, PengingatController, SystemController, UserController};
@@ -82,6 +82,12 @@ Route::get('scafftag/{token}', \App\Http\Controllers\Perancah\VerifikasiControll
    ruang kendali: tanpa login, token acak, dibatasi 60 per menit. */
 Route::get('siaga/{token}', \App\Http\Controllers\Darurat\SiagaController::class)
     ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('darurat.siaga');
+/* Izin Kerja (Update 69): cek izin dari QR di lembar izin, dan papan
+   izin aktif untuk layar ruang kendali. Tanpa login, token acak. */
+Route::get('cek-izin/{token}', [\App\Http\Controllers\PermitPapanController::class, 'cek'])
+    ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('izin-publik.cek');
+Route::get('papan-izin/{token}', [\App\Http\Controllers\PermitPapanController::class, 'papanPublik'])
+    ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('izin-publik.papan');
 Route::get('verifikasi-lingkungan/{kode}', [\App\Http\Controllers\SertifikatLingkunganController::class, 'verifikasi'])
     ->middleware('throttle:30,1')->name('audit-lingkungan.verifikasi');
 
@@ -2228,6 +2234,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('perpanjangan/{perpanjangan}/tinjau', [PermitLanjutController::class, 'tinjauPerpanjangan'])->name('perpanjangan.tinjau');
         Route::post('{izin}/serah-terima', [PermitLanjutController::class, 'serahTerima'])->name('serah-terima');
         Route::post('{izin}/audit',      [PermitLanjutController::class, 'simpanAudit'])->name('audit.simpan');
+
+        /* Update 69 — lembar izin ber-QR dan papan izin aktif. */
+        Route::get('{izin}/lembar', [PermitPapanController::class, 'lembar'])->whereNumber('izin')->name('lembar');
+        Route::get('papan',          [PermitPapanController::class, 'papan'])->name('papan');
+        Route::post('papan',         [PermitPapanController::class, 'simpanPapan'])->name('papan.simpan');
+        Route::put('papan/{papan}',  [PermitPapanController::class, 'ubahPapan'])->whereNumber('papan')->name('papan.ubah');
+        Route::delete('papan/{papan}', [PermitPapanController::class, 'hapusPapan'])->whereNumber('papan')->name('papan.hapus');
     });
 
     /* ============ Pemantauan Kestabilan Lereng ============

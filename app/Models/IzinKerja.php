@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * Satu izin kerja aman.
@@ -80,6 +81,14 @@ class IzinKerja extends Model
         ]);
     }
 
+    /** Token acak untuk alamat cek QR di lembar izin (Update 69). */
+    protected static function booted(): void
+    {
+        static::creating(function (IzinKerja $i) {
+            $i->token ??= Str::lower(Str::random(32));
+        });
+    }
+
     public function company(): BelongsTo  { return $this->belongsTo(Company::class); }
     public function user(): BelongsTo     { return $this->belongsTo(User::class); }
     public function penutup(): BelongsTo  { return $this->belongsTo(User::class, 'ditutup_oleh'); }
@@ -116,6 +125,30 @@ class IzinKerja extends Model
             && !$this->sudahDitutup()
             && !$this->ditangguhkan()
             && $this->keadaanWaktu($sekarang)['kelas'] === 'berlaku';
+    }
+
+    /**
+     * Jawaban untuk orang yang memindai QR di lembar izin (Update 69):
+     * boleh bekerja sekarang atau tidak, dan kenapa.
+     *
+     * @return array{berlaku:bool,kode:string,label:string,alasan:string}
+     */
+    public function keadaanCek(?Carbon $sekarang = null): array
+    {
+        $sekarang ??= now();
+        $w = $this->keadaanWaktu($sekarang)['kelas'];
+
+        $hasil = match (true) {
+            $this->sudahDitutup() => ['ditutup', 'IZIN SUDAH DITUTUP', 'Pekerjaan di bawah izin ini sudah selesai dan ditutup.'],
+            !$this->sudahDisetujui() => ['belum-terbit', 'IZIN BELUM DITERBITKAN', 'Pekerjaan belum boleh dimulai.'],
+            $this->ditangguhkan() => ['dihentikan', 'PEKERJAAN DIHENTIKAN', 'Izin sedang dihentikan. Tunggu keputusan penerbit.'],
+            $w === 'belum-mulai' => ['belum-mulai', 'IZIN BELUM BERLAKU', 'Masa berlaku izin belum dimulai.'],
+            $w === 'lewat' => ['lewat', 'IZIN LEWAT WAKTU', 'Masa berlaku izin sudah habis. Hentikan pekerjaan dan hubungi pengawas.'],
+            $this->perluUjiGas() && !$this->ujiMasihSegar($sekarang) => ['gas-basi', 'UJI GAS PERLU DIULANG', 'Uji gas terakhir melewati batas umurnya. Ukur ulang sebelum masuk.'],
+            default => ['berlaku', 'IZIN BERLAKU', 'Pekerjaan boleh berjalan sesuai izin.'],
+        };
+
+        return ['berlaku' => $hasil[0] === 'berlaku', 'kode' => $hasil[0], 'label' => $hasil[1], 'alasan' => $hasil[2]];
     }
 
     /** Penangguhan yang sedang berjalan, bila ada (Update 68). */

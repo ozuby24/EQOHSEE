@@ -25,6 +25,8 @@ const angka = (v: unknown, d = 0) => new Intl.NumberFormat('id-ID', { maximumFra
 const label = (v: string) => String(v || '').replaceAll('-', ' ').replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 const tautan = computed(() => props.tautan || {});
+const grafik = computed<any>(() => props.grafik || null);
+const puncak = (xs: Array<Record<string, number>>, ...k: string[]) => Math.max(1, ...xs.map((x) => k.reduce((a, n) => a + Number(x[n] || 0), 0)));
 const untuk = (pola: string | undefined, id: number | string) => String(pola || '').replace('__ID__', String(id));
 const sibuk = reactive<Record<number, boolean>>({});
 const dipilih = reactive<{ id: number | null }>({ id: null });
@@ -158,7 +160,7 @@ const warnaWaktu: Record<string, string> = {
     </section>
 
     <nav class="flex flex-wrap gap-2">
-      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['daftar','Daftar Izin',tautan.daftar],['isolasi','Register Isolasi',tautan.isolasi],['audit','Audit Lapangan',tautan.audit],['penerbit','Penerbit',tautan.penerbit],['syarat','Daftar Periksa',tautan.syarat],['ambang','Ambang Gas',tautan.ambang]]"
+      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['daftar','Daftar Izin',tautan.daftar],['isolasi','Register Isolasi',tautan.isolasi],['audit','Audit Lapangan',tautan.audit],['papan','Papan QR',tautan.papan],['penerbit','Penerbit',tautan.penerbit],['syarat','Daftar Periksa',tautan.syarat],['ambang','Ambang Gas',tautan.ambang]]"
             :key="i[0]" :href="i[2] as string" class="rounded-full px-4 py-2 text-[11px] font-bold"
             :class="props.mode === i[0] ? 'bg-cam-ink text-white' : 'bg-white text-stone-500 border border-stone-200'">{{ i[1] }}</Link>
       <a :href="tautan.cetak" class="ml-auto rounded-full px-4 py-2 text-[11px] font-bold bg-white text-cam-orange border border-cam-orange/40">Cetak laporan</a>
@@ -223,6 +225,62 @@ const warnaWaktu: Record<string, string> = {
           </div>
         </div>
         <p v-if="!berlaku.length" class="text-[12px] text-stone-400">Tidak ada izin yang sedang berlaku pada rentang ini.</p>
+      </section>
+
+      <section v-if="grafik" class="grid gap-5 lg:grid-cols-3">
+        <article class="rounded-2xl bg-white border border-stone-100 shadow-card p-5 lg:col-span-2">
+          <h2 class="text-[13px] font-bold text-cam-ink">Izin per bulan, 12 bulan</h2>
+          <p class="text-[11px] text-stone-400">Menurut tanggal mulai. Hijau: diterbitkan; abu: draf, diajukan, atau ditolak.</p>
+          <div class="mt-4 flex items-end gap-2 h-40" role="img" :aria-label="`Tren izin 12 bulan`">
+            <div v-for="b in grafik.tren" :key="b.bulan" class="flex-1 flex flex-col items-center justify-end h-full">
+              <span class="text-[10px] text-stone-500">{{ b.terbit + b.lain || '' }}</span>
+              <div class="w-full flex flex-col justify-end rounded-t overflow-hidden" :style="{ height: `${((b.terbit + b.lain) / puncak(grafik.tren, 'terbit', 'lain')) * 100}%` }"
+                   :title="`${b.bulan}: ${b.terbit} terbit, ${b.lain} lainnya`">
+                <div class="bg-stone-200" :style="{ flexGrow: b.lain }" />
+                <div class="bg-emerald-500" :style="{ flexGrow: b.terbit }" />
+              </div>
+              <span class="mt-1 text-[10px] text-stone-400">{{ b.bulan }}</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="rounded-2xl bg-white border border-stone-100 shadow-card p-5 space-y-3">
+          <h2 class="text-[13px] font-bold text-cam-ink">Keadaan lapangan saat ini</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-stone-50 px-3 py-2"><p class="text-[22px] font-extrabold text-cam-ink">{{ grafik.orangDiDalam }}</p><p class="text-[11px] text-stone-500">orang di area izin</p></div>
+            <div class="rounded-xl bg-stone-50 px-3 py-2"><p class="text-[22px] font-extrabold text-cam-ink">{{ grafik.gembokTerpasang }}</p><p class="text-[11px] text-stone-500">gembok LOTO terpasang</p></div>
+          </div>
+          <div class="rounded-xl px-3 py-2" :class="grafik.audit.rata === null ? 'bg-stone-50' : grafik.audit.rata >= grafik.audit.ambang ? 'bg-emerald-50' : 'bg-red-50'">
+            <p class="text-[11px] text-stone-500">Rata-rata skor audit lapangan, 90 hari</p>
+            <p class="text-[22px] font-extrabold" :class="grafik.audit.rata === null ? 'text-stone-400' : grafik.audit.rata >= grafik.audit.ambang ? 'text-emerald-700' : 'text-red-600'">
+              {{ grafik.audit.rata === null ? '—' : `${grafik.audit.rata}%` }}
+            </p>
+            <p class="text-[11px] text-stone-500">{{ grafik.audit.jumlah }} audit · ambang {{ grafik.audit.ambang }}%</p>
+          </div>
+        </article>
+
+        <article class="rounded-2xl bg-white border border-stone-100 shadow-card p-5">
+          <h2 class="text-[13px] font-bold text-cam-ink">Izin per jenis</h2>
+          <ul class="mt-3 space-y-2">
+            <li v-for="j in grafik.perJenis" :key="j.jenis" class="text-[11.5px]">
+              <div class="flex justify-between"><span>{{ label(j.jenis) }}</span><b>{{ j.n }}</b></div>
+              <div class="mt-0.5 h-2 rounded bg-stone-100"><div class="h-2 rounded bg-cam-orange" :style="{ width: `${(j.n / puncak(grafik.perJenis, 'n')) * 100}%` }" /></div>
+            </li>
+            <li v-if="!grafik.perJenis.length" class="text-[11.5px] text-stone-400">Belum ada izin pada rentang ini.</li>
+          </ul>
+        </article>
+
+        <article class="rounded-2xl bg-white border border-stone-100 shadow-card p-5 lg:col-span-2">
+          <h2 class="text-[13px] font-bold text-cam-ink">Penghentian pekerjaan per alasan, 12 bulan</h2>
+          <p class="text-[11px] text-stone-400">Setiap penghentian adalah orang yang memakai haknya untuk berhenti. Angka yang tinggi pada satu alasan menunjukkan pola, bukan kesalahan.</p>
+          <ul class="mt-3 space-y-2">
+            <li v-for="j in grafik.jedaPerAlasan" :key="j.label" class="text-[11.5px]">
+              <div class="flex justify-between"><span>{{ j.label }}</span><b>{{ j.n }}</b></div>
+              <div class="mt-0.5 h-2 rounded bg-stone-100"><div class="h-2 rounded bg-amber-500" :style="{ width: `${(j.n / puncak(grafik.jedaPerAlasan, 'n')) * 100}%` }" /></div>
+            </li>
+            <li v-if="!grafik.jedaPerAlasan.length" class="text-[11.5px] text-stone-400">Belum ada penghentian.</li>
+          </ul>
+        </article>
       </section>
     </template>
 

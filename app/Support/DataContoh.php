@@ -49,7 +49,7 @@ use App\Models\{AngkutAlat, AngkutMuatan, AngkutRegu, BiayaAkun, BiayaAnggaran, 
                 Company, Document, DocumentIso, DocumentRevision, EnergyEquipment,
                 EnergyFuelLog, GeoBacaan, GeoInstrumen, GeoLereng, GudangBarang, GudangLokasi,
                 GudangMutasi, HazardReport, Inspection, InspectionInspector, InspectionItem,
-                IzinAmbang, IzinAudit, IzinGas, IzinIsolasi, IzinJeda, IzinKerja, IzinPekerja, IzinPeriksa,
+                IzinAmbang, IzinAudit, IzinGas, IzinIsolasi, IzinJeda, IzinKerja, IzinPapan, IzinPekerja, IzinPeriksa,
                 IzinPerpanjangan, IzinSerahTerima, IzinSyarat,
                 KoAction, KoInspection, KoObject, KoReview, KoSafeguard,
                 KoUjiKelayakan, KoUnitMaster,
@@ -207,7 +207,7 @@ final class DataContoh
         AngkutMuatan::class, AngkutRegu::class, AngkutAlat::class,
         BiayaRealisasi::class, BiayaAnggaran::class, BiayaAkun::class,
         IzinGas::class, IzinPeriksa::class, IzinIsolasi::class, IzinPekerja::class,
-        IzinJeda::class, IzinPerpanjangan::class, IzinSerahTerima::class, IzinAudit::class, IzinKerja::class,
+        IzinJeda::class, IzinPerpanjangan::class, IzinSerahTerima::class, IzinAudit::class, IzinPapan::class, IzinKerja::class,
         IzinAmbang::class, IzinSyarat::class,
         LedakUkur::class, LedakHasil::class, LedakRencana::class, LedakTitik::class,
         GeoBacaan::class, GeoInstrumen::class, GeoLereng::class,
@@ -4939,6 +4939,10 @@ final class DataContoh
             $t->forceFill(['dipasang_oleh' => 'Mekanik C', 'dipasang_pada' => $lama->mulai])->saveQuietly();
             $n++;
         }
+
+        // Update 69: satu papan izin aktif untuk layar ruang kendali.
+        $this->baru(IzinPapan::class, ['nama' => 'Ruang kendali tambang (contoh)', 'lokasi' => null, 'aktif' => true]);
+        $n++;
 
         return $n;
     }

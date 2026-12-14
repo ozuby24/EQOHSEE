@@ -201,7 +201,11 @@ const warnaStatus: Record<string, string> = {
   <div class="space-y-5">
     <section class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <Link :href="tautan.daftar" class="text-[11.5px] font-bold text-cam-orange-dark hover:underline">← Daftar izin</Link>
+        <span class="flex flex-wrap gap-4">
+          <Link :href="tautan.daftar" class="text-[11.5px] font-bold text-cam-orange-dark hover:underline">← Daftar izin</Link>
+          <a :href="tautan.lembar" target="_blank" rel="noopener" class="text-[11.5px] font-bold text-cam-orange-dark hover:underline">Cetak lembar izin (QR)</a>
+          <a v-if="tautan.cek" :href="tautan.cek" target="_blank" rel="noopener" class="text-[11.5px] font-bold text-stone-500 hover:underline">Halaman cek publik</a>
+        </span>
         <h1 class="mt-1 text-[20px] font-extrabold text-cam-ink">{{ i.nomor }} · {{ label(i.jenis) }}</h1>
         <p class="text-[12px] text-stone-500">{{ i.lokasi }} · {{ i.mulai }} sampai {{ i.selesai }}</p>
         <p class="mt-1 text-[12.5px] text-stone-700 max-w-2xl">{{ i.uraian }}</p>
