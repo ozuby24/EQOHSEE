@@ -1013,8 +1013,10 @@ final class Menu
         'Pengawasan' => [
           ['Dashboard Izin', 'izin.index',  'izin-kerja'],
           ['Daftar Izin',    'izin.daftar', 'izin-kerja/daftar*'],
+          ['Register Isolasi (LOTO)', 'izin.isolasi', 'izin-kerja/isolasi*'],
         ],
         'Acuan & Data' => [
+          ['Penerbit Berwenang', 'izin.penerbit', 'izin-kerja/penerbit*'],
           ['Daftar Periksa', 'izin.syarat', 'izin-kerja/syarat*'],
           ['Ambang Gas',     'izin.ambang', 'izin-kerja/ambang-gas*'],
           ['Laporan Izin',   'izin.cetak',  'izin-kerja/cetak'],

@@ -1,3 +1,20 @@
+# Update 67: Izin Kerja tahap A, isolasi energi (LOTO), pekerja di bawah izin, dan penerbit berwenang
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_15_100001_izin_kerja_isolasi_pekerja` menambah tiga kolom pada `izin_kerjas` (`perlu_isolasi`, `penjaga_siaga`, `rencana_penyelamatan`) dan tiga tabel (`izin_isolasis`, `izin_pekerjas`, `izin_penerbits`). Tanpa setelan `.env`. Pasang sesudah Update 66.
+
+- **Berkas izin** (`/izin-kerja/{id}`): satu halaman per izin berisi daftar kesiapan terbit, alur ajukan/terbitkan/tolak/tutup, daftar periksa, uji gas, isolasi energi, pekerja di dalam, dan izin lain yang berbarengan di lokasi yang sama (SIMOPS). Nomor izin di Daftar Izin kini membuka berkas ini.
+- **Isolasi energi (LOTO)** per titik: peralatan, titik isolasi, bentuk energi, metode, nomor gembok dan tag. Alurnya rencana → terpasang → uji nol energi → dilepas, dengan nama dan jam tiap langkah. Uji nol energi harus dilakukan orang lain dari pemasang gemboknya. Izin jenis listrik, dan izin lain yang ditandai "menuntut isolasi", tidak dapat terbit sebelum semua titiknya terverifikasi.
+- **Pekerja di bawah izin** (sign on/sign off): nama, NIK/NRP, perusahaan, peran, gembok pribadi, jam masuk dan keluar. Orang hanya dapat masuk ke izin yang sedang berlaku. Izin tidak dapat ditutup, dan gembok tidak dapat dilepas, selama masih ada orang tercatat di dalam. Izin juga tidak dapat ditutup selama masih ada gembok terpasang.
+- **Ruang terbatas**: petugas jaga lubang masuk dan rencana penyelamatan wajib terisi sebelum terbit. Orang yang masuk ruang terbatas hanya dapat dicatat bila petugas jaga sudah tercatat di pos, dan petugas jaga tidak dapat keluar selama masih ada orang di dalam.
+- **Register Isolasi (LOTO)**: semua gembok yang sedang terpasang di site dari seluruh izin, yang belum diuji nol energi, dan gembok tertinggal (izinnya sudah ditutup atau lewat waktu), dengan saringan, pencarian, dan sebaran per bentuk energi.
+- **Penerbit Berwenang**: KTT atau admin menetapkan siapa yang boleh menerbitkan izin, untuk jenis apa, dengan dasar wewenang dan masa berlaku. Selama daftar kosong, penerbitan mengikuti hak peninjau seperti sebelumnya. Begitu satu penerbit aktif terdaftar, mode ketat berlaku: hanya penerbit terdaftar yang masih berlaku dan mencakup jenis izinnya yang dapat menerbitkan.
+- Peringatan baru di dasbor izin: gembok tertinggal, titik isolasi belum diuji pada izin yang berlaku, orang masih tercatat di dalam izin yang lewat waktu, dan jumlah orang melebihi yang tertulis di izin.
+- Data contoh: izin listrik IK-CTH-03 dengan dua titik isolasi terverifikasi dan regu di dalam, serta satu gembok tertinggal pada izin ketinggian yang lewat waktu. Semua nama rekaan. Data contoh tidak mengisi penerbit berwenang supaya pengguna demo tetap dapat menerbitkan izin.
+
 # Update 66: Tanggap Darurat tahap C, uji kompetensi, papan siaga, dan dasbor lengkap
 
 ```bash
