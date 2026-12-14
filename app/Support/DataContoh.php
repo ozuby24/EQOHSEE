@@ -53,7 +53,7 @@ use App\Models\{AngkutAlat, AngkutMuatan, AngkutRegu, BiayaAkun, BiayaAnggaran, 
                 IzinPerpanjangan, IzinSerahTerima, IzinSyarat,
                 KoAction, KoInspection, KoObject, KoReview, KoSafeguard,
                 KoUjiKelayakan, KoUnitMaster,
-                LedakBarang, LedakGudang, LedakHasil, LedakJuru, LedakMutasi, LedakOpname, LedakRencana, LedakTitik, LedakUkur, LingkunganArea,
+                LedakBarang, LedakGudang, LedakHasil, LedakJuru, LedakMisfire, LedakMutasi, LedakOpname, LedakPengamanan, LedakPosJaga, LedakRencana, LedakTitik, LedakUkur, LingkunganArea,
                 LingkunganPantau, LingkunganParameter, MineOperationalRecord,
                 MineOperationalTarget, News, Procedure, ReklamasiKemajuan, SmkpAttendee, SmkpAudit, SmkpBukti, SmkpTindakLanjut,
                 SmkpFinding, SopEvaluation, SopEvaluationAttempt,
@@ -209,7 +209,7 @@ final class DataContoh
         IzinGas::class, IzinPeriksa::class, IzinIsolasi::class, IzinPekerja::class,
         IzinJeda::class, IzinPerpanjangan::class, IzinSerahTerima::class, IzinAudit::class, IzinPapan::class, IzinKerja::class,
         IzinAmbang::class, IzinSyarat::class,
-        LedakOpname::class, LedakMutasi::class, LedakUkur::class, LedakHasil::class, LedakRencana::class, LedakTitik::class,
+        LedakPosJaga::class, LedakPengamanan::class, LedakMisfire::class, LedakOpname::class, LedakMutasi::class, LedakUkur::class, LedakHasil::class, LedakRencana::class, LedakTitik::class,
         LedakBarang::class, LedakGudang::class, LedakJuru::class,
         GeoBacaan::class, GeoInstrumen::class, GeoLereng::class,
         ReklamasiKemajuan::class, LingkunganPantau::class,
@@ -4684,6 +4684,34 @@ final class DataContoh
                 ]);
             }
             $n += 5;
+
+            // Update 71: pengamanan yang berjalan lengkap sampai aman.
+            $hari = $this->kini->copy()->subDays($lalu);
+            $aman = $this->baru(LedakPengamanan::class, [
+                'ledak_rencana_id' => $r->id, 'radius_orang_m' => max(500, $r->radiusOrangMin()), 'radius_alat_m' => 300,
+                'rencana_tembak' => $hari->copy()->setTime(12, 0), 'pengawas' => 'Pengawas Peledakan Contoh', 'status' => 'aman',
+                'sirene_pada' => $hari->copy()->setTime(11, 45), 'terkunci_pada' => $hari->copy()->setTime(11, 58),
+                'ditembak_pada' => $hari->copy()->setTime(12, 5), 'aman_pada' => $hari->copy()->setTime(12, 20),
+                'aman_oleh' => 'Pengawas Peledakan Contoh', 'pemeriksaan_pasca' => 'Seluruh lubang meledak, dinding dan jalan angkut aman.',
+            ]);
+            foreach ([['Pos 1', 'Simpang jalan angkut utara', 'Penjaga Pos Satu'], ['Pos 2', 'Ramp selatan', 'Penjaga Pos Dua']] as [$nama, $lok, $jaga]) {
+                $this->baru(LedakPosJaga::class, [
+                    'ledak_pengamanan_id' => $aman->id, 'nama' => $nama, 'lokasi' => $lok, 'penjaga' => $jaga,
+                    'radio' => 'CH-3', 'siap_pada' => $hari->copy()->setTime(11, 55),
+                ]);
+            }
+            $n += 3;
+            if ($lalu === 13) {
+                $this->baru(LedakMisfire::class, [
+                    'ledak_rencana_id' => $r->id, 'ditemukan_pada' => $hari->copy()->setTime(12, 12), 'jumlah_lubang' => 1,
+                    'lokasi_lubang' => 'Baris 3, lubang 7', 'dugaan_penyebab' => 'Sambungan nonel terputus',
+                    'ditemukan_oleh' => 'Pengawas Peledakan Contoh', 'cara_penanganan' => 'ledak-ulang',
+                    'ditangani_pada' => $hari->copy()->setTime(12, 50), 'ledak_juru_id' => $juru->id,
+                    'catatan' => 'Penanganan: primer baru dipasang dan diledakkan ulang setelah waktu tunggu.',
+                ]);
+                $aman->forceFill(['aman_pada' => $hari->copy()->setTime(13, 5)])->saveQuietly();
+                $n++;
+            }
 
             $h = $this->baru(LedakHasil::class, [
                 'user_id' => $this->pengaju?->getKey(), 'ledak_rencana_id' => $r->id,

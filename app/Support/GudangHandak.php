@@ -49,6 +49,32 @@ final class GudangHandak
     /** Selisih rekonsiliasi peledakan yang diperingatkan, persen dari rencana. */
     public const AMBANG_SELISIH_PERSEN = 10;
 
+    /* ═══════════ pengamanan hari peledakan (Update 71) ═══════════ */
+
+    /** Radius pengamanan paling kecil, meter. Radius orang juga tidak boleh kurang dari radius lemparan rencananya. */
+    public const RADIUS_ORANG_MIN = 500;
+    public const RADIUS_ALAT_MIN = 300;
+
+    /** Waktu tunggu sesudah tembak sebelum siapa pun boleh mendekat untuk pemeriksaan, menit. */
+    public const TUNGGU_PASCA_MENIT = 5;
+
+    /** Waktu tunggu sebelum lubang misfire boleh didekati untuk ditangani, menit. */
+    public const TUNGGU_MISFIRE_MENIT = 30;
+
+    public const STATUS_PENGAMANAN = [
+        'persiapan' => 'Persiapan',
+        'terkunci' => 'Area terkunci',
+        'ditembak' => 'Sudah ditembak',
+        'aman' => 'Aman (all clear)',
+        'batal' => 'Dibatalkan',
+    ];
+
+    public const CARA_MISFIRE = [
+        'ledak-ulang' => 'Diledakkan ulang',
+        'netralisasi' => 'Dinetralkan (dibilas air, dsb.)',
+        'bongkar-hati-hati' => 'Dibongkar hati-hati oleh juru ledak',
+    ];
+
     /** Arah mutasi terhadap stok. */
     public static function arah(string $jenis, float $jumlah): float
     {

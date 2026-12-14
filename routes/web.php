@@ -42,7 +42,7 @@ use App\Http\Controllers\{
 };
 use App\Http\Controllers\{CourseContentController, DocumentController, EvaluasiTemuanController, HazardController,
     HazardExportController, InspectionController, InspectionTemplateController,
-    BlastingController, BlastingGudangController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, PermitPapanController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
+    BlastingController, BlastingGudangController, BlastingHariController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, PermitPapanController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
     TpkkpController, TpkkpLanjutController};
 use App\Http\Controllers\{BantuanController, BerkasController, ChatController, TemuanController};
 use App\Http\Controllers\Admin\{AiController, CompanyController, KeamananController, PemilikController, PengingatController, SystemController, UserController};
@@ -2113,6 +2113,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('mutasi',          [BlastingGudangController::class, 'simpanMutasi'])->name('mutasi.simpan');
         Route::delete('mutasi/{mutasi}', [BlastingGudangController::class, 'hapusMutasi'])->whereNumber('mutasi')->name('mutasi.hapus');
         Route::post('opname',          [BlastingGudangController::class, 'simpanOpname'])->name('opname.simpan');
+
+        /* Update 71 — pengamanan hari peledakan dan misfire. */
+        Route::get('hari',                               [BlastingHariController::class, 'hari'])->name('hari');
+        Route::post('rencana/{rencana}/pengamanan',      [BlastingHariController::class, 'simpanPengamanan'])->name('pengamanan.simpan');
+        Route::post('pengamanan/{pengamanan}/pos',       [BlastingHariController::class, 'simpanPos'])->name('pos.simpan');
+        Route::post('pos/{pos}/siap',                    [BlastingHariController::class, 'siapPos'])->name('pos.siap');
+        Route::delete('pos/{pos}',                       [BlastingHariController::class, 'hapusPos'])->name('pos.hapus');
+        Route::post('pengamanan/{pengamanan}/langkah',   [BlastingHariController::class, 'langkah'])->name('pengamanan.langkah');
+        Route::post('rencana/{rencana}/misfire',         [BlastingHariController::class, 'simpanMisfire'])->name('misfire.simpan');
+        Route::post('misfire/{misfire}/tangani',         [BlastingHariController::class, 'tanganiMisfire'])->name('misfire.tangani');
 
         Route::post('titik',           [BlastingController::class, 'simpanTitik'])->name('titik.simpan');
         Route::delete('titik/{titik}', [BlastingController::class, 'hapusTitik'])->middleware('can:admin')->name('titik.hapus');

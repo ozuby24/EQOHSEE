@@ -42,6 +42,8 @@ const angka = (v: unknown, d = 0) => new Intl.NumberFormat('id-ID', { maximumFra
 const label = (v: string) => String(v || '').replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 const tautan = computed(() => props.tautan || {});
+const grafik = computed<any[]>(() => props.grafik || []);
+const puncakGrafik = (k: string) => Math.max(1, ...grafik.value.map((b: any) => Number(b[k] || 0)));
 const untuk = (pola: string | undefined, id: number | string) => String(pola || '').replace('__ID__', String(id));
 const sibuk = reactive<Record<number, boolean>>({});
 
@@ -155,7 +157,7 @@ const warnaStatus: Record<string, string> = {
     </section>
 
     <nav class="flex flex-wrap gap-2">
-      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['rencana','Rencana',tautan.rencana],['titik','Titik Terlindung',tautan.titik],['getaran','Getaran',tautan.getaran],['juru','Juru Ledak',tautan.juru],['gudang','Gudang Handak',tautan.gudang]]"
+      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['rencana','Rencana',tautan.rencana],['titik','Titik Terlindung',tautan.titik],['getaran','Getaran',tautan.getaran],['hari','Pengamanan & Misfire',tautan.hari],['juru','Juru Ledak',tautan.juru],['gudang','Gudang Handak',tautan.gudang]]"
             :key="i[0]" :href="i[2] as string" class="rounded-full px-4 py-2 text-[11px] font-bold"
             :class="props.mode === i[0] ? 'bg-cam-ink text-white' : 'bg-white text-stone-500 border border-stone-200'">{{ i[1] }}</Link>
       <a :href="tautan.cetak" class="ml-auto rounded-full px-4 py-2 text-[11px] font-bold bg-white text-cam-orange border border-cam-orange/40">Cetak laporan</a>
@@ -177,6 +179,22 @@ const warnaStatus: Record<string, string> = {
 
     <!-- ═══════════ RINGKASAN ═══════════ -->
     <template v-if="props.mode === 'dashboard'">
+      <section v-if="grafik.length" class="rounded-2xl bg-white border border-stone-100 shadow-card p-5">
+        <h2 class="text-[13px] font-bold text-cam-ink">Tren 12 bulan</h2>
+        <div class="mt-3 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+          <div v-for="g in [{ k: 'peledakan', l: 'Peledakan terlaksana', c: 'bg-cam-orange' }, { k: 'misfire', l: 'Lubang misfire', c: 'bg-red-500' }, { k: 'flyrock', l: 'Kejadian flyrock', c: 'bg-amber-500' }, { k: 'getaranLewat', l: 'Getaran di atas ambang', c: 'bg-violet-500' }]" :key="g.k">
+            <p class="text-[11.5px] font-bold text-stone-600">{{ g.l }}</p>
+            <div class="mt-2 flex items-end gap-1 h-20" role="img" :aria-label="g.l">
+              <div v-for="b in grafik" :key="b.bulan" class="flex-1 flex flex-col items-center justify-end h-full">
+                <span class="text-[9px] text-stone-500">{{ b[g.k] || '' }}</span>
+                <div class="w-full rounded-t" :class="g.c" :style="{ height: `${(Number(b[g.k] || 0) / puncakGrafik(g.k)) * 100}%` }" :title="`${b.bulan}: ${b[g.k]}`" />
+                <span class="mt-0.5 text-[9px] text-stone-400">{{ b.bulan }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         <div v-for="r in props.rencana || []" :key="r.id" class="rounded-2xl bg-white border border-stone-100 shadow-card p-5">
           <div class="flex items-start justify-between gap-3">

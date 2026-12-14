@@ -97,6 +97,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_15_300001_izin_kerja_qr_papan',
         // Update 70: juru ledak (KIM) dan gudang bahan peledak.
         '2026_12_16_100001_peledakan_juru_gudang',
+        // Update 71: pengamanan hari peledakan dan misfire.
+        '2026_12_16_200001_peledakan_pengamanan_misfire',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -129,6 +131,7 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertFalse(Schema::hasTable('izin_audits'));
         $this->assertFalse(Schema::hasTable('izin_papans'));
         $this->assertFalse(Schema::hasTable('ledak_mutasis'));
+        $this->assertFalse(Schema::hasTable('ledak_misfires'));
         $this->assertFalse(Schema::hasColumn('ledak_rencanas', 'ledak_juru_id'));
         $this->assertFalse(Schema::hasColumn('izin_kerjas', 'token'));
         $this->assertFalse(Schema::hasColumn('izin_kerjas', 'perlu_isolasi'));
@@ -146,6 +149,7 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasTable('izin_jedas'));
         $this->assertTrue(Schema::hasTable('izin_papans'));
         $this->assertTrue(Schema::hasTable('ledak_opnames'));
+        $this->assertTrue(Schema::hasTable('ledak_pos_jagas'));
         $this->assertTrue(Schema::hasColumn('ledak_rencanas', 'ledak_juru_id'));
         $this->assertTrue(Schema::hasColumn('izin_kerjas', 'token'));
         $this->assertTrue(Schema::hasColumn('izin_kerjas', 'rencana_penyelamatan'));
