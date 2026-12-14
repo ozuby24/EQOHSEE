@@ -962,6 +962,7 @@ final class Menu
           ['Rencana Peledakan',   'peledakan.rencana', 'peledakan/rencana*'],
           ['Juru Ledak (KIM)',    'peledakan.juru',    'peledakan/juru*'],
           ['Gudang Bahan Peledak', 'peledakan.gudang', 'peledakan/gudang*'],
+          ['Pengamanan & Misfire', 'peledakan.hari',  'peledakan/hari*'],
         ],
         'Pemantauan' => [
           ['Titik Terlindung', 'peledakan.titik',   'peledakan/titik*'],
