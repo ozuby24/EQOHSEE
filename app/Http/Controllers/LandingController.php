@@ -149,6 +149,20 @@ class LandingController extends Controller
                     return $r['sumber'] !== null && $r['tampil'] ? route('aplikasi.unduh') : null;
                 }, null, false),
             ],
+            /* Update 55d: pita unduh aplikasi di bagian 04, data yang sama dengan /aplikasi. */
+            'rilisAplikasi' => rescue(function () {
+                $r = \App\Support\Aplikasi\Unduhan::rilis();
+                if ($r['sumber'] === null || ! $r['tampil']) return null;
+
+                return [
+                    'versi'      => $r['versi'] ?: null,
+                    'ukuran'     => \App\Support\Aplikasi\Unduhan::ukuranTeks($r['ukuran']),
+                    'android'    => $r['android'] ?: null,
+                    'diperbarui' => $r['diperbarui']
+                        ? \Illuminate\Support\Carbon::parse($r['diperbarui'])->timezone(\App\Support\Waktu::zona())->translatedFormat('j F Y')
+                        : null,
+                ];
+            }, null, false),
             'tahun' => now()->year,
         ]);
     }

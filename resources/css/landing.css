@@ -913,3 +913,47 @@ button.ld-galeri-foto:hover img { transform: scale(1.05); }
 :root[data-tema] .ld .ld-isian { color: var(--ld-tinta); background-color: #FFFFFF; border-color: var(--ld-garis-2); }
 :root[data-tema] .ld .ld-isian:focus { border-color: var(--ld-aksen); }
 :root[data-tema] .ld .ld-isian.salah { border-color: #DC2626; }
+
+/* ═══════════ pita unduh aplikasi Android (Update 55d) ═══════════ */
+.ld-unduh { border-top: 1px solid rgba(255, 255, 255, .12); padding: clamp(56px, 7vw, 96px) 0 clamp(64px, 8vw, 112px); }
+.ld-unduh-kepala { display: grid; gap: 32px 64px; align-items: end; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.ld-unduh-judul {
+  margin: 0; font-size: clamp(34px, 5vw, 60px); line-height: 1; font-weight: 800; letter-spacing: -.03em; color: #FFFFFF;
+}
+.ld-unduh-judul span { color: var(--ld-aksen); }
+.ld-unduh-lead { margin-top: 20px; max-width: 560px; }
+.ld-unduh-tombol { display: flex; flex-wrap: wrap; gap: 12px; }
+.ld-unduh-tombol .ld-tombol-aksen svg { transform: none !important; }
+.ld-unduh-meta { display: flex; flex-wrap: wrap; margin: 28px 0 0; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, .14); }
+.ld-unduh-meta > div { padding-right: 24px; margin-right: 24px; border-right: 1px solid rgba(255, 255, 255, .14); margin-bottom: 8px; }
+.ld-unduh-meta > div:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+.ld-unduh-meta dt { font-size: 13px; color: rgba(255, 255, 255, .6); }
+.ld-unduh-meta dd { margin: 4px 0 0; font-size: 16px; font-weight: 700; color: #FFFFFF; }
+@media (max-width: 520px) { .ld-unduh-tombol .ld-tombol { flex: 1 1 100%; } }
+
+.ld-unduh-pita {
+  margin-top: clamp(40px, 5vw, 64px); overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.ld-unduh-jalur { display: flex; gap: clamp(14px, 1.6vw, 22px); width: max-content; padding: 8px 0 16px; }
+.ld-unduh-layar {
+  display: block; flex: none; width: clamp(180px, 19vw, 260px); border-radius: 18px; overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .7);
+  transition: transform .25s ease, border-color .25s ease;
+}
+.ld-unduh-layar img { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; }
+.ld-unduh-layar:hover, .ld-unduh-layar:focus-visible { transform: translateY(-6px); border-color: var(--ld-aksen); }
+.ld-unduh-layar:focus-visible { outline: 2px solid var(--ld-aksen-2); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ld-unduh-jalur { animation: ld-unduh-geser 48s linear infinite; }
+  .ld-unduh-pita:hover .ld-unduh-jalur, .ld-unduh-pita:focus-within .ld-unduh-jalur { animation-play-state: paused; }
+}
+@keyframes ld-unduh-geser { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+/* Tanpa animasi: pita menjadi baris yang dapat digeser sendiri. */
+@media (prefers-reduced-motion: reduce) {
+  .ld-unduh-pita { overflow-x: auto; scroll-snap-type: x mandatory; -webkit-mask-image: none; mask-image: none; }
+  .ld-unduh-jalur { padding-left: clamp(20px, 4vw, 48px); padding-right: clamp(20px, 4vw, 48px); }
+  .ld-unduh-layar { scroll-snap-align: start; }
+  .ld-unduh-layar[aria-hidden="true"] { display: none; }
+}
