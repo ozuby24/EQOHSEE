@@ -163,7 +163,7 @@ class GeoInspeksiController extends Controller
             ->orderByDesc('waktu')->get()->groupBy('geo_lereng_id')->map->first();
 
         $baris = $lereng->map(function (GeoLereng $l) use ($bacaan, $kejadian, $inspeksi) {
-            $g = $l->gerakan($bacaan[$l->id] ?? collect());
+            $g = $l->gerakan($bacaan[$l->id] ?? new \Illuminate\Database\Eloquent\Collection());
             $k = $kejadian[$l->id] ?? null;
             $tingkat = $k && (Tarp::URUTAN[$k->tingkat] ?? 0) >= (Tarp::URUTAN[$g['tingkat']] ?? 0) ? $k->tingkat : $g['tingkat'];
 
