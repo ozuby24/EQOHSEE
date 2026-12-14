@@ -1,3 +1,19 @@
+# Update 77: Angkutan tahap B, jalan tambang (syarat geometri, status jalan, inspeksi jalan)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_18_200001_angkutan_jalan_tambang` menambah tiga tabel (`angkut_jalans`, `angkut_jalan_inspeksis`, `angkut_jalan_statuses`) dan tiga kolom ukuran unit di `angkut_alats` (lebar unit, diameter roda, lebar roda). Tanpa setelan `.env`. Pasang sesudah Update 76.
+
+- **Jalan Tambang** (menu baru di Dispatch & Hauling, juga tab di halaman Angkutan): register ruas jalan angkut, ramp, dan jalan akses, dengan kode, arah (satu atau dua arah), panjang, batas kecepatan, dan unit terbesar yang melintas sebagai acuan.
+- **Syarat geometri** dinilai otomatis per ruas menurut ketentuan jalan tambang dalam Kepmen ESDM 1827 K/30/MEM/2018: lebar jalan lurus paling kurang 3,5 kali lebar unit terbesar untuk dua arah (2 kali untuk satu arah), tanggul paling kurang 3/4 diameter roda (jalan box cut boleh tanpa tanggul), grade paling besar 12% (di atasnya wajib kajian teknis), cross slope paling kurang 2%, serta separator di tikungan dan persimpangan setinggi 1/2 diameter roda dengan lebar atas selebar roda dan sudut pertigaan paling kurang 70 derajat. Butir yang angkanya belum diukur tampil "belum terukur", bukan lulus. Formulir menampilkan pratinjau syarat sebelum disimpan.
+- **Ukuran unit di Armada**: isian baru lebar unit, diameter roda, dan lebar roda. Tanpa angka ini syarat lebar, tanggul, dan separator tidak dapat dinilai, dan ruasnya masuk peringatan.
+- **Status jalan** buka, terbatas, atau tutup. Setiap perubahan wajib beralasan dan tercatat di riwayat (siapa, kapan, mengapa). Jalan tidak dapat dibuka kembali selama inspeksi terakhirnya masih mencatat temuan kritis.
+- **Inspeksi Jalan** (menu baru): 10 butir (permukaan, licin, tanggul, separator, tepi jalan dekat jenjang, debu, drainase, penyempitan, rambu, penerangan), masing-masing baik, temuan, atau tidak berlaku, ditambah pengukuran lebar, grade, cross slope, dan tinggi tanggul bila diukur. Temuan kritis (licin, tanggul, tepi jalan, debu) tidak mengizinkan status buka. Status dan ukuran ruas diperbarui dari inspeksi terbaru; inspeksi lama yang dicatat belakangan tidak menimpa keadaan sekarang. Setiap temuan otomatis menjadi tindak lanjut.
+- **Peringatan** (juga tampil di ringkasan Dispatch & Pengangkutan): ruas tutup atau terbatas, ruas yang belum memenuhi syarat geometri, ruas terbuka yang belum diinspeksi lebih dari 24 jam, dan ruas yang unit acuannya belum diukur.
+- Data contoh: tiga ruas (jalan angkut yang memenuhi seluruh syarat dan pernah ditutup karena hujan, ramp yang terlalu curam tanpa kajian dan tanggulnya kurang sehingga terbatas, dan jalan akses satu arah yang cross slope-nya kurang dan terlambat diinspeksi), lima inspeksi, dan riwayat statusnya. Truk DT-01 diberi ukuran lebar 6,9 m dan roda 2,7 m. Semua nama rekaan.
+
 # Update 76: Angkutan tahap A, kesiapan kerja operator (fit to work) dan kelelahan
 
 ```bash

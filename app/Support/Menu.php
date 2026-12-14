@@ -984,6 +984,8 @@ final class Menu
           ['Regu Angkut',        'angkutan.regu',   'angkutan/regu*'],
           ['Penimbangan Muatan', 'angkutan.muatan', 'angkutan/muatan*'],
           ['Kesiapan Kerja & Kelelahan', 'angkutan.kesiapan', 'angkutan/kesiapan*'],
+          ['Jalan Tambang',      'angkutan.jalan',  'angkutan/jalan*'],
+          ['Inspeksi Jalan',     'angkutan.jalan.inspeksi', 'angkutan/inspeksi-jalan*'],
         ],
         'Acuan & Data' => [
           ['Armada Angkut',    'angkutan.armada', 'angkutan/armada*'],

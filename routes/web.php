@@ -42,7 +42,7 @@ use App\Http\Controllers\{
 };
 use App\Http\Controllers\{CourseContentController, DocumentController, EvaluasiTemuanController, HazardController,
     HazardExportController, InspectionController, InspectionTemplateController,
-    AngkutKelelahanController, BlastingController, BlastingGudangController, BlastingHariController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, PermitPapanController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
+    AngkutJalanController, AngkutKelelahanController, BlastingController, BlastingGudangController, BlastingHariController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, PermitPapanController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
     TpkkpController, TpkkpLanjutController};
 use App\Http\Controllers\{BantuanController, BerkasController, ChatController, TemuanController};
 use App\Http\Controllers\Admin\{AiController, CompanyController, KeamananController, PemilikController, PengingatController, SystemController, UserController};
@@ -2181,6 +2181,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('kesiapan/{kesiapan}', [AngkutKelelahanController::class, 'hapusKesiapan'])->middleware('can:admin')->name('kesiapan.hapus');
         Route::post('lelah',                 [AngkutKelelahanController::class, 'simpanLelah'])->name('lelah.simpan');
         Route::delete('lelah/{lelah}',       [AngkutKelelahanController::class, 'hapusLelah'])->middleware('can:admin')->name('lelah.hapus');
+
+        /* Jalan tambang: register, syarat geometri, status, inspeksi (Update 77). */
+        Route::get('jalan',                  [AngkutJalanController::class, 'index'])->name('jalan');
+        Route::post('jalan',                 [AngkutJalanController::class, 'simpan'])->name('jalan.simpan');
+        Route::put('jalan/{jalan}',          [AngkutJalanController::class, 'ubah'])->name('jalan.ubah');
+        Route::delete('jalan/{jalan}',       [AngkutJalanController::class, 'hapus'])->middleware('can:admin')->name('jalan.hapus');
+        Route::post('jalan/{jalan}/status',  [AngkutJalanController::class, 'ubahStatus'])->name('jalan.status');
+        Route::get('inspeksi-jalan',         [AngkutJalanController::class, 'inspeksi'])->name('jalan.inspeksi');
+        Route::post('inspeksi-jalan',        [AngkutJalanController::class, 'simpanInspeksi'])->name('jalan.inspeksi.simpan');
     });
 
     /* ============ Pengendalian Biaya Operasi ============

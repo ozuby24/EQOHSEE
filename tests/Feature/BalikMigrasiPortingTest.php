@@ -107,6 +107,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_17_200001_geoteknik_inspeksi_papan',
         // Update 76: kesiapan kerja operator dan kejadian kelelahan.
         '2026_12_18_100001_angkutan_kesiapan_kelelahan',
+        // Update 77: jalan tambang, inspeksi jalan, dan riwayat status jalan.
+        '2026_12_18_200001_angkutan_jalan_tambang',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -144,6 +146,10 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertFalse(Schema::hasTable('geo_inspeksis'));
         $this->assertFalse(Schema::hasTable('angkut_kesiapans'));
         $this->assertFalse(Schema::hasTable('angkut_lelahs'));
+        $this->assertFalse(Schema::hasTable('angkut_jalans'));
+        $this->assertFalse(Schema::hasTable('angkut_jalan_inspeksis'));
+        $this->assertFalse(Schema::hasTable('angkut_jalan_statuses'));
+        $this->assertFalse(Schema::hasColumn('angkut_alats', 'diameter_roda_m'));
         $this->assertFalse(Schema::hasColumn('ledak_rencanas', 'ledak_juru_id'));
         $this->assertFalse(Schema::hasColumn('izin_kerjas', 'token'));
         $this->assertFalse(Schema::hasColumn('izin_kerjas', 'perlu_isolasi'));
@@ -167,6 +173,10 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasTable('geo_papans'));
         $this->assertTrue(Schema::hasTable('angkut_kesiapans'));
         $this->assertTrue(Schema::hasTable('angkut_lelahs'));
+        $this->assertTrue(Schema::hasTable('angkut_jalans'));
+        $this->assertTrue(Schema::hasTable('angkut_jalan_inspeksis'));
+        $this->assertTrue(Schema::hasTable('angkut_jalan_statuses'));
+        $this->assertTrue(Schema::hasColumn('angkut_alats', 'diameter_roda_m'));
         $this->assertTrue(Schema::hasColumn('ledak_rencanas', 'ledak_juru_id'));
         $this->assertTrue(Schema::hasColumn('izin_kerjas', 'token'));
         $this->assertTrue(Schema::hasColumn('izin_kerjas', 'rencana_penyelamatan'));
