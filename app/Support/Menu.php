@@ -983,6 +983,7 @@ final class Menu
           ['Dashboard Angkutan', 'angkutan.index',  'angkutan'],
           ['Regu Angkut',        'angkutan.regu',   'angkutan/regu*'],
           ['Penimbangan Muatan', 'angkutan.muatan', 'angkutan/muatan*'],
+          ['Kesiapan Kerja & Kelelahan', 'angkutan.kesiapan', 'angkutan/kesiapan*'],
         ],
         'Acuan & Data' => [
           ['Armada Angkut',    'angkutan.armada', 'angkutan/armada*'],

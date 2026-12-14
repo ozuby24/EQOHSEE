@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Rules\DalamPerusahaan;
 
 use App\Models\{ActivityLog, AngkutAlat, AngkutMuatan, AngkutRegu, Company, TindakLanjut};
-use App\Support\{Alur, Angkutan, KopDokumen, PeringatanAngkutan};
+use App\Support\{Alur, Angkutan, KopDokumen, PeringatanAngkutan, PeringatanKelelahan};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -266,7 +266,12 @@ class DispatchController extends Controller
 
             'ringkas'   => $d['ringkas'],
             'kepatuhan' => $d['kepatuhan'],
-            'alerts'    => PeringatanAngkutan::susun($d['regu'], $d['muatan'], $d['alat']),
+            // Kesiapan kerja dan kelelahan operator (Update 76) ikut di sini:
+            // operator yang lelah lebih berbahaya daripada truk yang antre.
+            'alerts'    => array_merge(
+                PeringatanKelelahan::susun(),
+                PeringatanAngkutan::susun($d['regu'], $d['muatan'], $d['alat']),
+            ),
 
             'regu'   => $d['regu']->map(fn (AngkutRegu $r) => $r->toView())->values(),
             'alat'   => $d['alat']->map(fn (AngkutAlat $a) => $a->toView())->values(),
@@ -302,6 +307,7 @@ class DispatchController extends Controller
                 'armada'    => route('angkutan.armada'),
                 'muatan'    => route('angkutan.muatan'),
                 'cetak'     => route('angkutan.cetak'),
+                'kesiapan'  => route('angkutan.kesiapan'),
 
                 'alatSimpan' => route('angkutan.alat.simpan'),
                 'alatHapus'  => route('angkutan.alat.hapus', ['alat' => '__ID__']),

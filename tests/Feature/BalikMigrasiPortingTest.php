@@ -105,6 +105,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_17_100001_geoteknik_tarp',
         // Update 74: inspeksi visual lereng dan papan status lereng.
         '2026_12_17_200001_geoteknik_inspeksi_papan',
+        // Update 76: kesiapan kerja operator dan kejadian kelelahan.
+        '2026_12_18_100001_angkutan_kesiapan_kelelahan',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -140,6 +142,8 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertFalse(Schema::hasTable('ledak_misfires'));
         $this->assertFalse(Schema::hasTable('geo_kejadians'));
         $this->assertFalse(Schema::hasTable('geo_inspeksis'));
+        $this->assertFalse(Schema::hasTable('angkut_kesiapans'));
+        $this->assertFalse(Schema::hasTable('angkut_lelahs'));
         $this->assertFalse(Schema::hasColumn('ledak_rencanas', 'ledak_juru_id'));
         $this->assertFalse(Schema::hasColumn('izin_kerjas', 'token'));
         $this->assertFalse(Schema::hasColumn('izin_kerjas', 'perlu_isolasi'));
@@ -161,6 +165,8 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasTable('ledak_pos_jagas'));
         $this->assertTrue(Schema::hasTable('geo_tarps'));
         $this->assertTrue(Schema::hasTable('geo_papans'));
+        $this->assertTrue(Schema::hasTable('angkut_kesiapans'));
+        $this->assertTrue(Schema::hasTable('angkut_lelahs'));
         $this->assertTrue(Schema::hasColumn('ledak_rencanas', 'ledak_juru_id'));
         $this->assertTrue(Schema::hasColumn('izin_kerjas', 'token'));
         $this->assertTrue(Schema::hasColumn('izin_kerjas', 'rencana_penyelamatan'));
