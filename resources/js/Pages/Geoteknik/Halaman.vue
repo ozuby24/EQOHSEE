@@ -168,7 +168,7 @@ const arahTren: Record<string, string> = {
     </section>
 
     <nav class="flex flex-wrap gap-2">
-      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['bacaan','Pembacaan',tautan.bacaan],['lereng','Lereng & Instrumen',tautan.lereng],['tarp','TARP',tautan.tarp]]"
+      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['bacaan','Pembacaan',tautan.bacaan],['lereng','Lereng & Instrumen',tautan.lereng],['tarp','TARP',tautan.tarp],['inspeksi','Inspeksi Visual',tautan.inspeksi]]"
             :key="i[0]" :href="i[2] as string" class="rounded-full px-4 py-2 text-[11px] font-bold"
             :class="props.mode === i[0] ? 'bg-cam-ink text-white' : 'bg-white text-stone-500 border border-stone-200'">{{ i[1] }}</Link>
       <a :href="tautan.cetak" class="ml-auto rounded-full px-4 py-2 text-[11px] font-bold bg-white text-cam-orange border border-cam-orange/40">Cetak laporan</a>

@@ -1132,6 +1132,8 @@ final class Menu
           ['Pembacaan Alat',   'geoteknik.bacaan', 'geoteknik/bacaan*'],
           ['Lereng & Instrumen','geoteknik.lereng','geoteknik/lereng*'],
           ['TARP Lereng',      'geoteknik.tarp',   'geoteknik/tarp*'],
+          ['Inspeksi Visual Lereng', 'geoteknik.inspeksi', 'geoteknik/inspeksi*'],
+          ['Papan Status Lereng (QR)', 'geoteknik.papan', 'geoteknik/papan*'],
         ],
         'Data' => [
           ['Laporan Geoteknik', 'geoteknik.cetak', 'geoteknik/cetak'],

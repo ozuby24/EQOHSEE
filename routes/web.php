@@ -88,6 +88,9 @@ Route::get('cek-izin/{token}', [\App\Http\Controllers\PermitPapanController::cla
     ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('izin-publik.cek');
 Route::get('papan-izin/{token}', [\App\Http\Controllers\PermitPapanController::class, 'papanPublik'])
     ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('izin-publik.papan');
+/* Geoteknik (Update 74): papan status lereng untuk layar pit, tanpa masuk. */
+Route::get('papan-lereng/{token}', [\App\Http\Controllers\GeoInspeksiController::class, 'papanPublik'])
+    ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('lereng-publik.papan');
 Route::get('verifikasi-lingkungan/{kode}', [\App\Http\Controllers\SertifikatLingkunganController::class, 'verifikasi'])
     ->middleware('throttle:30,1')->name('audit-lingkungan.verifikasi');
 
@@ -2284,6 +2287,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('tarp/{kejadian}/tindakan',     [\App\Http\Controllers\GeoTarpController::class, 'tindakan'])->whereNumber('kejadian')->name('tarp.tindakan');
         Route::post('tarp/{kejadian}/zona',         [\App\Http\Controllers\GeoTarpController::class, 'zona'])->whereNumber('kejadian')->name('tarp.zona');
         Route::post('tarp/{kejadian}/selesai',      [\App\Http\Controllers\GeoTarpController::class, 'selesai'])->whereNumber('kejadian')->name('tarp.selesai');
+
+        /* Update 74 — inspeksi visual lereng dan papan status lereng. */
+        Route::get('inspeksi',          [\App\Http\Controllers\GeoInspeksiController::class, 'index'])->name('inspeksi');
+        Route::post('inspeksi',         [\App\Http\Controllers\GeoInspeksiController::class, 'simpan'])->name('inspeksi.simpan');
+        Route::get('papan',             [\App\Http\Controllers\GeoInspeksiController::class, 'papan'])->name('papan');
+        Route::post('papan',            [\App\Http\Controllers\GeoInspeksiController::class, 'simpanPapan'])->name('papan.simpan');
+        Route::put('papan/{papan}',     [\App\Http\Controllers\GeoInspeksiController::class, 'ubahPapan'])->whereNumber('papan')->name('papan.ubah');
+        Route::delete('papan/{papan}',  [\App\Http\Controllers\GeoInspeksiController::class, 'hapusPapan'])->whereNumber('papan')->name('papan.hapus');
 
         Route::post('lereng',           [GeotechnicalController::class, 'simpanLereng'])->name('lereng.simpan');
         Route::put('lereng/{lereng}',   [GeotechnicalController::class, 'ubahLereng'])->name('lereng.ubah');

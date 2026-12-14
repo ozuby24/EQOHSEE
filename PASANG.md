@@ -1,3 +1,17 @@
+# Update 74: Geoteknik tahap B, inspeksi visual lereng dan papan status lereng
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_17_200001_geoteknik_inspeksi_papan` menambah dua tabel (`geo_inspeksis`, `geo_papans`). Tanpa setelan `.env`. Pasang sesudah Update 73.
+
+- **Inspeksi Visual Lereng** (menu baru): daftar periksa 10 butir per lereng (retakan di crest dan muka, longsoran, tonjolan di kaki, rembesan, drainase, berm, batu menggantung, alat pantau, dan lain-lain), masing-masing dinilai baik, ada temuan, atau tidak berlaku. Skor kepatuhan dihitung dari butir yang dinilai.
+- **Temuan kritis** (retakan di crest, longsoran, tonjolan di kaki) langsung membuka kejadian TARP waspada atau dikaitkan dengan kejadian yang sedang terbuka. Temuan lain otomatis menjadi tindak lanjut.
+- Lereng aktif yang belum diinspeksi lebih dari 36 jam ditandai terlambat dan masuk peringatan dasbor geoteknik. Halaman juga merangkum butir yang paling sering bermasalah dalam 90 hari.
+- **Papan Status Lereng (QR)**: KTT atau admin membuat papan untuk layar di pos pit atau kantor tambang. Halaman publik `papan-lereng/{token}` (tanpa masuk) menampilkan tingkat tiap lereng, laju, kejadian TARP, zona ditutup, dan inspeksi terakhir, diurutkan dari yang paling berbahaya, dan memuat ulang sendiri. Papan dapat dinonaktifkan kapan saja.
+- Data contoh: dua inspeksi (satu bersih, satu dengan temuan retakan muka dan rembesan yang terkait kejadian siaga HW-01) dan satu papan. Semua nama rekaan.
+
 # Update 73: modul Backup Data (ZIP terenkripsi, Google Drive, dashboard pemantauan)
 
 ```bash
