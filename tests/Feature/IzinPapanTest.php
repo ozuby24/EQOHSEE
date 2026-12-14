@@ -72,6 +72,9 @@ class IzinPapanTest extends TestCase
         $i = $this->izin();
         $this->actingAs($this->pemohon)->post(route('izin.pekerja.masuk', $i), ['nama' => 'Pekerja Rahasia', 'peran' => 'pelaksana']);
         auth()->logout();
+        // Pesan sukses dari langkah di atas memuat nama pekerja; buang dulu
+        // supaya yang diperiksa hanya isi halaman cek publik.
+        $this->flushSession();
 
         $this->get(route('izin-publik.cek', $i->token))->assertOk()
             ->assertDontSee('Pekerja Rahasia')

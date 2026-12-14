@@ -246,7 +246,7 @@ final class KopDokumen
                 'jenis' => 'IZIN',
                 'judul' => 'IZIN KERJA AMAN',
                 'kode'  => 'OHSE-IV.122',
-                'urut'  => 11,
+                'urut'  => 37,
             ],
 
             'laporan-izin-kerja' => [
