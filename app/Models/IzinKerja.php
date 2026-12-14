@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\JamSetempat;
+use App\Casts\SaatUtc;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Concerns\Ditinjau;
 use App\Models\Scopes\MilikPerusahaan;
@@ -46,9 +48,9 @@ class IzinKerja extends Model
     protected function casts(): array
     {
         return [
-            'mulai'           => 'datetime',
-            'selesai'         => 'datetime',
-            'ditutup_pada'    => 'datetime',
+            'mulai'           => JamSetempat::class,
+            'selesai'         => JamSetempat::class,
+            'ditutup_pada'    => SaatUtc::class,
             'diajukan_pada'   => 'datetime',
             'ditinjau_pada'   => 'datetime',
             'jumlah_pekerja'  => 'integer',

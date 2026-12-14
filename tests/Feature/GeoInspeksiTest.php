@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\{Company, GeoInspeksi, GeoKejadian, GeoLereng, GeoPapan, TindakLanjut, User};
 use App\Support\Tarp;
+use App\Support\Waktu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -25,7 +26,7 @@ class GeoInspeksiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Carbon::setTestNow('2026-08-31 08:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-31 08:00:00', Waktu::zona()));
 
         $this->company = Company::create(['name' => 'Tambang Uji']);
         $this->pengawas = User::factory()->create(['company_id' => $this->company->id]);

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\JamSetempat;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use App\Support\Izin;
@@ -33,7 +34,7 @@ class IzinGas extends Model
     protected function casts(): array
     {
         return [
-            'waktu_uji' => 'datetime',
+            'waktu_uji' => JamSetempat::class,
             'o2' => 'float', 'lel' => 'float', 'co' => 'float', 'h2s' => 'float',
         ];
     }

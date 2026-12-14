@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SaatUtc;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use App\Support\Izin;
@@ -41,9 +42,9 @@ class IzinIsolasi extends Model
     {
         return [
             'urutan' => 'integer',
-            'dipasang_pada' => 'datetime',
-            'diverifikasi_pada' => 'datetime',
-            'dilepas_pada' => 'datetime',
+            'dipasang_pada' => SaatUtc::class,
+            'diverifikasi_pada' => SaatUtc::class,
+            'dilepas_pada' => SaatUtc::class,
         ];
     }
 

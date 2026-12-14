@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\{Company, IzinGas, IzinKerja, IzinPapan, User};
 use App\Support\Izin;
+use App\Support\Waktu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -24,7 +25,7 @@ class IzinPapanTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Carbon::setTestNow('2026-08-15 10:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 10:00:00', Waktu::zona()));
 
         $this->company = Company::create(['name' => 'Tambang Uji', 'doc_no_prefix' => 'TU']);
         $this->pemohon = User::factory()->create(['company_id' => $this->company->id]);
@@ -95,7 +96,7 @@ class IzinPapanTest extends TestCase
             ->assertInertia(fn (Assert $p) => $p->where('cek.kode', 'dihentikan'));
 
         $lain = $this->izin(['nomor' => 'IK-502']);
-        Carbon::setTestNow('2026-08-15 18:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 18:00:00', Waktu::zona()));
         $this->get(route('izin-publik.cek', $lain->token))
             ->assertInertia(fn (Assert $p) => $p->where('cek.kode', 'lewat'));
     }
@@ -103,7 +104,7 @@ class IzinPapanTest extends TestCase
     public function test_cek_uji_gas_basi(): void
     {
         $i = $this->izin(['nomor' => 'IK-503', 'jenis' => 'panas']);
-        Carbon::setTestNow('2026-08-15 16:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 16:00:00', Waktu::zona()));
 
         $this->get(route('izin-publik.cek', $i->token))
             ->assertInertia(fn (Assert $p) => $p->where('cek.kode', 'gas-basi'));

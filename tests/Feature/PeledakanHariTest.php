@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\{Company, LedakJuru, LedakMisfire, LedakPengamanan, LedakPosJaga, LedakRencana, User};
+use App\Support\Waktu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -22,7 +23,7 @@ class PeledakanHariTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Carbon::setTestNow('2026-08-15 11:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 11:00:00', Waktu::zona()));
 
         $this->company = Company::create(['name' => 'Tambang Uji']);
         $this->pengawas = User::factory()->create(['company_id' => $this->company->id]);
@@ -109,7 +110,7 @@ class PeledakanHariTest extends TestCase
         $this->assertSame('ditembak', $p->fresh()->status);
 
         $this->langkah($p, 'aman', ['pemeriksaan_pasca' => 'Semua lubang meledak'])->assertSessionHasErrors('langkah'); // waktu tunggu
-        Carbon::setTestNow('2026-08-15 11:06:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 11:06:00', Waktu::zona()));
         $this->langkah($p, 'aman')->assertSessionHasErrors('pemeriksaan_pasca');
         $this->langkah($p, 'aman', ['pemeriksaan_pasca' => 'Semua lubang meledak'])->assertSessionHasNoErrors();
         $this->assertSame('aman', $p->fresh()->status);
@@ -125,7 +126,7 @@ class PeledakanHariTest extends TestCase
         $this->langkah($p, 'kunci');
         $this->langkah($p, 'tembak');
 
-        Carbon::setTestNow('2026-08-15 11:10:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 11:10:00', Waktu::zona()));
         $this->actingAs($this->pengawas)->post(route('peledakan.misfire.simpan', $r), [
             'ditemukan_pada' => '2026-08-15 11:08', 'jumlah_lubang' => 1, 'ditemukan_oleh' => 'Pengawas Uji',
         ])->assertSessionHasNoErrors();
@@ -136,7 +137,7 @@ class PeledakanHariTest extends TestCase
         $tangani = ['cara_penanganan' => 'ledak-ulang', 'catatan' => 'Diledakkan ulang'];
         $this->actingAs($this->pengawas)->post(route('peledakan.misfire.tangani', $m), $tangani)->assertSessionHasErrors('misfire'); // tunggu 30 menit
 
-        Carbon::setTestNow('2026-08-15 11:40:00');
+        Carbon::setTestNow(Carbon::parse('2026-08-15 11:40:00', Waktu::zona()));
         $this->actingAs($this->pengawas)->post(route('peledakan.misfire.tangani', $m), $tangani)->assertSessionHasNoErrors();
         $this->assertFalse($m->fresh()->terbuka());
 

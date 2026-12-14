@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use App\Support\GudangHandak;
+use App\Support\Waktu;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,9 +28,10 @@ class LedakGudang extends Model
 
     public function izinBerlaku(?Carbon $kini = null): bool
     {
-        $kini ??= now();
-
-        return $this->izin_berlaku_sampai === null || $this->izin_berlaku_sampai->copy()->endOfDay()->gte($kini);
+        // Dibandingkan sebagai TANGGAL setempat (lihat Waktu::sisaHari).
+        // Ujung hari UTC jatuh pukul 08.00 WITA esok harinya, sehingga
+        // yang habis kemarin masih dianggap berlaku sampai pagi.
+        return $this->izin_berlaku_sampai === null || Waktu::sisaHari($this->izin_berlaku_sampai, $kini ?? now()) >= 0;
     }
 
     public function izinSegeraHabis(?Carbon $kini = null): bool

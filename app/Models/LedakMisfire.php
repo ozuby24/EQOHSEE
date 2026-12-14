@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\JamSetempat;
+use App\Casts\SaatUtc;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use App\Support\GudangHandak;
@@ -25,7 +27,7 @@ class LedakMisfire extends Model
 
     protected function casts(): array
     {
-        return ['ditemukan_pada' => 'datetime', 'ditangani_pada' => 'datetime', 'jumlah_lubang' => 'integer'];
+        return ['ditemukan_pada' => JamSetempat::class, 'ditangani_pada' => SaatUtc::class, 'jumlah_lubang' => 'integer'];
     }
 
     public function rencana(): BelongsTo { return $this->belongsTo(LedakRencana::class, 'ledak_rencana_id'); }

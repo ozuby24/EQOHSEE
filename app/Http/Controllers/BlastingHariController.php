@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, LedakJuru, LedakMisfire, LedakPengamanan, LedakPosJaga, LedakRencana, LedakUkur};
-use App\Rules\DalamPerusahaan;
-use App\Support\{Alur, GudangHandak, Peledakan};
+use App\Rules\{BukanMasaDepan, DalamPerusahaan};
+use App\Support\{Alur, GudangHandak, Peledakan, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -24,7 +24,9 @@ class BlastingHariController extends Controller
 {
     public function hari()
     {
-        $kini = now();
+        // Jam setempat: tanggal rencana adalah tanggal setempat dan jam
+        // misfire ditemukan disimpan sebagai jam setempat (JamSetempat).
+        $kini = Waktu::kini();
         $rencana = LedakRencana::with(['pengamanan.pos', 'misfire.juru', 'juru', 'hasil'])
             ->whereIn('status', Alur::terhitung())
             ->where(function ($q) use ($kini) {
@@ -215,7 +217,7 @@ class BlastingHariController extends Controller
     public function simpanMisfire(Request $request, LedakRencana $rencana)
     {
         $data = $request->validate([
-            'ditemukan_pada' => ['required', 'date', 'before_or_equal:now'],
+            'ditemukan_pada' => ['required', 'date', new BukanMasaDepan()],
             'jumlah_lubang' => ['required', 'integer', 'min:1', 'max:'.max(1, $rencana->jumlah_lubang)],
             'lokasi_lubang' => ['nullable', 'string', 'max:150'],
             'dugaan_penyebab' => ['nullable', 'string', 'max:200'],
@@ -284,7 +286,8 @@ class BlastingHariController extends Controller
     /** Tren 12 bulan: peledakan terlaksana, misfire, flyrock, dan getaran di atas ambang. */
     public static function grafik(): array
     {
-        $kini = now();
+        // Bulan menurut jam setempat; lihat hari().
+        $kini = Waktu::kini();
         $awal = $kini->copy()->subMonths(11)->startOfMonth();
         $rencana = LedakRencana::with('hasil')->where('tanggal_rencana', '>=', $awal->toDateString())->get();
         $misfire = LedakMisfire::query()->where('ditemukan_pada', '>=', $awal)->get(['ditemukan_pada', 'jumlah_lubang']);

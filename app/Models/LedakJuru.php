@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use App\Support\GudangHandak;
+use App\Support\Waktu;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -33,9 +34,10 @@ class LedakJuru extends Model
 
     public function berlakuPada(?Carbon $tanggal = null): bool
     {
-        $tanggal ??= now();
-
-        return $this->aktif && ($this->berlaku_sampai === null || $this->berlaku_sampai->copy()->endOfDay()->gte($tanggal));
+        // Dibandingkan sebagai TANGGAL setempat (lihat Waktu::sisaHari).
+        // Ujung hari UTC jatuh pukul 08.00 WITA esok harinya, sehingga
+        // yang habis kemarin masih dianggap berlaku sampai pagi.
+        return $this->aktif && ($this->berlaku_sampai === null || Waktu::sisaHari($this->berlaku_sampai, $tanggal ?? now()) >= 0);
     }
 
     public function segeraHabis(?Carbon $kini = null): bool

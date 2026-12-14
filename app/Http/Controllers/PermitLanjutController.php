@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, IzinAmbang, IzinAudit, IzinJeda, IzinKerja, IzinPenerbit, IzinPerpanjangan, IzinSerahTerima, TindakLanjut};
-use App\Support\{Alur, Izin};
+use App\Support\{Alur, Izin, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -114,7 +114,8 @@ class PermitLanjutController extends Controller
             return back()->withErrors(['perpanjangan' => 'Izin ini sudah diperpanjang '.Izin::PERPANJANGAN_MAKS_KALI.' kali. Ajukan izin baru.']);
         }
 
-        $baru = Carbon::parse($data['selesai_baru']);
+        // Jam setempat, seperti jam selesai izinnya (JamSetempat).
+        $baru = Waktu::isian($data['selesai_baru']);
         if ($baru->lte($izin->selesai)) {
             return back()->withErrors(['selesai_baru' => 'Jam selesai baru harus setelah jam selesai sekarang.']);
         }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\JamSetempat;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use App\Support\Tarp;
@@ -19,7 +20,7 @@ class GeoInspeksi extends Model
 
     protected function casts(): array
     {
-        return ['waktu' => 'datetime', 'jawaban' => 'array', 'skor' => 'integer'];
+        return ['waktu' => JamSetempat::class, 'jawaban' => 'array', 'skor' => 'integer'];
     }
 
     public function lereng(): BelongsTo { return $this->belongsTo(GeoLereng::class, 'geo_lereng_id'); }

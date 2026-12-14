@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\JamSetempat;
+use App\Casts\SaatUtc;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
@@ -28,7 +30,7 @@ class IzinPerpanjangan extends Model
 
     protected function casts(): array
     {
-        return ['selesai_lama' => 'datetime', 'selesai_baru' => 'datetime', 'ditinjau_pada' => 'datetime'];
+        return ['selesai_lama' => JamSetempat::class, 'selesai_baru' => JamSetempat::class, 'ditinjau_pada' => SaatUtc::class];
     }
 
     public function izin(): BelongsTo { return $this->belongsTo(IzinKerja::class, 'izin_kerja_id'); }

@@ -4,9 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, LedakBarang, LedakGudang, LedakJuru, LedakMutasi, LedakOpname, LedakRencana, TindakLanjut};
 use App\Rules\DalamPerusahaan;
-use App\Support\{Alur, GudangHandak};
+use App\Support\{Alur, GudangHandak, Waktu};
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -207,7 +206,8 @@ class BlastingGudangController extends Controller
         $barang = LedakBarang::query()->findOrFail($data['ledak_barang_id']);
         $jenis = $data['jenis'];
         $jumlah = $jenis === 'koreksi' ? (float) $data['jumlah'] : abs((float) $data['jumlah']);
-        $waktu = Carbon::parse($data['waktu']);
+        // Jam setempat, seperti kolomnya (JamSetempat).
+        $waktu = Waktu::isian($data['waktu']);
         $stok = $gudang->stok($barang->id);
 
         if (in_array($jenis, ['keluar', 'musnah'], true) || ($jenis === 'koreksi' && $jumlah < 0)) {
@@ -291,7 +291,9 @@ class BlastingGudangController extends Controller
         $data = $request->validate([
             'ledak_gudang_id' => ['required', new DalamPerusahaan('ledak_gudangs')],
             'ledak_barang_id' => ['required', new DalamPerusahaan('ledak_barangs')],
-            'tanggal' => ['required', 'date', 'before_or_equal:today'],
+            // Hari ini menurut tanggal setempat; 'today' bawaan memakai
+            // tanggal UTC, yang sebelum pukul 08.00 WITA masih kemarin.
+            'tanggal' => ['required', 'date', 'before_or_equal:'.Waktu::kini()->toDateString()],
             'stok_fisik' => ['required', 'numeric', 'min:0', 'max:10000000'],
             'petugas' => ['required', 'string', 'max:120'],
             'saksi' => ['nullable', 'string', 'max:120'],

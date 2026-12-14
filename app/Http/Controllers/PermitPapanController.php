@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, IzinAmbang, IzinIsolasi, IzinKerja, IzinPapan, IzinPekerja};
-use App\Support\{Alur, KopDokumen};
+use App\Support\{Alur, KopDokumen, Waktu};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -121,7 +121,7 @@ class PermitPapanController extends Controller
                 'gasTerakhir' => $gas?->waktu_uji?->format('d M H:i'),
                 'perusahaan' => $c?->nama_pendek ?: $c?->name,
             ],
-            'diperiksa' => now()->format('d M Y H:i'),
+            'diperiksa' => Waktu::kini()->format('d M Y H:i'),
         ]);
     }
 
@@ -133,7 +133,8 @@ class PermitPapanController extends Controller
 
         $cid = $p->company_id;
         $c = Company::query()->find($cid);
-        $kini = now();
+        // Jam setempat: mulai dan selesai izin adalah jam dinding (JamSetempat).
+        $kini = Waktu::kini();
 
         $izin = IzinKerja::withoutGlobalScopes()->where('company_id', $cid)
             ->where('status', Alur::DISETUJUI)->whereNull('ditutup_pada')

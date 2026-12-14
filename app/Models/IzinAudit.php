@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SaatUtc;
 use App\Models\Concerns\BerpemilikPerusahaan;
 use App\Models\Scopes\MilikPerusahaan;
 use App\Support\Izin;
@@ -21,7 +22,7 @@ class IzinAudit extends Model
 
     protected function casts(): array
     {
-        return ['waktu' => 'datetime', 'jawaban' => 'array', 'skor' => 'integer', 'hentikan' => 'boolean'];
+        return ['waktu' => SaatUtc::class, 'jawaban' => 'array', 'skor' => 'integer', 'hentikan' => 'boolean'];
     }
 
     public function izin(): BelongsTo { return $this->belongsTo(IzinKerja::class, 'izin_kerja_id'); }
