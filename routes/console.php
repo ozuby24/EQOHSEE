@@ -107,3 +107,20 @@ Schedule::command('statistik:pantau')->everyFifteenMinutes()->withoutOverlapping
  * tanpa menunggu ini; aman diulang.
  */
 Schedule::command('demo:rapikan')->hourlyAt(23)->withoutOverlapping();
+
+/*
+ * Backup Data (PASANG Update 67).
+ *
+ * backup:jadwal tiap menit menjalankan backup yang diantrekan tombol
+ * "Backup sekarang" atau yang jadwalnya (diatur dari layar, tabel
+ * backup_jadwal) jatuh tempo. Sengaja tidak lewat queue:work: cukup cron
+ * schedule:run ini. runInBackground supaya backup yang panjang tidak
+ * menahan perintah terjadwal lain; withoutOverlapping supaya dua backup
+ * tidak pernah berjalan bersamaan.
+ */
+Schedule::command('backup:jadwal')->everyMinute()->withoutOverlapping(240)->runInBackground();
+Schedule::command('backup:pantau')->hourlyAt(41)->withoutOverlapping();
+Schedule::command('backup:verifikasi')
+    ->monthlyOn(1, '03:00')
+    ->timezone(\App\Support\Waktu::zona())
+    ->withoutOverlapping();
