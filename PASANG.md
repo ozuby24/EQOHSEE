@@ -1,3 +1,18 @@
+# Update 66: Tanggap Darurat tahap C, uji kompetensi, papan siaga, dan dasbor lengkap
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_14_500001_darurat_ujian` menambah lima tabel (`darurat_bab`, `darurat_soal`, `darurat_ujian`, `darurat_ujian_sesi`, `darurat_papan`). Tanpa setelan `.env`. Pasang sesudah Update 65.
+
+- Grup menu baru **Uji Kompetensi** (Bank Soal, Ujian ERT) dan menu **Papan Siaga (QR)** di grup Respon.
+- **Bank soal** pilihan ganda per bab, diimpor dari XLSX atau CSV (kolom `kode_bab, bab, no, pertanyaan, pertanyaan_en, a, b, c, d, jawaban, penjelasan`). Soal dengan bab dan nomor yang sama diperbarui saat diimpor ulang; baris tak lengkap dilewati dan disebut nomor barisnya. Soal dapat diubah, dimatikan dari ujian, atau ditandai publik untuk kuis papan siaga. Aplikasi tidak membawa bank soal bawaan: tiap perusahaan mengimpor soalnya sendiri.
+- **Ujian ERT**: paket dari bab terpilih, jumlah soal, durasi, dan ambang lulus yang ditetapkan perusahaan. Soal diacak per peserta, kunci jawaban baru tampil setelah dikumpulkan, waktu habis mengumpulkan otomatis, dan jawaban tersimpan di peramban bila halaman dimuat ulang. Paket dapat menerbitkan kompetensi (dengan masa berlaku) untuk anggota ERT yang lulus. Paket yang sudah dikerjakan tidak dapat dihapus, cukup ditutup.
+- **Papan siaga publik** lewat QR, tanpa masuk: saluran dan kontak darurat, Pos FAR dan PIC zona, personel siaga shift berjalan, titik kumpul, prinsip 3A, ETHANE, alur respon, triase, dan kuis singkat dari soal publik. Mode layar untuk ruang kendali menayangkan bagian bergantian dan memuat ulang tiap lima menit. Tiap papan bertoken sendiri; menghapus atau menonaktifkan papan mematikan QR-nya. Data korban, aktivasi, dan nilai ujian tidak pernah tampil di papan.
+- **Dasbor lengkap**: grafik dua belas bulan aktivasi nyata, simulasi, dan latihan terlaksana; donat triase korban tahun berjalan; grafik peserta ujian lulus dan belum lulus dengan garis persentase kelulusan; ringkasan soal aktif, paket terbuka, nilai rata-rata, dan papan QR aktif.
+- Data contoh: tiga bab dengan soal contoh yang ditulis sendiri, satu paket ujian, tiga pengerjaan, dan satu papan siaga, semuanya rekaan.
+
 # Update 65: Tanggap Darurat tahap B, aktivasi darurat dan ECC
 
 ```bash

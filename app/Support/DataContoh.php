@@ -150,6 +150,8 @@ final class DataContoh
            anggota, kontak, atau mitra; zona dan mitra paling akhir. */
         /* Aktivasi (Update 65): korban, pengerahan, log, lalu aktivasinya,
            sebelum semua yang dirujuknya. */
+        \App\Models\Darurat\Sesi::class, \App\Models\Darurat\Ujian::class, \App\Models\Darurat\Soal::class,
+        \App\Models\Darurat\Bab::class, \App\Models\Darurat\Papan::class,
         \App\Models\Darurat\Korban::class, \App\Models\Darurat\Pengerahan::class, \App\Models\Darurat\LogEcc::class,
         \App\Models\Darurat\Aktivasi::class,
         \App\Models\Darurat\Peserta::class, \App\Models\Darurat\Kompetensi::class, \App\Models\Darurat\Pelatihan::class,

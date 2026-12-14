@@ -16,6 +16,9 @@
  * di atas angka kesiapan, beserta ringkasan aktivasi tahun berjalan.
  */
 import { Head, Link } from '@inertiajs/vue3';
+import Donat from '../../Grafik/Donat.vue';
+import KartuGrafik from '../../Grafik/KartuGrafik.vue';
+import Kolom from '../../Grafik/Kolom.vue';
 
 interface Ringkas {
   sarana: { siap: number; total: number };
@@ -47,10 +50,14 @@ const props = defineProps<{
     terbuka: Array<{ id: number; nomor: string; judul: string; tingkat: number; simulasi: boolean; labelStatus: string; lokasi: string; sejak: string; korban: number; url: string }>;
     tahun: number; jumlah: number; responRata: string | null; triase: Record<string, number>;
   };
+  tren: {
+    label: string[]; nyata: number[]; simulasi: number[]; latihan: number[]; sesi: number[]; lulus: number[]; persenLulus: (number | null)[];
+    ujian: { sesi: number; lulus: number; rata: number | null; soal: number; paket: number; papan: number };
+  };
   tautan: {
     skenario: string; tim: string; sarana: string; latihan: string; kontak: string; ert: string;
     struktur: string; roster: string; zona: string; kompetensi: string; peralatan: string;
-    aktivasi: string; medis: string;
+    aktivasi: string; medis: string; bank: string; ujian: string; papan: string;
   };
 }>();
 
@@ -76,7 +83,26 @@ const menu = [
   { label: 'Zona & Pos FAR', ket: 'Cakupan ambulans, waktu tempuh', href: props.tautan.zona },
   { label: 'Kompetensi ERT', ket: 'Sertifikat, pelatihan, MCU', href: props.tautan.kompetensi },
   { label: 'Peralatan Rescue', ket: 'SCBA, gas detector, AED', href: props.tautan.peralatan },
+  { label: 'Bank Soal', ket: 'Impor soal per bab', href: props.tautan.bank },
+  { label: 'Ujian ERT', ket: 'Paket ujian dan nilai', href: props.tautan.ujian },
+  { label: 'Papan Siaga (QR)', ket: 'Halaman publik pos dan layar', href: props.tautan.papan },
 ];
+
+const t = props.tren;
+const deretRespon = [
+  { nama: 'Darurat nyata', nilai: t.nyata, warna: '#DC2626' },
+  { nama: 'Simulasi', nilai: t.simulasi, warna: '#F59E0B' },
+  { nama: 'Latihan terlaksana', nilai: t.latihan, warna: '#0F8A9D' },
+];
+const deretUjian = [
+  { nama: 'Lulus', nilai: t.lulus, warna: '#16A34A' },
+  { nama: 'Belum lulus', nilai: t.sesi.map((n, i) => n - (t.lulus[i] ?? 0)), warna: '#DC2626' },
+];
+const bagianTriase = ['P1', 'P2', 'P3', 'P4'].map((k, i) => ({
+  label: k, nilai: props.aktivasi.triase[k] ?? 0, warna: ['#DC2626', '#EA580C', '#F59E0B', '#16A34A'][i],
+}));
+const totalTriase = bagianTriase.reduce((j, b) => j + b.nilai, 0);
+const persenLulusTotal = t.ujian.sesi ? Math.round((t.ujian.lulus / t.ujian.sesi) * 100) : null;
 
 const urutTriase = ['P1', 'P2', 'P3', 'P4'];
 const nadaTriase: Record<string, string> = {
@@ -164,6 +190,38 @@ const chip = 'text-[9.5px] font-bold uppercase tracking-wide px-2 py-0.5 rounded
             <dd class="stat stat-sm leading-none mt-1 text-cam-ink">{{ o.mitra }}</dd>
           </div>
         </dl>
+      </section>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-3">
+      <KartuGrafik class="lg:col-span-2" judul="Respon dan latihan 12 bulan" catatan="Aktivasi darurat nyata, simulasi, dan latihan yang terlaksana per bulan" :angka="aktivasi.responRata ? `respon rata-rata ${aktivasi.responRata}` : null">
+        <Kolom :label="t.label" :deret="deretRespon" :tinggi="210" />
+      </KartuGrafik>
+      <KartuGrafik :judul="`Triase korban ${aktivasi.tahun}`" catatan="Korban kejadian nyata menurut kategori triase" :angka="`${aktivasi.jumlah} kejadian`">
+        <Donat v-if="totalTriase" :bagian="bagianTriase" tengah-label="korban" />
+        <p v-else class="text-[12px] text-stone-400">Belum ada korban tercatat tahun ini.</p>
+      </KartuGrafik>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-3">
+      <KartuGrafik class="lg:col-span-2" judul="Uji kompetensi ERT 12 bulan" catatan="Peserta lulus dan belum lulus, garis menunjukkan persentase kelulusan" :angka="persenLulusTotal !== null ? `${persenLulusTotal}% lulus` : null">
+        <Kolom :label="t.label" :deret="deretUjian" :garis="{ nama: 'Kelulusan', nilai: t.persenLulus, warna: '#0F172A' }" satuan="peserta" :tinggi="210" />
+      </KartuGrafik>
+      <section :class="kartu" class="space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-[13.5px] font-bold text-cam-ink">Uji kompetensi dan papan</h2>
+          <Link :href="tautan.ujian" class="text-[12px] font-bold text-cam-lime-deep hover:underline">Ujian</Link>
+        </div>
+        <dl class="grid grid-cols-2 gap-3 text-center">
+          <div class="rounded-xl bg-stone-50 p-3"><dt class="text-[10.5px] text-stone-400">Peserta 12 bulan</dt><dd class="stat stat-sm leading-none mt-1 text-cam-ink">{{ t.ujian.sesi }}</dd></div>
+          <div class="rounded-xl bg-stone-50 p-3"><dt class="text-[10.5px] text-stone-400">Nilai rata-rata</dt><dd class="stat stat-sm leading-none mt-1 text-cam-ink">{{ t.ujian.rata ?? '—' }}</dd></div>
+          <div class="rounded-xl bg-stone-50 p-3"><dt class="text-[10.5px] text-stone-400">Soal aktif</dt><dd class="stat stat-sm leading-none mt-1 text-cam-ink">{{ t.ujian.soal }}</dd></div>
+          <div class="rounded-xl bg-stone-50 p-3"><dt class="text-[10.5px] text-stone-400">Paket terbuka</dt><dd class="stat stat-sm leading-none mt-1 text-cam-ink">{{ t.ujian.paket }}</dd></div>
+        </dl>
+        <Link :href="tautan.papan" class="flex items-center justify-between rounded-xl border border-stone-200 px-3.5 py-2.5 hover:bg-stone-50">
+          <span class="text-[12.5px] font-bold text-cam-ink">Papan siaga QR aktif</span>
+          <span class="stat stat-sm leading-none text-cam-ink">{{ t.ujian.papan }}</span>
+        </Link>
       </section>
     </div>
 

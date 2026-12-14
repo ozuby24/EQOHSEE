@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Darurat;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
-use App\Models\Darurat\{Anggota, Cek, Kontak, Latihan, Mitra, Posisi, Roster, Sarana, Skenario, Temuan, Tim, Zona};
+use App\Models\Darurat\{Aktivasi, Anggota, Cek, Kontak, Latihan, Mitra, Papan, Posisi, Roster, Sarana, Sesi, Skenario, Soal, Temuan, Tim, Ujian, Zona};
 use App\Models\Miners\Pekerja;
 use App\Models\Studio\Dokumen as StudioDokumen;
 use App\Models\TindakLanjut;
@@ -71,14 +71,69 @@ class DaruratController extends Controller
             'tindakLanjut' => $tl,
             'organisasi' => $this->ringkasOrganisasi($kini),
             'aktivasi' => Respon::ringkas($kini),
+            'tren'     => $this->tren($kini),
             'tautan'   => [
                 'skenario' => route('darurat.skenario'), 'tim' => route('darurat.tim'), 'sarana' => route('darurat.sarana'),
                 'latihan' => route('darurat.latihan'), 'kontak' => route('darurat.kontak'), 'ert' => route('darurat.ert.cetak'),
                 'struktur' => route('darurat.struktur'), 'roster' => route('darurat.roster'), 'zona' => route('darurat.zona'),
                 'kompetensi' => route('darurat.kompetensi'), 'peralatan' => route('darurat.sarana', ['kelompok' => 'peralatan']),
                 'aktivasi' => route('darurat.aktivasi'), 'medis' => route('darurat.medis'),
+                'bank' => route('darurat.bank'), 'ujian' => route('darurat.ujian'), 'papan' => route('darurat.papan'),
             ],
         ]);
+    }
+
+    /**
+     * Tren dua belas bulan untuk dasbor (Update 66): aktivasi nyata dan
+     * simulasi, latihan yang terlaksana, dan persentase kelulusan ujian
+     * ERT. Dihitung di PHP supaya sama di MySQL dan SQLite.
+     */
+    private function tren(Carbon $kini): array
+    {
+        $awal = $kini->copy()->startOfMonth()->subMonths(11);
+        $bulan = [];
+        for ($i = 0; $i < 12; $i++) {
+            $b = $awal->copy()->addMonths($i);
+            $bulan[$b->format('Y-m')] = $b->translatedFormat('M y');
+        }
+        $kosong = array_fill_keys(array_keys($bulan), 0);
+
+        $nyata = $simulasi = $latihan = $sesi = $lulus = $kosong;
+        foreach (Aktivasi::query()->where('waktu_lapor', '>=', $awal)->get(['simulasi', 'waktu_lapor']) as $a) {
+            $k = $a->waktu_lapor->format('Y-m');
+            if (!isset($kosong[$k])) continue;
+            $a->simulasi ? $simulasi[$k]++ : $nyata[$k]++;
+        }
+        foreach (Latihan::query()->whereIn('status', [Latihan::DILAKSANAKAN, Latihan::DIAJUKAN, Latihan::DISAHKAN])
+            ->whereDate('tanggal_pelaksanaan', '>=', $awal->toDateString())->get(['tanggal_pelaksanaan']) as $l) {
+            $k = $l->tanggal_pelaksanaan?->format('Y-m');
+            if ($k && isset($kosong[$k])) $latihan[$k]++;
+        }
+        $semuaSesi = Sesi::query()->whereNotNull('selesai')->where('selesai', '>=', $awal)->get(['selesai', 'lulus', 'skor']);
+        foreach ($semuaSesi as $s) {
+            $k = $s->selesai->format('Y-m');
+            if (!isset($kosong[$k])) continue;
+            $sesi[$k]++;
+            if ($s->lulus) $lulus[$k]++;
+        }
+
+        return [
+            'label' => array_values($bulan),
+            'nyata' => array_values($nyata),
+            'simulasi' => array_values($simulasi),
+            'latihan' => array_values($latihan),
+            'sesi' => array_values($sesi),
+            'lulus' => array_values($lulus),
+            'persenLulus' => array_map(fn ($n, $l) => $n ? (int) round($l * 100 / $n) : null, array_values($sesi), array_values($lulus)),
+            'ujian' => [
+                'sesi' => $semuaSesi->count(),
+                'lulus' => $semuaSesi->where('lulus', true)->count(),
+                'rata' => $semuaSesi->isEmpty() ? null : round((float) $semuaSesi->avg('skor'), 1),
+                'soal' => Soal::query()->where('aktif', true)->count(),
+                'paket' => Ujian::query()->where('buka', true)->count(),
+                'papan' => Papan::query()->where('aktif', true)->count(),
+            ],
+        ];
     }
 
     /**

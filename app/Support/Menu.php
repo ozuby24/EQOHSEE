@@ -1074,6 +1074,11 @@ final class Menu
         'Respon' => [
           ['Aktivasi & ECC',       'darurat.aktivasi', 'darurat/aktivasi*'],
           ['Panduan Medis',        'darurat.medis',    'darurat/medis*'],
+          ['Papan Siaga (QR)',     'darurat.papan',    'darurat/papan*'],
+        ],
+        'Uji Kompetensi' => [
+          ['Bank Soal',            'darurat.bank',     'darurat/bank-soal*'],
+          ['Ujian ERT',            'darurat.ujian',    'darurat/ujian*'],
         ],
         'Kesiapan' => [
           ['Skenario',             'darurat.skenario', 'darurat/skenario*'],

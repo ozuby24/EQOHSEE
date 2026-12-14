@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use App\Models\Darurat\{Aktivasi, Anggota, Cek, Jarak, Korban, LogEcc, Pengerahan, Kompetensi, Kontak, Latihan, Mitra, Pelatihan, Peserta, Posisi, Roster, Sarana, Skenario, Temuan, Tim, Zona};
+use App\Models\Darurat\{Aktivasi, Anggota, Bab, Papan, Sesi, Soal, Ujian, Cek, Jarak, Korban, LogEcc, Pengerahan, Kompetensi, Kontak, Latihan, Mitra, Pelatihan, Peserta, Posisi, Roster, Sarana, Skenario, Temuan, Tim, Zona};
 use App\Models\TindakLanjut;
 use App\Support\Darurat\Katalog;
 
@@ -202,6 +202,7 @@ trait ContohDarurat
 
         $n += $this->daruratJarak();
         $n += $this->daruratAktivasi($kini, $u1, $sarana);
+        $n += $this->daruratUjian($kini, $u1);
 
         return $n;
     }
@@ -456,5 +457,79 @@ trait ContohDarurat
         $n += 3;
 
         return $n;
+    }
+
+    /**
+     * Bank soal, paket ujian, dan papan siaga (Update 66).
+     *
+     * Soal di sini ditulis sendiri sebagai contoh, bukan salinan bank
+     * soal lembaga mana pun. Bank soal perusahaan diimpor lewat berkas.
+     * Ambang lulus 70 hanya isian contoh perusahaan rekaan.
+     */
+    private function daruratUjian(\Illuminate\Support\Carbon $kini, ?int $u1): int
+    {
+        $n = 0;
+        $bank = [
+            ['P3K', 'Pertolongan pertama (contoh)', [
+                ['Langkah pertama sebelum mendekati korban adalah', 'Memastikan lokasi aman bagi penolong', 'Langsung memberi napas buatan', 'Memindahkan korban ke kendaraan', 'Memberi minum korban', 'a', 'Prinsip 3A: aman diri, aman lingkungan, aman korban.'],
+                ['Perdarahan hebat pada lengan paling awal dikendalikan dengan', 'Kompres air hangat', 'Tekanan langsung pada luka', 'Mengangkat kaki korban', 'Memberi obat pereda nyeri', 'b', 'Tekanan langsung adalah tindakan awal kontrol perdarahan.'],
+                ['Korban tidak sadar dan bernapas normal sebaiknya diletakkan dalam posisi', 'Telentang dengan kepala ditekuk', 'Duduk bersandar', 'Posisi pemulihan miring', 'Tengkurap dengan tangan di bawah dada', 'c', 'Posisi pemulihan menjaga jalan napas tetap terbuka bila tidak ada dugaan cedera tulang belakang.'],
+                ['Tanda bahwa korban membutuhkan RJP segera adalah', 'Korban mengeluh pusing', 'Korban tidak sadar dan tidak bernapas normal', 'Korban berkeringat', 'Korban muntah satu kali', 'b', null],
+            ]],
+            ['PKB', 'Pemadaman kebakaran (contoh)', [
+                ['Kebakaran bahan bakar cair termasuk kelas', 'A', 'B', 'C', 'D', 'b', 'Kelas B mencakup cairan dan gas mudah terbakar.'],
+                ['Saat memakai APAR, nozzle diarahkan ke', 'Ujung atas nyala api', 'Asap yang paling tebal', 'Pangkal api', 'Dinding di belakang api', 'c', null],
+                ['Air tidak boleh dipakai pada kebakaran yang melibatkan', 'Kayu dan kertas', 'Peralatan listrik bertegangan', 'Kain', 'Sampah kering', 'b', 'Air menghantar listrik dan membahayakan penolong.'],
+                ['Segitiga api terdiri dari', 'Panas, bahan bakar, oksigen', 'Asap, panas, air', 'Oksigen, nitrogen, panas', 'Bahan bakar, karbon, asap', 'a', null],
+            ]],
+            ['KOM', 'Komunikasi darurat (contoh)', [
+                ['Huruf H dalam format laporan ETHANE berarti', 'Hospital', 'Hazards', 'Helper', 'Height', 'b', 'Bahaya yang masih aktif di lokasi.'],
+                ['Informasi yang paling dahulu disampaikan saat melapor ke ECC adalah', 'Nama atasan pelapor', 'Lokasi persis kejadian', 'Merek unit yang terlibat', 'Cuaca hari itu', 'b', null],
+                ['Kanal radio darurat sebaiknya dipakai untuk', 'Percakapan rutin produksi', 'Laporan dan komando keadaan darurat', 'Uji coba radio baru', 'Pengumuman istirahat', 'b', null],
+                ['Setelah ECC menerima laporan, langkah berikutnya adalah', 'Menunggu laporan tertulis', 'Mengaktifkan dan mengerahkan tim respon', 'Menutup kanal radio', 'Menghubungi media', 'b', null],
+            ]],
+        ];
+        $soalId = [];
+        foreach ($bank as $u => [$kode, $nama, $daftar]) {
+            $b = $this->baru(Bab::class, ['kode' => $kode, 'nama' => $nama, 'urutan' => $u + 1]);
+            $n++;
+            foreach ($daftar as $i => [$tanya, $a, $bb, $c, $d, $kunci, $jelas]) {
+                $q = $this->baru(Soal::class, [
+                    'bab_id' => $b->id, 'nomor' => $i + 1, 'pertanyaan' => $tanya, 'opsi' => ['a' => $a, 'b' => $bb, 'c' => $c, 'd' => $d],
+                    'jawaban' => $kunci, 'penjelasan' => $jelas, 'aktif' => true, 'publik' => $i < 2,
+                ]);
+                $soalId[$q->id] = $kunci;
+                $n++;
+            }
+        }
+
+        $uj = $this->baru(Ujian::class, [
+            'kode' => 'UJI/'.$kini->year.'/001', 'judul' => 'Uji tulis dasar ERT (contoh)', 'bab' => null, 'jumlah_soal' => 10,
+            'durasi_menit' => 20, 'ambang_lulus' => 70, 'kompetensi' => null, 'masa_berlaku_bulan' => null, 'buka' => true, 'user_id' => $u1,
+        ]);
+        $n++;
+
+        $ids = array_keys($soalId);
+        foreach ([['Anggota Rekaan Satu', 10, 9], ['Anggota Rekaan Dua', 40, 6], ['Anggota Rekaan Tiga', 75, 8]] as [$nama, $hari, $benar]) {
+            $pilih = array_slice($ids, 0, 10);
+            $jawaban = [];
+            foreach ($pilih as $k => $id) {
+                $jawaban[(string) $id] = $k < $benar ? $soalId[$id] : ($soalId[$id] === 'a' ? 'b' : 'a');
+            }
+            $mulai = $kini->copy()->subDays($hari)->setTime(9, 0);
+            $skor = $benar * 10;
+            $this->baru(Sesi::class, [
+                'ujian_id' => $uj->id, 'user_id' => $u1, 'nama' => $nama, 'soal' => $pilih, 'jawaban' => $jawaban,
+                'mulai' => $mulai, 'selesai' => $mulai->copy()->addMinutes(14), 'benar' => $benar, 'skor' => $skor, 'lulus' => $skor >= 70,
+            ]);
+            $n++;
+        }
+
+        $this->baru(Papan::class, [
+            'nama' => 'Pos FAR contoh', 'token' => \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(32)),
+            'zona_id' => null, 'tampil_siaga' => true, 'tampil_kuis' => true, 'aktif' => true,
+        ]);
+
+        return $n + 1;
     }
 }
