@@ -87,6 +87,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_14_300001_darurat_ert',
         // Update 65: aktivasi darurat, ECC, korban.
         '2026_12_14_400001_darurat_aktivasi',
+        // Update 66: bank soal, ujian ERT, papan siaga.
+        '2026_12_14_500001_darurat_ujian',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void

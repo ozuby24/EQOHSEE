@@ -78,6 +78,10 @@ Route::get('v/{kode}', [\App\Http\Controllers\Miners\VerifikasiController::class
    token acak (bukan kode tag yang berurutan), dibatasi 30 per menit. */
 Route::get('scafftag/{token}', \App\Http\Controllers\Perancah\VerifikasiController::class)
     ->middleware('throttle:30,1')->where('token', '[a-z0-9]{32}')->name('perancah.verifikasi');
+/* Papan siaga Tanggap Darurat (Update 66) dari QR di pos atau layar
+   ruang kendali: tanpa login, token acak, dibatasi 60 per menit. */
+Route::get('siaga/{token}', \App\Http\Controllers\Darurat\SiagaController::class)
+    ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('darurat.siaga');
 Route::get('verifikasi-lingkungan/{kode}', [\App\Http\Controllers\SertifikatLingkunganController::class, 'verifikasi'])
     ->middleware('throttle:30,1')->name('audit-lingkungan.verifikasi');
 
@@ -1634,6 +1638,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('korban/{korban}',                    [$A, 'korbanUbah'])->whereNumber('korban')->name('korban.ubah');
         Route::delete('korban/{korban}',                 [$A, 'korbanHapus'])->whereNumber('korban')->name('korban.hapus');
         Route::get('medis',                              [$A, 'medis'])->name('medis');
+
+        /* Update 66: bank soal, ujian ERT, papan siaga. */
+        $U = \App\Http\Controllers\Darurat\UjianController::class;
+        Route::get('bank-soal',                          [$U, 'bank'])->name('bank');
+        Route::post('bank-soal/impor',                   [$U, 'impor'])->name('bank.impor');
+        Route::get('bank-soal/contoh',                   [$U, 'contoh'])->name('bank.contoh');
+        Route::post('soal',                              [$U, 'soalSimpan'])->name('soal.simpan');
+        Route::put('soal/{soal}',                        [$U, 'soalUbah'])->whereNumber('soal')->name('soal.ubah');
+        Route::delete('soal/{soal}',                     [$U, 'soalHapus'])->whereNumber('soal')->name('soal.hapus');
+        Route::delete('bab/{bab}',                       [$U, 'babHapus'])->whereNumber('bab')->name('bab.hapus');
+        Route::get('ujian',                              [$U, 'ujian'])->name('ujian');
+        Route::post('ujian',                             [$U, 'ujianSimpan'])->name('ujian.simpan');
+        Route::put('ujian/{ujian}',                      [$U, 'ujianUbah'])->whereNumber('ujian')->name('ujian.ubah');
+        Route::delete('ujian/{ujian}',                   [$U, 'ujianHapus'])->whereNumber('ujian')->name('ujian.hapus');
+        Route::post('ujian/{ujian}/mulai',               [$U, 'mulai'])->whereNumber('ujian')->name('ujian.mulai');
+        Route::get('sesi/{sesi}',                        [$U, 'sesi'])->whereNumber('sesi')->name('sesi');
+        Route::post('sesi/{sesi}/kumpul',                [$U, 'kumpul'])->whereNumber('sesi')->name('sesi.kumpul');
+        Route::get('papan',                              [$U, 'papan'])->name('papan');
+        Route::post('papan',                             [$U, 'papanSimpan'])->name('papan.simpan');
+        Route::put('papan/{papan}',                      [$U, 'papanUbah'])->whereNumber('papan')->name('papan.ubah');
+        Route::delete('papan/{papan}',                   [$U, 'papanHapus'])->whereNumber('papan')->name('papan.hapus');
     });
 
     /* ================= Komite KP & P5M (Update 63) =================
