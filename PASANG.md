@@ -1,3 +1,15 @@
+# Update 55d: pita unduh aplikasi Android di halaman depan
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build ulang aset; tanpa migrasi
+```
+Di bawah bagian "04 — Aplikasi lapangan" kini ada pita unduh: judul, tombol
+"Unduh APK · ukuran" ke `/aplikasi`, versi/ukuran/perangkat/tanggal dari
+Admin › Unduh Aplikasi, dan enam layar galeri yang bergeser pelan (berhenti
+saat disentuh; diam bagi yang mematikan animasi). Pita hanya tampil bila
+berkas APK ada dan admin menampilkannya. Tautan teks lama "Unduh APK Android"
+di bagian itu dihapus karena digantikan pita ini.
 # Update 61: halaman "Webhook aktif" bertampilan EQOHSEE
 
 ```bash

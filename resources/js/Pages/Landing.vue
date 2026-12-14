@@ -68,8 +68,19 @@ const props = defineProps<{
   } | null;
   perangkat?: Perangkat[];
   tautan: { masuk: string; katalog: string; pesan: string; privasi: string; aplikasi?: string | null };
+  rilisAplikasi?: { versi: string | null; ukuran: string | null; android: string | null; diperbarui: string | null } | null;
   tahun: number;
 }>();
+
+/* Update 55d: galeri yang sama dengan halaman /aplikasi. */
+const LAYAR_APK = [
+  'Beranda awal shift: lereng, kolam, dan tenggat dalam satu layar',
+  'Lapor bahaya dengan matriks risiko 5×5 dan tenggat otomatis',
+  'Laporan tersimpan di ponsel saat sinyal hilang',
+  'P2H pra-operasi: butir kritis gagal langsung menahan unit',
+  'Izin kerja dengan hasil uji gas dan sisa waktunya',
+  'Kinerja keselamatan 30 hari di beranda',
+].map((alt, i) => ({ url: `/media/android/layar-${i + 1}.webp`, alt }));
 
 const rp = (n: number) => 'Rp\u00A0' + n.toLocaleString('id-ID');
 
@@ -804,12 +815,6 @@ const WA = 'M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.2-.6L3.5 21l1.7-4.6A8.2 8.2
                 <div><b>Tetap jalan saat sinyal putus</b><small>Laporan bahaya dan P2H tersimpan di ponsel beserta fotonya, lalu terkirim sendiri begitu sinyal kembali — tidak ada yang terkirim dua kali. Modul lain tetap memerlukan jaringan.</small></div>
               </div>
             </div>
-            <!-- Update 54: tautan biasa, bukan <Link>: halaman unduhan dapat
-                 memasang tag sponsornya sendiri, dan itu menuntut dokumen baru. -->
-            <a v-if="tautan.aplikasi" :href="tautan.aplikasi" class="ld-panah-teks" style="margin-top:28px;margin-right:22px">
-              Unduh APK Android
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="PANAH" /></svg>
-            </a>
             <a href="#kontak" class="ld-panah-teks" style="margin-top:28px">
               Minta aplikasi untuk perusahaan Anda
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="PANAH" /></svg>
@@ -842,6 +847,43 @@ const WA = 'M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.2-.6L3.5 21l1.7-4.6A8.2 8.2
             <p v-if="perangkatAktif" class="ld-perangkat-ket" aria-live="polite">{{ perangkatAktif.ket }}</p>
           </div>
         </div>
+      <!-- Update 55d: pita unduh aplikasi Android. Tautan biasa, bukan
+           <Link>: halaman unduhan dapat memasang tag sponsornya sendiri,
+           dan itu menuntut dokumen baru. -->
+      <div v-if="tautan.aplikasi" class="ld-unduh">
+        <div class="ld-lebar ld-unduh-kepala ld-muncul">
+          <div>
+            <p class="ld-mata">Aplikasi Android · gratis</p>
+            <h3 class="ld-unduh-judul">EQOHSEE di saku Anda, <span>sampai ke muka tambang.</span></h3>
+            <p class="ld-lead ld-unduh-lead">Lapor bahaya, P2H, izin kerja, dan seluruh modul HSE dalam satu aplikasi, tetap jalan saat sinyal hilang.</p>
+          </div>
+          <div class="ld-unduh-aksi">
+            <div class="ld-unduh-tombol">
+              <a :href="tautan.aplikasi" class="ld-tombol ld-tombol-aksen">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14" /></svg>
+                Unduh APK<template v-if="rilisAplikasi?.ukuran"> · {{ rilisAplikasi.ukuran }}</template>
+              </a>
+              <Link :href="tautan.masuk" class="ld-tombol ld-tombol-garis">Pakai versi web</Link>
+            </div>
+            <dl v-if="rilisAplikasi" class="ld-unduh-meta">
+              <div v-if="rilisAplikasi.versi"><dt>Versi</dt><dd>{{ rilisAplikasi.versi }}</dd></div>
+              <div v-if="rilisAplikasi.ukuran"><dt>Ukuran</dt><dd>{{ rilisAplikasi.ukuran }}</dd></div>
+              <div v-if="rilisAplikasi.android"><dt>Perangkat</dt><dd>{{ rilisAplikasi.android }}</dd></div>
+              <div v-if="rilisAplikasi.diperbarui"><dt>Diperbarui</dt><dd>{{ rilisAplikasi.diperbarui }}</dd></div>
+            </dl>
+          </div>
+        </div>
+        <!-- Pita berjalan: daftar digandakan supaya geserannya menyambung;
+             salinan kedua disembunyikan dari pembaca layar dan tab. -->
+        <div class="ld-unduh-pita" aria-label="Contoh layar aplikasi Android">
+          <div class="ld-unduh-jalur">
+            <a v-for="(l, i) in [...LAYAR_APK, ...LAYAR_APK]" :key="i" :href="tautan.aplikasi" class="ld-unduh-layar"
+               :aria-hidden="i >= LAYAR_APK.length ? 'true' : undefined" :tabindex="i >= LAYAR_APK.length ? -1 : undefined">
+              <img :src="l.url" :alt="i >= LAYAR_APK.length ? '' : l.alt" width="432" height="768" loading="lazy" decoding="async">
+            </a>
+          </div>
+        </div>
+      </div>
       </section>
 
       <!-- ══════════ 05 CARA KERJA ══════════ -->
