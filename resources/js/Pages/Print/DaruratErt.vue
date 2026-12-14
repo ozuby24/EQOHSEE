@@ -6,6 +6,7 @@
  * tahun berjalan, dan kontak darurat.
  */
 import { Head } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import BlankLayout from '../../Layouts/BlankLayout.vue';
 import PrintShell from '../../Components/PrintShell.vue';
 import KopCetak from '../../Components/KopCetak.vue';
@@ -27,6 +28,9 @@ const props = defineProps<{
   zona?: Array<{ kode: string; nama: string; km: string; pos: string | null; ambulans: string | null; pic: string | null; telepon: string | null }>;
   kembali?: string;
 }>();
+
+const daftarStruktur = computed(() => props.struktur ?? []);
+const daftarMitra = computed(() => props.mitra ?? []);
 </script>
 
 <template>
@@ -41,7 +45,7 @@ const props = defineProps<{
       <table v-if="props.struktur?.length" class="eq-reg-tabel mb-4">
         <thead><tr><th class="w-8">No</th><th>Jabatan</th><th>Nama</th><th>Telepon</th><th>Melapor ke</th><th>Tugas utama</th></tr></thead>
         <tbody>
-          <tr v-for="(p, i) in props.struktur" :key="i" class="break-inside-avoid">
+          <tr v-for="(p, i) in daftarStruktur" :key="i" class="break-inside-avoid">
             <td>{{ i + 1 }}</td>
             <td>{{ p.jabatan }}<template v-if="p.singkatan"> ({{ p.singkatan }})</template><template v-if="p.mitra"> · {{ p.mitra }}</template></td>
             <td>{{ p.nama || 'Belum diisi' }}</td>
@@ -81,7 +85,7 @@ const props = defineProps<{
         <table class="eq-reg-tabel mb-4">
           <thead><tr><th class="w-8">No</th><th>Perusahaan</th><th>PIC</th><th>Telepon</th><th>Personel</th><th>Perjanjian bantuan</th></tr></thead>
           <tbody>
-            <tr v-for="(m, i) in props.mitra" :key="i">
+            <tr v-for="(m, i) in daftarMitra" :key="i">
               <td>{{ i + 1 }}</td><td>{{ m.nama }}</td><td>{{ m.pic || '—' }}</td><td>{{ m.telepon || '—' }}</td><td>{{ m.personel ?? '—' }}</td>
               <td>{{ m.perjanjian || '—' }}<template v-if="m.berlaku"> sampai {{ m.berlaku }}</template></td>
             </tr>

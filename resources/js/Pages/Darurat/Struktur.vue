@@ -46,9 +46,9 @@ const terisi = computed(() => props.posisi.filter((p) => p.nama).length);
 
 const terbuka = ref<Set<number>>(new Set());
 function alihTugas(id: number) {
-  const s = new Set(terbuka.value);
-  if (s.has(id)) s.delete(id); else s.add(id);
-  terbuka.value = s;
+  terbuka.value = terbuka.value.has(id)
+    ? new Set([...terbuka.value].filter((x) => x !== id))
+    : new Set([...terbuka.value, id]);
 }
 
 /* ── jabatan ── */
