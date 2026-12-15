@@ -23,6 +23,7 @@ use App\Models\Miners\{Alur as MnrAlur, Blok as MnrBlok, Departemen as MnrDepart
     SimperUnit as MnrSimperUnit, SubBlok as MnrSubBlok, Subkontraktor as MnrSubkontraktor,
     TipePermit as MnrTipePermit, Skema as MnrSkema, PermitPerpanjangan as MnrPermitPerpanjangan};
 use App\Models\{ApdDistribusi, ApdKebutuhan, ApdObservasi, ApdPemusnahan};
+use App\Models\{LimbahAlokasi, LimbahInspeksi, LimbahJenis, LimbahKeluar, LimbahLaporan, LimbahMasuk, LimbahPihak, LimbahTps};
 use App\Models\{
     Pjp, PjpEvaluasi, PjpKontrak, PjpKontrakEvaluasi, PjpKontrakInspeksi, PjpKontrakKinerja, PjpKontrakSyarat, PjpLaporan,
     SmkpChecklistItem as PjpSmkpItem,
@@ -221,6 +222,10 @@ final class DataContoh
         LedakPosJaga::class, LedakPengamanan::class, LedakMisfire::class, LedakOpname::class, LedakMutasi::class, LedakUkur::class, LedakHasil::class, LedakRencana::class, LedakTitik::class,
         LedakBarang::class, LedakGudang::class, LedakJuru::class,
         GeoInspeksi::class, GeoPapan::class, GeoKejadian::class, GeoBacaan::class, GeoInstrumen::class, GeoLereng::class,
+        /* Limbah B3 (Update 82): alokasi menunjuk penyerahan dan kelompok
+           masuk; keduanya menunjuk TPS, jenis, dan pihak berizin. */
+        LimbahAlokasi::class, LimbahKeluar::class, LimbahMasuk::class, LimbahInspeksi::class, LimbahLaporan::class,
+        LimbahPihak::class, LimbahTps::class, LimbahJenis::class,
         ReklamasiKemajuan::class, LingkunganPantau::class,
         LingkunganArea::class, LingkunganParameter::class,
         WaterLog::class, WaterSumpPump::class, WaterSump::class,
@@ -1091,6 +1096,11 @@ final class DataContoh
             QuizAttempt::class => $q->whereIn('quiz_id',
                 Quiz::withoutGlobalScopes()->where('demo_company_id', $c->id)->select('id')),
 
+            /* Alokasi penyerahan limbah B3 tidak bermilik sendiri; disaring
+               lewat penyerahannya. */
+            LimbahAlokasi::class => $q->whereIn('keluar_id',
+                LimbahKeluar::withoutGlobalScopes()->where('company_id', $c->id)->select('id')),
+
             default => $q->whereRaw('1 = 0'),
         };
     }
@@ -1128,6 +1138,7 @@ final class DataContoh
             'Air'        => $this->air(),
             'Geoteknik'  => $this->geoteknik(),
             'Lingkungan' => $this->lingkungan(),
+            'Limbah B3'  => $this->limbahB3(),
             'Peledakan'  => $this->peledakan(),
             'Angkutan'   => $this->angkutan(),
             'Biaya'      => $this->biaya(),
@@ -5230,6 +5241,181 @@ final class DataContoh
             $this->setujui($x);
             $n++;
         }
+
+        return $n;
+    }
+
+    /* ─────────── limbah B3 ─────────── */
+
+    /**
+     * Limbah B3 (Update 82): lima jenis yang lazim di tambang, dua TPS,
+     * tiga pihak berizin, logbook masuk dan keluar, inspeksi TPS, dan
+     * laporan neraca semester lalu.
+     *
+     * Keadaannya sengaja beragam supaya setiap peringatan dapat diperiksa:
+     * satu kelompok oli bekas sudah melewati batas simpan 90 hari, aki
+     * bekas tinggal sepuluh hari, majun yang belum berlabel, satu
+     * penyerahan tanpa nomor manifes, izin pengolah yang habis dalam 20
+     * hari, dan TPS oli yang inspeksinya sudah lewat sepekan. Seluruh nama
+     * pihak dan nomor izinnya karangan.
+     */
+    private function limbahB3(): int
+    {
+        $hari = $this->kiniSetempat()->startOfDay();
+        $tgl = fn (int $lalu) => $hari->copy()->subDays($lalu)->toDateString();
+        $oleh = $this->pengaju?->getKey();
+        $n = 0;
+
+        /* ── jenis: laju yang dinyatakan menentukan masa simpannya ── */
+        $jenis = [];
+        foreach ([
+            // kode, nama, kategori, wujud, satuan, kg per satuan, laju kg/hari, karakteristik
+            ['B105d', 'Minyak pelumas bekas',                 2, 'cair',  'liter', 0.9, 65.0, ['mudah_menyala', 'beracun']],
+            ['A102d', 'Aki atau baterai bekas',               1, 'padat', 'kg',    1.0, 3.0,  ['korosif', 'beracun']],
+            ['B110d', 'Kain majun bekas terkontaminasi',      2, 'padat', 'kg',    1.0, 8.0,  ['mudah_menyala']],
+            ['B104d', 'Kemasan bekas B3',                     2, 'padat', 'kg',    1.0, 2.5,  ['beracun']],
+            ['A108d', 'Tanah terkontaminasi tumpahan minyak', 1, 'padat', 'kg',    1.0, 4.0,  ['beracun']],
+        ] as [$kode, $nama, $kat, $wujud, $satuan, $kg, $laju, $sifat]) {
+            $jenis[$kode] = $this->baru(LimbahJenis::class, [
+                'kode' => $kode, 'nama' => $nama, 'kategori' => $kat, 'sumber' => 'tidak_spesifik',
+                'karakteristik' => $sifat, 'wujud' => $wujud, 'satuan' => $satuan, 'kg_per_satuan' => $kg,
+                'laju_kg_hari' => $laju, 'aktif' => true,
+            ]);
+            $n++;
+        }
+
+        /* ── TPS ── */
+        $tps = [
+            'TPS-01' => $this->baru(LimbahTps::class, [
+                'kode' => 'TPS-01', 'nama' => 'TPS limbah B3 workshop', 'fasilitas' => 'bangunan',
+                'lokasi' => 'Sisi timur workshop alat berat', 'nomor_persetujuan' => 'CONTOH/RT-TPS/001',
+                'tanggal_persetujuan' => $tgl(600), 'kapasitas_kg' => 6000, 'aktif' => true,
+            ]),
+            'TPS-02' => $this->baru(LimbahTps::class, [
+                'kode' => 'TPS-02', 'nama' => 'Tangki oli bekas', 'fasilitas' => 'tangki',
+                'lokasi' => 'Fuel station', 'nomor_persetujuan' => 'CONTOH/RT-TPS/002',
+                'tanggal_persetujuan' => $tgl(600), 'kapasitas_kg' => 16000, 'aktif' => true,
+            ]),
+        ];
+        $n += 2;
+
+        /* ── pihak berizin, seluruhnya karangan ── */
+        $pihak = [];
+        foreach ([
+            'angkut'  => ['PT Angkut Limbah Contoh', 'pengangkut', 'CONTOH/ANGKUT-B3/001', 400],
+            'manfaat' => ['PT Daur Oli Contoh',      'pemanfaat',  'CONTOH/MANFAAT-B3/001', 500],
+            'olah'    => ['PT Olah Limbah Contoh',   'pengolah',   'CONTOH/OLAH-B3/001', 20],
+        ] as $kunci => [$nama, $peran, $izin, $sisa]) {
+            // $sisa: hari sampai izinnya habis. Izin pengolah sengaja tinggal 20 hari.
+            $pihak[$kunci] = $this->baru(LimbahPihak::class, [
+                'nama' => $nama, 'peran' => $peran, 'nomor_izin' => $izin,
+                'izin_berlaku_sampai' => $hari->copy()->addDays($sisa)->toDateString(),
+                'alamat' => 'Kawasan industri contoh', 'aktif' => true,
+            ]);
+            $n++;
+        }
+
+        /* ── logbook masuk ── */
+        $urut = [];
+        $masuk = function (string $tpsKode, string $kode, int $dihasilkan, float $jumlah, string $kemasan, ?int $wadah,
+                           string $sumber, bool $berlabel = true) use ($tps, $jenis, $tgl, $hari, $oleh, &$urut, &$n): LimbahMasuk {
+            $j = $jenis[$kode];
+            $masa = LimbahB3::masaSimpan($j, (float) $j->laju_kg_hari);
+            $masukPada = $hari->copy()->subDays(max(0, $dihasilkan - 1));
+            $bulan = $masukPada->format('Y/m');
+            $urut[$bulan] = ($urut[$bulan] ?? 0) + 1;
+            $m = $this->baru(LimbahMasuk::class, [
+                'user_id' => $oleh, 'tps_id' => $tps[$tpsKode]->id, 'jenis_id' => $j->id,
+                'nomor' => sprintf('LB3-M/%s/%04d', $bulan, $urut[$bulan]),
+                'tanggal_dihasilkan' => $tgl($dihasilkan), 'tanggal_masuk' => $masukPada->toDateString(),
+                'sumber_kegiatan' => $sumber, 'jumlah' => $jumlah, 'kemasan' => $kemasan, 'jumlah_kemasan' => $wadah,
+                'berlabel' => $berlabel, 'masa_simpan_hari' => $masa['hari'], 'dasar_masa' => $masa['dasar'],
+                'batas_simpan' => LimbahB3::batasSimpan($tgl($dihasilkan), $masa['hari'])->toDateString(),
+            ]);
+            $this->bertanggal($m, max(0, $dihasilkan - 1));
+            $n++;
+
+            return $m;
+        };
+
+        // Oli bekas: masa simpan 90 hari karena lajunya di atas 50 kg per hari.
+        $oli1 = $masuk('TPS-02', 'B105d', 150, 4000, 'curah', null, 'Penggantian oli berkala unit HD dan excavator');
+        $oli2 = $masuk('TPS-02', 'B105d', 95, 3000, 'curah', null, 'Penggantian oli berkala unit HD dan excavator');
+        $masuk('TPS-02', 'B105d', 50, 3200, 'curah', null, 'Penggantian oli berkala unit HD dan excavator');
+        $masuk('TPS-02', 'B105d', 10, 2800, 'curah', null, 'Overhaul engine dump truck');
+        // Aki bekas kategori 1: 180 hari; kelompok kedua tinggal sepuluh hari.
+        $aki1 = $masuk('TPS-01', 'A102d', 200, 450, 'kotak', 6, 'Penggantian aki LV dan genset');
+        $masuk('TPS-01', 'A102d', 170, 300, 'kotak', 4, 'Penggantian aki unit support');
+        // Majun dan kemasan kategori 2: 365 hari. Satu kelompok majun belum berlabel.
+        $masuk('TPS-01', 'B110d', 120, 650, 'drum', 13, 'Perawatan unit di workshop');
+        $masuk('TPS-01', 'B110d', 40, 420, 'drum', 9, 'Perawatan unit di workshop', false);
+        $kemasan = $masuk('TPS-01', 'B104d', 60, 180, 'jumbo_bag', 3, 'Kemasan grease dan coolant');
+        $masuk('TPS-01', 'A108d', 25, 1200, 'jumbo_bag', 2, 'Pembersihan tumpahan oli di front penambangan');
+
+        /* ── penyerahan: kelompok tertua lebih dulu ── */
+        $urutKeluar = [];
+        $keluar = function (LimbahMasuk $m, int $lalu, float $jumlah, string $tujuan, LimbahPihak $penerima, ?string $manifes,
+                            string $kendaraan) use ($pihak, $tgl, $hari, $oleh, &$urutKeluar, &$n): void {
+            $bulan = $hari->copy()->subDays($lalu)->format('Y/m');
+            $urutKeluar[$bulan] = ($urutKeluar[$bulan] ?? 0) + 1;
+            $k = $this->baru(LimbahKeluar::class, [
+                'user_id' => $oleh, 'tps_id' => $m->tps_id, 'jenis_id' => $m->jenis_id,
+                'pengangkut_id' => $pihak['angkut']->id, 'penerima_id' => $penerima->id,
+                'nomor' => sprintf('LB3-K/%s/%04d', $bulan, $urutKeluar[$bulan]),
+                'tanggal' => $tgl($lalu), 'jumlah' => $jumlah, 'tujuan' => $tujuan,
+                'nomor_manifes' => $manifes, 'kendaraan' => $kendaraan,
+            ]);
+            $this->bertanggal($k, $lalu);
+            $this->baru(LimbahAlokasi::class, ['keluar_id' => $k->id, 'masuk_id' => $m->id, 'jumlah' => $jumlah]);
+            $n += 2;
+        };
+        $keluar($aki1, 160, 450, 'pemanfaatan', $pihak['manfaat'], 'CONTOH-MNF-0001', 'KT 0001 CT');
+        $keluar($oli1, 100, 4000, 'pemanfaatan', $pihak['manfaat'], 'CONTOH-MNF-0002', 'KT 0002 CT');
+        // Oli kelompok kedua hanya terangkut sebagian; sisanya kini melewati batas simpan.
+        $keluar($oli2, 30, 2000, 'pemanfaatan', $pihak['manfaat'], 'CONTOH-MNF-0003', 'KT 0002 CT');
+        // Manifesnya belum kembali dari pengangkut.
+        $keluar($kemasan, 20, 100, 'pengolahan', $pihak['olah'], null, 'KT 0001 CT');
+
+        /* ── inspeksi TPS ── */
+        $semuaBaik = array_fill_keys(array_keys(LimbahB3::BUTIR), 'baik');
+        $periksa = function (string $tpsKode, int $lalu, array $ubah, ?string $temuan) use ($tps, $hari, $semuaBaik, $oleh, &$n): LimbahInspeksi {
+            $hasil = array_merge($semuaBaik, $ubah);
+            $i = $this->baru(LimbahInspeksi::class, [
+                'user_id' => $oleh, 'tps_id' => $tps[$tpsKode]->id,
+                'waktu' => $hari->copy()->subDays($lalu)->setTime(9, 30),
+                'pemeriksa' => 'Petugas lingkungan', 'hasil' => $hasil,
+                'skor' => LimbahB3::skorInspeksi($hasil), 'temuan' => $temuan,
+            ]);
+            $n++;
+
+            return $i;
+        };
+        $periksa('TPS-01', 35, [], null);
+        $periksa('TPS-02', 12, ['tumpukan' => 'na'], null);
+        $temuan = 'Sembilan drum majun dari perawatan unit belum diberi label limbah B3. Drum dipindah ke satu deret dan label disiapkan.';
+        $i = $periksa('TPS-01', 4, ['label_kemasan' => 'temuan'], $temuan);
+        $this->baru(TindakLanjut::class, [
+            'user_id' => $oleh, 'modul' => 'lingkungan', 'sumber_type' => LimbahInspeksi::class, 'sumber_id' => $i->id,
+            'kode_pemicu' => 'limbah-inspeksi-'.$i->id,
+            'judul' => 'Temuan inspeksi TPS TPS-01: '.LimbahB3::BUTIR['label_kemasan'][0],
+            'kategori' => 'Limbah B3', 'prioritas' => 'sedang', 'status' => 'berjalan',
+            'penanggung_jawab' => 'Pengelola TPS TPS-01',
+            'target_selesai' => $hari->copy()->subDays(4)->addDays(LimbahB3::TENGGAT_BIASA)->toDateString(),
+            'uraian' => $temuan,
+        ]);
+        $n++;
+
+        /* ── laporan neraca semester lalu, dengan salinan neracanya ── */
+        [$tahun, $semester] = LimbahB3::semesterLalu($hari);
+        [$awal, $akhir] = LimbahB3::semester($tahun, $semester);
+        $lapor = $akhir->copy()->addDays(12);
+        $this->baru(LimbahLaporan::class, [
+            'user_id' => $oleh, 'tahun' => $tahun, 'semester' => $semester,
+            'tanggal_lapor' => ($lapor->gt($hari) ? $hari : $lapor)->toDateString(),
+            'nomor_tanda_terima' => sprintf('CONTOH-TT/%d/%s', $tahun, $semester === 1 ? 'I' : 'II'),
+            'neraca' => LimbahB3::neraca($awal, $akhir, $this->c->id),
+        ]);
+        $n++;
 
         return $n;
     }
