@@ -231,6 +231,8 @@ class CsmsKontrakTest extends TestCase
         $this->assertSame($this->admin->id, (int) $k->izin_mulai_oleh);
         $this->assertNotNull($k->izin_mulai_pada);
         $this->assertSame('Diawasi langsung minggu pertama', $k->izin_catatan);
+        // Update 80: awal masa kerja untuk laporan bulanan.
+        $this->assertSame($k->izin_mulai_pada->format('Y-m-d H:i'), $k->mulai_kerja_pada?->format('Y-m-d H:i'));
     }
 
     public function test_pjp_belum_layak_dan_legalitas_kurang_menahan_izin(): void
@@ -315,6 +317,8 @@ class CsmsKontrakTest extends TestCase
         $k = $this->kontrak($this->pjpBerskor(true));
         $this->penuhi($k);
         $this->post(route('pjp.kontrak.mulai', $k))->assertSessionHasNoErrors();
+        $awal = $k->fresh()->mulai_kerja_pada?->format('Y-m-d H:i');
+        $this->assertNotNull($awal);
 
         $pengawas = User::factory()->create(['company_id' => $this->c->id, 'ohse_role' => 'ohse']);
         $this->actingAs($pengawas);
@@ -327,10 +331,14 @@ class CsmsKontrakTest extends TestCase
 
         $ktt = User::factory()->create(['company_id' => $this->c->id, 'lms_role' => 'ktt']);
         $this->actingAs($ktt);
+        Carbon::setTestNow(Waktu::kini()->addDays(3));
         $this->post(route('pjp.kontrak.lanjutkan', $k), ['tindakan' => 'APD dilengkapi dan diperiksa'])->assertSessionHasNoErrors();
 
         $k->refresh();
         $this->assertSame('berjalan', $k->status);
+        // Izinnya diperbarui, awal masa kerjanya tidak (Update 80).
+        $this->assertNotSame($awal, $k->izin_mulai_pada->format('Y-m-d H:i'));
+        $this->assertSame($awal, $k->mulai_kerja_pada->format('Y-m-d H:i'));
         $this->assertSame('Dilanjutkan: APD dilengkapi dan diperiksa', $k->izin_catatan);
         $this->assertSame('Pekerja tanpa APD di tepi lereng', $k->dihentikan_alasan);
         $this->assertSame($pengawas->id, (int) $k->dihentikan_oleh);
@@ -362,8 +370,8 @@ class CsmsKontrakTest extends TestCase
                 'berlaku_sampai' => $kunci === 'bpjs' ? Waktu::kini()->subDay()->startOfDay() : null,
             ]);
         }
-        // Selesai: tidak diingatkan lagi.
-        $this->kontrak($buruk, ['peledakan'], ['nomor' => 'D-1', 'status' => 'selesai', 'mulai' => Waktu::kini()->subDays(90)->startOfDay()]);
+        // Selesai: hanya diingatkan evaluasi akhirnya (Update 80).
+        $d = $this->kontrak($buruk, ['peledakan'], ['nomor' => 'D-1', 'status' => 'selesai', 'mulai' => Waktu::kini()->subDays(90)->startOfDay()]);
 
         $daftar = PeringatanCsms::susun();
         $kode = collect($daftar)->keyBy('kode');
@@ -374,7 +382,11 @@ class CsmsKontrakTest extends TestCase
         $this->assertSame('tinggi', $kode['csms-habis-'.$c->id.'-bpjs']['level']);
         $this->assertSame('sedang', $kode['csms-lewat-'.$c->id]['level']);
         $this->assertArrayNotHasKey('csms-layak-'.$c->id, $kode->all());
-        $this->assertCount(5, $daftar, implode(' | ', $kode->keys()->all()));
+        $this->assertSame('sedang', $kode['csms-evaluasi-'.$d->id]['level']);
+        $this->assertArrayNotHasKey('csms-layak-'.$d->id, $kode->all());
+        // C-1 mulai tepat 30 hari lalu: batas inspeksi risiko rendah jatuh hari ini, belum terlambat.
+        $this->assertArrayNotHasKey('csms-inspeksi-'.$c->id, $kode->all());
+        $this->assertCount(6, $daftar, implode(' | ', $kode->keys()->all()));
         $this->assertSame('tinggi', $daftar[0]['level'], 'Peringatan tinggi tampil lebih dulu.');
     }
 

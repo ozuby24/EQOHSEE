@@ -10,6 +10,7 @@ use App\Models\PjpKontrakSyarat;
 use App\Rules\DalamPerusahaan;
 use App\Support\Alur;
 use App\Support\Csms;
+use App\Support\CsmsPantau;
 use App\Support\PeringatanCsms;
 use App\Support\Waktu;
 use Illuminate\Http\Request;
@@ -48,7 +49,7 @@ class PjpKontrakController extends Controller
             $gerbang = Csms::gerbang($k, $syarat, $nilai[$k->pjp_id]['skor'], $nilai[$k->pjp_id]['legalitas']);
             $wajib = array_filter($syarat, fn ($s) => $s['wajib']);
 
-            return $this->ringkasKontrak($k) + [
+            return self::ringkasKontrak($k) + [
                 'skorPjp'     => (float) $nilai[$k->pjp_id]['skor']['persentase'],
                 'kategoriPjp' => $nilai[$k->pjp_id]['skor']['kategori_risiko'],
                 'layak'       => Csms::layak((float) $nilai[$k->pjp_id]['skor']['persentase'], $k->tingkat_risiko),
@@ -129,7 +130,7 @@ class PjpKontrakController extends Controller
             'subjudul' => ($kontrak->pjp?->nama_perusahaan ?? 'PJP').' · risiko '.Csms::TINGKAT[$kontrak->tingkat_risiko]
                 .' · '.(Csms::STATUS[$kontrak->status] ?? $kontrak->status),
 
-            'kontrak' => $this->ringkasKontrak($kontrak) + [
+            'kontrak' => self::ringkasKontrak($kontrak) + [
                 'pjp_id'               => $kontrak->pjp_id,
                 'mnr_subkontraktor_id' => $kontrak->mnr_subkontraktor_id,
                 'lingkup'              => $kontrak->lingkup,
@@ -162,8 +163,10 @@ class PjpKontrakController extends Controller
             'tenaga'  => $tenaga,
             'gerbang' => $gerbang,
             'bolehSetuju' => Alur::peninjau($request->user()),
+            'pantau'  => self::ringkasPantau(CsmsPantau::keadaan($kontrak->load(['inspeksis', 'kinerjas', 'evaluasi'])))
+                + ['evaluasi' => $kontrak->evaluasi?->ringkas()],
             'opsi'    => $this->opsi(),
-            'tautan'  => self::tautanNav() + [
+            'tautan'  => self::tautanNav() + self::tautanKontrak($kontrak) + [
                 'ubah'      => route('pjp.kontrak.ubah', $kontrak),
                 'syarat'    => route('pjp.kontrak.syarat', $kontrak),
                 'mulai'     => route('pjp.kontrak.mulai', $kontrak),
@@ -268,10 +271,12 @@ class PjpKontrakController extends Controller
         $this->pastikanGerbang($kontrak);
 
         $kontrak->forceFill([
-            'status'          => 'berjalan',
-            'izin_mulai_pada' => now(),
-            'izin_mulai_oleh' => $request->user()?->id,
-            'izin_catatan'    => $data['catatan'] ?? null,
+            'status'           => 'berjalan',
+            'izin_mulai_pada'  => now(),
+            'izin_mulai_oleh'  => $request->user()?->id,
+            'izin_catatan'     => $data['catatan'] ?? null,
+            // Awal masa kerja untuk laporan bulanan; tidak ikut berganti saat dilanjutkan.
+            'mulai_kerja_pada' => $kontrak->mulai_kerja_pada ?? now(),
         ])->save();
 
         ActivityLog::write('Izin mulai kerja kontrak PJP', "{$kontrak->nomor} {$kontrak->judul}", 'pjp');
@@ -311,10 +316,11 @@ class PjpKontrakController extends Controller
         $this->pastikanGerbang($kontrak, 'tindakan');
 
         $kontrak->forceFill([
-            'status'          => 'berjalan',
-            'izin_mulai_pada' => now(),
-            'izin_mulai_oleh' => $request->user()?->id,
-            'izin_catatan'    => 'Dilanjutkan: '.$data['tindakan'],
+            'status'           => 'berjalan',
+            'izin_mulai_pada'  => now(),
+            'izin_mulai_oleh'  => $request->user()?->id,
+            'izin_catatan'     => 'Dilanjutkan: '.$data['tindakan'],
+            'mulai_kerja_pada' => $kontrak->mulai_kerja_pada ?? $kontrak->izin_mulai_pada ?? now(),
         ])->save();
 
         ActivityLog::write('Lanjutkan pekerjaan kontrak PJP', "{$kontrak->nomor}: {$data['tindakan']}", 'pjp');
@@ -358,9 +364,21 @@ class PjpKontrakController extends Controller
             'pelaporan'   => route('pjp.pelaporan'),
             'evaluasi'    => route('pjp.evaluasi'),
             'kontrak'     => route('pjp.kontrak'),
+            'kinerja'     => route('pjp.kinerja'),
             'daftar'      => route('pjp.daftar'),
             'baru'        => route('pjp.baru'),
             'bantuan'     => route('pjp.bantuan'),
+        ];
+    }
+
+    /** Tautan bilah halaman sebuah kontrak: ringkasan, inspeksi, kinerja, dan evaluasi. */
+    public static function tautanKontrak(PjpKontrak $k): array
+    {
+        return [
+            'kontrakDetail'   => route('pjp.kontrak.detail', $k),
+            'kontrakInspeksi' => route('pjp.kontrak.inspeksi', $k),
+            'kontrakKinerja'  => route('pjp.kontrak.kinerja', $k),
+            'kontrakEvaluasi' => route('pjp.kontrak.evaluasi', $k),
         ];
     }
 
@@ -376,7 +394,29 @@ class PjpKontrakController extends Controller
         }
     }
 
-    private function ringkasKontrak(PjpKontrak $k): array
+    /**
+     * Keadaan pemantauan (CsmsPantau::keadaan) dalam bentuk yang dikirim ke
+     * halaman: detail kontrak dan dasbor Kinerja kontraktor (Update 80).
+     */
+    public static function ringkasPantau(array $keadaan, ?\Illuminate\Support\Carbon $hari = null): array
+    {
+        $berikut = $keadaan['berikut'];
+
+        return [
+            'inspeksi'         => $keadaan['inspeksi'],
+            'inspeksiTerakhir' => $keadaan['terakhir']?->waktu?->format('d-m-Y'),
+            'skorTerakhir'     => $keadaan['terakhir']?->skor,
+            'inspeksiBerikut'  => $berikut?->format('d-m-Y'),
+            'sisaInspeksi'     => $berikut ? Waktu::sisaHari($berikut, $hari ?? CsmsPantau::hari(Waktu::kini())) : null,
+            'laporanKurang'    => count($keadaan['belumLapor']),
+            'bulanKurang'      => array_map(fn (string $b) => CsmsPantau::namaBulan($b), $keadaan['belumLapor']),
+            'temuanTerbuka'    => $keadaan['terbuka'],
+            'temuanTerlambat'  => $keadaan['terlambat']->count(),
+        ];
+    }
+
+    /** Ringkasan kontrak yang dipakai bersama halaman kontrak dan pemantauannya. */
+    public static function ringkasKontrak(PjpKontrak $k): array
     {
         return [
             'id'           => $k->id,

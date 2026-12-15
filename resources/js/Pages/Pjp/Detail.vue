@@ -27,6 +27,7 @@ const props = defineProps<{
   kontraks: Array<{
     id: number; nomor: string; judul: string; mulai: string | null; selesai: string | null;
     status: string; statusLabel: string; tingkat: string; tingkatLabel: string;
+    evaluasi: { total: number; peringkat: string; peringkatLabel: string; rekomendasi: string; rekomendasiLabel: string } | null;
   }>;
   tautan: Record<string, string>;
 }>();
@@ -233,6 +234,9 @@ const tren = computed(() => {
               <span class="text-stone-400">{{ k.mulai }}<span v-if="k.selesai"> s.d. {{ k.selesai }}</span></span>
               <span class="rounded-full px-2 py-0.5 text-[10.5px] font-bold" :class="warnaTingkat[k.tingkat]">{{ k.tingkatLabel }}</span>
               <span class="rounded-full px-2 py-0.5 text-[10.5px] font-bold" :class="warnaStatusKontrak[k.status]">{{ k.statusLabel }}</span>
+              <span v-if="k.evaluasi" class="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                    :class="k.evaluasi.rekomendasi === 'tidak' ? 'bg-red-100 text-red-700' : k.evaluasi.rekomendasi === 'bersyarat' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'"
+                    :title="k.evaluasi.rekomendasiLabel">Evaluasi {{ k.evaluasi.total.toLocaleString('id-ID') }} {{ k.evaluasi.peringkatLabel }}</span>
             </Link>
           </li>
         </ul>

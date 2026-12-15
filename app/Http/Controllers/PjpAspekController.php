@@ -218,6 +218,7 @@ class PjpAspekController extends Controller
             'pelaporan'   => route('pjp.pelaporan'),
             'evaluasi'    => route('pjp.evaluasi'),
             'kontrak'     => route('pjp.kontrak'),
+            'kinerja'     => route('pjp.kinerja'),
             'daftar'      => route('pjp.daftar'),
             'baru'        => route('pjp.baru'),
             'bantuan'     => route('pjp.bantuan'),

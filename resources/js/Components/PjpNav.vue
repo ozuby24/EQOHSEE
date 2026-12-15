@@ -11,7 +11,7 @@ import { Link } from '@inertiajs/vue3';
  */
 defineProps<{
   tautan: Record<string, string>;
-  aktif: 'beranda' | 'persyaratan' | 'pelaporan' | 'evaluasi' | 'kontrak' | 'daftar' | 'bantuan';
+  aktif: 'beranda' | 'persyaratan' | 'pelaporan' | 'evaluasi' | 'kontrak' | 'kinerja' | 'daftar' | 'bantuan';
 }>();
 
 const BUTIR: Array<{ kunci: string; label: string }> = [
@@ -20,6 +20,7 @@ const BUTIR: Array<{ kunci: string; label: string }> = [
   { kunci: 'pelaporan',   label: 'Pelaporan' },
   { kunci: 'evaluasi',    label: 'Evaluasi' },
   { kunci: 'kontrak',     label: 'Kontrak (CSMS)' },
+  { kunci: 'kinerja',     label: 'Kinerja kontraktor' },
   { kunci: 'daftar',      label: 'Data PJP' },
   { kunci: 'bantuan',     label: 'Bantuan' },
 ];

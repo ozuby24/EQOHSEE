@@ -3,6 +3,10 @@
 namespace App\Support;
 
 use App\Models\PjpKontrak;
+use App\Models\PjpKontrakEvaluasi;
+use App\Models\PjpKontrakInspeksi;
+use App\Models\PjpLaporan;
+use App\Models\TindakLanjut;
 use Illuminate\Support\Carbon;
 
 /**
@@ -10,8 +14,14 @@ use Illuminate\Support\Carbon;
  * modul PJP. Bentuknya sama dengan peringatan modul lain:
  * {kode, level, judul, ket, saran}.
  *
- * Yang diperiksa hanya kontrak yang masih menuntut pengawasan; kontrak
- * selesai tidak lagi diingatkan.
+ * Yang diperiksa hanya kontrak yang masih menuntut pengawasan. Kontrak
+ * selesai hanya diingatkan bila evaluasi akhirnya belum diisi (Update 80).
+ *
+ * Update 80 menambah peringatan pemantauan: inspeksi lapangan yang lewat
+ * selangnya, laporan kinerja bulanan yang belum masuk, kecelakaan berat
+ * atau mati bulan ini dan bulan lalu, tindak lanjut temuan inspeksi yang
+ * lewat tenggat, dan PJP yang evaluasi akhirnya tidak merekomendasikan
+ * pemakaian ulang tanpa perbaikan.
  */
 final class PeringatanCsms
 {
@@ -23,15 +33,19 @@ final class PeringatanCsms
     {
         $kontrak = PjpKontrak::query()
             ->whereIn('status', Csms::AKTIF)
-            ->with(['pjp', 'syarats'])
+            ->with(['pjp', 'syarats', 'inspeksis', 'kinerjas'])
             ->orderBy('mulai')
             ->get();
 
-        if ($kontrak->isEmpty()) return [];
-
+        $hariIni = CsmsPantau::hari($pada ? Waktu::lokal($pada) : Waktu::kini());
         $nilai = [];
         $tenaga = [];
         $p = [];
+
+        $evaluasi = CsmsPantau::evaluasiTerakhir($kontrak->filter(fn (PjpKontrak $k) => $k->praKerja())
+            ->pluck('pjp_id')->filter()->map(fn ($v) => (int) $v)->unique()->values()->all());
+        $tindak = CsmsPantau::tindakLanjut($kontrak->flatMap(fn (PjpKontrak $k) => $k->inspeksis->pluck('id'))
+            ->map(fn ($v) => (int) $v)->values()->all())->groupBy('sumber_id');
 
         foreach ($kontrak as $k) {
             $nilai[$k->pjp_id] ??= Csms::nilaiPjp($k->pjp);
@@ -61,8 +75,38 @@ final class PeringatanCsms
                 ];
             }
 
+            // Tindak lanjut temuan inspeksi lapangan yang lewat tenggat (Update 80).
+            $pantau = CsmsPantau::keadaan($k, $k->inspeksis->flatMap(fn (PjpKontrakInspeksi $i) => $tindak->get($i->id, collect())), $hariIni);
+            $telat = $pantau['terlambat'];
+            if ($telat->isNotEmpty()) {
+                $tertua = $telat->sortBy(fn (TindakLanjut $t) => $t->target_selesai?->toDateString())->first();
+                $p[] = [
+                    'kode'  => 'csms-temuan-'.$k->id,
+                    'level' => $telat->contains(fn (TindakLanjut $t) => in_array($t->prioritas, ['tinggi', 'kritis'], true)) ? self::TINGGI : self::SEDANG,
+                    'judul' => "{$nama}: ".$telat->count().' temuan inspeksi lewat tenggat',
+                    'ket'   => $tertua->judul.' (tenggat '.$tertua->target_selesai?->format('d-m-Y').').',
+                    'saran' => 'Tagih penutupannya ke '.($k->pj_kontraktor ?: $pjp).'. Temuan kritis yang belum ditutup adalah alasan untuk menghentikan pekerjaan.',
+                ];
+            }
+
             if ($k->praKerja()) {
                 $kurang = array_values(array_filter($gerbang['alasan'], fn (string $a) => str_starts_with($a, 'Belum terpenuhi')));
+
+                // Evaluasi akhir kontrak sebelumnya tidak merekomendasikan PJP ini tanpa perbaikan.
+                $ev = $evaluasi->get((int) $k->pjp_id);
+                if ($ev instanceof PjpKontrakEvaluasi && $ev->rekomendasi !== 'lanjut') {
+                    $tidak = $ev->rekomendasi === 'tidak';
+                    $p[] = [
+                        'kode'  => 'csms-rekomendasi-'.$k->id,
+                        'level' => $tidak ? self::TINGGI : self::SEDANG,
+                        'judul' => "{$pjp} ".($tidak ? 'tidak direkomendasikan' : 'direkomendasikan dengan perbaikan')
+                            .' pada evaluasi '.($ev->kontrak?->nomor ?? 'kontrak sebelumnya'),
+                        'ket'   => $ev->perbaikan ? 'Perbaikan yang dituntut: '.$ev->perbaikan : 'Total evaluasi '.CsmsPantau::angka($ev->total(), 1).'.',
+                        'saran' => $tidak
+                            ? "Pastikan pemakaian PJP ini untuk {$nama} disetujui KTT dan perbaikannya terbukti sebelum izin mulai kerja."
+                            : 'Periksa bukti perbaikannya sebelum izin mulai kerja diterbitkan.',
+                    ];
+                }
 
                 if ($sisaMulai !== null && $sisaMulai < 0) {
                     $p[] = [
@@ -95,6 +139,40 @@ final class PeringatanCsms
                 ];
             }
 
+            // Laporan kinerja K3 bulanan yang sudah lewat batasnya (Update 80).
+            $belum = $pantau['belumLapor'];
+            if ($belum !== []) {
+                $p[] = [
+                    'kode'  => 'csms-kinerja-'.$k->id,
+                    'level' => self::SEDANG,
+                    'judul' => "{$nama}: ".count($belum).' laporan kinerja K3 bulanan belum masuk',
+                    'ket'   => implode(', ', array_map(fn (string $b) => CsmsPantau::namaBulan($b), array_slice($belum, -3)))
+                        .(count($belum) > 3 ? ', dan bulan sebelumnya.' : '.'),
+                    'saran' => 'Tagih laporannya ke kontraktor: jam kerja, kecelakaan, dan indikator pendahulu. Batasnya tanggal '
+                        .PjpLaporan::BATAS_TANGGAL_LAPORAN.' bulan berikutnya.',
+                ];
+            }
+
+            // Kecelakaan berat atau mati bulan ini dan bulan lalu.
+            $sejak = $hariIni->copy()->startOfMonth()->subMonthNoOverflow();
+            foreach ($k->kinerjas as $r) {
+                if ($r->periode === null || ($r->kecelakaan_berat + $r->kecelakaan_mati) === 0) continue;
+                $periode = CsmsPantau::hari($r->periode);
+                if ($periode->lt($sejak)) continue;
+
+                $bagian = array_filter([
+                    $r->kecelakaan_mati > 0 ? "{$r->kecelakaan_mati} kecelakaan mati" : null,
+                    $r->kecelakaan_berat > 0 ? "{$r->kecelakaan_berat} kecelakaan berat" : null,
+                ]);
+                $p[] = [
+                    'kode'  => 'csms-celaka-'.$k->id.'-'.$periode->format('Ym'),
+                    'level' => self::TINGGI,
+                    'judul' => "{$nama}: ".implode(' dan ', $bagian).' pada '.CsmsPantau::namaBulan($periode),
+                    'ket'   => (string) ($r->catatan ?: 'Uraian kecelakaannya belum ditulis.'),
+                    'saran' => 'Pastikan kecelakaannya dilaporkan ke Kepala Inspektur Tambang dan diinvestigasi, lalu tinjau ulang kelayakan kontraktor dan pengawasan pekerjaannya.',
+                ];
+            }
+
             // Berjalan atau dihentikan: syarat yang habis atau tidak lagi lengkap.
             foreach ($syarat as $s) {
                 if (!$s['wajib'] || $s['otomatis'] || $s['status'] !== 'terpenuhi' || $s['sisaHari'] === null) continue;
@@ -119,6 +197,21 @@ final class PeringatanCsms
             }
 
             if ($k->status === 'berjalan') {
+                // Inspeksi lapangan yang lewat selang tingkat risikonya (Update 80).
+                $terakhir = $pantau['terakhir']?->waktu;
+                $berikut = $pantau['berikut'];
+                if ($berikut !== null && $hariIni->gt($berikut)) {
+                    $p[] = [
+                        'kode'  => 'csms-inspeksi-'.$k->id,
+                        'level' => self::SEDANG,
+                        'judul' => "{$nama}: inspeksi lapangan terlambat ".abs((int) Waktu::sisaHari($berikut, $hariIni)).' hari',
+                        'ket'   => ($terakhir ? 'Inspeksi terakhir '.$terakhir->format('d-m-Y') : 'Belum pernah diinspeksi sejak mulai bekerja')
+                            .'. Pekerjaan berisiko '.Csms::TINGKAT[$k->tingkat_risiko].' diinspeksi paling lambat tiap '
+                            .CsmsPantau::hariInspeksi($k->tingkat_risiko).' hari.',
+                        'saran' => 'Jadwalkan inspeksi lapangan pekerjaan ini dan catat hasilnya di halaman Inspeksi kontrak.',
+                    ];
+                }
+
                 $lepas = array_values(array_filter($syarat, fn ($s) => $s['wajib'] && !$s['otomatis'] && $s['status'] !== 'terpenuhi'));
                 if ($lepas !== []) {
                     $p[] = [
@@ -155,6 +248,23 @@ final class PeringatanCsms
                     ];
                 }
             }
+        }
+
+        // Kontrak selesai yang belum dievaluasi (Update 80).
+        $tanpaNilai = PjpKontrak::query()
+            ->where('status', 'selesai')
+            ->whereDoesntHave('evaluasi')
+            ->with('pjp')
+            ->orderBy('selesai_pada')
+            ->get();
+        foreach ($tanpaNilai as $k) {
+            $p[] = [
+                'kode'  => 'csms-evaluasi-'.$k->id,
+                'level' => self::SEDANG,
+                'judul' => "{$k->nomor} {$k->judul} selesai tanpa evaluasi akhir",
+                'ket'   => ($k->pjp?->nama_perusahaan ?? 'PJP').($k->selesai_pada ? ', ditutup '.$k->selesai_pada->format('d-m-Y') : '').'.',
+                'saran' => 'KTT atau admin mengisi evaluasi akhirnya supaya rekomendasi PJP ini tercatat sebelum dipakai lagi.',
+            ];
         }
 
         usort($p, fn ($a, $b) => ($a['level'] === self::TINGGI ? 0 : 1) <=> ($b['level'] === self::TINGGI ? 0 : 1));
