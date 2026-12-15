@@ -23,7 +23,7 @@ use App\Models\Miners\{Alur as MnrAlur, Blok as MnrBlok, Departemen as MnrDepart
     SimperUnit as MnrSimperUnit, SubBlok as MnrSubBlok, Subkontraktor as MnrSubkontraktor,
     TipePermit as MnrTipePermit, Skema as MnrSkema, PermitPerpanjangan as MnrPermitPerpanjangan};
 use App\Models\{
-    Pjp, PjpEvaluasi, PjpKontrak, PjpKontrakSyarat, PjpLaporan,
+    Pjp, PjpEvaluasi, PjpKontrak, PjpKontrakEvaluasi, PjpKontrakInspeksi, PjpKontrakKinerja, PjpKontrakSyarat, PjpLaporan,
     SmkpChecklistItem as PjpSmkpItem,
     SmkpChecklistAnswer as PjpSmkpJawaban,
     SmkpChecklistCategory as PjpSmkpKategori,
@@ -41,6 +41,7 @@ use App\Models\{EnvAudit, EnvAuditRtp, EnvAuditScore, EnvAuditSertifikat};
 use App\Models\Frop\{Coaching as FropCoaching, Observasi as FropObservasi};
 use App\Support\AuditLingkungan;
 use App\Support\Csms;
+use App\Support\CsmsPantau;
 use App\Support\JalanTambang;
 use App\Support\Kelelahan;
 use App\Support\Kepatuhan;
@@ -419,7 +420,10 @@ final class DataContoh
            jawaban mereka, yang menunjuk butirnya lewat kunci asing
            berkaskade. */
         /* Kontrak CSMS (Update 79) lebih dulu: syaratnya menempel pada
-           kontrak, dan kontrak pada mitranya. */
+           kontrak, dan kontrak pada mitranya. Pemantauannya (Update 80)
+           menempel pada kontrak juga; tindak lanjut temuan inspeksinya
+           ikut dibuang bersama TindakLanjut di atas. */
+        PjpKontrakEvaluasi::class, PjpKontrakKinerja::class, PjpKontrakInspeksi::class,
         PjpKontrakSyarat::class, PjpKontrak::class,
         PjpSmkpJawaban::class, PjpEvaluasi::class, PjpLaporan::class, Pjp::class,
 
@@ -2919,7 +2923,7 @@ final class DataContoh
             return $k;
         };
 
-        $buat([
+        $hl = $buat([
             'pjp_id' => $kbs->id, 'mnr_subkontraktor_id' => $subkon, 'nomor' => 'KTR/HL/2026/014',
             'judul' => 'Hauling overburden Pit Selatan', 'lokasi' => 'Pit Selatan ke disposal timur',
             'lingkup' => 'Pemuatan dan pengangkutan overburden dari front Pit Selatan ke disposal timur, 24 jam dalam dua gilir.',
@@ -2938,8 +2942,9 @@ final class DataContoh
             'tanggap_darurat' => $ok('Prosedur tanggap darurat Pit Selatan, latihan bersama ERT', 76),
             'izin_kerja'      => $ok('Izin kerja panas dan ketinggian lewat modul Izin Kerja', 76),
         ], [
-            'izin_mulai_pada' => $hari->copy()->subDays(75)->setTime(7, 30),
-            'izin_mulai_oleh' => $this->peninjau?->id,
+            'izin_mulai_pada'  => $hari->copy()->subDays(75)->setTime(7, 30),
+            'mulai_kerja_pada' => $hari->copy()->subDays(75)->setTime(7, 30),
+            'izin_mulai_oleh'  => $this->peninjau?->id,
             'izin_catatan'    => 'Pengawasan langsung pengawas pemberi kerja selama dua minggu pertama.',
         ]);
 
@@ -2977,7 +2982,7 @@ final class DataContoh
             'tanggap_darurat' => ['tidak_berlaku', null, null, 1, 'Mengikuti prosedur tanggap darurat area yang dilalui; tidak ada kegiatan berisiko khusus.'],
         ]);
 
-        $buat([
+        $dw = $buat([
             'pjp_id' => $kbs->id, 'mnr_subkontraktor_id' => $subkon, 'nomor' => 'KTR/DW/2026/017',
             'judul' => 'Pemasangan pompa dewatering sump PU-2', 'lokasi' => 'Sump PU-2, Pit Utara',
             'lingkup' => 'Pemasangan pompa, pipa hisap, dan panel listrik pompa di tepi sump.',
@@ -2997,13 +3002,14 @@ final class DataContoh
             'izin_kerja'      => $ok('Izin kerja isolasi listrik panel pompa (LOTO)', 21),
         ], [
             'izin_mulai_pada'   => $hari->copy()->subDays(20)->setTime(7, 0),
+            'mulai_kerja_pada'  => $hari->copy()->subDays(20)->setTime(7, 0),
             'izin_mulai_oleh'   => $this->peninjau?->id,
             'dihentikan_pada'   => $hari->copy()->subDay()->setTime(14, 20),
             'dihentikan_oleh'   => $this->pengaju?->id,
             'dihentikan_alasan' => 'Dua pekerja tidak memakai pelampung saat memasang pipa hisap di tepi sump PU-2.',
         ]);
 
-        $buat([
+        $cv = $buat([
             'pjp_id' => $kbs->id, 'nomor' => 'KTR/CV/2026/008',
             'judul' => 'Perbaikan saluran drainase kantor tambang', 'lokasi' => 'Kompleks kantor tambang',
             'lingkup' => 'Pembersihan dan perbaikan saluran drainase di sekitar kantor dan mes.',
@@ -3019,10 +3025,168 @@ final class DataContoh
             'apd'        => $ok('Serah terima APD 7 pekerja', 122),
             'bpjs'       => $ok('Sertifikat BPJS Ketenagakerjaan 12.003.4471', 122),
         ], [
-            'izin_mulai_pada' => $hari->copy()->subDays(120)->setTime(8, 0),
-            'izin_mulai_oleh' => $this->peninjau?->id,
-            'selesai_pada'    => $hari->copy()->subDays(60)->setTime(16, 0),
+            'izin_mulai_pada'  => $hari->copy()->subDays(120)->setTime(8, 0),
+            'mulai_kerja_pada' => $hari->copy()->subDays(120)->setTime(8, 0),
+            'izin_mulai_oleh'  => $this->peninjau?->id,
+            'selesai_pada'     => $hari->copy()->subDays(60)->setTime(16, 0),
         ]);
+
+        return $n + $this->csmsPantau($hl, $dw, $cv, $hari);
+    }
+
+    /**
+     * Pemantauan CSMS (Update 80): inspeksi lapangan, tindak lanjut
+     * temuannya, laporan kinerja bulanan, dan evaluasi akhir.
+     *
+     * Keadaan yang sengaja diperlihatkan: satu tindak lanjut hauling yang
+     * lewat tenggat, inspeksi dewatering kemarin yang menghentikan
+     * pekerjaan (sama dengan alasan penghentian kontraknya), satu laporan
+     * bulanan yang terlambat, dan evaluasi akhir drainase yang
+     * merekomendasikan KBS dengan perbaikan, sehingga kontrak survei KBS
+     * yang sedang mobilisasi diingatkan.
+     *
+     * Bulan laporannya diturunkan dari CsmsPantau::bulanWajib, sehingga
+     * data contoh yang dimuat kapan pun tidak meninggalkan bulan yang
+     * tertunggak selain yang memang disengaja.
+     */
+    private function csmsPantau(PjpKontrak $hl, PjpKontrak $dw, PjpKontrak $cv, Carbon $hari): int
+    {
+        $n = 0;
+        $pencatat = $this->pengaju?->id;
+        $semuaBaik = fn (array $ubah = []) => $ubah + array_fill_keys(array_keys(CsmsPantau::BUTIR), 'baik');
+
+        $inspeksi = function (PjpKontrak $k, int $lalu, array $jam, string $pemeriksa, array $jawaban, ?string $temuan = null,
+            ?string $koreksi = null, bool $henti = false, ?array $tindak = null) use ($hari, $pencatat, &$n): PjpKontrakInspeksi {
+            $waktu = $hari->copy()->subDays($lalu)->setTime(...$jam);
+            $i = $this->baru(PjpKontrakInspeksi::class, [
+                'pjp_kontrak_id' => $k->id,
+                'user_id'        => $pencatat,
+                'waktu'          => $waktu,
+                'pemeriksa'      => $pemeriksa,
+                'lokasi'         => $k->lokasi,
+                'jumlah_pekerja' => $k->jumlah_pekerja,
+                'jawaban'        => $jawaban,
+                'skor'           => CsmsPantau::skor($jawaban),
+                'jumlah_temuan'  => count(CsmsPantau::temuan($jawaban)),
+                'kritis'         => CsmsPantau::kritis($jawaban) !== [],
+                'temuan'         => $temuan,
+                'koreksi'        => $koreksi,
+                'hentikan'       => $henti,
+            ]);
+            $n++;
+
+            // [status, selesai sekian hari sesudah inspeksi (null = belum)]
+            if ($tindak !== null && CsmsPantau::temuan($jawaban) !== []) {
+                $kritis = CsmsPantau::kritis($jawaban) !== [];
+                $target = $waktu->copy()->startOfDay()->addDays($kritis ? CsmsPantau::TENGGAT_KRITIS : CsmsPantau::TENGGAT_BIASA);
+                [$status, $selesaiHari] = $tindak;
+                $this->baru(TindakLanjut::class, [
+                    'user_id'          => $pencatat,
+                    'modul'            => 'pjp',
+                    'sumber_type'      => PjpKontrakInspeksi::class,
+                    'sumber_id'        => $i->id,
+                    'kode_pemicu'      => 'csms-inspeksi-'.$i->id,
+                    'judul'            => "Temuan inspeksi {$k->nomor}: ".CsmsPantau::masalah(CsmsPantau::temuan($jawaban)),
+                    'kategori'         => 'CSMS kontraktor',
+                    'prioritas'        => $kritis ? 'tinggi' : 'sedang',
+                    'status'           => $status,
+                    'penanggung_jawab' => $k->pj_kontraktor,
+                    'target_selesai'   => $target->toDateString(),
+                    'selesai_pada'     => $selesaiHari === null ? null : $waktu->copy()->startOfDay()->addDays($selesaiHari)->toDateString(),
+                    'uraian'           => $temuan.($koreksi ? "\nKoreksi di tempat: {$koreksi}" : ''),
+                ]);
+                $n++;
+            }
+
+            return $i;
+        };
+
+        /* Hauling: inspeksi kira-kira tiap sembilan hari, yang terakhir tiga hari lalu. */
+        $inspeksi($hl, 72, [9, 30], 'Pengawas Produksi Contoh', $semuaBaik(['toolbox' => 'temuan']),
+            'Gilir malam mulai tanpa safety talk di front Pit Selatan.', null, false, ['selesai', 2]);
+        $inspeksi($hl, 63, [10, 0], 'Pengawas Produksi Contoh', $semuaBaik(['isolasi' => 'na']));
+        $inspeksi($hl, 54, [14, 15], 'Pengawas K3 Contoh', $semuaBaik(['apd' => 'temuan', 'isolasi' => 'na']),
+            'Dua operator dump truck turun dari unit tanpa rompi reflektif di area loading.',
+            'Operator dihentikan sementara dan memakai rompi dari pos sebelum kembali ke unit.', false, ['selesai', 1]);
+        $inspeksi($hl, 45, [9, 0], 'Pengawas Produksi Contoh', $semuaBaik(['isolasi' => 'na']));
+        $inspeksi($hl, 36, [15, 30], 'Pengawas Lingkungan Contoh', $semuaBaik(['kerapian' => 'temuan', 'b3' => 'temuan', 'isolasi' => 'na']),
+            'Drum oli bekas di workshop lapangan tanpa label dan tanpa bak penampung; sampah kemasan berserakan.', null, false, ['selesai', 10]);
+        $inspeksi($hl, 27, [8, 45], 'Pengawas Produksi Contoh', $semuaBaik(['isolasi' => 'na']));
+        $inspeksi($hl, 12, [10, 20], 'Pengawas K3 Contoh', $semuaBaik(['komunikasi' => 'temuan', 'isolasi' => 'na']),
+            'Tiga radio unit hauling tidak dapat menjangkau pos pengawas di tikungan disposal timur.', null, false, ['berjalan', null]);
+        $inspeksi($hl, 3, [9, 10], 'Pengawas Produksi Contoh', $semuaBaik(['isolasi' => 'na']));
+
+        /* Dewatering: inspeksi kemarin yang menghentikan pekerjaan. */
+        $inspeksi($dw, 12, [9, 0], 'Pengawas Dewatering Contoh', $semuaBaik(['kerapian' => 'temuan']),
+            'Potongan pipa dan kabel bekas menumpuk di jalur akses tepi sump.', null, false, ['selesai', 3]);
+        $inspeksi($dw, 1, [14, 10], 'Pengawas Dewatering Contoh', $semuaBaik(['apd' => 'temuan', 'pengawas' => 'temuan']),
+            'Dua pekerja tidak memakai pelampung saat memasang pipa hisap di tepi sump PU-2; pengawas kontraktor tidak di lokasi.',
+            null, true, ['rencana', null]);
+
+        /* Drainase (selesai): tiga inspeksi selama kontrak. */
+        $inspeksi($cv, 110, [9, 0], 'Pengawas Sipil Contoh', $semuaBaik(['isolasi' => 'na', 'alat' => 'na']));
+        $inspeksi($cv, 95, [13, 30], 'Pengawas Sipil Contoh', $semuaBaik(['area' => 'temuan', 'isolasi' => 'na', 'alat' => 'na']),
+            'Galian saluran di depan mes dibiarkan terbuka tanpa barikade pada malam hari.', null, false, ['selesai', 9]);
+        $inspeksi($cv, 75, [10, 0], 'Pengawas Sipil Contoh', $semuaBaik(['isolasi' => 'na', 'alat' => 'na']));
+
+        /* Laporan bulanan untuk setiap bulan yang sudah wajib. */
+        $laporan = function (PjpKontrak $k, array $isi, array $terlambat = []) use ($hari, $pencatat, &$n): void {
+            foreach (CsmsPantau::bulanWajib($k, $hari) as $urut => $b) {
+                $periode = Carbon::parse($b, Waktu::zona());
+                $batas = CsmsPantau::batasLapor($periode);
+                $lapor = in_array($urut, $terlambat, true) ? $batas->copy()->addDays(4)->setTime(15, 0) : $batas->copy()->subDay()->setTime(10, 0);
+                $this->baru(PjpKontrakKinerja::class, ($isi[$urut] ?? end($isi)) + [
+                    'pjp_kontrak_id'  => $k->id,
+                    'user_id'         => $pencatat,
+                    'periode'         => $periode->toDateString(),
+                    'dilaporkan_pada' => $lapor,
+                ]);
+                $n++;
+            }
+        };
+
+        $laporan($hl, [
+            ['jumlah_pekerja' => 40, 'jam_kerja' => 11440, 'kecelakaan_ringan' => 1, 'hari_hilang' => 6, 'p3k' => 2, 'nyaris' => 3, 'kerusakan' => 1,
+             'inspeksi_rencana' => 12, 'inspeksi_realisasi' => 11, 'observasi' => 20, 'toolbox' => 26, 'pelatihan_jam' => 84,
+             'catatan' => 'Kecelakaan ringan: jari operator terjepit pintu kabin saat P2H, 6 hari tidak bekerja.'],
+            ['jumlah_pekerja' => 42, 'jam_kerja' => 12012, 'p3k' => 1, 'nyaris' => 2, 'inspeksi_rencana' => 12, 'inspeksi_realisasi' => 12,
+             'observasi' => 24, 'toolbox' => 26, 'pelatihan_jam' => 42],
+            ['jumlah_pekerja' => 42, 'jam_kerja' => 11856, 'nyaris' => 1, 'kerusakan' => 1, 'inspeksi_rencana' => 12, 'inspeksi_realisasi' => 10,
+             'observasi' => 22, 'toolbox' => 25, 'pelatihan_jam' => 60],
+        ], [1]);
+        $laporan($dw, [
+            ['jumlah_pekerja' => 8, 'jam_kerja' => 1056, 'p3k' => 1, 'inspeksi_rencana' => 4, 'inspeksi_realisasi' => 4, 'observasi' => 6, 'toolbox' => 12, 'pelatihan_jam' => 16],
+        ]);
+        $laporan($cv, [
+            ['jumlah_pekerja' => 7, 'jam_kerja' => 1232, 'p3k' => 1, 'inspeksi_rencana' => 4, 'inspeksi_realisasi' => 4, 'observasi' => 4, 'toolbox' => 20, 'pelatihan_jam' => 14],
+            ['jumlah_pekerja' => 7, 'jam_kerja' => 1288, 'nyaris' => 1, 'inspeksi_rencana' => 4, 'inspeksi_realisasi' => 3, 'observasi' => 5, 'toolbox' => 21, 'pelatihan_jam' => 7],
+            ['jumlah_pekerja' => 6, 'jam_kerja' => 880, 'inspeksi_rencana' => 3, 'inspeksi_realisasi' => 3, 'observasi' => 3, 'toolbox' => 14, 'pelatihan_jam' => 4],
+        ], [1]);
+
+        /* Evaluasi akhir drainase dari nilai usulannya sendiri. Barisnya
+           dibaca tanpa lingkup perusahaan, sama seperti baru(): yang
+           menekan tombolnya belum tentu sedang melihat perusahaan contoh. */
+        $cv->setRelation('inspeksis', PjpKontrakInspeksi::withoutGlobalScopes()->where('pjp_kontrak_id', $cv->id)->get());
+        $cv->setRelation('kinerjas', PjpKontrakKinerja::withoutGlobalScopes()->where('pjp_kontrak_id', $cv->id)->get());
+        $usul = CsmsPantau::usulan($cv, $hari, TindakLanjut::withoutGlobalScopes()
+            ->where('sumber_type', PjpKontrakInspeksi::class)
+            ->whereIn('sumber_id', $cv->inspeksis->pluck('id'))
+            ->get());
+        $this->baru(PjpKontrakEvaluasi::class, [
+            'pjp_kontrak_id'  => $cv->id,
+            'user_id'         => $this->peninjau?->id,
+            'tanggal'         => $hari->copy()->subDays(57)->toDateString(),
+            'evaluator'       => 'Kepala Teknik Tambang Contoh',
+            'skor_kecelakaan' => $usul['kecelakaan']['nilai'] ?? 100,
+            'skor_inspeksi'   => $usul['inspeksi']['nilai'] ?? 85,
+            'skor_temuan'     => $usul['temuan']['nilai'] ?? 100,
+            'skor_pelaporan'  => $usul['pelaporan']['nilai'] ?? 100,
+            'skor_kepatuhan'  => $usul['kepatuhan']['nilai'] ?? 100,
+            'rekomendasi'     => 'bersyarat',
+            'kekuatan'        => 'Tanpa kecelakaan; toolbox meeting harian tertib dan pelaporan lengkap.',
+            'perbaikan'       => 'Barikade dan lampu peringatan galian wajib terpasang sebelum pekerja meninggalkan lokasi; laporan bulanan dikirim sebelum tanggal 3.',
+        ]);
+        $n++;
 
         return $n;
     }

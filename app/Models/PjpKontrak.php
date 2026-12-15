@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Satu paket pekerjaan yang dikerjakan sebuah PJP (CSMS, Update 79).
@@ -45,6 +46,7 @@ class PjpKontrak extends Model
             'selesai'              => 'date',
             'faktor'               => 'array',
             'izin_mulai_pada'      => SaatUtc::class,
+            'mulai_kerja_pada'     => SaatUtc::class,
             'dihentikan_pada'      => SaatUtc::class,
             'selesai_pada'         => SaatUtc::class,
         ];
@@ -56,6 +58,9 @@ class PjpKontrak extends Model
     public function pencatat(): BelongsTo      { return $this->belongsTo(User::class, 'user_id'); }
     public function pemberiIzin(): BelongsTo   { return $this->belongsTo(User::class, 'izin_mulai_oleh'); }
     public function penghenti(): BelongsTo     { return $this->belongsTo(User::class, 'dihentikan_oleh'); }
+    public function inspeksis(): HasMany       { return $this->hasMany(PjpKontrakInspeksi::class); }
+    public function kinerjas(): HasMany        { return $this->hasMany(PjpKontrakKinerja::class); }
+    public function evaluasi(): HasOne         { return $this->hasOne(PjpKontrakEvaluasi::class); }
 
     /**
      * Faktor tersimpan yang masih dikenal, dalam urutan Csms::FAKTOR.

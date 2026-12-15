@@ -9,6 +9,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import Dialog from '../../Components/Dialog.vue';
 import PjpNav from '../../Components/PjpNav.vue';
+import PjpNavKontrak from '../../Components/PjpNavKontrak.vue';
 import { useDialog } from '../../dialog';
 
 type Syarat = {
@@ -39,6 +40,11 @@ const props = defineProps<{
   tenaga: { jumlah: number; siap: number; tanpaInduksi: number; tanpaMcu: number; baris: Pekerja[] } | null;
   gerbang: { boleh: boolean; alasan: string[] };
   bolehSetuju: boolean;
+  pantau: {
+    inspeksi: number; inspeksiTerakhir: string | null; skorTerakhir: number | null; inspeksiBerikut: string | null; sisaInspeksi: number | null;
+    laporanKurang: number; bulanKurang: string[]; temuanTerbuka: number; temuanTerlambat: number;
+    evaluasi: { total: number; peringkat: string; peringkatLabel: string; rekomendasiLabel: string; tanggal: string | null } | null;
+  };
   opsi: {
     status: Record<string, string>; tingkat: Record<string, string>; statusSyarat: Record<string, string>;
     faktor: Array<{ kunci: string; label: string; bobot: number }>;
@@ -103,7 +109,7 @@ function mulai() { fMulai.post(props.tautan.mulai, { preserveScroll: true }); }
 function hentikan() { fHenti.post(props.tautan.hentikan, { preserveScroll: true, onSuccess: () => fHenti.reset() }); }
 function lanjutkan() { fLanjut.post(props.tautan.lanjutkan, { preserveScroll: true, onSuccess: () => fLanjut.reset() }); }
 async function tutup() {
-  if (!await tanya({ judul: 'Tutup kontrak ini sebagai selesai?', pesan: 'Kontrak yang selesai tidak dapat diubah lagi dan tidak lagi diingatkan.', labelAksi: 'Tutup kontrak' })) return;
+  if (!await tanya({ judul: 'Tutup kontrak ini sebagai selesai?', pesan: 'Kontrak yang selesai tidak dapat diubah lagi. Sesudahnya KTT atau admin mengisi evaluasi akhirnya.', labelAksi: 'Tutup kontrak' })) return;
   router.post(props.tautan.selesai, {}, { preserveScroll: true });
 }
 async function hapus() {
@@ -153,6 +159,42 @@ function simpanUbah() {
       <span class="text-[12px] text-stone-500">{{ kontrak.mulai }}<span v-if="kontrak.selesai"> s.d. {{ kontrak.selesai }}</span><span v-if="kontrak.lokasi"> · {{ kontrak.lokasi }}</span></span>
       <button v-if="kontrak.status !== 'selesai'" type="button" class="ml-auto text-[12px] font-bold text-cam-orange-dark" @click="bukaUbah = !bukaUbah">{{ bukaUbah ? 'Batal ubah' : 'Ubah kontrak' }}</button>
     </div>
+
+    <PjpNavKontrak :tautan="tautan" aktif="detail" />
+
+    <!-- ═══════════ pemantauan (Update 80) ═══════════ -->
+    <section v-if="!praKerja" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <Link :href="tautan.kontrakInspeksi" :class="kartu" class="block hover:border-stone-300">
+        <p class="text-[11px] font-bold uppercase tracking-wide text-stone-400">Inspeksi lapangan</p>
+        <p class="mt-1 text-[22px] font-extrabold text-cam-ink">{{ pantau.inspeksi }}</p>
+        <p class="text-[11px]" :class="(pantau.sisaInspeksi ?? 0) < 0 ? 'font-bold text-red-700' : 'text-stone-500'">
+          <template v-if="pantau.sisaInspeksi !== null && pantau.sisaInspeksi < 0">Terlambat {{ Math.abs(pantau.sisaInspeksi) }} hari</template>
+          <template v-else-if="pantau.inspeksiBerikut">Berikutnya paling lambat {{ pantau.inspeksiBerikut }}</template>
+          <template v-else>Terakhir {{ pantau.inspeksiTerakhir ?? 'belum pernah' }}</template>
+        </p>
+      </Link>
+      <Link :href="tautan.kontrakInspeksi" :class="kartu" class="block hover:border-stone-300">
+        <p class="text-[11px] font-bold uppercase tracking-wide text-stone-400">Temuan terbuka</p>
+        <p class="mt-1 text-[22px] font-extrabold" :class="pantau.temuanTerlambat ? 'text-red-700' : 'text-cam-ink'">{{ pantau.temuanTerbuka }}</p>
+        <p class="text-[11px]" :class="pantau.temuanTerlambat ? 'font-bold text-red-700' : 'text-stone-500'">{{ pantau.temuanTerlambat }} lewat tenggat</p>
+      </Link>
+      <Link :href="tautan.kontrakKinerja" :class="kartu" class="block hover:border-stone-300">
+        <p class="text-[11px] font-bold uppercase tracking-wide text-stone-400">Laporan bulanan</p>
+        <p class="mt-1 text-[22px] font-extrabold" :class="pantau.laporanKurang ? 'text-amber-700' : 'text-cam-ink'">{{ pantau.laporanKurang ? pantau.laporanKurang + ' kurang' : 'Lengkap' }}</p>
+        <p class="text-[11px] text-stone-500">{{ pantau.bulanKurang.length ? pantau.bulanKurang.slice(-2).join(', ') : 'tidak ada bulan yang tertunggak' }}</p>
+      </Link>
+      <Link :href="tautan.kontrakEvaluasi" :class="kartu" class="block hover:border-stone-300">
+        <p class="text-[11px] font-bold uppercase tracking-wide text-stone-400">Evaluasi akhir</p>
+        <template v-if="pantau.evaluasi">
+          <p class="mt-1 text-[22px] font-extrabold text-cam-ink">{{ pantau.evaluasi.total.toLocaleString('id-ID') }} <span class="text-[12px]">{{ pantau.evaluasi.peringkatLabel }}</span></p>
+          <p class="text-[11px] text-stone-500">{{ pantau.evaluasi.rekomendasiLabel }}</p>
+        </template>
+        <template v-else>
+          <p class="mt-1 text-[22px] font-extrabold" :class="kontrak.status === 'selesai' ? 'text-amber-700' : 'text-stone-300'">{{ kontrak.status === 'selesai' ? 'Belum' : '—' }}</p>
+          <p class="text-[11px] text-stone-500">{{ kontrak.status === 'selesai' ? 'Isi evaluasi akhirnya' : 'Diisi sesudah kontrak ditutup' }}</p>
+        </template>
+      </Link>
+    </section>
 
     <!-- ═══════════ izin mulai kerja ═══════════ -->
     <section v-if="praKerja" :class="kartu" class="border-l-4" :style="{ borderLeftColor: gerbang.boleh ? '#10b981' : '#f59e0b' }">

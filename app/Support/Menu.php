@@ -496,6 +496,7 @@ final class Menu
            sampai izin mulai kerja. */
         'CSMS Kontraktor' => [
           ['Kontrak & Mobilisasi', 'pjp.kontrak', 'pjp/kontrak*'],
+          ['Kinerja Kontraktor',   'pjp.kinerja', 'pjp/kinerja*'],
         ],
         'Mitra' => [
           ['Daftar Perusahaan Jasa', 'pjp.daftar', 'pjp/daftar'],

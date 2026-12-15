@@ -34,7 +34,7 @@ use App\Http\Controllers\DasborController;
 use App\Http\Controllers\PembelianController;
 use App\Http\Controllers\PenawaranController;
 use App\Http\Controllers\{PjpAspekController, PjpChecklistController, PjpController,
-    PjpEvaluasiController, PjpKontrakController, PjpLaporanController};
+    PjpEvaluasiController, PjpKinerjaController, PjpKontrakController, PjpKontrakPantauController, PjpLaporanController};
 use App\Http\Controllers\{
     CertificateController, CourseController, DashboardController, EvaluationController,
     LearnController, NewsController, PersonaliaController, ProcedureController, ProfileController,
@@ -1199,6 +1199,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
            ber-{pjp} karena alasan yang sama dengan `daftar` di bawah. */
         Route::get('kontrak',  [PjpKontrakController::class, 'index'])->name('kontrak');
         Route::post('kontrak', [PjpKontrakController::class, 'simpan'])->name('kontrak.simpan');
+        // Update 80: dasbor kinerja K3 kontraktor.
+        Route::get('kinerja',  [PjpKinerjaController::class, 'index'])->name('kinerja');
         Route::prefix('kontrak/{kontrak}')->whereNumber('kontrak')->name('kontrak.')->group(function () {
             Route::get('/',          [PjpKontrakController::class, 'detail'])->name('detail');
             Route::put('/',          [PjpKontrakController::class, 'ubah'])->name('ubah');
@@ -1207,6 +1209,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('hentikan',  [PjpKontrakController::class, 'hentikan'])->name('hentikan');
             Route::post('lanjutkan', [PjpKontrakController::class, 'lanjutkan'])->name('lanjutkan');
             Route::post('selesai',   [PjpKontrakController::class, 'selesai'])->name('selesai');
+
+            /* Update 80: pemantauan selama pekerjaan dan evaluasi sesudahnya.
+               Inspeksi dan laporan bulanan boleh diisi siapa pun yang dapat
+               membuka kontraknya; evaluasi akhir dijaga di pengendalinya
+               (KTT atau admin). */
+            Route::get('inspeksi',         [PjpKontrakPantauController::class, 'inspeksi'])->name('inspeksi');
+            Route::post('inspeksi',        [PjpKontrakPantauController::class, 'simpanInspeksi'])->name('inspeksi.simpan');
+            Route::post('tindak/{tindak}', [PjpKontrakPantauController::class, 'ubahTindak'])->whereNumber('tindak')->name('tindak');
+            Route::get('kinerja',          [PjpKontrakPantauController::class, 'kinerja'])->name('kinerja');
+            Route::post('kinerja',         [PjpKontrakPantauController::class, 'simpanKinerja'])->name('kinerja.simpan');
+            Route::get('evaluasi',         [PjpKontrakPantauController::class, 'evaluasi'])->name('evaluasi');
+            Route::post('evaluasi',        [PjpKontrakPantauController::class, 'simpanEvaluasi'])->name('evaluasi.simpan');
+
             Route::delete('/',       [PjpKontrakController::class, 'hapus'])
                 ->middleware(\App\Http\Middleware\HapusMilikWorkspace::class)->name('hapus');
         });
