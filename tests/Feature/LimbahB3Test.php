@@ -519,8 +519,9 @@ class LimbahB3Test extends TestCase
         $this->actingAs($this->admin);
 
         $this->get(route('lingkungan.limbah'))->assertOk()->assertInertia(fn (Assert $h) => $h->component('Lingkungan/Limbah')
-            ->where('ringkas.kelompok', 1)->where('ringkas.tersimpanKg', 100.0)->has('tren.label', 12)->has('tps', 1)
-            ->where('tps.0.persen', 5.0)->has('alerts')->where('bolehKelola', true));
+            // Pecahan nol hilang saat props dikirim sebagai JSON: 100.0 tiba sebagai 100.
+            ->where('ringkas.kelompok', 1)->where('ringkas.tersimpanKg', 100)->has('tren.label', 12)->has('tps', 1)
+            ->where('tps.0.persen', 5)->has('alerts')->where('bolehKelola', true));
         $this->get(route('lingkungan.limbah.logbook'))->assertOk()->assertInertia(fn (Assert $h) => $h->component('Lingkungan/LimbahLogbook')
             ->has('bersisa', 1)->has('masuk', 1)->has('keluar', 1)->where('bolehKelola', true));
         $this->get(route('lingkungan.limbah.logbook.cetak', ['tps' => $t->id]))->assertOk()->assertInertia(fn (Assert $h) => $h->component('Print/LimbahLogbook')
