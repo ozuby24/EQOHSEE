@@ -395,6 +395,9 @@ final class RuteInertia
         'lingkungan.limbah.neraca',
         'lingkungan.limbah.neraca.cetak',
         'lingkungan.limbah.daftar',
+        'lingkungan.rkl',
+        'lingkungan.rkl.cetak',
+        'lingkungan.titik',
 
         /* Pengeboran & Peledakan */
         'peledakan.index',

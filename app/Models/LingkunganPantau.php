@@ -25,7 +25,7 @@ class LingkunganPantau extends Model
     use Ditinjau;
 
     protected $fillable = [
-        'company_id', 'user_id', 'lingkungan_parameter_id', 'titik',
+        'company_id', 'user_id', 'lingkungan_parameter_id', 'titik_id', 'titik',
         'tanggal', 'nilai', 'laboratorium', 'catatan',
     ];
 
@@ -42,6 +42,12 @@ class LingkunganPantau extends Model
     public function company(): BelongsTo   { return $this->belongsTo(Company::class); }
     public function parameter(): BelongsTo { return $this->belongsTo(LingkunganParameter::class, 'lingkungan_parameter_id'); }
 
+    /**
+     * Titik terdaftar (Update 83). Bukan `titik()`: nama itu sudah dipakai
+     * kolom teks `titik`, dan atribut selalu menang atas relasi.
+     */
+    public function titikPantau(): BelongsTo { return $this->belongsTo(LingkunganTitik::class, 'titik_id'); }
+
     public function melanggar(): bool
     {
         return (bool) $this->parameter?->melanggar($this->nilai);
@@ -54,6 +60,7 @@ class LingkunganPantau extends Model
             'tanggal'      => $this->tanggal?->toDateString(),
             'tanggalLabel' => $this->tanggal?->format('d M Y'),
             'titik'        => $this->titik,
+            'titikId'      => $this->titik_id,
             'parameter'    => $this->parameter?->nama,
             'kode'         => $this->parameter?->kode,
             'media'        => $this->parameter?->media,

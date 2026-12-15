@@ -60,9 +60,26 @@ const parameter = useForm<any>({
   batas_min: '', batas_maks: '', acuan: '', aktif: true,
 });
 const pantau = useForm<any>({
-  company_id: '', lingkungan_parameter_id: '', titik: '',
+  company_id: '', lingkungan_parameter_id: '', titik_id: '', titik: '',
   tanggal: new Date().toISOString().slice(0, 10), nilai: 0, laboratorium: '', catatan: '',
 });
+/* Titik terdaftar (Update 83) yang medianya cocok dengan parameter terpilih.
+   Hasil uji pada titik terdaftar terhitung pada jadwal pemantauannya;
+   titik lain tetap boleh diketik bebas seperti sebelumnya. */
+const titikCocok = computed<any[]>(() => {
+  const p = (props.parameter || []).find((x: any) => String(x.id) === String(pantau.lingkungan_parameter_id));
+  return (props.titikTerdaftar || []).filter((t: any) => !p || t.media === p.media);
+});
+function pilihTitik() {
+  const t = (props.titikTerdaftar || []).find((x: any) => String(x.id) === String(pantau.titik_id));
+  pantau.titik = t ? t.label : '';
+}
+function gantiParameter() {
+  if (pantau.titik_id && !titikCocok.value.some((t: any) => String(t.id) === String(pantau.titik_id))) {
+    pantau.titik_id = '';
+    pantau.titik = '';
+  }
+}
 const tindak = useForm<any>({ company_id: '', kode_pemicu: '', judul: '', prioritas: 'sedang', penanggung_jawab: '', target_selesai: '', uraian: '' });
 
 const ditangani = computed(() => new Set(props.kodeDitangani || []));
@@ -393,12 +410,19 @@ const warnaStatus: Record<string, string> = {
         <h3 class="font-bold text-[14px]">Catat hasil uji</h3>
         <form class="mt-3 grid gap-3 md:grid-cols-5" @submit.prevent="simpanPantau">
           <label class="text-[11px] font-bold text-stone-500">Parameter
-            <select v-model="pantau.lingkungan_parameter_id" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]" required>
+            <select v-model="pantau.lingkungan_parameter_id" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]" required @change="gantiParameter">
               <option value="">— pilih —</option>
               <option v-for="p in props.parameter || []" :key="p.id" :value="p.id">{{ p.kode }} — {{ p.nama }} ({{ p.rentang }})</option>
             </select></label>
-          <label class="text-[11px] font-bold text-stone-500">Titik penaatan
-            <input v-model="pantau.titik" type="text" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]" required></label>
+          <div class="text-[11px] font-bold text-stone-500">Titik pemantauan
+            <select v-model="pantau.titik_id" aria-label="Titik pemantauan terdaftar" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]" @change="pilihTitik">
+              <option value="">Titik lain (ketik namanya)</option>
+              <option v-for="t in titikCocok" :key="t.id" :value="t.id">{{ t.label }}</option>
+            </select>
+            <input v-if="!pantau.titik_id" v-model="pantau.titik" type="text" aria-label="Nama titik pemantauan" placeholder="Nama titik"
+                   class="mt-1 w-full rounded-lg border-stone-200 text-[12px]" required>
+            <Link v-if="tautan.titikPantau" :href="tautan.titikPantau" class="mt-1 block text-[10.5px] font-semibold text-emerald-700">Kelola titik & jadwal</Link>
+          </div>
           <label class="text-[11px] font-bold text-stone-500">Tanggal
             <input v-model="pantau.tanggal" type="date" class="mt-1 w-full rounded-lg border-stone-200 text-[12px]" required></label>
           <label class="text-[11px] font-bold text-stone-500">Nilai

@@ -951,6 +951,12 @@ final class Menu
           ['Neraca & Laporan',      'lingkungan.limbah.neraca',  'lingkungan/limbah/neraca*'],
           ['Data Limbah B3',        'lingkungan.limbah.daftar',  'lingkungan/limbah/daftar*'],
         ],
+        /* Pelaksanaan persetujuan lingkungan (Update 83): matriks RKL-RPL,
+           realisasi dan laporan semester, titik dan jadwal pemantauan. */
+        'Persetujuan Lingkungan' => [
+          ['RKL-RPL & Laporan',     'lingkungan.rkl',            'lingkungan/rkl*'],
+          ['Titik & Jadwal Pantau', 'lingkungan.titik',          'lingkungan/titik*'],
+        ],
         /* Audit Kinerja Pengelolaan & Pemantauan Lingkungan tinggal di
            modul lingkungan, tempat orang mencarinya. Sebelumnya ia
            terselip di bawah Pemenuhan pada ISO & Dokumen, dan yang
