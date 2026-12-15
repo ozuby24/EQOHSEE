@@ -381,6 +381,10 @@ final class RuteInertia
         'air.catatan',
         'air.kolam',
         'air.cetak',
+        'air.limbah',
+        'air.limbah.laporan',
+        'air.limbah.cetak',
+        'air.papan',
 
         /* Lingkungan & Reklamasi */
         'lingkungan.index',

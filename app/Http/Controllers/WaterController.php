@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Rules\DalamPerusahaan;
 
-use App\Models\{ActivityLog, Company, KoObject, TindakLanjut, WaterLog, WaterSump, WaterSumpPump};
-use App\Support\{Alur, KelengkapanShift, KopDokumen, NeracaAir, PeringatanAir};
+use App\Models\{ActivityLog, AirPenaatan, Company, KoObject, TindakLanjut, WaterLog, WaterSump, WaterSumpPump};
+use App\Support\{Alur, KelengkapanShift, KopDokumen, NeracaAir, PeringatanAir, PeringatanAirLimbah};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -275,6 +275,12 @@ class WaterController extends Controller
 
         $tindak = TindakLanjut::with('sumber')->modul('air')->urutMendesak()->get();
 
+        /* Kolam yang airnya dibuang lewat titik penaatan (Update 84) dinilai
+           dengan baku mutu titiknya sendiri oleh PeringatanAirLimbah; ambang
+           umum di PeringatanAir tidak dipakai lagi untuknya, supaya satu
+           pelampauan tidak muncul dua kali dengan angka batas yang berbeda. */
+        $diPenaatan = AirPenaatan::query()->where('aktif', true)->whereNotNull('water_sump_id')->pluck('water_sump_id')->all();
+
         return Inertia::render('Air/Halaman', [
             'mode'   => $mode,
             'dari'   => $dari->toDateString(),
@@ -282,7 +288,10 @@ class WaterController extends Controller
 
             'ringkas'     => $this->ringkas($sah, $aktif),
             'kelengkapan' => $kelengkapan,
-            'alerts'      => PeringatanAir::susun($aktif, $sah, $kelengkapan),
+            'alerts'      => array_merge(
+                PeringatanAir::susun($aktif, $sah->whereNotIn('water_sump_id', $diPenaatan), $kelengkapan),
+                PeringatanAirLimbah::susun(),
+            ),
             'mutu'        => $this->mutuAir($sah),
 
             'kolam'   => $sumps->map(fn (WaterSump $s) => $s->toView() + [
@@ -315,6 +324,7 @@ class WaterController extends Controller
             'tautan' => [
                 'dashboard' => route('air.index'), 'catatan' => route('air.catatan'), 'kolam' => route('air.kolam'),
                 'cetak'     => route('air.cetak'),
+                'limbah'    => route('air.limbah'), 'laporanLimbah' => route('air.limbah.laporan'), 'papan' => route('air.papan'),
                 'kolamSimpan'   => route('air.kolam.simpan'),
                 'kolamHapus'    => route('air.kolam.hapus', ['sump' => '__ID__']),
                 'pompaSimpan'   => route('air.pompa.simpan', ['sump' => '__ID__']),

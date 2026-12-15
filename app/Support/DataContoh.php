@@ -25,6 +25,7 @@ use App\Models\Miners\{Alur as MnrAlur, Blok as MnrBlok, Departemen as MnrDepart
 use App\Models\{ApdDistribusi, ApdKebutuhan, ApdObservasi, ApdPemusnahan};
 use App\Models\{LimbahAlokasi, LimbahInspeksi, LimbahJenis, LimbahKeluar, LimbahLaporan, LimbahMasuk, LimbahPihak, LimbahTps};
 use App\Models\{LingkunganDokumen, LingkunganJadwal, LingkunganKomitmen, LingkunganLaporan, LingkunganRealisasi, LingkunganTitik};
+use App\Models\{AirLaporan, AirPapan, AirPelampauan, AirPenaatan, AirPenaatanBaku};
 use App\Models\{
     Pjp, PjpEvaluasi, PjpKontrak, PjpKontrakEvaluasi, PjpKontrakInspeksi, PjpKontrakKinerja, PjpKontrakSyarat, PjpLaporan,
     SmkpChecklistItem as PjpSmkpItem,
@@ -227,6 +228,10 @@ final class DataContoh
            masuk; keduanya menunjuk TPS, jenis, dan pihak berizin. */
         LimbahAlokasi::class, LimbahKeluar::class, LimbahMasuk::class, LimbahInspeksi::class, LimbahLaporan::class,
         LimbahPihak::class, LimbahTps::class, LimbahJenis::class,
+        /* Air limbah (Update 84): catatan pelampauan dan baku mutu menunjuk
+           titik penaatan; titik penaatan menunjuk titik pemantauan dan
+           kolam, jadi seluruhnya dibuang sebelum keduanya. */
+        AirPelampauan::class, AirPenaatanBaku::class, AirLaporan::class, AirPapan::class, AirPenaatan::class,
         ReklamasiKemajuan::class, LingkunganPantau::class,
         /* RKL-RPL (Update 83): jadwal menunjuk titik, parameter, dan baris
            RPL; realisasi menunjuk baris; laporan, baris, dan titik menunjuk
@@ -1146,6 +1151,7 @@ final class DataContoh
             'Lingkungan' => $this->lingkungan(),
             'Limbah B3'  => $this->limbahB3(),
             'RKL-RPL'    => $this->rklRpl(),
+            'Air limbah' => $this->airLimbah(),
             'Peledakan'  => $this->peledakan(),
             'Angkutan'   => $this->angkutan(),
             'Biaya'      => $this->biaya(),
@@ -5631,6 +5637,190 @@ final class DataContoh
         $n++;
 
         return $n;
+    }
+
+    /* ─────────── air limbah ─────────── */
+
+    /**
+     * Air limbah (Update 84): titik penaatan SP-01 di saluran keluar
+     * settling pond dengan persetujuan teknis dan SLO, catatan harian
+     * kolamnya sejak awal triwulan lalu, uji laboratorium bulanan, dua
+     * pelampauan triwulan lalu yang sudah dicatat dan dilaporkan beserta
+     * laporan triwulannya, satu titik pengolahan yang masih dalam masa uji
+     * coba, dan satu papan status. Triwulan berjalan sengaja menyisakan satu
+     * pelampauan debit yang belum dicatat dan hari membuang tanpa pH supaya
+     * peringatannya dapat diperiksa. Uji laboratorium seluruhnya di bawah
+     * baku mutu: hasil uji di titik itu juga terbaca laporan RKL-RPL. Seluruh
+     * nomor persetujuan dan surat karangan.
+     */
+    private function airLimbah(): int
+    {
+        $hari = LimbahB3::hari($this->kiniSetempat());
+        $hariTeks = $hari->toDateString();
+        $kemarin = $hari->copy()->subDay();
+        $oleh = $this->pengaju?->getKey();
+        [$tahunLalu, $twLalu] = AirLimbah::triwulanLalu($hari);
+        [$awalLalu, $akhirLalu] = AirLimbah::triwulan($tahunLalu, $twLalu);
+        [$awalKini] = AirLimbah::triwulan(...AirLimbah::triwulanDari($hari));
+
+        $titikSp = LingkunganTitik::withoutGlobalScopes()->where('company_id', $this->c->id)->where('kode', 'SP-01')->first();
+        $param = LingkunganParameter::withoutGlobalScopes()->where('company_id', $this->c->id)
+            ->where('media', 'air')->whereIn('kode', ['PH', 'TSS', 'FE', 'MN'])->get()->keyBy('kode');
+        if (!$titikSp || $param->count() < 4) return 0;
+
+        /* ── settling pond yang dibuang lewat titik SP-01 ── */
+        $kolam = $this->baru(WaterSump::class, [
+            'user_id' => $oleh, 'kode' => 'SP-01', 'nama' => 'Settling Pond Utama', 'jenis' => 'settling_pond',
+            'lokasi' => 'Hilir Pit Utara, sebelum Sungai Bening', 'kapasitas_m3' => 60_000,
+            'luas_tangkapan_ha' => 8, 'koefisien_limpasan' => 0.9, 'elevasi_luapan_m' => 6.0, 'status' => 'aktif',
+            'pembersihan_terakhir' => $hari->copy()->subDays(30)->toDateString(), 'interval_bersih_hari' => 120,
+        ]);
+        // Keluarannya mengalir gravitasi; pompa outlet hanya cadangan.
+        $this->baru(WaterSumpPump::class, ['water_sump_id' => $kolam->id, 'nama' => 'Pompa outlet SP-01',
+                                           'kapasitas_m3_jam' => 350, 'status' => 'siap']);
+        $n = 2;
+
+        /* ── catatan harian sejak awal triwulan lalu sampai kemarin ── */
+        $phRendah = $awalLalu->copy()->addDays(40)->toDateString();     // pH 5,6: pompa kapur tersumbat
+        $hujanLebat = $awalLalu->copy()->addDays(62)->toDateString();   // hujan 112 mm: debit melampaui
+        $debitKini = null;
+        $tanpaPh = [];
+        if ($kemarin->gte($awalKini)) {
+            $calon = $hari->copy()->subDays(6);
+            $debitKini = ($calon->lt($awalKini) ? $awalKini : $calon)->toDateString();
+            $tanpaPh = array_values(array_filter(
+                [$kemarin->toDateString(), $kemarin->copy()->subDay()->toDateString()],
+                fn (string $t) => $t >= $awalKini->toDateString() && $t !== $debitKini,
+            ));
+        }
+
+        $log = [];
+        $hujanPola = [0, 0, 6, 0, 18, 0, 0, 3, 0, 42, 0, 0, 9, 0];
+        for ($d = $awalLalu->copy(), $i = 0; $d->lte($kemarin); $d->addDay(), $i++) {
+            $t = $d->toDateString();
+            $mm = $t === $hujanLebat ? 112 : $hujanPola[$i % 14];
+            $keluar = match ($t) {
+                $hujanLebat => 6_850,
+                $debitKini  => 6_420,
+                default     => 4_600 + 150 * ($i % 7) + 12 * $mm,
+            };
+            $volume = 22_000 + 400 * ($i % 5);
+            $ph = match (true) {
+                $t === $phRendah             => 5.6,
+                in_array($t, $tanpaPh, true) => null,
+                default                      => round(7.0 + 0.1 * ($i % 6), 2),
+            };
+            $x = $this->baru(WaterLog::class, [
+                'user_id' => $oleh, 'water_sump_id' => $kolam->id, 'tanggal' => $t,
+                'curah_hujan_mm' => $mm, 'level_m' => round($volume / 10_000, 2), 'volume_m3' => $volume,
+                'debit_masuk_m3' => $keluar + 120 * ($i % 3 - 1), 'debit_keluar_m3' => $keluar,
+                'jam_pompa' => 0, 'energi_kwh' => 0, 'ph' => $ph,
+            ]);
+            $this->setujui($x);
+            $log[$t] = $x;
+            $n++;
+        }
+
+        /* ── titik penaatan dan baku mutunya ── */
+        $mulai = $awalLalu->copy()->subYears(2);
+        $sp = $this->baru(AirPenaatan::class, [
+            'user_id' => $oleh, 'titik_id' => $titikSp->id, 'water_sump_id' => $kolam->id, 'kegiatan' => 'penambangan',
+            'badan_air' => 'Sungai Bening', 'jenis_izin' => 'pertek', 'izin_nomor' => 'CONTOH/PERTEK-AL/001',
+            'izin_tanggal' => $mulai->toDateString(), 'izin_penerbit' => 'Instansi lingkungan hidup (contoh)',
+            'uji_coba_sampai' => $mulai->copy()->addMonths(6)->toDateString(),
+            'slo_nomor' => 'CONTOH/SLO-AL/001', 'slo_tanggal' => $mulai->copy()->addMonths(6)->subDays(10)->toDateString(),
+            'debit_maks_m3_hari' => 6_000,
+            'penerima_laporan' => 'Bupati, tembusan Gubernur dan Menteri Lingkungan Hidup (contoh)',
+            'aktif' => true, 'catatan' => 'Saluran keluar settling pond sebelum masuk Sungai Bening.',
+        ]);
+        $n++;
+        $baku = [];
+        foreach (AirLimbah::BAKU_KEPMEN['penambangan'] as $kode => [, , $min, $maks]) {
+            $baku[$kode] = $this->baru(AirPenaatanBaku::class, [
+                'penaatan_id' => $sp->id, 'parameter_id' => $param[$kode]->id, 'kadar_min' => $min, 'kadar_maks' => $maks,
+                // Beban maksimum = debit maksimum x kadar maksimum TSS.
+                'beban_maks_kg_hari' => $kode === 'TSS' ? 2_400 : null, 'acuan' => AirLimbah::ACUAN_KEPMEN['penambangan'],
+            ]);
+            $n++;
+        }
+
+        /* ── uji laboratorium setiap bulan yang sudah berakhir, seluruhnya memenuhi ── */
+        $uji = function (LingkunganTitik $titik, string $tanggal, array $nilai) use ($oleh, $param, &$n) {
+            foreach ($nilai as $kode => $v) {
+                $x = $this->baru(LingkunganPantau::class, [
+                    'user_id' => $oleh, 'lingkungan_parameter_id' => $param[$kode]->id, 'titik_id' => $titik->id,
+                    'titik' => mb_substr($titik->label(), 0, 100), 'tanggal' => $tanggal, 'nilai' => $v,
+                    'laboratorium' => 'Lab terakreditasi contoh',
+                ]);
+                $this->setujui($x);
+                $n++;
+            }
+        };
+        foreach (RklRpl::slotDalam('bulanan', $awalLalu->toDateString(), $hariTeks) as $j => $s) {
+            if ($s['akhir'] >= $hariTeks) continue;
+            $uji($titikSp, LimbahB3::hari($s['awal'])->addDays(9)->toDateString(), [
+                'PH' => round(7.1 + 0.1 * ($j % 3), 2), 'TSS' => 64.0 + 18 * ($j % 4),
+                'FE' => round(1.6 + 0.3 * ($j % 3), 2), 'MN' => round(0.7 + 0.2 * ($j % 3), 2),
+            ]);
+        }
+
+        /* ── dua pelampauan triwulan lalu: dicatat dan dilaporkan ── */
+        $nomor = sprintf('CONTOH/AL/%d/TW%d', $tahunLalu, $twLalu);
+        foreach ([
+            [$log[$phRendah], 'harian', 'harian:'.$log[$phRendah]->id.':PH', $baku['PH'], 5.6, $baku['PH']->batasLabel(), '-', 'operasional', 2,
+                'Pompa dosing kapur di inlet settling pond tersumbat sejak malam sebelumnya; pH saluran keluar turun ke 5,6 pada pemeriksaan pagi.',
+                'Pompa dosing dibersihkan dan kapur ditambahkan manual sampai pH kembali 7,0 pada sore hari. Pemeriksaan pH dinaikkan menjadi dua kali sehari selama sepekan.'],
+            [$log[$hujanLebat], 'debit', 'debit:'.$log[$hujanLebat]->id, null, 6_850.0, 'maks '.LimbahB3::angka(6_000).' m³/hari', 'm³/hari', 'cuaca', 1,
+                'Hujan 112 mm dalam sehari, jauh di atas hujan harian normal. Limpasan daerah tangkapan dan pemompaan pit menaikkan debit keluar settling pond.',
+                'Pemompaan dari pit utara ditahan selama hujan dan pintu outlet diatur ulang. Endapan kompartemen pertama dikeruk dua hari kemudian supaya waktu tinggal kembali cukup.'],
+        ] as $k => [$x, $jenis, $kunci, $b, $nilai, $batas, $satuan, $penyebab, $lapor, $uraian, $tindakan]) {
+            $this->baru(AirPelampauan::class, [
+                'user_id' => $oleh, 'penaatan_id' => $sp->id, 'parameter_id' => $b?->parameter_id, 'kunci' => $kunci, 'jenis' => $jenis,
+                'tanggal' => $x->tanggal->toDateString(), 'nilai' => $nilai, 'batas' => $batas, 'satuan' => $satuan,
+                'penyebab' => $penyebab, 'curah_hujan_mm' => $x->curah_hujan_mm, 'uraian' => $uraian, 'tindakan' => $tindakan,
+                'dilaporkan_pada' => LimbahB3::hari($x->tanggal)->addDays($lapor)->toDateString(), 'nomor_surat' => $nomor.'-0'.($k + 1),
+            ]);
+            $n++;
+        }
+
+        /* ── laporan triwulan lalu, dengan salinan isinya ── */
+        $kirim = $akhirLalu->copy()->addDays(10);
+        $this->baru(AirLaporan::class, [
+            'user_id' => $oleh, 'tahun' => $tahunLalu, 'triwulan' => $twLalu,
+            'tanggal_kirim' => ($kirim->gt($hari) ? $hari : $kirim)->toDateString(),
+            'nomor' => $nomor, 'penerima' => $sp->penerima_laporan,
+            'catatan' => 'Dikirim lewat sistem pelaporan instansi lingkungan (contoh).',
+            'ringkasan' => AirLimbah::salinan(AirLimbah::susun(AirLimbah::titik($this->c->id), $awalLalu->toDateString(),
+                $akhirLalu->toDateString(), $hariTeks, $this->c->id)),
+        ]);
+        $n++;
+
+        /* ── titik pencucian batu bara yang masih dalam masa uji coba ── */
+        $dok = LingkunganDokumen::withoutGlobalScopes()->where('company_id', $this->c->id)->first();
+        $titikOt = $this->baru(LingkunganTitik::class, [
+            'user_id' => $oleh, 'dokumen_id' => $dok?->id, 'kode' => 'OT-02', 'nama' => 'Outlet Kolam Pencucian',
+            'media' => 'air', 'jenis' => 'penaatan', 'lokasi' => 'Saluran keluar kolam pencucian batu bara', 'aktif' => true,
+        ]);
+        $terbit = $hari->copy()->subDays(25);
+        $ot = $this->baru(AirPenaatan::class, [
+            'user_id' => $oleh, 'titik_id' => $titikOt->id, 'kegiatan' => 'pengolahan', 'badan_air' => 'Anak Sungai Bening',
+            'jenis_izin' => 'pertek', 'izin_nomor' => 'CONTOH/PERTEK-AL/002', 'izin_tanggal' => $terbit->toDateString(),
+            'izin_penerbit' => 'Instansi lingkungan hidup (contoh)', 'uji_coba_sampai' => $hari->copy()->addDays(20)->toDateString(),
+            'debit_maks_m3_hari' => 1_200, 'penerima_laporan' => $sp->penerima_laporan, 'aktif' => true,
+        ]);
+        $n += 2;
+        foreach (AirLimbah::BAKU_KEPMEN['pengolahan'] as $kode => [, , $min, $maks]) {
+            $this->baru(AirPenaatanBaku::class, [
+                'penaatan_id' => $ot->id, 'parameter_id' => $param[$kode]->id, 'kadar_min' => $min, 'kadar_maks' => $maks,
+                'acuan' => AirLimbah::ACUAN_KEPMEN['pengolahan'],
+            ]);
+            $n++;
+        }
+        $uji($titikOt, $terbit->toDateString(), ['PH' => 7.4, 'TSS' => 126.0, 'FE' => 2.1, 'MN' => 0.9]);
+
+        $this->baru(AirPapan::class, ['nama' => 'Ruang kendali tambang (contoh)', 'aktif' => true]);
+
+        return $n + 1;
     }
 
     /* ─────────── peledakan ─────────── */

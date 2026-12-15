@@ -927,6 +927,12 @@ final class Menu
           ['Dashboard Air',   'air.index',   'penirisan'],
           ['Catatan Harian',  'air.catatan', 'penirisan/catatan*'],
           ['Kolam & Pompa',   'air.kolam',   'penirisan/kolam*'],
+          ['Papan Penirisan (QR)', 'air.papan', 'penirisan/papan*'],
+        ],
+        /* Update 84: penaatan air limbah menurut Kepmen LH 113/2003. */
+        'Air Limbah' => [
+          ['Titik Penaatan',       'air.limbah',         'penirisan/limbah'],
+          ['Pelampauan & Laporan', 'air.limbah.laporan', 'penirisan/limbah/laporan*'],
         ],
         'Data' => [
           ['Laporan Air', 'air.cetak', 'penirisan/cetak'],

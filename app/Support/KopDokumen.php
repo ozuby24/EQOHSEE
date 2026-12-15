@@ -485,6 +485,14 @@ final class KopDokumen
                 'kode'  => 'OHSE-RKL.01',
                 'urut'  => 42,
 ],
+            /* Penaatan air limbah (Update 84): laporan triwulan
+               (Kepmen LH 113/2003 Pasal 10 ayat (2) huruf c). */
+            'laporan-air-limbah' => [
+                'jenis' => 'LAPORAN',
+                'judul' => 'LAPORAN TRIWULAN PENAATAN AIR LIMBAH',
+                'kode'  => 'OHSE-AL.01',
+                'urut'  => 43,
+],
         ];
     }
 

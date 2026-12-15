@@ -120,7 +120,7 @@ const warnaPompa: Record<string, string> = {
     </section>
 
     <nav class="flex flex-wrap gap-2">
-      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['catatan','Catatan Harian',tautan.catatan],['kolam','Kolam & Pompa',tautan.kolam]]"
+      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['catatan','Catatan Harian',tautan.catatan],['kolam','Kolam & Pompa',tautan.kolam],['limbah','Titik Penaatan',tautan.limbah],['laporanLimbah','Pelampauan & Laporan',tautan.laporanLimbah],['papan','Papan Status',tautan.papan]].filter((x) => x[2])"
             :key="i[0]" :href="i[2] as string" class="rounded-full px-4 py-2 text-[11px] font-bold"
             :class="props.mode === i[0] ? 'bg-cam-ink text-white' : 'bg-white text-stone-500 border border-stone-200'">{{ i[1] }}</Link>
       <a :href="tautan.cetak" class="ml-auto rounded-full px-4 py-2 text-[11px] font-bold bg-white text-sky-700 border border-sky-200">Cetak laporan</a>
