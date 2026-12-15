@@ -6,9 +6,10 @@
  * App\Support\JalanTambang supaya pengisi melihat kekurangannya sebelum
  * menyimpan. Penilaian yang dipakai tetap hitungan server.
  */
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import Dialog from '../../Components/Dialog.vue';
+import NavAngkutan from '../../Components/Angkutan/NavAngkutan.vue';
 import { useDialog } from '../../dialog';
 
 type Butir = { kode: string; butir: string; syarat: string; nilai: string | null; hasil: string };
@@ -158,12 +159,7 @@ const nonaktif = computed(() => props.jalan.filter((j) => !j.aktif));
 
   <div class="space-y-5">
     <!-- Judul dan subjudul dicetak kop kerangka dari props `judul` dan `subjudul`. -->
-    <nav class="flex flex-wrap gap-2">
-      <Link v-for="i in [['Ringkasan', tautan.dashboard], ['Regu Angkut', tautan.regu], ['Penimbangan', tautan.muatan], ['Armada', tautan.armada], ['Kesiapan & Kelelahan', tautan.kesiapan]]" :key="i[0]"
-            :href="i[1]" class="rounded-full px-4 py-2 text-[11px] font-bold bg-white text-stone-500 border border-stone-200">{{ i[0] }}</Link>
-      <span class="rounded-full px-4 py-2 text-[11px] font-bold bg-cam-ink text-white">Jalan Tambang</span>
-      <Link :href="tautan.inspeksi" class="rounded-full px-4 py-2 text-[11px] font-bold bg-white text-stone-500 border border-stone-200">Inspeksi Jalan</Link>
-    </nav>
+    <NavAngkutan :tautan="tautan" aktif="jalan" />
 
     <section v-if="alerts.length" class="grid gap-3 md:grid-cols-2">
       <div v-for="p in alerts" :key="p.kode" class="rounded-2xl border p-4" :class="p.level === 'tinggi' ? 'border-red-100 bg-red-50' : 'border-amber-100 bg-amber-50'">

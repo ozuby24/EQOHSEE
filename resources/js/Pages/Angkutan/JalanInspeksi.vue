@@ -6,8 +6,9 @@
  * mengizinkan jalan tetap berstatus buka: pilihan "Buka" dinonaktifkan
  * di sini dan ditolak lagi oleh server.
  */
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import NavAngkutan from '../../Components/Angkutan/NavAngkutan.vue';
 
 type Ruas = {
   id: number; kode: string; nama: string; status: string; statusLabel: string; terakhir: string | null; terlambat: boolean;
@@ -78,11 +79,7 @@ const terlambat = computed(() => props.jalan.filter((j) => j.terlambat).length);
 
   <div class="space-y-5">
     <!-- Judul dan subjudul dicetak kop kerangka dari props `judul` dan `subjudul`. -->
-    <nav class="flex flex-wrap gap-2">
-      <Link v-for="i in [['Ringkasan', tautan.dashboard], ['Regu Angkut', tautan.regu], ['Penimbangan', tautan.muatan], ['Armada', tautan.armada], ['Kesiapan & Kelelahan', tautan.kesiapan], ['Jalan Tambang', tautan.jalan]]" :key="i[0]"
-            :href="i[1]" class="rounded-full px-4 py-2 text-[11px] font-bold bg-white text-stone-500 border border-stone-200">{{ i[0] }}</Link>
-      <span class="rounded-full px-4 py-2 text-[11px] font-bold bg-cam-ink text-white">Inspeksi Jalan</span>
-    </nav>
+    <NavAngkutan :tautan="tautan" aktif="inspeksi" />
 
     <!-- ═══════════ ruas yang perlu diinspeksi ═══════════ -->
     <section :class="kartu">

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { propHalaman } from '../../halaman';
 import Dialog from '../../Components/Dialog.vue';
+import NavAngkutan from '../../Components/Angkutan/NavAngkutan.vue';
 import { useDialog } from '../../dialog';
 const { dialog, tanya, minta, batal, lanjut } = useDialog();
 
@@ -161,12 +162,9 @@ const lebarBagian: Record<string, string> = {
       </div>
     </section>
 
-    <nav class="flex flex-wrap gap-2">
-      <Link v-for="i in [['dashboard','Ringkasan',tautan.dashboard],['regu','Regu Angkut',tautan.regu],['muatan','Penimbangan',tautan.muatan],['armada','Armada',tautan.armada],['kesiapan','Kesiapan & Kelelahan',tautan.kesiapan],['jalan','Jalan Tambang',tautan.jalan]]"
-            :key="i[0]" :href="i[2] as string" class="rounded-full px-4 py-2 text-[11px] font-bold"
-            :class="props.mode === i[0] ? 'bg-cam-ink text-white' : 'bg-white text-stone-500 border border-stone-200'">{{ i[1] }}</Link>
+    <NavAngkutan :tautan="tautan" :aktif="props.mode">
       <a :href="tautan.cetak" class="ml-auto rounded-full px-4 py-2 text-[11px] font-bold bg-white text-cam-orange border border-cam-orange/40">Cetak laporan</a>
-    </nav>
+    </NavAngkutan>
 
     <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
       <article v-for="c in [

@@ -42,7 +42,7 @@ use App\Http\Controllers\{
 };
 use App\Http\Controllers\{CourseContentController, DocumentController, EvaluasiTemuanController, HazardController,
     HazardExportController, InspectionController, InspectionTemplateController,
-    AngkutJalanController, AngkutKelelahanController, BlastingController, BlastingGudangController, BlastingHariController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, PermitPapanController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
+    AngkutJalanController, AngkutKelelahanController, AngkutLaluLintasController, BlastingController, BlastingGudangController, BlastingHariController, CostController, DispatchController, PermitController, PermitDetailController, PermitLanjutController, PermitPapanController, EnergyController, EngineeringController, EnvironmentController, GeotechnicalController, GudangController, IsoController, KoController, KonservasiController, MaintenanceController, WaterController, KuesionerController, PengujianController, MineOperationsController, SignatoryController, SmkpController,
     TpkkpController, TpkkpLanjutController};
 use App\Http\Controllers\{BantuanController, BerkasController, ChatController, TemuanController};
 use App\Http\Controllers\Admin\{AiController, CompanyController, KeamananController, PemilikController, PengingatController, SystemController, UserController};
@@ -91,6 +91,9 @@ Route::get('papan-izin/{token}', [\App\Http\Controllers\PermitPapanController::c
 /* Geoteknik (Update 74): papan status lereng untuk layar pit, tanpa masuk. */
 Route::get('papan-lereng/{token}', [\App\Http\Controllers\GeoInspeksiController::class, 'papanPublik'])
     ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('lereng-publik.papan');
+/* Angkutan (Update 78): papan status jalan tambang untuk layar pos dan dispatch, tanpa masuk. */
+Route::get('papan-jalan/{token}', [\App\Http\Controllers\AngkutLaluLintasController::class, 'papanPublik'])
+    ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('jalan-publik.papan');
 Route::get('verifikasi-lingkungan/{kode}', [\App\Http\Controllers\SertifikatLingkunganController::class, 'verifikasi'])
     ->middleware('throttle:30,1')->name('audit-lingkungan.verifikasi');
 
@@ -2190,6 +2193,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('jalan/{jalan}/status',  [AngkutJalanController::class, 'ubahStatus'])->name('jalan.status');
         Route::get('inspeksi-jalan',         [AngkutJalanController::class, 'inspeksi'])->name('jalan.inspeksi');
         Route::post('inspeksi-jalan',        [AngkutJalanController::class, 'simpanInspeksi'])->name('jalan.inspeksi.simpan');
+
+        /* Lalu lintas tambang: survei kecepatan, pelanggaran, papan status jalan (Update 78). */
+        Route::get('kecepatan',                [AngkutLaluLintasController::class, 'kecepatan'])->name('kecepatan');
+        Route::post('kecepatan',               [AngkutLaluLintasController::class, 'simpanSurvei'])->name('kecepatan.simpan');
+        Route::delete('kecepatan/{survei}',    [AngkutLaluLintasController::class, 'hapusSurvei'])->middleware('can:admin')->whereNumber('survei')->name('kecepatan.hapus');
+        Route::get('pelanggaran',              [AngkutLaluLintasController::class, 'pelanggaran'])->name('pelanggaran');
+        Route::post('pelanggaran',             [AngkutLaluLintasController::class, 'simpanPelanggaran'])->name('pelanggaran.simpan');
+        Route::delete('pelanggaran/{pelanggaran}', [AngkutLaluLintasController::class, 'hapusPelanggaran'])->middleware('can:admin')->whereNumber('pelanggaran')->name('pelanggaran.hapus');
+        Route::post('pelanggaran/{pelanggaran}/miners', [AngkutLaluLintasController::class, 'ajukanMiners'])->whereNumber('pelanggaran')->name('pelanggaran.miners');
+        Route::get('papan',                    [AngkutLaluLintasController::class, 'papan'])->name('papan');
+        Route::post('papan',                   [AngkutLaluLintasController::class, 'simpanPapan'])->name('papan.simpan');
+        Route::put('papan/{papan}',            [AngkutLaluLintasController::class, 'ubahPapan'])->whereNumber('papan')->name('papan.ubah');
+        Route::delete('papan/{papan}',         [AngkutLaluLintasController::class, 'hapusPapan'])->whereNumber('papan')->name('papan.hapus');
     });
 
     /* ============ Pengendalian Biaya Operasi ============

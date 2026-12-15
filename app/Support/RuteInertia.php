@@ -408,6 +408,9 @@ final class RuteInertia
         'angkutan.kesiapan',
         'angkutan.jalan',
         'angkutan.jalan.inspeksi',
+        'angkutan.kecepatan',
+        'angkutan.pelanggaran',
+        'angkutan.papan',
 
         /* Pengendalian Biaya */
         'biaya.index',

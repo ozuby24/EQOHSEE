@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Rules\DalamPerusahaan;
 
 use App\Models\{ActivityLog, AngkutAlat, AngkutMuatan, AngkutRegu, Company, TindakLanjut};
-use App\Support\{Alur, Angkutan, KopDokumen, PeringatanAngkutan, PeringatanJalan, PeringatanKelelahan};
+use App\Support\{Alur, Angkutan, KopDokumen, PeringatanAngkutan, PeringatanJalan, PeringatanKelelahan, PeringatanLaluLintas};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -273,9 +273,12 @@ class DispatchController extends Controller
             // operator yang lelah lebih berbahaya daripada truk yang antre.
             // Jalan tambang (Update 77) juga: jalan yang ditutup, kurang
             // lebar, atau belum diinspeksi menentukan apakah unit boleh jalan.
+            // Lalu lintas (Update 78): kecepatan nyata di atas batas dan
+            // pelanggar berulang.
             'alerts'    => array_merge(
                 PeringatanKelelahan::susun(),
                 PeringatanJalan::susun(),
+                PeringatanLaluLintas::susun(),
                 PeringatanAngkutan::susun($d['regu'], $d['muatan'], $d['alat']),
             ),
 

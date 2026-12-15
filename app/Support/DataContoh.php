@@ -43,11 +43,13 @@ use App\Support\AuditLingkungan;
 use App\Support\JalanTambang;
 use App\Support\Kelelahan;
 use App\Support\Kepatuhan;
+use App\Support\LaluLintas;
 use App\Support\MasterInspeksi;
 use App\Support\Miners\Acuan;
 use App\Support\Miners\MasterMiners;
 use App\Support\Pembelian;
-use App\Models\{AngkutAlat, AngkutJalan, AngkutJalanInspeksi, AngkutJalanStatus, AngkutKesiapan, AngkutLelah, AngkutMuatan, AngkutRegu, BiayaAkun, BiayaAnggaran, BiayaRealisasi,
+use App\Models\{AngkutAlat, AngkutJalan, AngkutJalanInspeksi, AngkutJalanStatus, AngkutKesiapan, AngkutLelah, AngkutMuatan, AngkutPapan,
+                AngkutPelanggaran, AngkutRegu, AngkutSurvei, AngkutSurveiUkur, BiayaAkun, BiayaAnggaran, BiayaRealisasi,
                 Company, Document, DocumentIso, DocumentRevision, EnergyEquipment,
                 EnergyFuelLog, GeoBacaan, GeoInspeksi, GeoInstrumen, GeoKejadian, GeoLereng, GeoPapan, GudangBarang, GudangLokasi,
                 GudangMutasi, HazardReport, Inspection, InspectionInspector, InspectionItem,
@@ -206,6 +208,7 @@ final class DataContoh
         \App\Models\Crocolie\Kategori::class, \App\Models\Crocolie\Pesanan::class, \App\Models\Crocolie\Komplain::class,
         \App\Models\Crocolie\Voucher::class, \App\Models\Crocolie\Pelanggan::class,
         \App\Models\Crocolie\Foto::class, \App\Models\Crocolie\Iklan::class,
+        AngkutPelanggaran::class, AngkutSurveiUkur::class, AngkutSurvei::class, AngkutPapan::class,
         AngkutJalanStatus::class, AngkutJalanInspeksi::class, AngkutJalan::class,
         AngkutLelah::class, AngkutKesiapan::class, AngkutMuatan::class, AngkutRegu::class, AngkutAlat::class,
         BiayaRealisasi::class, BiayaAnggaran::class, BiayaAkun::class,
@@ -1188,6 +1191,11 @@ final class DataContoh
                terbesar yang melintas: syarat lebar, tanggul, dan
                separatornya diturunkan dari ukuran truk itu. */
             'Jalan tambang'  => $this->jalanTambang(),
+
+            /* Lalu lintas sesudah jalan tambang (ruasnya) dan Miners
+               (pelanggarnya): pelanggaran yang pelakunya pekerja dapat
+               diajukan ke Riwayat Karyawan, dan satu memang diajukan. */
+            'Lalu lintas'    => $this->lalinTambang(),
 
             /* Roster disusun SESUDAH Miners, dan urutan itu mengikat:
                penyusunnya memeriksa MCU, induksi, dan Mine Permit tiap
@@ -5060,6 +5068,132 @@ final class DataContoh
         // AK-01: terakhir diinspeksi dua hari lalu, sehingga terlambat.
         $periksa($ak, $this->kiniSetempat()->subDays(2)->setTime(7, 15), ['drainase'], 'buka', 'Berawan', [],
             'Genangan di depan workshop; paritan kanan tersumbat lumpur.', 'berjalan');
+
+        return $n;
+    }
+
+    /* ─────────── lalu lintas tambang (Update 78) ─────────── */
+
+    /**
+     * Empat survei kecepatan dan tujuh pelanggaran, masing-masing memicu
+     * keadaannya sendiri: HR-01 membaik sesudah kampanye lalu memburuk
+     * lagi sehingga V85 survei terakhirnya di atas batas; RP-01 patuh;
+     * AK-01 belum pernah disurvei. Bambang Irawan melanggar tiga kali
+     * (saran naik sampai SP 3), Sudarmin diberi teguran di bawah saran
+     * dengan alasan tertulis, Yulianto sudah diajukan ke Riwayat
+     * Karyawan, Haryanto (tanpa SIMPER) belum, dan satu pengemudi LV
+     * kontraktor tidak terhubung ke data Miners.
+     */
+    private function lalinTambang(): int
+    {
+        $jalan = AngkutJalan::withoutGlobalScopes()->where('company_id', $this->c->id)->get()->keyBy('kode');
+        $orang = MnrPekerja::withoutGlobalScopes()->where('company_id', $this->c->id)
+            ->whereIn('nama', ['Sudarmin', 'Yulianto', 'Bambang Irawan', 'Haryanto'])->get()->keyBy('nama');
+        if (!isset($jalan['HR-01'], $jalan['RP-01']) || $orang->count() < 4) return 0;
+
+        $dt = AngkutAlat::withoutGlobalScopes()->where('company_id', $this->c->id)->where('kode', 'DT-01')->first();
+        $n = 0;
+        $petugas = 'Pengawas Lalu Lintas Contoh';
+
+        $catat = function (array $isi) use ($orang, &$n): AngkutPelanggaran {
+            $kunci = LaluLintas::kunci($isi['nama']);
+            $sebelum = AngkutPelanggaran::withoutGlobalScopes()->where('company_id', $this->c->id)->where('kunci', $kunci)
+                ->where('waktu', '>=', $isi['waktu']->copy()->subDays(LaluLintas::JENDELA_HARI))->where('waktu', '<=', $isi['waktu'])->count();
+            $saran = LaluLintas::saran($isi['tingkat'], $sebelum);
+            $n++;
+
+            return $this->baru(AngkutPelanggaran::class, $isi + [
+                'user_id' => $this->pengaju?->getKey(), 'mnr_pekerja_id' => $orang[$isi['nama']]->id ?? null, 'kunci' => $kunci,
+                'tindakan' => $saran, 'tindakan_saran' => $saran, 'sebelumnya' => $sebelum, 'pencatat' => $isi['pencatat'] ?? 'Pengawas Shift Contoh',
+            ]);
+        };
+
+        /* Pembacaan berurutan naik; pembacaan bernama yang melanggar
+           dicatat sebagai pelanggaran, sama seperti saat survei disimpan. */
+        $survei = function (AngkutJalan $j, Carbon $waktu, array $nilai, array $nama, string $alat, string $lokasi, string $cuaca, ?string $catatan = null)
+                  use ($dt, $petugas, $catat, &$n): AngkutSurvei {
+            $batas = (int) $j->batas_kecepatan_kmh;
+            $stat = LaluLintas::statistik($nilai, $batas);
+            $s = $this->baru(AngkutSurvei::class, [
+                'user_id' => $this->pengaju?->getKey(), 'angkut_jalan_id' => $j->id, 'waktu' => $waktu, 'petugas' => $petugas,
+                'alat' => $alat, 'lokasi' => $lokasi, 'cuaca' => $cuaca, 'batas_kmh' => $batas, 'jumlah' => $stat['jumlah'],
+                'rata_kmh' => $stat['rata'], 'v85_kmh' => $stat['v85'], 'maks_kmh' => $stat['maks'], 'jumlah_lebih' => $stat['lebih'],
+                'catatan' => $catatan,
+            ]);
+            $n++;
+
+            $unit = ['DT-01', 'DT-02', 'DT-03', 'LV-07', 'DT-04'];
+            foreach ($nilai as $i => $v) {
+                $u = $unit[$i % count($unit)];
+                [$u, $siapa] = isset($nama[$i]) ? $nama[$i] : [$u, null];
+                $baris = $this->baru(AngkutSurveiUkur::class, [
+                    'angkut_survei_id' => $s->id, 'angkut_alat_id' => $u === 'DT-01' ? $dt?->id : null, 'unit' => $u === 'DT-01' && $dt ? null : $u,
+                    'muatan' => str_starts_with($u, 'LV') ? null : ($i % 2 ? 'isi' : 'kosong'), 'kecepatan_kmh' => $v, 'nama' => $siapa,
+                ]);
+                $n++;
+
+                $tingkat = LaluLintas::tingkatKecepatan((float) $v, $batas);
+                if ($siapa === null || $tingkat === null) continue;
+                $x = $catat([
+                    'waktu' => $waktu, 'angkut_jalan_id' => $j->id, 'angkut_survei_ukur_id' => $baris->id, 'angkut_alat_id' => $baris->angkut_alat_id,
+                    'nama' => $siapa, 'jenis' => 'kecepatan', 'kecepatan_kmh' => $v, 'batas_kmh' => $batas, 'tingkat' => $tingkat,
+                    'sumber' => 'survei', 'lokasi' => $lokasi, 'pencatat' => $petugas,
+                ]);
+                if ($baris->mnr_pekerja_id === null && $x->mnr_pekerja_id) $baris->update(['mnr_pekerja_id' => $x->mnr_pekerja_id]);
+            }
+
+            return $s;
+        };
+
+        $hari = fn (int $d, int $jam, int $menit) => $this->kiniSetempat()->subDays($d)->setTime($jam, $menit);
+        $hr = $jalan['HR-01'];
+
+        // Sebelum kampanye: separuh pembacaan di atas batas.
+        $survei($hr, $hari(63, 10, 30), [36, 38, 39, 40, 41, 41, 42, 42, 43, 43, 44, 44, 44, 45, 45, 46, 46, 46, 47, 47, 48, 48, 49, 49, 50, 51, 52, 53, 55, 57],
+            [], 'speed-gun', 'KM 2,4 turunan ke disposal', 'Cerah', 'Survei awal sebelum kampanye batas kecepatan.');
+
+        $catat(['waktu' => $hari(40, 21, 15), 'angkut_jalan_id' => $hr->id, 'angkut_alat_id' => $dt?->id, 'nama' => 'Bambang Irawan',
+            'jenis' => 'jarak-iring', 'tingkat' => 'sedang', 'sumber' => 'pengawas', 'lokasi' => 'HR-01 KM 1,8 menurun']);
+
+        // Sesudah kampanye: membaik; satu pengemudi LV kontraktor jauh di atas batas.
+        $survei($hr, $hari(26, 14, 0), [30, 32, 33, 34, 35, 35, 36, 36, 37, 37, 38, 38, 38, 39, 39, 39, 40, 40, 40, 41, 41, 41, 42, 42, 43, 44, 45, 46, 47, 63],
+            [29 => ['LV-07', 'Darto Sumarno']], 'speed-gun', 'KM 2,4 turunan ke disposal', 'Cerah');
+
+        $catat(['waktu' => $hari(18, 2, 40), 'angkut_jalan_id' => $hr->id, 'angkut_alat_id' => $dt?->id, 'nama' => 'Bambang Irawan',
+            'jenis' => 'kecepatan', 'kecepatan_kmh' => 49, 'batas_kmh' => (int) $hr->batas_kecepatan_kmh, 'tingkat' => 'ringan',
+            'sumber' => 'fms', 'lokasi' => 'HR-01 KM 3,1', 'pencatat' => 'Dispatcher Contoh']);
+
+        $sudarmin = $catat(['waktu' => $hari(12, 9, 20), 'angkut_jalan_id' => $hr->id, 'angkut_alat_id' => $dt?->id, 'nama' => 'Sudarmin',
+            'jenis' => 'jarak-iring', 'tingkat' => 'sedang', 'sumber' => 'pengawas', 'lokasi' => 'HR-01 KM 1,2']);
+        $sudarmin->update(['tindakan' => 'teguran',
+            'catatan' => 'Pelanggaran pertama dalam 90 hari. Debu tebal mengurangi pandangan; pengemudi mengakui dan langsung dibina di tempat.']);
+
+        $survei($jalan['RP-01'], $hari(10, 8, 15), [13, 14, 15, 15, 16, 16, 16, 17, 17, 17, 18, 18, 18, 19, 19, 19, 20, 20, 21, 24],
+            [], 'speed-gun', 'Kaki ramp', 'Berawan');
+
+        $yulianto = $catat(['waktu' => $hari(6, 15, 45), 'angkut_jalan_id' => $hr->id, 'nama' => 'Yulianto', 'jenis' => 'mendahului',
+            'tingkat' => 'berat', 'sumber' => 'kamera', 'lokasi' => 'HR-01 tikungan KM 2,0',
+            'catatan' => 'Mendahului dump truck bermuatan di tikungan tanpa izin radio; terekam kamera dasbor DT-02.']);
+        $yulianto->setRelation('jalan', $hr);
+        $miners = $this->baru(\App\Models\Miners\Pelanggaran::class, [
+            'pekerja_id' => $orang['Yulianto']->id, 'tanggal' => $yulianto->waktu->toDateString(), 'kategori' => 'lalu_lintas',
+            'tingkat' => 'berat', 'sanksi' => $yulianto->tindakan, 'uraian' => $yulianto->uraian(), 'lokasi' => $hr->kode,
+            'no_dokumen' => 'ANGKUT-PL-'.$yulianto->id, 'status' => \App\Models\Miners\Pelanggaran::DIAJUKAN,
+            'dibuat_oleh' => $this->pengaju?->getKey(),
+        ]);
+        $yulianto->update(['mnr_pelanggaran_id' => $miners->id]);
+        $n++;
+
+        // Survei terakhir: memburuk lagi, V85 di atas batas; Bambang terukur untuk ketiga kalinya.
+        $survei($hr, $hari(3, 19, 30), [31, 33, 34, 35, 36, 36, 37, 37, 38, 38, 39, 39, 40, 40, 40, 41, 41, 42, 42, 42, 43, 43, 44, 44, 45, 46, 46, 48, 49, 52],
+            [29 => ['DT-01', 'Bambang Irawan']], 'speed-gun', 'KM 2,4 turunan ke disposal', 'Cerah, malam',
+            'Shift malam. Kecepatan naik lagi sejak papan pengingat di KM 2 roboh.');
+
+        $catat(['waktu' => $hari(2, 7, 50), 'nama' => 'Haryanto', 'jenis' => 'tanpa-simper', 'tingkat' => 'berat', 'sumber' => 'pengawas',
+            'lokasi' => 'Jalan akses workshop', 'catatan' => 'Mengemudikan LV ke pit tanpa SIMPER; unit dihentikan dan diserahkan ke pengemudi lain.']);
+
+        $this->baru(AngkutPapan::class, ['nama' => 'Pos dispatch utama', 'aktif' => true]);
+        $n++;
 
         return $n;
     }
