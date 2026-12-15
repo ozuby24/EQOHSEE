@@ -8,6 +8,7 @@ use App\Http\Controllers\Energi\{ApiController as EnergiApi, BodController as En
 use App\Support\Rute;
 use App\Http\Controllers\FropController;
 use App\Http\Controllers\{ApdController, ApdPantauController};
+use App\Http\Controllers\{LimbahController, LimbahDaftarController, LimbahPantauController};
 use App\Http\Controllers\MinersController;
 use App\Http\Controllers\MinersDokumenController;
 use App\Http\Controllers\Miners\AlurPersetujuanController as MinersAlurPersetujuanController;
@@ -2127,6 +2128,35 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::post('tindak',         [EnvironmentController::class, 'simpanTindakLanjut'])->name('tindak.simpan');
         Route::put('tindak/{tindak}', [EnvironmentController::class, 'ubahTindakLanjut'])->name('tindak.ubah');
+
+        /* Limbah B3 (Update 82): logbook TPS dengan batas simpan Permen LHK
+           6/2021 Pasal 79, penyerahan bermanifes kepada pihak berizin,
+           inspeksi TPS, dan neraca semester Pasal 80. */
+        Route::get('limbah', [LimbahController::class, 'index'])->name('limbah');
+        Route::prefix('limbah')->name('limbah.')->group(function () {
+            Route::get('logbook',                    [LimbahController::class, 'logbook'])->name('logbook');
+            Route::get('logbook/cetak',              [LimbahController::class, 'cetakLogbook'])->name('logbook.cetak');
+            Route::post('masuk',                     [LimbahController::class, 'simpanMasuk'])->name('masuk.simpan');
+            Route::post('masuk/{masuk}/label',       [LimbahController::class, 'labelMasuk'])->whereNumber('masuk')->name('masuk.label');
+            Route::post('masuk/{masuk}/batal',       [LimbahController::class, 'batalMasuk'])->whereNumber('masuk')->name('masuk.batal');
+            Route::post('keluar',                    [LimbahController::class, 'simpanKeluar'])->name('keluar.simpan');
+            Route::post('keluar/{keluar}/manifes',   [LimbahController::class, 'manifes'])->whereNumber('keluar')->name('keluar.manifes');
+            Route::post('keluar/{keluar}/batal',     [LimbahController::class, 'batalKeluar'])->whereNumber('keluar')->name('keluar.batal');
+
+            Route::get('tps',                        [LimbahPantauController::class, 'tps'])->name('tps');
+            Route::post('tps/{tps}/inspeksi',        [LimbahPantauController::class, 'simpanInspeksi'])->whereNumber('tps')->name('tps.inspeksi');
+            Route::get('neraca',                     [LimbahPantauController::class, 'neraca'])->name('neraca');
+            Route::get('neraca/cetak',               [LimbahPantauController::class, 'cetakNeraca'])->name('neraca.cetak');
+            Route::post('neraca/laporan',            [LimbahPantauController::class, 'simpanLaporan'])->name('neraca.laporan');
+
+            Route::get('daftar',                     [LimbahDaftarController::class, 'index'])->name('daftar');
+            Route::post('jenis',                     [LimbahDaftarController::class, 'simpanJenis'])->name('jenis.simpan');
+            Route::put('jenis/{jenis}',              [LimbahDaftarController::class, 'ubahJenis'])->whereNumber('jenis')->name('jenis.ubah');
+            Route::post('tps',                       [LimbahDaftarController::class, 'simpanTps'])->name('tps.simpan');
+            Route::put('tps/{tps}',                  [LimbahDaftarController::class, 'ubahTps'])->whereNumber('tps')->name('tps.ubah');
+            Route::post('pihak',                     [LimbahDaftarController::class, 'simpanPihak'])->name('pihak.simpan');
+            Route::put('pihak/{pihak}',              [LimbahDaftarController::class, 'ubahPihak'])->whereNumber('pihak')->name('pihak.ubah');
+        });
     });
 
     /* ============ Pengeboran & Peledakan ============

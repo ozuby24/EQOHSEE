@@ -944,6 +944,13 @@ final class Menu
           ['Petak & Reklamasi',    'lingkungan.lahan',      'lingkungan/lahan*'],
           ['Pemantauan Mutu',      'lingkungan.pemantauan', 'lingkungan/pemantauan*'],
         ],
+        'Limbah B3' => [
+          ['Dasbor Limbah B3',      'lingkungan.limbah',         'lingkungan/limbah'],
+          ['Logbook TPS',           'lingkungan.limbah.logbook', 'lingkungan/limbah/logbook*'],
+          ['TPS & Inspeksi',        'lingkungan.limbah.tps',     'lingkungan/limbah/tps*'],
+          ['Neraca & Laporan',      'lingkungan.limbah.neraca',  'lingkungan/limbah/neraca*'],
+          ['Data Limbah B3',        'lingkungan.limbah.daftar',  'lingkungan/limbah/daftar*'],
+        ],
         /* Audit Kinerja Pengelolaan & Pemantauan Lingkungan tinggal di
            modul lingkungan, tempat orang mencarinya. Sebelumnya ia
            terselip di bawah Pemenuhan pada ISO & Dokumen, dan yang

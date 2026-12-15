@@ -388,6 +388,13 @@ final class RuteInertia
         'lingkungan.pemantauan',
         'lingkungan.baku',
         'lingkungan.cetak',
+        'lingkungan.limbah',
+        'lingkungan.limbah.logbook',
+        'lingkungan.limbah.logbook.cetak',
+        'lingkungan.limbah.tps',
+        'lingkungan.limbah.neraca',
+        'lingkungan.limbah.neraca.cetak',
+        'lingkungan.limbah.daftar',
 
         /* Pengeboran & Peledakan */
         'peledakan.index',

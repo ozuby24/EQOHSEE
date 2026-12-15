@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Rules\DalamPerusahaan;
 
 use App\Models\{ActivityLog, Company, LingkunganArea, LingkunganPantau, LingkunganParameter, ReklamasiKemajuan, TindakLanjut};
-use App\Support\{Alur, KopDokumen, NeracaLahan, PeringatanLingkungan, Reklamasi};
+use App\Support\{Alur, KopDokumen, NeracaLahan, PeringatanLimbah, PeringatanLingkungan, Reklamasi};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -366,8 +366,11 @@ class EnvironmentController extends Controller
             'jaminan' => $d['jaminan'],
             'proyeksi'=> $d['proyeksi'],
 
-            'alerts' => PeringatanLingkungan::susun(
-                $d['area'], $d['pantau'], $d['neraca'], $d['nisbah'], $d['jaminan'],
+            /* Peringatan limbah B3 (Update 82) ikut tampil di sini supaya
+               dapat langsung dijadikan tindak lanjut modul lingkungan. */
+            'alerts' => array_merge(
+                PeringatanLingkungan::susun($d['area'], $d['pantau'], $d['neraca'], $d['nisbah'], $d['jaminan']),
+                PeringatanLimbah::susun(),
             ),
 
             'area'      => $d['area']->map(fn (LingkunganArea $a) => $a->toView())->values(),

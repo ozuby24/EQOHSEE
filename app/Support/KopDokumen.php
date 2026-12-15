@@ -463,6 +463,20 @@ final class KopDokumen
                 'kode'  => 'OHSE-APD.02',
                 'urut'  => 39,
 ],
+            /* Limbah B3 (Update 82): logbook TPS dan neraca semester
+               (Permen LHK 6/2021 Pasal 80). */
+            'limbah-logbook' => [
+                'jenis' => 'FORMULIR',
+                'judul' => 'LOGBOOK LIMBAH B3 TEMPAT PENYIMPANAN SEMENTARA',
+                'kode'  => 'OHSE-LB3.01',
+                'urut'  => 40,
+],
+            'limbah-neraca' => [
+                'jenis' => 'LAPORAN',
+                'judul' => 'NERACA LIMBAH BAHAN BERBAHAYA DAN BERACUN',
+                'kode'  => 'OHSE-LB3.02',
+                'urut'  => 41,
+],
         ];
     }
 

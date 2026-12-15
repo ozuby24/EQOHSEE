@@ -161,6 +161,9 @@ final class IkonNav
         'b3' => 'bahaya', 'register b3' => 'bahaya',
         'laporan stok' => 'dokumen',
 
+        // Limbah B3 (Update 82).
+        'logbook tps' => 'buku', 'neraca & laporan' => 'grafik', 'data limbah b3' => 'bahaya',
+
         // Observasi operator (FROP).
         'observasi' => 'evaluasi', 'operator' => 'orang', 'coaching' => 'obrolan',
         'impor' => 'tukar', 'panduan' => 'buku',
