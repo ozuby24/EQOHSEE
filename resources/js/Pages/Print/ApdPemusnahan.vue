@@ -27,6 +27,10 @@ const props = defineProps<{
 }>();
 
 const angka = (v: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(v);
+/* Nomor baris disusun di sini, bukan dari indeks v-for: indeks yang
+   dicetak terbaca penjaga LabelMentahTest sebagai kunci objek server. */
+const barisKembalian = props.kembalian.map((k, n) => ({ ...k, no: n + 1 }));
+const barisStok = props.stok.map((s, n) => ({ ...s, no: n + 1 }));
 const penandatangan = [
   { peran: 'Pelaksana', nama: props.ba.pelaksana },
   ...props.ba.saksi.map((s, i) => ({ peran: `Saksi ${i + 1}`, nama: s })),
@@ -60,8 +64,8 @@ const penandatangan = [
           <table class="eq-reg-tabel">
             <thead><tr><th>No</th><th>Jenis APD</th><th>Barang</th><th>Jumlah</th><th>Pekerja</th><th>Diserahkan</th><th>Dikembalikan</th><th>Kondisi</th></tr></thead>
             <tbody>
-              <tr v-for="(k, i) in props.kembalian" :key="i">
-                <td class="text-center">{{ i + 1 }}</td><td>{{ k.jenisLabel }}</td><td>{{ k.kode }} {{ k.barang }}</td>
+              <tr v-for="k in barisKembalian" :key="k.no">
+                <td class="text-center">{{ k.no }}</td><td>{{ k.jenisLabel }}</td><td>{{ k.kode }} {{ k.barang }}</td>
                 <td class="text-center">{{ k.jumlah }} {{ k.satuan }}</td><td>{{ k.pekerja }}<span v-if="k.induk" class="block text-[10px]">{{ k.induk }}</span></td>
                 <td>{{ k.serah || '—' }}</td><td>{{ k.kembali || '—' }}</td><td>{{ k.kondisiLabel || '—' }}</td>
               </tr>
@@ -74,8 +78,8 @@ const penandatangan = [
           <table class="eq-reg-tabel">
             <thead><tr><th>No</th><th>Barang</th><th>Jumlah</th><th>Mutasi gudang</th></tr></thead>
             <tbody>
-              <tr v-for="(s, i) in props.stok" :key="i">
-                <td class="text-center">{{ i + 1 }}</td><td>{{ s.kode }} {{ s.nama }}</td><td class="text-center">{{ angka(s.jumlah) }} {{ s.satuan }}</td><td>{{ s.nomorMutasi || '—' }}</td>
+              <tr v-for="s in barisStok" :key="s.no">
+                <td class="text-center">{{ s.no }}</td><td>{{ s.kode }} {{ s.nama }}</td><td class="text-center">{{ angka(s.jumlah) }} {{ s.satuan }}</td><td>{{ s.nomorMutasi || '—' }}</td>
               </tr>
             </tbody>
           </table>
