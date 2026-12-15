@@ -477,6 +477,14 @@ final class KopDokumen
                 'kode'  => 'OHSE-LB3.02',
                 'urut'  => 41,
 ],
+            /* RKL-RPL (Update 83): laporan pelaksanaan persetujuan
+               lingkungan per semester (PP 22/2021 Pasal 49 dan 63). */
+            'laporan-rkl-rpl' => [
+                'jenis' => 'LAPORAN',
+                'judul' => 'LAPORAN PELAKSANAAN RKL-RPL PER SEMESTER',
+                'kode'  => 'OHSE-RKL.01',
+                'urut'  => 42,
+],
         ];
     }
 

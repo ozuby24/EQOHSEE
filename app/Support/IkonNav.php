@@ -164,6 +164,9 @@ final class IkonNav
         // Limbah B3 (Update 82).
         'logbook tps' => 'buku', 'neraca & laporan' => 'grafik', 'data limbah b3' => 'bahaya',
 
+        // RKL-RPL (Update 83).
+        'titik & jadwal pantau' => 'peta',
+
         // Observasi operator (FROP).
         'observasi' => 'evaluasi', 'operator' => 'orang', 'coaching' => 'obrolan',
         'impor' => 'tukar', 'panduan' => 'buku',

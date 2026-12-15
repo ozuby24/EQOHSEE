@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Rules\DalamPerusahaan;
 
-use App\Models\{ActivityLog, Company, LingkunganArea, LingkunganPantau, LingkunganParameter, ReklamasiKemajuan, TindakLanjut};
-use App\Support\{Alur, KopDokumen, NeracaLahan, PeringatanLimbah, PeringatanLingkungan, Reklamasi};
+use App\Models\{ActivityLog, Company, LingkunganArea, LingkunganPantau, LingkunganParameter, LingkunganTitik, ReklamasiKemajuan, TindakLanjut};
+use App\Support\{Alur, KopDokumen, NeracaLahan, PeringatanLimbah, PeringatanLingkungan, PeringatanRkl, Reklamasi};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -223,12 +223,32 @@ class EnvironmentController extends Controller
         $data = $this->pemilik($request->validate([
             'company_id'              => ['nullable', 'exists:companies,id'],
             'lingkungan_parameter_id' => ['required', new DalamPerusahaan('lingkungan_parameters')],
-            'titik'                   => ['required', 'string', 'max:100'],
+            'titik_id'                => ['nullable', 'integer', new DalamPerusahaan('lingkungan_titiks')],
+            'titik'                   => ['required_without:titik_id', 'nullable', 'string', 'max:100'],
             'tanggal'                 => ['required', 'date'],
             'nilai'                   => ['required', 'numeric', 'min:-1000000', 'max:100000000'],
             'laboratorium'            => ['nullable', 'string', 'max:150'],
             'catatan'                 => ['nullable', 'string', 'max:2000'],
         ]));
+
+        /* Titik terdaftar (Update 83): namanya ditulis ke kolom teks dan
+           pemiliknya mengikuti titik, supaya hasil uji ini terhitung pada
+           jadwal titik itu. */
+        if (filled($data['titik_id'] ?? null)) {
+            $t = LingkunganTitik::query()->findOrFail($data['titik_id']);
+            if (!$t->aktif) {
+                return back()->withErrors(['titik_id' => "Titik {$t->kode} tidak aktif lagi."]);
+            }
+            $p = LingkunganParameter::query()->find($data['lingkungan_parameter_id']);
+            if ($p && $p->media !== $t->media) {
+                return back()->withErrors(['titik_id' => "Parameter {$p->kode} bermedia {$p->media}, sedangkan titik {$t->kode} bermedia {$t->media}."]);
+            }
+            $data['titik_id'] = $t->id;
+            $data['titik'] = mb_substr($t->label(), 0, 100);
+            $data['company_id'] = $t->company_id ?? ($data['company_id'] ?? null);
+        } else {
+            $data['titik_id'] = null;
+        }
 
         $data['user_id'] = auth()->id();
         $x = LingkunganPantau::create($data);
@@ -366,17 +386,21 @@ class EnvironmentController extends Controller
             'jaminan' => $d['jaminan'],
             'proyeksi'=> $d['proyeksi'],
 
-            /* Peringatan limbah B3 (Update 82) ikut tampil di sini supaya
-               dapat langsung dijadikan tindak lanjut modul lingkungan. */
+            /* Peringatan limbah B3 (Update 82) dan RKL-RPL (Update 83) ikut
+               tampil di sini supaya dapat langsung dijadikan tindak lanjut
+               modul lingkungan. */
             'alerts' => array_merge(
                 PeringatanLingkungan::susun($d['area'], $d['pantau'], $d['neraca'], $d['nisbah'], $d['jaminan']),
                 PeringatanLimbah::susun(),
+                PeringatanRkl::susun(),
             ),
 
             'area'      => $d['area']->map(fn (LingkunganArea $a) => $a->toView())->values(),
             'kemajuan'  => $d['semuaKemajuan']->map(fn (ReklamasiKemajuan $k) => $k->toView())->values(),
             'parameter' => $d['parameter']->map(fn (LingkunganParameter $p) => $p->toView())->values(),
             'pantauSemua' => $d['semuaPantau']->map(fn (LingkunganPantau $x) => $x->toView())->values(),
+            'titikTerdaftar' => LingkunganTitik::query()->where('aktif', true)->orderBy('kode')->get()
+                ->map(fn (LingkunganTitik $t) => ['id' => $t->id, 'kode' => $t->kode, 'label' => $t->label(), 'media' => $t->media])->values(),
 
             'tindak' => $tindak->map(fn (TindakLanjut $t) => $t->toView())->values(),
             'kodeDitangani' => $tindak->filter(fn (TindakLanjut $t) => $t->terbuka())
@@ -420,6 +444,7 @@ class EnvironmentController extends Controller
                 'pantauTolak'    => route('lingkungan.pantau.tolak', ['pantau' => '__ID__']),
                 'tindakSimpan'   => route('lingkungan.tindak.simpan'),
                 'tindakUbah'     => route('lingkungan.tindak.ubah', ['tindak' => '__ID__']),
+                'titikPantau'    => route('lingkungan.titik'),
             ],
         ]);
     }

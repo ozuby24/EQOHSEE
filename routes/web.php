@@ -9,6 +9,7 @@ use App\Support\Rute;
 use App\Http\Controllers\FropController;
 use App\Http\Controllers\{ApdController, ApdPantauController};
 use App\Http\Controllers\{LimbahController, LimbahDaftarController, LimbahPantauController};
+use App\Http\Controllers\{RklRplController, TitikPantauController};
 use App\Http\Controllers\MinersController;
 use App\Http\Controllers\MinersDokumenController;
 use App\Http\Controllers\Miners\AlurPersetujuanController as MinersAlurPersetujuanController;
@@ -2156,6 +2157,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('tps/{tps}',                  [LimbahDaftarController::class, 'ubahTps'])->whereNumber('tps')->name('tps.ubah');
             Route::post('pihak',                     [LimbahDaftarController::class, 'simpanPihak'])->name('pihak.simpan');
             Route::put('pihak/{pihak}',              [LimbahDaftarController::class, 'ubahPihak'])->whereNumber('pihak')->name('pihak.ubah');
+        });
+
+        /* RKL-RPL (Update 83): dokumen persetujuan lingkungan, matriks
+           RKL-RPL, realisasi per semester, dan laporan pelaksanaan enam
+           bulanan (PP 22/2021 Pasal 49 dan 63); titik dan jadwal pemantauan
+           dengan cakupan per slot. */
+        Route::get('rkl', [RklRplController::class, 'index'])->name('rkl');
+        Route::prefix('rkl')->name('rkl.')->group(function () {
+            Route::get('cetak',                          [RklRplController::class, 'cetak'])->name('cetak');
+            Route::post('dokumen',                       [RklRplController::class, 'simpanDokumen'])->name('dokumen.simpan');
+            Route::put('dokumen/{dokumen}',              [RklRplController::class, 'ubahDokumen'])->whereNumber('dokumen')->name('dokumen.ubah');
+            Route::post('komitmen',                      [RklRplController::class, 'simpanKomitmen'])->name('komitmen.simpan');
+            Route::put('komitmen/{komitmen}',            [RklRplController::class, 'ubahKomitmen'])->whereNumber('komitmen')->name('komitmen.ubah');
+            Route::post('komitmen/{komitmen}/realisasi', [RklRplController::class, 'simpanRealisasi'])->whereNumber('komitmen')->name('realisasi.simpan');
+            Route::post('laporan',                       [RklRplController::class, 'simpanLaporan'])->name('laporan.simpan');
+        });
+        Route::get('titik', [TitikPantauController::class, 'index'])->name('titik');
+        Route::prefix('titik')->name('titik.')->group(function () {
+            Route::post('/',               [TitikPantauController::class, 'simpanTitik'])->name('simpan');
+            Route::put('{titik}',          [TitikPantauController::class, 'ubahTitik'])->whereNumber('titik')->name('ubah');
+            Route::post('{titik}/jadwal',  [TitikPantauController::class, 'simpanJadwal'])->whereNumber('titik')->name('jadwal.simpan');
         });
     });
 

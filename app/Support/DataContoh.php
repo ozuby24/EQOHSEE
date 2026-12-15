@@ -24,6 +24,7 @@ use App\Models\Miners\{Alur as MnrAlur, Blok as MnrBlok, Departemen as MnrDepart
     TipePermit as MnrTipePermit, Skema as MnrSkema, PermitPerpanjangan as MnrPermitPerpanjangan};
 use App\Models\{ApdDistribusi, ApdKebutuhan, ApdObservasi, ApdPemusnahan};
 use App\Models\{LimbahAlokasi, LimbahInspeksi, LimbahJenis, LimbahKeluar, LimbahLaporan, LimbahMasuk, LimbahPihak, LimbahTps};
+use App\Models\{LingkunganDokumen, LingkunganJadwal, LingkunganKomitmen, LingkunganLaporan, LingkunganRealisasi, LingkunganTitik};
 use App\Models\{
     Pjp, PjpEvaluasi, PjpKontrak, PjpKontrakEvaluasi, PjpKontrakInspeksi, PjpKontrakKinerja, PjpKontrakSyarat, PjpLaporan,
     SmkpChecklistItem as PjpSmkpItem,
@@ -227,6 +228,11 @@ final class DataContoh
         LimbahAlokasi::class, LimbahKeluar::class, LimbahMasuk::class, LimbahInspeksi::class, LimbahLaporan::class,
         LimbahPihak::class, LimbahTps::class, LimbahJenis::class,
         ReklamasiKemajuan::class, LingkunganPantau::class,
+        /* RKL-RPL (Update 83): jadwal menunjuk titik, parameter, dan baris
+           RPL; realisasi menunjuk baris; laporan, baris, dan titik menunjuk
+           dokumen. Hasil uji menunjuk titik, karena itu dibuang lebih dulu. */
+        LingkunganJadwal::class, LingkunganRealisasi::class, LingkunganLaporan::class,
+        LingkunganKomitmen::class, LingkunganTitik::class, LingkunganDokumen::class,
         LingkunganArea::class, LingkunganParameter::class,
         WaterLog::class, WaterSumpPump::class, WaterSump::class,
         /* APD pekerja (Update 81): penyerahan merujuk pekerja, barang, mutasi,
@@ -1139,6 +1145,7 @@ final class DataContoh
             'Geoteknik'  => $this->geoteknik(),
             'Lingkungan' => $this->lingkungan(),
             'Limbah B3'  => $this->limbahB3(),
+            'RKL-RPL'    => $this->rklRpl(),
             'Peledakan'  => $this->peledakan(),
             'Angkutan'   => $this->angkutan(),
             'Biaya'      => $this->biaya(),
@@ -5414,6 +5421,212 @@ final class DataContoh
             'tanggal_lapor' => ($lapor->gt($hari) ? $hari : $lapor)->toDateString(),
             'nomor_tanda_terima' => sprintf('CONTOH-TT/%d/%s', $tahun, $semester === 1 ? 'I' : 'II'),
             'neraca' => LimbahB3::neraca($awal, $akhir, $this->c->id),
+        ]);
+        $n++;
+
+        return $n;
+    }
+
+    /* ─────────── RKL-RPL ─────────── */
+
+    /**
+     * RKL-RPL (Update 83): satu AMDAL karangan dengan lima baris
+     * pengelolaan dan tiga baris pemantauan, lima titik pantau, jadwal
+     * bulanan dan triwulanan sejak awal semester lalu, hasil uji tiap
+     * slot, realisasi, dan laporan semester lalu.
+     *
+     * Keadaannya sengaja beragam: TSS hilir pada bulan kelima semester
+     * lalu tidak diambil (baris RPL-01 karena itu terlaksana sebagian
+     * beserta kendalanya), satu hasil TSS hilir melampaui baku mutu, satu
+     * hasil uji hari ini masih draf, slot yang sedang berjalan belum
+     * berisi contoh, dan semester berjalan baru dua baris yang diisi
+     * realisasinya. Hasil uji lama di outlet SP-01 ditautkan ke titik
+     * terdaftarnya.
+     */
+    private function rklRpl(): int
+    {
+        $hari = LimbahB3::hari($this->kiniSetempat());
+        $hariTeks = $hari->toDateString();
+        $oleh = $this->pengaju?->getKey();
+        [$tahunLalu, $semLalu] = LimbahB3::semesterLalu($hari);
+        [$awalLalu, $akhirLalu] = LimbahB3::semester($tahunLalu, $semLalu);
+        [$tahunKini, $semKini] = LimbahB3::semesterDari($hari);
+        $n = 0;
+
+        $dok = $this->baru(LingkunganDokumen::class, [
+            'user_id' => $oleh, 'jenis' => 'amdal',
+            'judul' => 'ANDAL dan RKL-RPL Kegiatan Penambangan Batubara (contoh)',
+            'nomor_persetujuan' => 'CONTOH/SKKLH/001',
+            'tanggal_persetujuan' => $awalLalu->copy()->subYears(2)->addDays(40)->toDateString(),
+            'penerbit' => 'Instansi lingkungan hidup (contoh)',
+            'penerima_laporan' => 'Instansi lingkungan hidup pusat, provinsi, dan kabupaten (contoh)',
+            'aktif' => true,
+        ]);
+        $n++;
+
+        /* ── parameter: memakai yang dibuat bagian lingkungan, ditambah kebisingan ── */
+        $param = LingkunganParameter::withoutGlobalScopes()->where('company_id', $this->c->id)
+            ->whereIn('kode', ['PH', 'TSS', 'DEBU'])->get()->keyBy('kode');
+        $param['BISING'] = $this->baru(LingkunganParameter::class, [
+            'kode' => 'BISING', 'nama' => 'Tingkat kebisingan', 'media' => 'kebisingan', 'satuan' => 'dB(A)',
+            'batas_min' => null, 'batas_maks' => 55.0,
+            'acuan' => 'Baku tingkat kebisingan contoh, sesuaikan dengan persetujuan lingkungan', 'aktif' => true,
+        ]);
+        $n++;
+
+        /* ── titik ── */
+        $titik = [];
+        foreach ([
+            ['AP-01', 'Sungai hulu', 'air', 'ambien', '500 m di hulu batas pit'],
+            ['AP-02', 'Sungai hilir', 'air', 'ambien', '1 km di hilir outlet kolam pengendap'],
+            ['UD-01', 'Permukiman terdekat', 'udara', 'ambien', 'Halaman balai desa contoh'],
+            ['KB-01', 'Permukiman terdekat', 'kebisingan', 'ambien', 'Halaman balai desa contoh'],
+            ['SP-01', 'Outlet Settling Pond', 'air', 'penaatan', 'Outlet kolam pengendap utama'],
+        ] as [$kode, $nama, $media, $jenis, $lokasi]) {
+            $titik[$kode] = $this->baru(LingkunganTitik::class, [
+                'user_id' => $oleh, 'dokumen_id' => $dok->id, 'kode' => $kode, 'nama' => $nama,
+                'media' => $media, 'jenis' => $jenis, 'lokasi' => $lokasi, 'aktif' => true,
+            ]);
+            $n++;
+        }
+        // Hasil uji lama di outlet ditautkan ke titiknya; baris yang ada diubah, tidak ada baris baru.
+        LingkunganPantau::withoutGlobalScopes()->where('company_id', $this->c->id)
+            ->whereNull('titik_id')->where('titik', 'Outlet Settling Pond SP-01')
+            ->update(['titik_id' => $titik['SP-01']->id]);
+
+        /* ── matriks ── */
+        $baris = [];
+        foreach ([
+            ['rkl', 'RKL-01', 'Penurunan kualitas air permukaan', 'Limpasan air tambang dan timbunan',
+                'Mengalirkan air tambang ke kolam pengendap bertingkat dan menambahkan kapur bila pH outlet turun',
+                'Mutu air outlet memenuhi baku mutu air limbah', 'Kolam pengendap SP-01'],
+            ['rkl', 'RKL-02', 'Peningkatan kadar debu', 'Lalu lintas angkutan di jalan tambang',
+                'Menyiram jalan angkut paling sedikit tiga kali sehari pada hari kering',
+                'Kadar debu di permukiman di bawah baku mutu udara ambien', 'Jalan angkut utama'],
+            ['rkl', 'RKL-03', 'Peningkatan kebisingan', 'Operasi alat berat dan peledakan',
+                'Membatasi peledakan pada siang hari dan merawat peredam knalpot alat berat',
+                'Tingkat kebisingan di permukiman memenuhi baku tingkat kebisingan', 'Pit dan jalan angkut'],
+            ['rkl', 'RKL-04', 'Erosi dan sedimentasi', 'Lahan terbuka dan timbunan',
+                'Merevegetasi lahan pascatambang serta merawat saluran drainase dan check dam',
+                'Luas lahan yang direvegetasi sesuai rencana reklamasi', 'Timbunan dan lahan pascatambang'],
+            ['rkl', 'RKL-05', 'Pencemaran oleh limbah B3', 'Bengkel dan fuel station',
+                'Menyimpan limbah B3 di TPS berizin dan menyerahkannya ke pihak berizin sebelum batas simpan',
+                'Tidak ada limbah B3 yang melewati batas simpan', 'TPS limbah B3'],
+            ['rpl', 'RPL-01', 'Kualitas air permukaan', 'Limpasan air tambang',
+                'Mengambil contoh air sungai di hulu dan hilir setiap bulan untuk pH dan TSS di laboratorium terakreditasi',
+                'Baku mutu air sungai sesuai persetujuan lingkungan', 'Titik AP-01 dan AP-02'],
+            ['rpl', 'RPL-02', 'Kualitas udara ambien', 'Lalu lintas angkutan',
+                'Mengukur debu total di permukiman terdekat setiap tiga bulan',
+                'Baku mutu udara ambien', 'Titik UD-01'],
+            ['rpl', 'RPL-03', 'Kebisingan di permukiman', 'Operasi alat berat dan peledakan',
+                'Mengukur tingkat kebisingan di permukiman terdekat setiap tiga bulan',
+                'Baku tingkat kebisingan kawasan permukiman', 'Titik KB-01'],
+        ] as [$jenis, $kode, $dampak, $sumber, $uraian, $tolok, $lokasi]) {
+            $baris[$kode] = $this->baru(LingkunganKomitmen::class, [
+                'user_id' => $oleh, 'dokumen_id' => $dok->id, 'jenis' => $jenis, 'kode' => $kode,
+                'dampak' => $dampak, 'sumber_dampak' => $sumber, 'tolok_ukur' => $tolok, 'uraian' => $uraian,
+                'lokasi' => $lokasi, 'periode' => 'Selama tahap operasi', 'pelaksana' => 'Departemen Lingkungan',
+                'pengawas' => 'Instansi lingkungan hidup (contoh)', 'aktif' => true,
+            ]);
+            $n++;
+        }
+
+        /* ── jadwal sejak awal semester lalu ── */
+        $jadwal = [];
+        foreach ([
+            ['AP-01', 'PH', 'bulanan', 'RPL-01'], ['AP-01', 'TSS', 'bulanan', 'RPL-01'],
+            ['AP-02', 'PH', 'bulanan', 'RPL-01'], ['AP-02', 'TSS', 'bulanan', 'RPL-01'],
+            ['UD-01', 'DEBU', 'triwulan', 'RPL-02'], ['KB-01', 'BISING', 'triwulan', 'RPL-03'],
+        ] as [$t, $par, $frek, $rpl]) {
+            if (!isset($param[$par])) continue;
+            $jadwal[$t.'|'.$par] = $this->baru(LingkunganJadwal::class, [
+                'titik_id' => $titik[$t]->id, 'parameter_id' => $param[$par]->id, 'komitmen_id' => $baris[$rpl]->id,
+                'frekuensi' => $frek, 'mulai' => $awalLalu->toDateString(), 'aktif' => true,
+            ]);
+            $n++;
+        }
+
+        /* ── hasil uji tiap slot yang sudah berakhir ── */
+        $celah = $awalLalu->copy()->addMonthsNoOverflow(4)->toDateString();    // TSS hilir bulan kelima: tidak diambil
+        $lampau = $awalLalu->copy()->addMonthsNoOverflow(1)->toDateString();   // TSS hilir bulan kedua: melampaui
+        $uji = function (LingkunganJadwal $j, string $tanggal, float $nilai, ?string $catatan, bool $sah) use ($oleh, $titik, &$n) {
+            $t = collect($titik)->firstWhere('id', $j->titik_id);
+            $x = $this->baru(LingkunganPantau::class, [
+                'user_id' => $oleh, 'lingkungan_parameter_id' => $j->parameter_id, 'titik_id' => $j->titik_id,
+                'titik' => mb_substr((string) $t?->label(), 0, 100), 'tanggal' => $tanggal, 'nilai' => $nilai,
+                'laboratorium' => 'Lab terakreditasi contoh', 'catatan' => $catatan,
+            ]);
+            if ($sah) $this->setujui($x);
+            $n++;
+        };
+        foreach ($jadwal as $kunci => $j) {
+            foreach (RklRpl::slotDalam($j->frekuensi, $awalLalu->toDateString(), $hariTeks) as $i => $s) {
+                if ($s['akhir'] >= $hariTeks) continue;   // slot berjalan: contohnya belum diambil
+                if ($kunci === 'AP-02|TSS' && $s['awal'] === $celah) continue;
+
+                $tanggal = LimbahB3::hari($s['awal'])->addDays($j->frekuensi === 'bulanan' ? 9 : 44)->toDateString();
+                $lewat = $kunci === 'AP-02|TSS' && $s['awal'] === $lampau;
+                $nilai = match ($kunci) {
+                    'AP-01|PH'     => 7.0 + 0.1 * ($i % 4),
+                    'AP-02|PH'     => 6.8 + 0.1 * ($i % 5),
+                    'AP-01|TSS'    => 22.0 + 6 * ($i % 4),
+                    'AP-02|TSS'    => $lewat ? 214.0 : 48.0 + 9 * ($i % 5),
+                    'UD-01|DEBU'   => 88.0 + 17 * ($i % 3),
+                    default        => 49.5 + 1.5 * ($i % 3),
+                };
+                $uji($j, $tanggal, round($nilai, 2), $lewat ? 'Diambil sehari setelah hujan lebat.' : null, true);
+            }
+        }
+        if (isset($jadwal['AP-01|PH'])) {
+            $uji($jadwal['AP-01|PH'], $hariTeks, 7.3, 'Hasil laboratorium baru masuk, belum diajukan.', false);
+        }
+
+        /* ── realisasi semester lalu: seluruh baris ── */
+        $namaCelah = RklRpl::labelSlot('bulanan', $celah);
+        $realisasi = [
+            'RKL-01' => ['terlaksana', 'Kolam pengendap SP-01 dikuras dua kali dan kapur ditambahkan setiap pH outlet turun.', 'Logbook pengapuran dan foto pengurasan (contoh)', null],
+            'RKL-02' => ['terlaksana', 'Jalan angkut disiram tiga kali sehari pada hari kering, rata-rata 26 hari per bulan.', 'Logbook water truck (contoh)', null],
+            'RKL-03' => ['sebagian', 'Peredam knalpot unit lama sudah diganti; dua peledakan bergeser ke sore hari karena hujan.', 'Catatan peledakan dan berita acara penggantian peredam (contoh)',
+                'Jam peledakan melewati batas siang dua kali. Prosedur peledakan diperbarui dan jadwalnya dimajukan selama musim hujan.'],
+            'RKL-04' => ['terlaksana', 'Delapan hektare timbunan PTK-02 direvegetasi dan saluran drainase dibersihkan setiap bulan.', 'Laporan reklamasi (contoh)', null],
+            'RKL-05' => ['terlaksana', 'Seluruh limbah B3 disimpan di TPS berizin dan diserahkan ke pihak berizin.', 'Neraca limbah B3 semester (contoh)', null],
+            'RPL-01' => ['sebagian', "Contoh air hulu dan hilir diambil setiap bulan, kecuali TSS hilir pada {$namaCelah}.", null,
+                "Akses ke titik AP-02 tertutup banjir pada {$namaCelah}. Rute cadangan ke titik itu sudah ditetapkan."],
+            'RPL-02' => ['terlaksana', 'Debu total diukur setiap triwulan di permukiman terdekat; seluruh hasil di bawah baku mutu.', null, null],
+            'RPL-03' => ['terlaksana', 'Tingkat kebisingan diukur setiap triwulan di permukiman terdekat.', null, null],
+        ];
+        foreach ($realisasi as $kode => [$status, $uraian, $bukti, $kendala]) {
+            $milik = collect($jadwal)->filter(fn (LingkunganJadwal $j) => (int) $j->komitmen_id === (int) $baris[$kode]->id)->values();
+            $this->baru(LingkunganRealisasi::class, [
+                'user_id' => $oleh, 'komitmen_id' => $baris[$kode]->id, 'tahun' => $tahunLalu, 'semester' => $semLalu,
+                'status' => $status, 'uraian' => $uraian, 'bukti' => $bukti, 'kendala' => $kendala,
+                'cakupan' => $milik->isEmpty() ? null
+                    : RklRpl::gabung(RklRpl::cakupanSemester($milik, $tahunLalu, $semLalu, $hariTeks, $this->c->id)->values()),
+            ]);
+            $n++;
+        }
+
+        /* ── realisasi semester berjalan: baru dua baris ── */
+        foreach ([
+            'RKL-02' => ['terlaksana', 'Penyiraman jalan angkut berjalan sesuai jadwal.', 'Logbook water truck (contoh)', null],
+            'RKL-05' => ['sebagian', 'Satu kelompok minyak pelumas bekas melewati batas simpan 90 hari.', 'Logbook TPS limbah B3 (contoh)',
+                'Penjemputan oleh pengangkut tertunda. Penyerahan dijadwalkan ulang dan batas simpan diperiksa setiap pekan.'],
+        ] as $kode => [$status, $uraian, $bukti, $kendala]) {
+            $this->baru(LingkunganRealisasi::class, [
+                'user_id' => $oleh, 'komitmen_id' => $baris[$kode]->id, 'tahun' => $tahunKini, 'semester' => $semKini,
+                'status' => $status, 'uraian' => $uraian, 'bukti' => $bukti, 'kendala' => $kendala, 'cakupan' => null,
+            ]);
+            $n++;
+        }
+
+        /* ── laporan semester lalu, dengan salinan pelaksanaannya ── */
+        $kirim = $akhirLalu->copy()->addDays(14);
+        $this->baru(LingkunganLaporan::class, [
+            'user_id' => $oleh, 'dokumen_id' => $dok->id, 'tahun' => $tahunLalu, 'semester' => $semLalu,
+            'tanggal_kirim' => ($kirim->gt($hari) ? $hari : $kirim)->toDateString(),
+            'nomor_tanda_terima' => sprintf('CONTOH-TT-RKL/%d/%s', $tahunLalu, $semLalu === 1 ? 'I' : 'II'),
+            'ringkasan' => RklRpl::salinan(RklRpl::susun($dok, $tahunLalu, $semLalu, $hariTeks, $this->c->id)),
+            'catatan' => 'Dikirim lewat sistem pelaporan instansi lingkungan (contoh).',
         ]);
         $n++;
 
