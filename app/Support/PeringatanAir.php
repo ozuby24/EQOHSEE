@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\WaterSump;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -35,6 +36,54 @@ final class PeringatanAir
     private const TSS_MAKS_MGL = 400.0;
     private const FE_MAKS_MGL  = 7.0;
     private const MN_MAKS_MGL  = 4.0;
+
+    /** Catatan harian yang lebih tua dari ini membuat papan penirisan waspada (kebijakan aplikasi, Update 84). */
+    public const DATA_LAMA_HARI = 2;
+
+    public const STATUS_KOLAM = ['siaga' => 'SIAGA', 'waspada' => 'WASPADA', 'normal' => 'NORMAL'];
+
+    /**
+     * Status satu kolam untuk papan penirisan (Update 84): siaga, waspada,
+     * atau normal, beserta alasannya. Ambangnya sama dengan peringatan di
+     * bawah, supaya papan dan dasbor tidak pernah berbeda pendapat.
+     *
+     *   siaga    terisi >= 80 % kapasitas, atau tidak ada pompa siap jalan
+     *   waspada  daya tampung tersisa < 25 mm hujan, ada pompa rusak, atau
+     *            catatan harian terakhir lebih tua dari 2 hari
+     *
+     * @return array{status:string, label:string, alasan:list<string>}
+     */
+    public static function statusKolam(WaterSump $s, Carbon $hari): array
+    {
+        $n = $s->neraca();
+        $status = 'normal';
+        $alasan = [];
+        $naik = function (string $ke, string $sebab) use (&$status, &$alasan) {
+            if ($ke === 'siaga' || $status === 'normal') $status = $ke;
+            $alasan[] = $sebab;
+        };
+
+        if ($s->kapasitas_m3 > 0 && $n->terisiPersen() >= self::TERISI_KRITIS) {
+            $naik('siaga', 'Terisi '.number_format($n->terisiPersen(), 0).' %');
+        }
+        if ($s->kapasitas_m3 > 0 && $s->kapasitasPompaSiap() <= 0) {
+            $naik('siaga', 'Tidak ada pompa siap jalan');
+        }
+        if ($s->luas_tangkapan_ha > 0 && $n->hujanTertampungMm() < self::HUJAN_AMAN_MIN_MM) {
+            $naik('waspada', 'Hanya sanggup menahan '.number_format($n->hujanTertampungMm(), 0).' mm hujan');
+        }
+        if ($s->pompaRusak() > 0) {
+            $naik('waspada', $s->pompaRusak().' pompa rusak');
+        }
+        $akhir = $s->catatanTerakhir();
+        if ($akhir === null) {
+            $naik('waspada', 'Belum ada catatan harian');
+        } elseif ((int) LimbahB3::hari($akhir->tanggal)->diffInDays($hari, true) > self::DATA_LAMA_HARI) {
+            $naik('waspada', 'Catatan terakhir '.$akhir->tanggal->format('d-m-Y'));
+        }
+
+        return ['status' => $status, 'label' => self::STATUS_KOLAM[$status], 'alasan' => $alasan];
+    }
 
     /**
      * @param Collection<int,WaterSump> $sumps

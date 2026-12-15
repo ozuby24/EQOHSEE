@@ -97,6 +97,9 @@ Route::get('papan-lereng/{token}', [\App\Http\Controllers\GeoInspeksiController:
 /* Angkutan (Update 78): papan status jalan tambang untuk layar pos dan dispatch, tanpa masuk. */
 Route::get('papan-jalan/{token}', [\App\Http\Controllers\AngkutLaluLintasController::class, 'papanPublik'])
     ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('jalan-publik.papan');
+/* Penirisan (Update 84): papan status kolam dan titik penaatan untuk layar ruang kendali, tanpa masuk. */
+Route::get('papan-air/{token}', [\App\Http\Controllers\AirPapanController::class, 'papanPublik'])
+    ->middleware('throttle:60,1')->where('token', '[a-z0-9]{32}')->name('air-publik.papan');
 Route::get('verifikasi-lingkungan/{kode}', [\App\Http\Controllers\SertifikatLingkunganController::class, 'verifikasi'])
     ->middleware('throttle:30,1')->name('audit-lingkungan.verifikasi');
 
@@ -2096,6 +2099,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::post('tindak',         [WaterController::class, 'simpanTindakLanjut'])->name('tindak.simpan');
         Route::put('tindak/{tindak}', [WaterController::class, 'ubahTindakLanjut'])->name('tindak.ubah');
+
+        /* Penaatan air limbah (Update 84): titik penaatan, baku mutu per titik,
+           pelampauan, laporan triwulan (Kepmen LH 113/2003), papan status. */
+        Route::get('limbah',                         [\App\Http\Controllers\AirLimbahController::class, 'index'])->name('limbah');
+        Route::get('limbah/laporan',                 [\App\Http\Controllers\AirLimbahController::class, 'laporan'])->name('limbah.laporan');
+        Route::get('limbah/cetak',                   [\App\Http\Controllers\AirLimbahController::class, 'cetak'])->name('limbah.cetak');
+        Route::post('limbah',                        [\App\Http\Controllers\AirLimbahController::class, 'simpanTitik'])->name('limbah.simpan');
+        Route::put('limbah/{penaatan}',              [\App\Http\Controllers\AirLimbahController::class, 'ubahTitik'])->whereNumber('penaatan')->name('limbah.ubah');
+        Route::post('limbah/{penaatan}/baku',        [\App\Http\Controllers\AirLimbahController::class, 'simpanBaku'])->whereNumber('penaatan')->name('limbah.baku.simpan');
+        Route::post('limbah/{penaatan}/baku-kepmen', [\App\Http\Controllers\AirLimbahController::class, 'bakuKepmen'])->whereNumber('penaatan')->name('limbah.baku.kepmen');
+        Route::delete('limbah/baku/{baku}',          [\App\Http\Controllers\AirLimbahController::class, 'hapusBaku'])->whereNumber('baku')->name('limbah.baku.hapus');
+        Route::post('limbah/pelampauan',             [\App\Http\Controllers\AirLimbahController::class, 'simpanPelampauan'])->name('limbah.pelampauan.simpan');
+        Route::put('limbah/pelampauan/{pelampauan}', [\App\Http\Controllers\AirLimbahController::class, 'ubahPelampauan'])->whereNumber('pelampauan')->name('limbah.pelampauan.ubah');
+        Route::post('limbah/laporan',                [\App\Http\Controllers\AirLimbahController::class, 'simpanLaporan'])->name('limbah.laporan.simpan');
+
+        Route::get('papan',            [\App\Http\Controllers\AirPapanController::class, 'index'])->name('papan');
+        Route::post('papan',           [\App\Http\Controllers\AirPapanController::class, 'simpan'])->name('papan.simpan');
+        Route::put('papan/{papan}',    [\App\Http\Controllers\AirPapanController::class, 'ubah'])->whereNumber('papan')->name('papan.ubah');
+        Route::delete('papan/{papan}', [\App\Http\Controllers\AirPapanController::class, 'hapus'])->whereNumber('papan')->name('papan.hapus');
     });
 
     /* ============ Pengelolaan Lingkungan & Reklamasi ============

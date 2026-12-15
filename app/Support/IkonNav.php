@@ -167,6 +167,9 @@ final class IkonNav
         // RKL-RPL (Update 83).
         'titik & jadwal pantau' => 'peta',
 
+        // Penaatan air limbah dan papan penirisan (Update 84).
+        'titik penaatan' => 'tetes', 'pelampauan & laporan' => 'bahaya', 'papan penirisan' => 'radar',
+
         // Observasi operator (FROP).
         'observasi' => 'evaluasi', 'operator' => 'orang', 'coaching' => 'obrolan',
         'impor' => 'tukar', 'panduan' => 'buku',

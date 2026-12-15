@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\AirPenaatan;
 use App\Models\LingkunganDokumen;
 use App\Models\LingkunganJadwal;
 use App\Models\LingkunganKomitmen;
@@ -15,7 +16,6 @@ use App\Support\LimbahB3;
 use App\Support\RklRpl;
 use App\Support\Waktu;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -168,18 +168,7 @@ class TitikPantauController extends Controller
             : LimbahB3::perusahaanKini($request->user());
         $t = LingkunganTitik::query()->create($data + ['company_id' => $perusahaan, 'user_id' => $request->user()?->id]);
 
-        /* Hasil uji lama yang dicatat dengan teks titik yang sama (kode,
-           nama, atau keduanya) dan parameter bermedia sama ikut ditautkan,
-           supaya riwayatnya tidak tertinggal di luar jadwal. Medianya ikut
-           diperiksa karena dua titik dapat bernama sama (udara dan
-           kebisingan di permukiman yang sama). */
-        $nama = array_values(array_unique(array_map(fn (string $s) => mb_strtolower(trim($s)), [$t->kode, $t->nama, $t->kode.' '.$t->nama])));
-        $tertaut = LingkunganPantau::query()
-            ->whereNull('titik_id')
-            ->when($t->company_id, fn ($q) => $q->where('company_id', $t->company_id), fn ($q) => $q->whereNull('company_id'))
-            ->whereIn(DB::raw('LOWER(TRIM(titik))'), $nama)
-            ->whereIn('lingkungan_parameter_id', LingkunganParameter::withoutGlobalScopes()->where('media', $t->media)->select('id'))
-            ->update(['titik_id' => $t->id]);
+        $tertaut = $t->tautkanHasilLama();
 
         ActivityLog::write('Tambah titik pemantauan', $t->label(), 'lingkungan');
 
@@ -199,6 +188,10 @@ class TitikPantauController extends Controller
            sesudah ada jadwal membuat jadwal lama tidak lagi masuk akal. */
         if ($data['media'] !== $titik->media && LingkunganJadwal::query()->where('titik_id', $titik->id)->exists()) {
             throw ValidationException::withMessages(['media' => 'Media titik ini tidak dapat diubah karena sudah berjadwal. Daftarkan titik baru bila medianya memang lain.']);
+        }
+        // Titik penaatan air limbah (Update 84) selalu bermedia air.
+        if ($data['media'] !== 'air' && AirPenaatan::query()->where('titik_id', $titik->id)->exists()) {
+            throw ValidationException::withMessages(['media' => 'Titik ini dipakai sebagai titik penaatan air limbah, jadi medianya tetap air.']);
         }
 
         $titik->update($data);
