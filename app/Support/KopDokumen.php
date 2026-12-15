@@ -448,6 +448,21 @@ final class KopDokumen
                 'kode'  => 'OHSE-ERT.04',
                 'urut'  => 36,
 ],
+            /* APD pekerja (Update 81): kartu APD tiap pekerja dan berita
+               acara pemusnahan (Permenakertrans PER.08/MEN/VII/2010 Pasal 8
+               ayat (3)). Urut 37 dipakai lembar izin kerja. */
+            'apd-kartu' => [
+                'jenis' => 'FORM & CHECKLIST',
+                'judul' => 'KARTU ALAT PELINDUNG DIRI PEKERJA',
+                'kode'  => 'OHSE-APD.01',
+                'urut'  => 38,
+],
+            'apd-pemusnahan' => [
+                'jenis' => 'FORMULIR',
+                'judul' => 'BERITA ACARA PEMUSNAHAN ALAT PELINDUNG DIRI',
+                'kode'  => 'OHSE-APD.02',
+                'urut'  => 39,
+],
         ];
     }
 

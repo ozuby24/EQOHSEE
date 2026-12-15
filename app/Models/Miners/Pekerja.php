@@ -83,6 +83,8 @@ class Pekerja extends Model
         'mnr_mcu_orang', 'mnr_induksi_orang', 'mnr_permit', 'mnr_simper', 'mnr_kompetensi',
         // Catatan pelanggaran (Riwayat Karyawan): pekerja bercatatan dinonaktifkan, bukan dihapus.
         'mnr_pelanggaran',
+        // APD yang pernah diserahkan (Update 81): kartu APD tetap utuh untuk pemeriksaan.
+        'apd_distribusis',
     ];
 
     /* ═══════════ relasi ═══════════ */

@@ -1211,6 +1211,13 @@ final class Menu
           ['Mutasi Keluar Masuk', 'gudang.mutasi', 'gudang/mutasi'],
           ['Stok Opname',         'gudang.opname', 'gudang/opname'],
         ],
+        'APD Pekerja' => [
+          ['Dasbor APD',        'gudang.apd',            'gudang/apd'],
+          ['Matriks APD',       'gudang.apd.matriks',    'gudang/apd/matriks*'],
+          ['APD per Pekerja',   'gudang.apd.pekerja',    'gudang/apd/pekerja*'],
+          ['Kepatuhan APD',     'gudang.apd.kepatuhan',  'gudang/apd/kepatuhan*'],
+          ['Pemusnahan APD',    'gudang.apd.pemusnahan', 'gudang/apd/pemusnahan*'],
+        ],
         'Pengawasan' => [
           ['Register B3',    'gudang.b3',      'gudang/b3'],
           ['Laporan Stok',   'gudang.laporan', 'gudang/laporan'],

@@ -586,6 +586,11 @@ final class RuteInertia
         'gudang.lokasi',
         'gudang.b3',
         'gudang.laporan',
+        'gudang.apd',
+        'gudang.apd.matriks',
+        'gudang.apd.pekerja',
+        'gudang.apd.kepatuhan',
+        'gudang.apd.pemusnahan',
 
         /* Personalia */
         'personalia.index',
