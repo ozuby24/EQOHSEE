@@ -6,6 +6,7 @@ use App\Models\Pjp;
 use App\Models\PjpEvaluasi;
 use App\Models\PjpLaporan;
 use App\Models\SmkpChecklistCategory;
+use App\Support\PeringatanCsms;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -60,6 +61,7 @@ class PjpAspekController extends Controller
             'perluPerhatian' => Pjp::perluPerhatian(),
             'ambangPerhatian' => Pjp::AMBANG_PERHATIAN,
             'batasTanggal'   => PjpLaporan::BATAS_TANGGAL_LAPORAN,
+            'peringatanCsms' => PeringatanCsms::susun(),
 
             'tautan' => $this->tautan(),
         ]);
@@ -215,6 +217,7 @@ class PjpAspekController extends Controller
             'persyaratan' => route('pjp.persyaratan'),
             'pelaporan'   => route('pjp.pelaporan'),
             'evaluasi'    => route('pjp.evaluasi'),
+            'kontrak'     => route('pjp.kontrak'),
             'daftar'      => route('pjp.daftar'),
             'baru'        => route('pjp.baru'),
             'bantuan'     => route('pjp.bantuan'),

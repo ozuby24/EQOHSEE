@@ -1,3 +1,22 @@
+# Update 79: CSMS kontraktor tahap A, kontrak kerja, penilaian risiko, dan izin mulai kerja
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi baru dan build ulang aset
+```
+Migrasi `2026_12_19_100001_csms_kontrak_mobilisasi` menambah dua tabel (`pjp_kontraks`, `pjp_kontrak_syarats`). Tanpa setelan `.env`. Pasang sesudah Update 78.
+
+- **Menu Perusahaan Jasa Pertambangan** kini punya grup **CSMS Kontraktor** dengan halaman **Kontrak & Mobilisasi** (juga tab "Kontrak (CSMS)" di bilah modul PJP). Satu kontrak untuk satu paket pekerjaan: PJP pelaksana, nomor kontrak, lingkup, lokasi, jadwal, pengawas kedua pihak, dan rencana jumlah pekerja.
+- **Penilaian risiko pekerjaan** dari 16 faktor bahaya berbobot (tambang bawah tanah dan peledakan bobot 4; ketinggian, ruang terbatas, listrik tegangan menengah/tinggi, pengangkatan kritis, dekat air, dan dekat lereng bobot 3; alat berat, jalan tambang, pekerjaan panas, B3, dan bejana tekan bobot 2; bising/debu, angkat angkut manual, dan kerja malam bobot 1). Tingkatnya ditentukan bahaya terberat (rendah, sedang, tinggi, kritis) dan naik satu bila bahaya beratnya bertumpuk (tiga faktor bobot 2 menjadi tinggi, tiga faktor bobot 3 menjadi kritis). Penilai boleh menaikkan tingkatnya, tidak boleh menurunkan.
+- **Kelayakan PJP** dibaca dari kategori skor prakualifikasi SMKP yang sudah ada di halaman Persyaratan: PJP berkategori Tinggi hanya layak untuk pekerjaan sampai berisiko tinggi, pekerjaan berisiko kritis butuh kategori Kritis (skor di atas 75%). Dokumen legalitas PJP (akta, NIB, IUJP, NPWP) juga harus lengkap.
+- **Syarat pra-kerja** 12 butir: rapat pra-kerja, IBPR/JSA, pengawas K3 kontraktor, induksi, MCU, APD, BPJS/asuransi, rencana K3 (HSE plan), kompetensi dan SIMPER, kelayakan peralatan, prosedur tanggap darurat, dan izin kerja khusus. Butir wajib ditentukan tingkat risikonya, dan sebagian juga oleh faktornya (pekerjaan panas tetap butuh izin kerja walau tingkatnya sedang). Butir yang terpenuhi wajib menyebut buktinya, butir yang tidak berlaku wajib beralasan dan hanya untuk butir anjuran, dan masa berlaku (mis. BPJS, sertifikat alat) diingatkan sebelum habis.
+- **Induksi dan MCU otomatis dari Miners**: bila kontrak menunjuk subkontraktor Miners, kedua butir itu diperiksa per pekerja aktif (induksi sah dan belum kedaluwarsa, MCU berlaku dengan hasil layak) dan tidak diisi tangan. Halaman detail kontrak menampilkan kesiapan tiap pekerja.
+- **Izin mulai kerja** diterbitkan KTT atau admin, dan hanya bila PJP layak, legalitasnya lengkap, dan seluruh syarat wajib terpenuhi. Bila belum, halaman detail menampilkan seluruh alasannya sekaligus. Siapa pun boleh **menghentikan pekerjaan** yang tidak aman dengan alasan; melanjutkannya hanya oleh KTT atau admin, dengan tindakan perbaikan, dan syaratnya diperiksa ulang. Kontrak yang selesai tidak dapat diubah lagi.
+- **Peringatan** (halaman Kontrak dan beranda modul PJP): PJP yang belum atau tidak lagi layak untuk risiko kontraknya, jadwal mulai yang dekat dengan syarat belum lengkap, jadwal mulai yang lewat tanpa izin, syarat yang habis masa berlakunya atau tidak lagi lengkap saat pekerjaan berjalan, pekerja yang tidak lagi memenuhi syarat, pekerjaan yang dihentikan, dan kontrak yang melewati tanggal selesai.
+- Halaman detail PJP kini mendaftar kontrak kerjanya.
+- Acuan: Kepmen ESDM 1827 K/30/MEM/2018 Lampiran I (KTT memastikan PJP di bawahnya memenuhi kewajiban dan mengawasi penerapan SMKP-nya), Kepdirjen Minerba 185.K/37.04/DJB/2019 (prakualifikasi SMKP PJP), dan Permenakertrans PER.08/MEN/VII/2010 (APD). Bobot faktor dan aturan kenaikan tingkat adalah kebijakan bawaan aplikasi, bukan angka peraturan.
+- Data contoh: dua subkontraktor Miners kini bernama sama dengan dua PJP contoh. Lima kontrak: hauling overburden yang berjalan dengan BPJS habis sepuluh hari lagi, jaringan listrik 20 kV berisiko kritis yang tertahan karena PJP-nya belum layak dan legalitasnya kurang, survei topografi yang siap diberi izin mulai, pemasangan pompa dewatering yang dihentikan karena pelampung tidak dipakai (sertifikat crane-nya pun sudah habis), dan perbaikan drainase yang selesai. Semua nama rekaan.
+
 # Update 78: Angkutan tahap C, lalu lintas tambang (survei kecepatan, pelanggaran, papan status jalan)
 
 ```bash

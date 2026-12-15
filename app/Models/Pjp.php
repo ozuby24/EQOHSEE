@@ -75,6 +75,12 @@ class Pjp extends Model
             ->orderByDesc('tahun')->orderByDesc('semester');
     }
 
+    /** Kontrak kerja PJP ini (CSMS, Update 79). */
+    public function kontraks(): HasMany
+    {
+        return $this->hasMany(PjpKontrak::class);
+    }
+
     /* ---------- skor persyaratan (checklist prakualifikasi SMKP) ---------- */
 
     /**

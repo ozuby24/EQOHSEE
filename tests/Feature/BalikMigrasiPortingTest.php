@@ -111,6 +111,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_18_200001_angkutan_jalan_tambang',
         // Update 78: survei kecepatan, pelanggaran lalu lintas, papan status jalan.
         '2026_12_18_300001_angkutan_lalu_lintas',
+        // Update 79: CSMS kontraktor, kontrak kerja dan syarat pra-kerja.
+        '2026_12_19_100001_csms_kontrak_mobilisasi',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
@@ -155,6 +157,8 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertFalse(Schema::hasTable('angkut_survei_ukurs'));
         $this->assertFalse(Schema::hasTable('angkut_pelanggarans'));
         $this->assertFalse(Schema::hasTable('angkut_papans'));
+        $this->assertFalse(Schema::hasTable('pjp_kontraks'));
+        $this->assertFalse(Schema::hasTable('pjp_kontrak_syarats'));
         $this->assertFalse(Schema::hasColumn('angkut_alats', 'diameter_roda_m'));
         $this->assertFalse(Schema::hasColumn('ledak_rencanas', 'ledak_juru_id'));
         $this->assertFalse(Schema::hasColumn('izin_kerjas', 'token'));
@@ -186,6 +190,8 @@ class BalikMigrasiPortingTest extends TestCase
         $this->assertTrue(Schema::hasTable('angkut_survei_ukurs'));
         $this->assertTrue(Schema::hasTable('angkut_pelanggarans'));
         $this->assertTrue(Schema::hasTable('angkut_papans'));
+        $this->assertTrue(Schema::hasTable('pjp_kontraks'));
+        $this->assertTrue(Schema::hasTable('pjp_kontrak_syarats'));
         $this->assertTrue(Schema::hasColumn('angkut_alats', 'diameter_roda_m'));
         $this->assertTrue(Schema::hasColumn('ledak_rencanas', 'ledak_juru_id'));
         $this->assertTrue(Schema::hasColumn('izin_kerjas', 'token'));
