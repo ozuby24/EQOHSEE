@@ -189,7 +189,21 @@ class PjpController extends Controller
             'semesterOpsi'    => \App\Models\PjpEvaluasi::SEMESTER,
             'tahunSekarang'   => (int) now()->year,
 
+            'kontraks' => $pjp->kontraks()->orderByDesc('mulai')->orderByDesc('id')->get()
+                ->map(fn (\App\Models\PjpKontrak $k) => [
+                    'id'           => $k->id,
+                    'nomor'        => $k->nomor,
+                    'judul'        => $k->judul,
+                    'mulai'        => $k->mulai?->format('Y-m-d'),
+                    'selesai'      => $k->selesai?->format('Y-m-d'),
+                    'status'       => $k->status,
+                    'statusLabel'  => \App\Support\Csms::STATUS[$k->status] ?? $k->status,
+                    'tingkat'      => $k->tingkat_risiko,
+                    'tingkatLabel' => \App\Support\Csms::TINGKAT[$k->tingkat_risiko] ?? $k->tingkat_risiko,
+                ])->values()->all(),
+
             'tautan' => $this->tautanUmum() + [
+                'kontrakDetail'  => route('pjp.kontrak.detail', ['kontrak' => '__ID__']),
                 'checklist'      => route('pjp.checklist', $pjp),
                 'ubah'           => route('pjp.ubah', $pjp),
                 'hapus'          => route('pjp.hapus', $pjp),
@@ -332,6 +346,7 @@ class PjpController extends Controller
             'persyaratan' => route('pjp.persyaratan'),
             'pelaporan'   => route('pjp.pelaporan'),
             'evaluasi'    => route('pjp.evaluasi'),
+            'kontrak'     => route('pjp.kontrak'),
             'daftar'      => route('pjp.daftar'),
             'baru'        => route('pjp.baru'),
             'bantuan'     => route('pjp.bantuan'),

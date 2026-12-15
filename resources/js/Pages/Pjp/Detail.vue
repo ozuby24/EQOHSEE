@@ -24,8 +24,22 @@ const props = defineProps<{
   kesesuaianOpsi: Record<string, string>;
   semesterOpsi: Record<string, string>;
   tahunSekarang: number;
+  kontraks: Array<{
+    id: number; nomor: string; judul: string; mulai: string | null; selesai: string | null;
+    status: string; statusLabel: string; tingkat: string; tingkatLabel: string;
+  }>;
   tautan: Record<string, string>;
 }>();
+
+/* Warna yang sama dengan halaman Kontrak (CSMS). */
+const warnaTingkat: Record<string, string> = {
+  rendah: 'bg-emerald-100 text-emerald-700', sedang: 'bg-amber-100 text-amber-800',
+  tinggi: 'bg-orange-100 text-orange-700', kritis: 'bg-red-600 text-white',
+};
+const warnaStatusKontrak: Record<string, string> = {
+  rencana: 'bg-stone-100 text-stone-600', mobilisasi: 'bg-sky-100 text-sky-700', berjalan: 'bg-emerald-100 text-emerald-700',
+  dihentikan: 'bg-red-100 text-red-700', selesai: 'bg-violet-100 text-violet-700',
+};
 
 const untuk = (pola: string, id: number) => String(pola).replace('__ID__', String(id));
 
@@ -202,6 +216,28 @@ const tren = computed(() => {
     <section v-if="props.pjp.catatan" class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
       <h3 class="text-[12px] font-bold text-amber-800">Catatan</h3>
       <p class="mt-1 text-[12px] text-amber-700 whitespace-pre-line">{{ props.pjp.catatan }}</p>
+    </section>
+
+    <!-- Kontrak kerja PJP ini (CSMS, Update 79). -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 class="text-[15px] font-extrabold text-stone-800">Kontrak Kerja (CSMS)</h3>
+        <Link :href="props.tautan.kontrak" class="text-[11.5px] font-bold text-cam-orange">Daftarkan atau lihat semua kontrak →</Link>
+      </div>
+      <div class="rounded-2xl bg-white border border-stone-100 shadow-card p-5">
+        <ul v-if="props.kontraks.length" class="divide-y divide-stone-100">
+          <li v-for="k in props.kontraks" :key="k.id">
+            <Link :href="untuk(props.tautan.kontrakDetail, k.id)" class="flex flex-wrap items-center gap-3 py-2.5 text-[12px] hover:bg-stone-50">
+              <span class="font-bold text-stone-800">{{ k.nomor }}</span>
+              <span class="flex-1 text-stone-600">{{ k.judul }}</span>
+              <span class="text-stone-400">{{ k.mulai }}<span v-if="k.selesai"> s.d. {{ k.selesai }}</span></span>
+              <span class="rounded-full px-2 py-0.5 text-[10.5px] font-bold" :class="warnaTingkat[k.tingkat]">{{ k.tingkatLabel }}</span>
+              <span class="rounded-full px-2 py-0.5 text-[10.5px] font-bold" :class="warnaStatusKontrak[k.status]">{{ k.statusLabel }}</span>
+            </Link>
+          </li>
+        </ul>
+        <p v-else class="text-center text-[12px] text-stone-400">Belum ada kontrak kerja untuk PJP ini.</p>
+      </div>
     </section>
 
     <section class="space-y-3">

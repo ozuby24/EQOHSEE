@@ -23,7 +23,7 @@ use App\Models\Miners\{Alur as MnrAlur, Blok as MnrBlok, Departemen as MnrDepart
     SimperUnit as MnrSimperUnit, SubBlok as MnrSubBlok, Subkontraktor as MnrSubkontraktor,
     TipePermit as MnrTipePermit, Skema as MnrSkema, PermitPerpanjangan as MnrPermitPerpanjangan};
 use App\Models\{
-    Pjp, PjpEvaluasi, PjpLaporan,
+    Pjp, PjpEvaluasi, PjpKontrak, PjpKontrakSyarat, PjpLaporan,
     SmkpChecklistItem as PjpSmkpItem,
     SmkpChecklistAnswer as PjpSmkpJawaban,
     SmkpChecklistCategory as PjpSmkpKategori,
@@ -40,6 +40,7 @@ use App\Models\{CompliancePoint, ComplianceRecap, ComplianceSubject};
 use App\Models\{EnvAudit, EnvAuditRtp, EnvAuditScore, EnvAuditSertifikat};
 use App\Models\Frop\{Coaching as FropCoaching, Observasi as FropObservasi};
 use App\Support\AuditLingkungan;
+use App\Support\Csms;
 use App\Support\JalanTambang;
 use App\Support\Kelelahan;
 use App\Support\Kepatuhan;
@@ -417,6 +418,9 @@ final class DataContoh
            seluruh perusahaan lain pada pemasangan yang sama — beserta
            jawaban mereka, yang menunjuk butirnya lewat kunci asing
            berkaskade. */
+        /* Kontrak CSMS (Update 79) lebih dulu: syaratnya menempel pada
+           kontrak, dan kontrak pada mitranya. */
+        PjpKontrakSyarat::class, PjpKontrak::class,
         PjpSmkpJawaban::class, PjpEvaluasi::class, PjpLaporan::class, Pjp::class,
 
         /* Miners. Urutannya ANAK LEBIH DULU, dan rantainya panjang:
@@ -1197,6 +1201,11 @@ final class DataContoh
                diajukan ke Riwayat Karyawan, dan satu memang diajukan. */
             'Lalu lintas'    => $this->lalinTambang(),
 
+            /* CSMS sesudah PJP (mitranya) dan Miners (pekerjanya): dua
+               kontrak membaca kesiapan induksi dan MCU pekerja dari
+               subkontraktor yang bernama sama dengan PJP-nya. */
+            'CSMS'           => $this->csms(),
+
             /* Roster disusun SESUDAH Miners, dan urutan itu mengikat:
                penyusunnya memeriksa MCU, induksi, dan Mine Permit tiap
                orang pada tanggal yang dijadwalkan. Disusun lebih
@@ -1367,7 +1376,10 @@ final class DataContoh
         /* ── daftar milik perusahaan sendiri ── */
 
         $subkon = [];
-        foreach ([['PT Karya Tambang Mandiri', 'KTM'], ['CV Sinar Jaya Teknik', 'SJT']] as [$nama, $kode]) {
+        /* Namanya sama dengan dua PJP contoh: subkontraktor di Miners dan
+           mitra di modul PJP adalah perusahaan yang sama, sehingga kontrak
+           CSMS-nya dapat membaca kesiapan pekerjanya dari sini. */
+        foreach ([['PT Karya Bumi Sejahtera', 'KBS'], ['PT Mitra Tambang Nusantara', 'MTN']] as [$nama, $kode]) {
             $subkon[] = MnrSubkontraktor::withoutGlobalScopes()->create([
                 'company_id' => $this->c->id, 'nama' => $nama, 'kode' => $kode,
             ]);
@@ -2847,6 +2859,170 @@ final class DataContoh
             $n += $this->pjpLaporan($pjp, $b['tiap'] === 1);
             $n += $this->pjpEvaluasi($pjp, $b['tiap'] === 1);
         }
+
+        return $n;
+    }
+
+    /**
+     * CSMS kontraktor (Update 79): lima kontrak dalam lima keadaan.
+     *
+     *  - Hauling overburden, berjalan; BPJS-nya habis sepuluh hari lagi.
+     *  - Jaringan listrik 20 kV, mobilisasi; berisiko kritis dan PJP-nya
+     *    belum layak, legalitasnya pun belum lengkap — izin tertahan.
+     *  - Survei topografi, mobilisasi; seluruh syarat lengkap, siap izin.
+     *  - Pompa dewatering, dihentikan karena pelampung tidak dipakai, dan
+     *    sertifikat kelayakan crane-nya ternyata sudah habis.
+     *  - Drainase kantor, selesai.
+     *
+     * Tanggal kolom DATE diambil dari tanggal SETEMPAT tengah malam, supaya
+     * "habis sepuluh hari lagi" tetap sepuluh hari pada jam berapa pun data
+     * contohnya dimuat.
+     */
+    private function csms(): int
+    {
+        $pjp = Pjp::withoutGlobalScopes()->where('company_id', $this->c->id)->get()->keyBy('nama_perusahaan');
+        $kbs = $pjp->get('PT Karya Bumi Sejahtera');
+        $mtn = $pjp->get('PT Mitra Tambang Nusantara');
+        if (!$kbs || !$mtn) return 0;
+
+        $subkon = MnrSubkontraktor::withoutGlobalScopes()->where('company_id', $this->c->id)
+            ->where('nama', $kbs->nama_perusahaan)->value('id');
+
+        $hari = $this->kiniSetempat()->startOfDay();
+        $pemeriksa = $this->peninjau?->id ?? $this->pengaju?->id;
+        $n = 0;
+
+        $ok = fn (string $bukti, int $lalu, ?int $berlakuHari = null) => ['terpenuhi', $bukti, $berlakuHari, $lalu, null];
+
+        $buat = function (array $isi, array $syarat, array $jejak = []) use ($hari, $pemeriksa, &$n): PjpKontrak {
+            $k = $this->baru(PjpKontrak::class, $isi + [
+                'user_id'        => $this->pengaju?->id,
+                'tingkat_risiko' => Csms::tingkat($isi['faktor']),
+            ]);
+            $n++;
+            if ($jejak !== []) $k->forceFill($jejak)->save();
+
+            foreach ($syarat as $kunci => [$status, $bukti, $berlakuHari, $lalu, $catatan]) {
+                $this->baru(PjpKontrakSyarat::class, [
+                    'pjp_kontrak_id' => $k->id,
+                    'kunci'          => $kunci,
+                    'status'         => $status,
+                    'bukti'          => $bukti,
+                    'berlaku_sampai' => $berlakuHari === null ? null : $hari->copy()->addDays($berlakuHari),
+                    'catatan'        => $catatan,
+                    'diperiksa_oleh' => $pemeriksa,
+                    'diperiksa_pada' => $hari->copy()->subDays($lalu)->setTime(10, 0),
+                ]);
+                $n++;
+            }
+
+            return $k;
+        };
+
+        $buat([
+            'pjp_id' => $kbs->id, 'mnr_subkontraktor_id' => $subkon, 'nomor' => 'KTR/HL/2026/014',
+            'judul' => 'Hauling overburden Pit Selatan', 'lokasi' => 'Pit Selatan ke disposal timur',
+            'lingkup' => 'Pemuatan dan pengangkutan overburden dari front Pit Selatan ke disposal timur, 24 jam dalam dua gilir.',
+            'pengawas' => 'Pengawas Produksi Contoh', 'pj_kontraktor' => 'Ir. Bagas Wicaksono', 'jumlah_pekerja' => 42,
+            'mulai' => $hari->copy()->subDays(75), 'selesai' => $hari->copy()->addDays(200),
+            'faktor' => ['alat_berat', 'jalan_tambang', 'lereng', 'malam'], 'status' => 'berjalan',
+        ], [
+            'rapat_awal'      => $ok('Notulen kick-off 0412/KBS/HSE', 80),
+            'ibpr'            => $ok('IBPR-HL-PS-01 rev.2 disetujui KTT', 79),
+            'pengawas'        => $ok('SK PJO 021/KBS/2026', 79),
+            'apd'             => $ok('Daftar serah terima APD 42 pekerja', 77),
+            'bpjs'            => $ok('Sertifikat BPJS Ketenagakerjaan 12.003.4471', 77, 10),
+            'rencana_k3'      => $ok('HSE plan HL-PS 2026 rev.1', 78),
+            'kompetensi'      => $ok('SIMPER 38 operator dump truck dan excavator', 77),
+            'peralatan'       => $ok('Commissioning 24 unit, BA-COM-HL-011', 76),
+            'tanggap_darurat' => $ok('Prosedur tanggap darurat Pit Selatan, latihan bersama ERT', 76),
+            'izin_kerja'      => $ok('Izin kerja panas dan ketinggian lewat modul Izin Kerja', 76),
+        ], [
+            'izin_mulai_pada' => $hari->copy()->subDays(75)->setTime(7, 30),
+            'izin_mulai_oleh' => $this->peninjau?->id,
+            'izin_catatan'    => 'Pengawasan langsung pengawas pemberi kerja selama dua minggu pertama.',
+        ]);
+
+        $buat([
+            'pjp_id' => $mtn->id, 'nomor' => 'KTR/EL/2026/021',
+            'judul' => 'Pemeliharaan jaringan listrik 20 kV dan penerangan pit', 'lokasi' => 'Jaringan 20 kV Pit Utara dan Pit Selatan',
+            'lingkup' => 'Penggantian isolator, perapian jaringan, dan pemasangan menara lampu di pit aktif.',
+            'pengawas' => 'Pengawas Listrik Contoh', 'pj_kontraktor' => 'Andi Prasetyo, S.T.', 'jumlah_pekerja' => 9,
+            'mulai' => $hari->copy()->addDays(4), 'selesai' => $hari->copy()->addDays(64),
+            'faktor' => ['listrik', 'ketinggian', 'angkat', 'panas'], 'status' => 'mobilisasi',
+        ], [
+            'rapat_awal' => $ok('Notulen kick-off 0098/MTN/HSE', 3),
+            'ibpr'       => $ok('JSA pemeliharaan jaringan 20 kV', 2),
+            'pengawas'   => $ok('Ahli K3 listrik bersertifikat, SK 017/MTN/2026', 2),
+            'mcu'        => $ok('Rekap MCU 9 teknisi dari klinik rekanan', 2, 160),
+            'apd'        => ['belum', null, null, 1, 'Sarung tangan isolasi kelas 2 dan sepatu dielektrik belum tersedia.'],
+        ]);
+
+        $buat([
+            'pjp_id' => $kbs->id, 'mnr_subkontraktor_id' => $subkon, 'nomor' => 'KTR/SV/2026/030',
+            'judul' => 'Survei topografi dan pemasangan patok batas', 'lokasi' => 'Batas timur wilayah izin',
+            'lingkup' => 'Pengukuran situasi dan pemasangan patok beton di sepanjang batas timur.',
+            'pengawas' => 'Pengawas Teknik Tambang Contoh', 'pj_kontraktor' => 'Surveyor kepala KBS', 'jumlah_pekerja' => 6,
+            'mulai' => $hari->copy()->addDays(6), 'selesai' => $hari->copy()->addDays(36),
+            'faktor' => ['jalan_tambang', 'bising_debu'], 'status' => 'mobilisasi',
+        ], [
+            'rapat_awal'      => $ok('Notulen kick-off 0431/KBS/HSE', 2),
+            'ibpr'            => $ok('JSA survei topografi dan pematokan', 2),
+            'pengawas'        => $ok('Surveyor kepala bersertifikat, SK 044/KBS/2026', 2),
+            'apd'             => $ok('Serah terima APD dan rompi reflektif 6 orang', 1),
+            'bpjs'            => $ok('Polis asuransi kecelakaan kerja tim survei 77-0198', 1, 190),
+            'rencana_k3'      => $ok('HSE plan survei batas 2026', 1),
+            'kompetensi'      => $ok('Sertifikat surveyor tambang dan SIMPER kendaraan ringan', 1),
+            'peralatan'       => $ok('Inspeksi kendaraan ringan dan total station, BA-INS-044', 1),
+            'tanggap_darurat' => ['tidak_berlaku', null, null, 1, 'Mengikuti prosedur tanggap darurat area yang dilalui; tidak ada kegiatan berisiko khusus.'],
+        ]);
+
+        $buat([
+            'pjp_id' => $kbs->id, 'mnr_subkontraktor_id' => $subkon, 'nomor' => 'KTR/DW/2026/017',
+            'judul' => 'Pemasangan pompa dewatering sump PU-2', 'lokasi' => 'Sump PU-2, Pit Utara',
+            'lingkup' => 'Pemasangan pompa, pipa hisap, dan panel listrik pompa di tepi sump.',
+            'pengawas' => 'Pengawas Dewatering Contoh', 'pj_kontraktor' => 'Ir. Bagas Wicaksono', 'jumlah_pekerja' => 8,
+            'mulai' => $hari->copy()->subDays(20), 'selesai' => $hari->copy()->addDays(25),
+            'faktor' => ['air', 'listrik', 'angkat'], 'status' => 'dihentikan',
+        ], [
+            'rapat_awal'      => $ok('Notulen kick-off 0447/KBS/HSE', 24),
+            'ibpr'            => $ok('IBPR pemasangan pompa sump PU-2', 23),
+            'pengawas'        => $ok('Pengawas lapangan dan juru ikat bersertifikat', 23),
+            'apd'             => $ok('Serah terima APD termasuk pelampung 8 orang', 22),
+            'bpjs'            => $ok('Polis asuransi kecelakaan kerja 77-0231', 22, 120),
+            'rencana_k3'      => $ok('HSE plan dewatering PU-2', 22),
+            'kompetensi'      => $ok('Sertifikat operator crane dan juru ikat', 22),
+            'peralatan'       => $ok('Sertifikat kelayakan crane 25 t, SKP-0193', 22, -2),
+            'tanggap_darurat' => $ok('Rencana penyelamatan di air dan pelampung cincin di tepi sump', 21),
+            'izin_kerja'      => $ok('Izin kerja isolasi listrik panel pompa (LOTO)', 21),
+        ], [
+            'izin_mulai_pada'   => $hari->copy()->subDays(20)->setTime(7, 0),
+            'izin_mulai_oleh'   => $this->peninjau?->id,
+            'dihentikan_pada'   => $hari->copy()->subDay()->setTime(14, 20),
+            'dihentikan_oleh'   => $this->pengaju?->id,
+            'dihentikan_alasan' => 'Dua pekerja tidak memakai pelampung saat memasang pipa hisap di tepi sump PU-2.',
+        ]);
+
+        $buat([
+            'pjp_id' => $kbs->id, 'nomor' => 'KTR/CV/2026/008',
+            'judul' => 'Perbaikan saluran drainase kantor tambang', 'lokasi' => 'Kompleks kantor tambang',
+            'lingkup' => 'Pembersihan dan perbaikan saluran drainase di sekitar kantor dan mes.',
+            'pengawas' => 'Pengawas Sipil Contoh', 'pj_kontraktor' => 'Mandor sipil KBS', 'jumlah_pekerja' => 7,
+            'mulai' => $hari->copy()->subDays(120), 'selesai' => $hari->copy()->subDays(60),
+            'faktor' => ['manual', 'bising_debu'], 'status' => 'selesai',
+        ], [
+            'rapat_awal' => $ok('Notulen kick-off 0302/KBS/HSE', 124),
+            'ibpr'       => $ok('JSA perbaikan drainase', 123),
+            'pengawas'   => $ok('Mandor sipil berpengalaman, SK 009/KBS/2026', 123),
+            'induksi'    => $ok('Daftar hadir induksi 7 pekerja', 122),
+            'mcu'        => $ok('Rekap MCU 7 pekerja', 122),
+            'apd'        => $ok('Serah terima APD 7 pekerja', 122),
+            'bpjs'       => $ok('Sertifikat BPJS Ketenagakerjaan 12.003.4471', 122),
+        ], [
+            'izin_mulai_pada' => $hari->copy()->subDays(120)->setTime(8, 0),
+            'izin_mulai_oleh' => $this->peninjau?->id,
+            'selesai_pada'    => $hari->copy()->subDays(60)->setTime(16, 0),
+        ]);
 
         return $n;
     }

@@ -484,6 +484,7 @@ final class RuteInertia
         'pjp.persyaratan',
         'pjp.pelaporan',
         'pjp.evaluasi',
+        'pjp.kontrak',
         'pjp.daftar',
         'pjp.baru',
         'pjp.bantuan',

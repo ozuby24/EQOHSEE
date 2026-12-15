@@ -34,7 +34,7 @@ use App\Http\Controllers\DasborController;
 use App\Http\Controllers\PembelianController;
 use App\Http\Controllers\PenawaranController;
 use App\Http\Controllers\{PjpAspekController, PjpChecklistController, PjpController,
-    PjpEvaluasiController, PjpLaporanController};
+    PjpEvaluasiController, PjpKontrakController, PjpLaporanController};
 use App\Http\Controllers\{
     CertificateController, CourseController, DashboardController, EvaluationController,
     LearnController, NewsController, PersonaliaController, ProcedureController, ProfileController,
@@ -1194,6 +1194,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
            akan mencari mitra bernomor "daftar" lalu memulangkan 404 yang
            membingungkan — dan batas angka membuat alamat baru yang
            ditulis orang kemudian tidak pernah tertelan pola itu. */
+        /* CSMS kontraktor (Update 79): kontrak kerja, penilaian risiko,
+           syarat pra-kerja, dan izin mulai kerja. Didaftarkan sebelum rute
+           ber-{pjp} karena alasan yang sama dengan `daftar` di bawah. */
+        Route::get('kontrak',  [PjpKontrakController::class, 'index'])->name('kontrak');
+        Route::post('kontrak', [PjpKontrakController::class, 'simpan'])->name('kontrak.simpan');
+        Route::prefix('kontrak/{kontrak}')->whereNumber('kontrak')->name('kontrak.')->group(function () {
+            Route::get('/',          [PjpKontrakController::class, 'detail'])->name('detail');
+            Route::put('/',          [PjpKontrakController::class, 'ubah'])->name('ubah');
+            Route::post('syarat',    [PjpKontrakController::class, 'syarat'])->name('syarat');
+            Route::post('mulai',     [PjpKontrakController::class, 'mulai'])->name('mulai');
+            Route::post('hentikan',  [PjpKontrakController::class, 'hentikan'])->name('hentikan');
+            Route::post('lanjutkan', [PjpKontrakController::class, 'lanjutkan'])->name('lanjutkan');
+            Route::post('selesai',   [PjpKontrakController::class, 'selesai'])->name('selesai');
+            Route::delete('/',       [PjpKontrakController::class, 'hapus'])
+                ->middleware(\App\Http\Middleware\HapusMilikWorkspace::class)->name('hapus');
+        });
+
         Route::get('daftar',        [PjpController::class, 'daftar'])->name('daftar');
         Route::get('daftar/ekspor', [PjpController::class, 'ekspor'])->name('ekspor');
         Route::get('daftar/baru',   [PjpController::class, 'baru'])->name('baru');

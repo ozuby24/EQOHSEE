@@ -492,6 +492,11 @@ final class Menu
           ['Pemantauan & Pelaporan',  'pjp.pelaporan',   'pjp/pelaporan'],
           ['Evaluasi Kinerja',        'pjp.evaluasi',    'pjp/evaluasi'],
         ],
+        /* CSMS (Update 79): kontrak kerja per PJP, dari penilaian risiko
+           sampai izin mulai kerja. */
+        'CSMS Kontraktor' => [
+          ['Kontrak & Mobilisasi', 'pjp.kontrak', 'pjp/kontrak*'],
+        ],
         'Mitra' => [
           ['Daftar Perusahaan Jasa', 'pjp.daftar', 'pjp/daftar'],
           ['Tambah Perusahaan Jasa', 'pjp.baru',   'pjp/daftar/baru'],

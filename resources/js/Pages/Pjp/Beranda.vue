@@ -12,6 +12,7 @@ const props = defineProps<{
   perluPerhatian: Array<{ id: number; nama_perusahaan: string; achievement: number }>;
   ambangPerhatian: number;
   batasTanggal: number;
+  peringatanCsms: Array<{ kode: string; level: string; judul: string; ket: string; saran: string }>;
   tautan: Record<string, string>;
 }>();
 
@@ -54,6 +55,11 @@ const aspek = [
     tautan: props.tautan.evaluasi,
     judul: 'Evaluasi Kinerja',
     ket: 'Penilaian per semester pada aspek teknis, keselamatan dan kesehatan, serta lingkungan.',
+  },
+  {
+    tautan: props.tautan.kontrak,
+    judul: 'CSMS: Kontrak dan Mobilisasi',
+    ket: 'Penilaian risiko tiap pekerjaan, kelayakan PJP untuk risiko itu, syarat pra-kerja, dan izin mulai kerja.',
   },
 ];
 </script>
@@ -111,6 +117,23 @@ const aspek = [
       </ul>
     </section>
 
+    <!-- Peringatan kontrak kerja (CSMS): syarat pra-kerja, kelayakan PJP,
+         dan masa berlaku yang habis selama pekerjaan berjalan. -->
+    <section v-if="props.peringatanCsms.length" class="rounded-2xl bg-white border border-stone-100 shadow-card p-5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 class="font-bold text-[14px] text-stone-800">Peringatan kontrak kerja (CSMS)</h3>
+        <Link :href="props.tautan.kontrak" class="text-[11.5px] font-bold text-cam-orange">Semua kontrak →</Link>
+      </div>
+      <ul class="mt-3 grid gap-2 md:grid-cols-2">
+        <li v-for="p in props.peringatanCsms.slice(0, 4)" :key="p.kode" class="rounded-xl border p-3"
+            :class="p.level === 'tinggi' ? 'border-red-100 bg-red-50' : 'border-amber-100 bg-amber-50'">
+          <p class="text-[12px] font-bold" :class="p.level === 'tinggi' ? 'text-red-700' : 'text-amber-800'">{{ p.judul }}</p>
+          <p class="mt-0.5 text-[11.5px] text-stone-600">{{ p.ket }}</p>
+        </li>
+      </ul>
+      <p v-if="props.peringatanCsms.length > 4" class="mt-2 text-[11.5px] text-stone-500">dan {{ props.peringatanCsms.length - 4 }} peringatan lain di halaman Kontrak.</p>
+    </section>
+
     <section class="grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
       <PjpBilahStatus judul="Sebaran Status Seluruh PJP" :jumlah="props.statusJumlah" :opsi="props.statusOpsi" />
 
@@ -144,7 +167,7 @@ const aspek = [
       </div>
     </section>
 
-    <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Link v-for="a in aspek" :key="a.judul" :href="a.tautan"
             class="group rounded-2xl bg-white border border-stone-100 shadow-card p-5 flex flex-col transition hover:border-cam-orange/40">
         <h3 class="font-bold text-[14px] text-stone-800 group-hover:text-cam-orange">{{ a.judul }}</h3>
