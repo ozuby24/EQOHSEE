@@ -7,6 +7,7 @@ use App\Http\Controllers\Energi\{ApiController as EnergiApi, BodController as En
     ManajemenEnergiController as EnergiMe, PeriodeController as EnergiPeriode};
 use App\Support\Rute;
 use App\Http\Controllers\FropController;
+use App\Http\Controllers\{ApdController, ApdPantauController};
 use App\Http\Controllers\MinersController;
 use App\Http\Controllers\MinersDokumenController;
 use App\Http\Controllers\Miners\AlurPersetujuanController as MinersAlurPersetujuanController;
@@ -2933,6 +2934,28 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('lokasi',     [GudangController::class, 'lokasi'])->name('lokasi');
         Route::get('b3',         [GudangController::class, 'b3'])->name('b3');
         Route::get('laporan',    [GudangController::class, 'laporan'])->name('laporan');
+
+        /* Update 81 — APD pekerja: matriks per jabatan, penyerahan dari stok,
+           masa pakai, observasi kepatuhan, dan pemusnahan. Tidak di bawah
+           can:admin: KTT dan petugas OHSE ikut mengelola (Apd::bolehKelola,
+           diperiksa di pengendali), dan observasi boleh dicatat siapa pun. */
+        Route::get('apd', [ApdController::class, 'index'])->name('apd');
+        Route::prefix('apd')->name('apd.')->group(function () {
+            Route::get('matriks',                         [ApdController::class, 'matriks'])->name('matriks');
+            Route::post('matriks/{jabatan}',              [ApdController::class, 'simpanMatriks'])->whereNumber('jabatan')->name('matriks.simpan');
+            Route::get('pekerja',                         [ApdController::class, 'pekerja'])->name('pekerja');
+            Route::get('pekerja/{pekerja}',               [ApdController::class, 'kartu'])->whereNumber('pekerja')->name('kartu');
+            Route::get('pekerja/{pekerja}/cetak',         [ApdController::class, 'cetakKartu'])->whereNumber('pekerja')->name('kartu.cetak');
+            Route::post('pekerja/{pekerja}/distribusi',   [ApdController::class, 'simpanDistribusi'])->whereNumber('pekerja')->name('distribusi.simpan');
+            Route::post('distribusi/{distribusi}/kembali',[ApdController::class, 'kembalikan'])->whereNumber('distribusi')->name('distribusi.kembali');
+            Route::post('distribusi/{distribusi}/batal',  [ApdController::class, 'batal'])->whereNumber('distribusi')->name('distribusi.batal');
+            Route::get('kepatuhan',                       [ApdPantauController::class, 'kepatuhan'])->name('kepatuhan');
+            Route::post('kepatuhan',                      [ApdPantauController::class, 'simpanObservasi'])->name('kepatuhan.simpan');
+            Route::get('pemusnahan',                      [ApdPantauController::class, 'pemusnahan'])->name('pemusnahan');
+            Route::post('pemusnahan',                     [ApdPantauController::class, 'simpanPemusnahan'])->name('pemusnahan.simpan');
+            Route::post('pemusnahan/{pemusnahan}/manifes',[ApdPantauController::class, 'manifes'])->whereNumber('pemusnahan')->name('pemusnahan.manifes');
+            Route::get('pemusnahan/{pemusnahan}/cetak',   [ApdPantauController::class, 'cetakPemusnahan'])->whereNumber('pemusnahan')->name('pemusnahan.cetak');
+        });
 
         /* Pencatatan dibatasi admin dan petugas gudang. Rute 'baru'
            didaftarkan sebelum '{barang}' — kalau tidak, "baru" tertangkap

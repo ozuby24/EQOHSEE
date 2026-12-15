@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Rules\DalamPerusahaan;
 
 use App\Models\{GudangBarang, GudangLokasi, GudangMutasi};
-use App\Support\{Gudang, Waktu};
+use App\Support\{Apd, Gudang, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -219,6 +219,7 @@ class GudangController extends Controller
                 'wujud'            => (string) ($b->wujud ?? ''),
                 'un_number'        => (string) ($b->un_number ?? ''),
                 'masa_pakai_bulan' => (string) ($b->masa_pakai_bulan ?? ''),
+                'jenis_apd'        => (string) ($b->jenis_apd ?? ''),
                 'ukuran'           => (string) ($b->ukuran ?? ''),
                 'part_number'      => (string) ($b->part_number ?? ''),
                 'merk'             => (string) ($b->merk ?? ''),
@@ -234,6 +235,9 @@ class GudangController extends Controller
                 'kelasB3'  => array_map(fn ($k) => ['nilai' => $k, 'label' => Gudang::KELAS_B3[$k]['nama']],
                                         array_keys(Gudang::KELAS_B3)),
                 'wujud'    => ['padat', 'cair', 'gas'],
+                // Jenis APD (Update 81): barang APD tanpa jenis tidak dapat dibagikan ke pekerja.
+                'jenisApd' => array_map(fn ($k) => ['nilai' => $k, 'label' => Apd::JENIS[$k][0]],
+                                        array_keys(Apd::JENIS)),
                 'lokasi'   => GudangLokasi::orderBy('nama')->get()
                     ->map(fn ($l) => ['nilai' => (string) $l->id, 'label' => "{$l->nama} ({$l->kode})"])->all(),
             ],
@@ -259,6 +263,7 @@ class GudangController extends Controller
             'wujud'            => ['nullable', Rule::in(['padat', 'cair', 'gas'])],
             'un_number'        => ['nullable', 'string', 'max:12'],
             'masa_pakai_bulan' => ['nullable', 'integer', 'min:1', 'max:600'],
+            'jenis_apd'        => ['nullable', Rule::in(array_keys(Apd::JENIS))],
             'ukuran'           => ['nullable', 'string', 'max:40'],
             'part_number'      => ['nullable', 'string', 'max:80'],
             'merk'             => ['nullable', 'string', 'max:80'],
@@ -275,6 +280,7 @@ class GudangController extends Controller
         }
         if ($data['kategori'] !== 'apd') {
             $data['masa_pakai_bulan'] = null;
+            $data['jenis_apd'] = null;
         }
 
         $data['stok_min']   = $data['stok_min'] ?? 0;

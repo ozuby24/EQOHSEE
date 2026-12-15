@@ -22,6 +22,7 @@ use App\Models\Miners\{Alur as MnrAlur, Blok as MnrBlok, Departemen as MnrDepart
     Simper as MnrSimper, SimperAjuan as MnrSimperAjuan, SimperAjuanUnit as MnrSimperAjuanUnit,
     SimperUnit as MnrSimperUnit, SubBlok as MnrSubBlok, Subkontraktor as MnrSubkontraktor,
     TipePermit as MnrTipePermit, Skema as MnrSkema, PermitPerpanjangan as MnrPermitPerpanjangan};
+use App\Models\{ApdDistribusi, ApdKebutuhan, ApdObservasi, ApdPemusnahan};
 use App\Models\{
     Pjp, PjpEvaluasi, PjpKontrak, PjpKontrakEvaluasi, PjpKontrakInspeksi, PjpKontrakKinerja, PjpKontrakSyarat, PjpLaporan,
     SmkpChecklistItem as PjpSmkpItem,
@@ -223,6 +224,9 @@ final class DataContoh
         ReklamasiKemajuan::class, LingkunganPantau::class,
         LingkunganArea::class, LingkunganParameter::class,
         WaterLog::class, WaterSumpPump::class, WaterSump::class,
+        /* APD pekerja (Update 81): penyerahan merujuk pekerja, barang, mutasi,
+           dan berita acara; karena itu sebelum Gudang dan Miners. */
+        ApdDistribusi::class, ApdPemusnahan::class, ApdObservasi::class, ApdKebutuhan::class,
         GudangMutasi::class, GudangBarang::class, GudangLokasi::class,
         MineOperationalRecord::class, MineOperationalTarget::class,
         TindakLanjut::class,
@@ -1209,6 +1213,11 @@ final class DataContoh
                kontrak membaca kesiapan induksi dan MCU pekerja dari
                subkontraktor yang bernama sama dengan PJP-nya. */
             'CSMS'           => $this->csms(),
+
+            /* APD sesudah Gudang (barang dan stoknya) dan Miners (pekerja
+               dan jabatannya): penyerahan mengurangi stok lewat mutasi
+               keluar, dan kelengkapan dinilai dari matriks jabatan. */
+            'APD'            => $this->apd(),
 
             /* Roster disusun SESUDAH Miners, dan urutan itu mengikat:
                penyusunnya memeriksa MCU, induksi, dan Mine Permit tiap
@@ -3199,6 +3208,213 @@ final class DataContoh
      * pun yang diberikan — sehingga seluruh dokumen contoh akan
      * bertanggal hari ini, dan tidak satu pun akan terbaca terlambat.
      */
+    /* ─────────── APD pekerja (Update 81) ─────────── */
+
+    /**
+     * Matriks APD per jabatan, penyerahan dari stok gudang, observasi
+     * kepatuhan, dan satu berita acara pemusnahan.
+     *
+     * Keadaannya sengaja beragam supaya tiap tampilan punya isi: seorang
+     * pengemudi kurang masker debu (stoknya habis), sepatunya lewat masa
+     * pakai, helm seorang pengemudi LV habis dalam sebulan, sarung tangan
+     * mekanik yang terkena oli menunggu pemusnahan B3, satu berita acara
+     * B3 belum bernomor manifes, satu jabatan belum bermatriks, dan
+     * kepatuhan 30 hari terakhir di bawah target.
+     */
+    private function apd(): int
+    {
+        $pekerja = MnrPekerja::withoutGlobalScopes()->where('company_id', $this->c->id)->get()->keyBy('nama');
+        $barang = GudangBarang::withoutGlobalScopes()->where('company_id', $this->c->id)->get()->keyBy('kode');
+        $lokasi = GudangLokasi::withoutGlobalScopes()->where('company_id', $this->c->id)->where('kode', 'GD-01')->first();
+        if ($pekerja->count() < 6 || !$barang->has('APD-001') || !$barang->has('APD-002') || !$lokasi) return 0;
+
+        $hari = $this->kiniSetempat()->startOfDay();
+        $tgl = fn (int $lalu) => $hari->copy()->subDays($lalu)->toDateString();
+        $oleh = $this->pengaju?->getKey();
+        $n = 0;
+
+        /* ── barang APD: dua yang sudah ada diberi jenis, sisanya baru ── */
+        $barang['APD-001']->forceFill(['jenis_apd' => 'kepala', 'masa_pakai_bulan' => 24])->save();
+        $barang['APD-002']->forceFill(['jenis_apd' => 'kaki', 'masa_pakai_bulan' => 12, 'ukuran' => '41-44'])->save();
+        $baruBarang = [
+            // kode, nama, jenis, satuan, masa (bulan), masuk, keluar lama
+            ['APD-003', 'Kacamata keselamatan', 'mata',       'unit',   6,  120, 0],
+            ['APD-004', 'Penutup telinga (earmuff)', 'telinga', 'unit', 12, 40,  0],
+            ['APD-005', 'Sarung tangan kerja',  'tangan',     'pasang', 3,  200, 0],
+            ['APD-006', 'Rompi reflektif',      'pakaian',    'unit',   12, 80,  0],
+            ['APD-007', 'Full body harness',    'jatuh',      'unit',   60, 6,   0],
+            // Masker habis dipakai regu produksi: stoknya nol, dan pengemudi DT kekurangan.
+            ['APD-008', 'Masker debu N95',      'pernapasan', 'unit',   1,  20,  20],
+        ];
+        foreach ($baruBarang as [$kode, $nama, $jenis, $satuan, $masa, $masuk, $keluar]) {
+            $b = $this->baru(GudangBarang::class, [
+                'lokasi_id' => $lokasi->id, 'kode' => $kode, 'nama' => $nama, 'kategori' => 'apd', 'satuan' => $satuan,
+                'jenis_apd' => $jenis, 'masa_pakai_bulan' => $masa, 'stok_min' => 5, 'aktif' => true,
+            ]);
+            $this->baru(GudangMutasi::class, [
+                'barang_id' => $b->id, 'jenis' => 'masuk', 'jumlah' => $masuk, 'nomor' => 'MSK/'.$kode,
+                'pihak' => 'Pemasok contoh', 'tanggal' => $tgl(800), 'user_id' => $oleh,
+            ]);
+            $n += 2;
+            if ($keluar > 0) {
+                $this->baru(GudangMutasi::class, [
+                    'barang_id' => $b->id, 'jenis' => 'keluar', 'jumlah' => $keluar, 'nomor' => 'KLR/'.$kode,
+                    'pihak' => 'Regu Produksi', 'tanggal' => $tgl(12), 'user_id' => $oleh,
+                ]);
+                $n++;
+            }
+            $barang[$kode] = $b;
+        }
+        /* Helm dan sepatu yang sudah ada dibeli 28 hari lalu; penyerahan
+           yang lebih tua dari itu butuh penerimaan yang lebih tua pula,
+           supaya stoknya tidak pernah negatif di buku gudang. */
+        foreach (['APD-001' => 12, 'APD-002' => 12] as $kode => $jumlah) {
+            $this->baru(GudangMutasi::class, [
+                'barang_id' => $barang[$kode]->id, 'jenis' => 'masuk', 'jumlah' => $jumlah, 'nomor' => 'MSK/'.$kode.'/LAMA',
+                'pihak' => 'Pemasok contoh', 'tanggal' => $tgl(800), 'user_id' => $oleh,
+            ]);
+            $n++;
+        }
+
+        /* ── matriks per jabatan; admin logistik sengaja belum ── */
+        $matriks = [
+            'driver-dt'          => ['kepala' => 1, 'mata' => 1, 'kaki' => 1, 'pakaian' => 1, 'pernapasan' => 1, 'telinga' => 'Saat menunggu muat di dekat crusher'],
+            'operator-excavator' => ['kepala' => 1, 'mata' => 1, 'telinga' => 1, 'tangan' => 1, 'kaki' => 1, 'pakaian' => 1],
+            'driver-lv'          => ['kepala' => 1, 'kaki' => 1, 'pakaian' => 1],
+            'mekanik'            => ['kepala' => 1, 'mata' => 1, 'telinga' => 1, 'tangan' => 2, 'kaki' => 1, 'pakaian' => 1, 'jatuh' => 'Bekerja di ketinggian lebih dari 1,8 m, mis. di atas unit'],
+            'safety-officer'     => ['kepala' => 1, 'mata' => 1, 'kaki' => 1, 'pakaian' => 1, 'telinga' => 'Saat inspeksi di area bising'],
+        ];
+        $jabatanDari = [
+            'driver-dt' => 'Sudarmin', 'operator-excavator' => 'Yulianto', 'driver-lv' => 'Haryanto',
+            'mekanik' => 'Bambang Irawan', 'safety-officer' => 'Dwi Prasetyo',
+        ];
+        foreach ($matriks as $kunci => $isi) {
+            $jab = $pekerja->get($jabatanDari[$kunci])?->jabatan_id;
+            if (!$jab) continue;
+            foreach ($isi as $jenis => $nilai) {
+                $this->baru(ApdKebutuhan::class, [
+                    'jabatan_id' => $jab, 'jenis' => $jenis,
+                    'sifat'      => is_int($nilai) ? 'wajib' : 'kondisional',
+                    'jumlah'     => is_int($nilai) ? $nilai : 1,
+                    'keterangan' => is_int($nilai) ? null : $nilai,
+                ]);
+                $n++;
+            }
+        }
+
+        /* ── penyerahan ── */
+        $nomor = 0;
+        $serah = function (string $orang, string $kode, int $lalu, string $alasan = 'baru', int $jumlah = 1, ?ApdDistribusi $lama = null) use ($pekerja, $barang, $tgl, $oleh, &$n, &$nomor): ApdDistribusi {
+            $p = $pekerja[$orang];
+            $b = $barang[$kode];
+            $nomor++;
+            $m = $this->baru(GudangMutasi::class, [
+                'barang_id' => $b->id, 'jenis' => 'keluar', 'jumlah' => $jumlah, 'nomor' => sprintf('KLR/APD/%03d', $nomor),
+                'pihak' => $p->nama.' ('.$p->no_induk.')', 'penerima_id' => $p->user_id, 'tanggal' => $tgl($lalu),
+                'keterangan' => 'APD pekerja: '.Apd::ALASAN[$alasan], 'user_id' => $oleh,
+            ]);
+            $d = $this->baru(ApdDistribusi::class, [
+                'pekerja_id' => $p->id, 'barang_id' => $b->id, 'gudang_mutasi_id' => $m->id, 'menggantikan_id' => $lama?->id,
+                'user_id' => $oleh, 'jenis' => $b->jenis_apd, 'tanggal' => $tgl($lalu), 'jumlah' => $jumlah,
+                'ukuran' => $b->ukuran, 'alasan' => $alasan, 'status' => 'dipakai',
+                'jatuh_tempo' => Apd::jatuhTempo($tgl($lalu), $b->masa_pakai_bulan)?->toDateString(),
+            ]);
+            $n += 2;
+
+            return $d;
+        };
+        $kembali = function (ApdDistribusi $d, int $lalu, string $kondisi): void {
+            $d->forceFill(['status' => 'kembali', 'kembali_pada' => $this->kiniSetempat()->startOfDay()->subDays($lalu)->toDateString(), 'kondisi' => $kondisi])->save();
+        };
+
+        // Pengemudi DT: masker debu belum pernah diterima, sepatunya lewat masa pakai.
+        $serah('Sudarmin', 'APD-001', 400);
+        $serah('Sudarmin', 'APD-002', 380);
+        $serah('Sudarmin', 'APD-003', 100);
+        $serah('Sudarmin', 'APD-006', 200);
+
+        // Operator excavator: kacamata habis dalam dua pekan; sepatu dan sarung tangan sudah pernah diganti.
+        $serah('Yulianto', 'APD-001', 600);
+        $serah('Yulianto', 'APD-003', 170);
+        $serah('Yulianto', 'APD-004', 300);
+        $serah('Yulianto', 'APD-006', 300);
+        $sepatuLama = $serah('Yulianto', 'APD-002', 420);
+        $serah('Yulianto', 'APD-002', 60, 'ganti_rusak', 1, $sepatuLama);
+        $kembali($sepatuLama, 60, 'rusak');
+        $sarungLama = $serah('Yulianto', 'APD-005', 120);
+        $serah('Yulianto', 'APD-005', 30, 'ganti_masa', 1, $sarungLama);
+        $kembali($sarungLama, 30, 'terkontaminasi');
+
+        // Pengemudi LV: helm habis masa pakai dalam sebulan.
+        $serah('Haryanto', 'APD-001', 705);
+        $serah('Haryanto', 'APD-002', 100);
+        $serah('Haryanto', 'APD-006', 100);
+
+        // Mekanik: lengkap; dua pasang sarung tangan berlumur oli menunggu pemusnahan B3.
+        $serah('Bambang Irawan', 'APD-001', 200);
+        $serah('Bambang Irawan', 'APD-003', 50);
+        $serah('Bambang Irawan', 'APD-004', 50);
+        $serah('Bambang Irawan', 'APD-002', 200);
+        $serah('Bambang Irawan', 'APD-006', 200);
+        $serah('Bambang Irawan', 'APD-007', 300);
+        $sarungMekanik = $serah('Bambang Irawan', 'APD-005', 130, 'baru', 2);
+        $serah('Bambang Irawan', 'APD-005', 40, 'ganti_masa', 2, $sarungMekanik);
+        $kembali($sarungMekanik, 40, 'terkontaminasi');
+
+        // Petugas K3 yang baru masuk lima bulan lalu, dengan satu kacamata tambahan.
+        $serah('Dwi Prasetyo', 'APD-001', 140);
+        $serah('Dwi Prasetyo', 'APD-003', 140);
+        $serah('Dwi Prasetyo', 'APD-002', 140);
+        $serah('Dwi Prasetyo', 'APD-006', 140);
+        $serah('Dwi Prasetyo', 'APD-003', 30, 'tambahan');
+
+        /* ── berita acara pemusnahan B3, nomor manifesnya belum datang ── */
+        $tglBa = $hari->copy()->subDays(20);
+        $rusak = $this->baru(GudangMutasi::class, [
+            'barang_id' => $barang['APD-001']->id, 'jenis' => 'rusak', 'jumlah' => 2, 'nomor' => 'RSK/APD-001',
+            'pihak' => 'PT Olah Limbah Contoh', 'tanggal' => $tglBa->toDateString(), 'keterangan' => 'Pemusnahan APD (helm retak di gudang)', 'user_id' => $oleh,
+        ]);
+        $ba = $this->baru(ApdPemusnahan::class, [
+            'user_id' => $oleh, 'nomor' => sprintf('BA-APD/%s/001', $tglBa->format('Y/m')), 'tanggal' => $tglBa->toDateString(),
+            'lokasi' => 'TPS limbah B3 site', 'metode' => 'limbah_b3', 'b3' => true, 'penerima' => 'PT Olah Limbah Contoh',
+            'manifes' => null, 'pelaksana' => 'Dwi Prasetyo', 'saksi_1' => 'Bambang Irawan', 'saksi_2' => 'Ratna Dewi',
+            'stok' => [['barang_id' => $barang['APD-001']->id, 'kode' => 'APD-001', 'nama' => $barang['APD-001']->nama, 'satuan' => $barang['APD-001']->satuan,
+                        'jumlah' => 2, 'mutasi_id' => $rusak->id, 'nomor_mutasi' => $rusak->nomor]],
+            'catatan' => 'Contoh: sarung tangan berlumur oli dan sepatu sobek.',
+        ]);
+        $n += 2;
+        $sepatuLama->forceFill(['pemusnahan_id' => $ba->id])->save();
+        $sarungLama->forceFill(['pemusnahan_id' => $ba->id])->save();
+
+        /* ── observasi kepatuhan: 30 hari terakhir di bawah target ── */
+        $observasi = [
+            // lalu (hari), jam, lokasi, pekerjaan, jumlah pekerja, hasil, temuan, tindakan
+            [5,   9,  'Front Pit A', 'Pemuatan batubara', 12, ['kepala' => [12, 12], 'kaki' => [12, 12], 'pakaian' => [12, 11], 'mata' => [12, 9], 'telinga' => [6, 5]],
+                'Tiga operator tidak memakai kacamata saat angin berdebu.', 'Pekerja dihentikan sementara dan diberi kacamata dari pos pengawas.'],
+            [18,  14, 'Workshop Bay 1', 'Perawatan unit', 8, ['kepala' => [8, 8], 'mata' => [8, 7], 'tangan' => [8, 6], 'kaki' => [8, 8], 'telinga' => [8, 8]],
+                'Dua mekanik mengganti filter tanpa sarung tangan.', 'Diberi sarung tangan dan pengarahan di tempat.'],
+            [45,  10, 'Jalan hauling KM 3', 'Pengangkutan', 10, ['kepala' => [10, 10], 'kaki' => [10, 10], 'pakaian' => [10, 8], 'pernapasan' => [10, 4]],
+                'Masker debu tidak dipakai di jalan hauling yang kering.', 'Penyiraman jalan ditambah dan masker dibagikan dari pos.'],
+            [75,  8,  'Front Pit B', 'Penggalian overburden', 9, ['kepala' => [9, 9], 'mata' => [9, 8], 'kaki' => [9, 9], 'pakaian' => [9, 9]],
+                null, 'Satu pekerja diingatkan memakai kacamata.'],
+            [110, 13, 'Crusher', 'Pengumpanan batubara', 6, ['kepala' => [6, 6], 'telinga' => [6, 3], 'mata' => [6, 5], 'kaki' => [6, 6]],
+                'Pelindung telinga tidak dipakai di area bising crusher.', 'Rambu wajib pelindung telinga dipasang di pintu masuk crusher.'],
+            [150, 9,  'Front Pit A', 'Pemuatan batubara', 11, ['kepala' => [11, 11], 'kaki' => [11, 11], 'pakaian' => [11, 10]],
+                null, 'Rompi pengganti diberikan.'],
+        ];
+        foreach ($observasi as [$lalu, $jam, $tempat, $kerja, $orang, $hasil, $temuan, $tindakan]) {
+            $this->baru(ApdObservasi::class, [
+                'user_id' => $oleh, 'waktu' => $this->kiniSetempat()->subDays($lalu)->setTime($jam, 30),
+                'lokasi' => $tempat, 'pekerjaan' => $kerja, 'pengamat' => 'Dwi Prasetyo', 'jumlah_pekerja' => $orang,
+                'hasil' => array_map(fn (array $h) => ['diamati' => $h[0], 'patuh' => $h[1]], $hasil),
+                'temuan' => $temuan, 'tindakan' => $tindakan,
+            ]);
+            $n++;
+        }
+
+        return $n;
+    }
+
     private function pjpLaporan(Pjp $pjp, bool $patuh): int
     {
         $n = 0;

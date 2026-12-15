@@ -1737,7 +1737,7 @@ export interface HalamanFormBarangGudang {
   nama: string;
   awal: Record<string, string | boolean>;
   msds: string | null;
-  opsi: { kategori: Pilihan[]; kelasB3: Pilihan[]; wujud: string[]; lokasi: Pilihan[] };
+  opsi: { kategori: Pilihan[]; kelasB3: Pilihan[]; wujud: string[]; jenisApd: Pilihan[]; lokasi: Pilihan[] };
   tautan: { simpan: string; batal: string };
 }
 

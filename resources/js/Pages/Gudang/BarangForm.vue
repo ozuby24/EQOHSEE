@@ -145,6 +145,14 @@ const label = 'block text-[12px] font-semibold text-cam-ink mb-1.5';
         <h4 class="text-[13px] font-bold text-emerald-800 mb-3">Alat Pelindung Diri</h4>
 
         <div class="grid gap-4 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <label :class="label">Jenis APD (Permenakertrans PER.08/MEN/VII/2010 Pasal 3)</label>
+            <select v-model="form.jenis_apd" :class="isian" aria-label="Jenis APD">
+              <option value="">Bukan APD perorangan (mis. perlengkapan darurat)</option>
+              <option v-for="o in opsi.jenisApd" :key="o.nilai" :value="o.nilai">{{ o.label }}</option>
+            </select>
+            <p class="text-[11px] text-stone-500 mt-1">Hanya barang berjenis yang dapat dibagikan ke pekerja dan dihitung di matriks APD.</p>
+          </div>
           <div>
             <label :class="label">Masa Pakai (bulan)</label>
             <input v-model="form.masa_pakai_bulan" type="number" min="1" max="600" :class="isian">

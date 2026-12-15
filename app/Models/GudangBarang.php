@@ -20,7 +20,7 @@ class GudangBarang extends Model
     protected $fillable = [
         'company_id','kode','nama','kategori','satuan','stok_min','lokasi_id',
         'kelas_b3','wujud','un_number','msds','wajib_msds',
-        'masa_pakai_bulan','ukuran','part_number','merk',
+        'masa_pakai_bulan','jenis_apd','ukuran','part_number','merk',
         'foto','keterangan','aktif',
     ];
 
