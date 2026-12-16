@@ -1334,6 +1334,8 @@ final class Menu
         ],
         'Pengguna & Akses' => [
           ['Kelola Pengguna',    'admin.users.index',     'admin/users*'],
+          // Keamanan Tahap 0: hanya superadmin yang melihat dan membukanya.
+          ['Superadmin',         'admin.superadmin',      'admin/superadmin*', 'superadmin'],
           ['Kelola Perusahaan',  'admin.companies.index', 'admin/companies*'],
           ['Aturan Akses Audit', 'admin.akses-audit',     'admin/akses-audit*'],
           ['Penanda Tangan',     'signatories.index',     'signatories*'],
@@ -1365,10 +1367,10 @@ final class Menu
         ],
         'Sistem & Keamanan' => [
           ['Diagnosa Sistem',     'admin.system.diagnosa', 'admin/system/diagnosa*'],
-          ['Keamanan & Jaringan', 'admin.keamanan',        'admin/keamanan*'],
+          ['Keamanan & Jaringan', 'admin.keamanan',        'admin/keamanan*', 'superadmin'],
           // Update 73: backup ZIP terenkripsi, salinan ke Google Drive/R2, dan pemantauannya.
-          ['Backup Data',         'admin.backup',          'admin/backup'],
-          ['Pengaturan Backup',   'admin.backup.pengaturan', 'admin/backup/pengaturan*'],
+          ['Backup Data',         'admin.backup',          'admin/backup', 'superadmin'],
+          ['Pengaturan Backup',   'admin.backup.pengaturan', 'admin/backup/pengaturan*', 'superadmin'],
           ['Integrasi AI',        'admin.ai',              'admin/ai*'],
         ],
       ],

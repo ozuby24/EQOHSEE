@@ -30,7 +30,8 @@ class RuteInertiaTest extends TestCase
 
     private function masuk(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        // Superadmin: beberapa halaman admin (Keamanan, Backup, Superadmin) khusus superadmin.
+        $this->actingAs(User::factory()->superadmin()->create());
     }
 
     /** Apakah tanggapan sebuah alamat benar-benar Inertia? */

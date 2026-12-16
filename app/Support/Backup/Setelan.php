@@ -42,8 +42,11 @@ final class Setelan
 
         if ($daftar !== []) return $daftar;
 
-        return User::query()->where('is_admin', true)->whereNotNull('email')
-            ->pluck('email')->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL))->values()->all();
+        /* Keamanan Tahap 0: pemberitahuan backup hanya ke SUPERADMIN,
+           bukan ke setiap administrator. */
+        return User::query()->where('is_admin', true)->whereNotNull('email')->get()
+            ->filter(fn (User $u) => $u->isSuperadmin() && filter_var($u->email, FILTER_VALIDATE_EMAIL))
+            ->pluck('email')->values()->all();
     }
 
     /** Jam tanpa backup penuh yang sukses sebelum peringatan dikirim. */

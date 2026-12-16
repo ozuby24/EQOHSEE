@@ -1,3 +1,18 @@
+# Update 85: Keamanan Tahap 0 — superadmin, sandi wajib, dua faktor superadmin, Keamanan dan Backup khusus superadmin
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi; build ulang aset
+```
+Tanpa migrasi. Setelan `.env` baru yang opsional: `KEAMANAN_WAJIB_DUA_FAKTOR` (`superadmin` bawaan, `admin`, atau `mati`). Pasang sesudah Update 84.
+
+- **Superadmin**, satu tingkat di atas administrator. Akarnya ditulis di kode (`App\Support\Superadmin::AKAR`): `febrian@eqohsee.id` dan `febrian24z@gmail.com`. Superadmin lain diangkat dan dicabut di **Administrasi → Pengguna & Akses → Superadmin** (khusus superadmin, mengangkat meminta sandi diketik ulang), dan hanya dari akun aktif bersurel terverifikasi. Alamat di daftar saja tidak cukup: akunnya juga harus administrator, aktif, dan surelnya terverifikasi. Akar tidak dapat dicabut, diturunkan, dinonaktifkan, dihapus, atau diganti surelnya dari aplikasi.
+- **Hanya superadmin** yang dapat mengangkat atau menurunkan administrator, dan membuka, mengubah, atau menghapus akun administrator lain. Administrator biasa tetap mengelola pengguna non-admin. Kotak "Administrator" di formulir pengguna terkunci bagi yang bukan superadmin.
+- **Keamanan & Jaringan, Backup Data, Pengaturan Backup**, dan sambungan Google Drive backup kini khusus superadmin. Pemberitahuan backup (bila penerima tidak diisi) hanya dikirim ke superadmin.
+- **Sandi wajib** saat membuat pengguna. Dulu sandi kosong diam-diam menjadi `password`.
+- **Dua faktor wajib bagi superadmin** (bawaan): superadmin yang belum menyalakannya diantar ke Akun → Dua faktor sampai selesai. Setel `KEAMANAN_WAJIB_DUA_FAKTOR=admin` untuk mewajibkan seluruh administrator.
+- **Sesudah deploy**: masuk dengan salah satu akun akar dan nyalakan dua faktor. Bila `febrian24z@gmail.com` belum punya akun, buat dulu (lalu verifikasi surelnya) sebelum memakainya sebagai superadmin. Tinjau daftar administrator di Kelola Pengguna dan turunkan yang tidak dikenal.
+
 # Update 84: Penaatan air limbah, persetujuan teknis dan SLO, pH dan debit harian, uji bulanan, pelampauan, laporan triwulan, dan papan penirisan
 
 ```bash

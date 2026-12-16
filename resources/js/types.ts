@@ -1948,6 +1948,8 @@ export interface HalamanDaftarPengguna {
 export interface HalamanFormPengguna {
   judul: string; subjudul: string;
   tersimpan: boolean;
+  /** Keamanan Tahap 0: hanya superadmin yang dapat mengubah status administrator. */
+  bolehAdmin?: boolean;
 
   /* `password` disebut terpisah, dan itu bukan kerapian.
    *

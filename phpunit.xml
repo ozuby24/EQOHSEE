@@ -63,6 +63,7 @@
 
              Uji yang memang menguji fitur ini menyalakannya sendiri lewat
              config() di dalam ujinya, bukan dari sini. -->
+        <env name="KEAMANAN_WAJIB_DUA_FAKTOR" value="mati"/>
         <env name="TURNSTILE_SITE_KEY" value=""/>
         <env name="TURNSTILE_SECRET_KEY" value=""/>
         <!-- Masuk dengan Google/Microsoft: mati dalam uji, untuk alasan yang

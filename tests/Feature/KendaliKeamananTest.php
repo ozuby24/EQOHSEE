@@ -65,7 +65,7 @@ class KendaliKeamananTest extends TestCase
 
     public function test_admin_dapat_membuka_kendali_keamanan(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]))
+        $this->actingAs(User::factory()->superadmin()->create())
             ->get(route('admin.keamanan'))
             ->assertOk()
             ->assertInertia(fn ($p) => $p->component('Admin/Keamanan'));
@@ -400,7 +400,7 @@ class KendaliKeamananTest extends TestCase
 
     public function test_admin_dapat_membersihkan_sesi_basi_tanpa_menyentuh_yang_aktif(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = User::factory()->superadmin()->create();
         $u     = User::factory()->create();
 
         $this->sesiPalsu($u, 'masih-hidup');
