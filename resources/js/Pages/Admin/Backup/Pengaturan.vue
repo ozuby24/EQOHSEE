@@ -18,6 +18,7 @@ interface Tujuan {
   retensi: { harian: number; mingguan: number; bulanan: number };
   s3: { endpoint?: string; bucket?: string; region?: string; path_style?: boolean } | null;
   sftp: { host?: string; port?: number; user?: string; known_hosts?: string; kunci_publik?: string } | null;
+  gas: { url?: string | null } | null;
 }
 interface Jadwal { id: number | null; nama: string; profil: string; ekspresi_cron: string; aktif: boolean; terakhir?: string | null; berikutnya?: string | null; hapus?: boolean }
 
@@ -28,6 +29,8 @@ const props = propHalaman<{
   google: { siap: boolean; kembali: string };
   s3Paket: boolean;
   rclone: boolean;
+  skripDrive: string;
+  rahasiaBaru: string;
   mailer: boolean;
   zona: string;
 }>();
@@ -69,15 +72,15 @@ const contohCron = [
 
 /* ── tujuan ── */
 const formTujuan = shallowRef<Record<number, ReturnType<typeof buatForm>>>({});
-function buatForm(t: Tujuan | null, jenisBaru: 's3' | 'sftp' = 's3') {
+function buatForm(t: Tujuan | null, jenisBaru: 's3' | 'sftp' | 'gas' = 's3') {
   return useForm({
     jenis: t ? t.jenis : jenisBaru,
-    nama: t?.nama ?? (jenisBaru === 'sftp' ? 'Server cadangan' : 'Cloudflare R2'),
+    nama: t?.nama ?? (jenisBaru === 'sftp' ? 'Server cadangan' : jenisBaru === 'gas' ? 'Google Drive' : 'Cloudflare R2'),
     aktif: t?.aktif ?? true,
     folder: t?.folder ?? 'eqohsee-backup',
-    harian: t?.retensi.harian ?? 14,
-    mingguan: t?.retensi.mingguan ?? 8,
-    bulanan: t?.retensi.bulanan ?? 12,
+    harian: t?.retensi.harian ?? (jenisBaru === 'gas' ? 7 : 14),
+    mingguan: t?.retensi.mingguan ?? (jenisBaru === 'gas' ? 4 : 8),
+    bulanan: t?.retensi.bulanan ?? (jenisBaru === 'gas' ? 6 : 12),
     endpoint: t?.s3?.endpoint ?? '',
     bucket: t?.s3?.bucket ?? '',
     region: t?.s3?.region ?? 'auto',
@@ -89,6 +92,8 @@ function buatForm(t: Tujuan | null, jenisBaru: 's3' | 'sftp' = 's3') {
     user: t?.sftp?.user ?? '',
     known_hosts: t?.sftp?.known_hosts ?? '',
     kunci_baru: false,
+    url: t?.gas?.url ?? '',
+    rahasia: t ? '' : (jenisBaru === 'gas' ? props.rahasiaBaru : ''),
   });
 }
 watch(() => props.tujuan, (daftar) => {
@@ -98,6 +103,7 @@ watch(() => props.tujuan, (daftar) => {
 }, { immediate: true });
 const baruS3 = shallowRef<ReturnType<typeof buatForm> | null>(null);
 const baruSftp = shallowRef<ReturnType<typeof buatForm> | null>(null);
+const baruGas = shallowRef<ReturnType<typeof buatForm> | null>(null);
 const galatHalaman = computed(() => (usePage().props as any).errors?.tujuan as string | undefined);
 
 function simpanTujuan(t: Tujuan) {
@@ -108,6 +114,9 @@ function simpanBaru() {
 }
 function simpanBaruSftp() {
   baruSftp.value?.post('/admin/backup/tujuan', { preserveScroll: true, onSuccess: () => { baruSftp.value = null; router.reload(); } });
+}
+function simpanBaruGas() {
+  baruGas.value?.post('/admin/backup/tujuan', { preserveScroll: true, onSuccess: () => { baruGas.value = null; router.reload(); } });
 }
 function uji(t: Tujuan) {
   router.post(`/admin/backup/tujuan/${t.id}/uji`, {}, { preserveScroll: true });
@@ -266,6 +275,10 @@ const adaDrive = props.tujuan.some((t) => t.jenis === 'gdrive');
                 <InputSandi v-model="formTujuan[t.id].secret" :kelas="kelas" autocomplete="off" label="Secret S3" />
               </label>
             </template>
+            <template v-if="t.jenis === 'gas'">
+              <label class="block sm:col-span-4"><span class="block text-[11.5px] font-semibold">URL aplikasi web Apps Script</span><input v-model="formTujuan[t.id].url" type="url" class="font-mono" :class="kelas"></label>
+              <label class="block sm:col-span-2"><span class="block text-[11.5px] font-semibold">Kata rahasia <span class="font-normal text-stone-400">(kosong = tetap)</span></span><input v-model="formTujuan[t.id].rahasia" type="text" autocomplete="off" class="font-mono" :class="kelas"></label>
+            </template>
             <template v-if="t.jenis === 'sftp'">
               <label class="block sm:col-span-3"><span class="block text-[11.5px] font-semibold">Host</span><input v-model="formTujuan[t.id].host" type="text" :class="kelas"></label>
               <label class="block"><span class="block text-[11.5px] font-semibold">Port</span><input v-model.number="formTujuan[t.id].port" type="number" min="1" :class="kelas"></label>
@@ -332,6 +345,27 @@ const adaDrive = props.tujuan.some((t) => t.jenis === 'gdrive');
               <span v-for="(e, k) in baruS3.errors" :key="k" class="text-[11px] text-red-600">{{ e }}</span>
             </div>
           </form>
+        </div>
+
+        <div class="rounded-xl border border-dashed border-stone-300 p-4 md:col-span-2">
+          <b class="text-[13px] text-cam-ink">Google Drive lewat Apps Script</b>
+          <p class="text-[11.5px] text-stone-500 mt-1 leading-relaxed">Tanpa Google Cloud Console. Tempel skrip di bawah di script.google.com dengan akun Drive tujuan, isi <span class="font-mono">RAHASIA</span> dengan kata rahasia formulir ini dan <span class="font-mono">FOLDER_ID</span> dengan ID folder Drive (bagian alamat folder sesudah <span class="font-mono">/folders/</span>).
+            Terapkan sebagai Aplikasi web (jalankan sebagai: Saya, akses: Siapa saja), lalu tempel URL <span class="font-mono">/exec</span>-nya di sini dan tekan Uji koneksi.</p>
+          <button v-if="!baruGas" type="button" class="eq-btn-lain text-[12px] mt-3" @click="baruGas = buatForm(null, 'gas')">Tambah tujuan Drive (Apps Script)</button>
+          <form v-else class="mt-3 grid gap-2 sm:grid-cols-4" @submit.prevent="simpanBaruGas">
+            <label class="block sm:col-span-2"><span class="block text-[11.5px] font-semibold">Nama</span><input v-model="baruGas.nama" type="text" :class="kelas"></label>
+            <label class="block sm:col-span-2"><span class="block text-[11.5px] font-semibold">Kata rahasia <span class="font-normal text-stone-400">(salin ke RAHASIA di skrip)</span></span><input v-model="baruGas.rahasia" type="text" autocomplete="off" class="font-mono" :class="kelas"></label>
+            <label class="block sm:col-span-4"><span class="block text-[11.5px] font-semibold">URL aplikasi web</span><input v-model="baruGas.url" type="url" class="font-mono" :class="kelas" placeholder="https://script.google.com/macros/s/.../exec"></label>
+            <div class="sm:col-span-4 flex flex-wrap items-center gap-2">
+              <button type="submit" class="eq-btn-utama text-[12px]" :disabled="baruGas.processing">Simpan tujuan</button>
+              <button type="button" class="eq-btn-lain text-[12px]" @click="baruGas = null">Batal</button>
+              <span v-for="(e, k) in baruGas.errors" :key="k" class="text-[11px] text-red-600">{{ e }}</span>
+            </div>
+          </form>
+          <details class="mt-3">
+            <summary class="text-[12px] font-semibold cursor-pointer">Lihat skrip Apps Script</summary>
+            <pre class="mt-2 max-h-80 overflow-auto rounded-lg border border-stone-200 bg-stone-50 p-2 text-[11px] leading-snug select-all">{{ props.skripDrive }}</pre>
+          </details>
         </div>
 
         <div class="rounded-xl border border-dashed border-stone-300 p-4 md:col-span-2">

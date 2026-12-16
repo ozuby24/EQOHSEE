@@ -1,3 +1,14 @@
+# Update 86: Backup Data, tujuan Google Drive lewat Apps Script (tanpa Google Cloud Console)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh
+```
+Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 85.
+
+- **Tujuan baru Google Drive (Apps Script)** di Administrasi > Sistem & Keamanan > Backup Data > Pengaturan, untuk akun Drive yang tidak bisa memakai Google Cloud Console. Tempel skrip `deploy/backup-drive-apps-script.gs` (juga tampil di layar) di script.google.com dengan akun Drive tujuan, isi `RAHASIA` dengan kata rahasia dari formulir dan `FOLDER_ID` dengan ID folder Drive, lalu Terapkan sebagai Aplikasi web (jalankan sebagai: Saya, akses: Siapa saja). Tempel URL `/exec`-nya di formulir dan tekan Uji koneksi.
+- EQOHSEE meminta skrip membuka sesi unggah Drive lalu mengirim arsip langsung ke sesi itu dalam potongan 8 MB yang dilanjutkan bila putus. Ukuran dan SHA-256 dicocokkan dari Drive. Skrip hanya bekerja di dalam folder itu, menolak permintaan tanpa kata rahasia, dan hanya memindahkan berkas lama ke Sampah (bisa dipulihkan 30 hari). URL dan kata rahasia tersimpan terenkripsi APP_KEY. Tidak butuh rclone.
+
 # Update 85: Backup Data, tujuan Server lain (SFTP) dan pemberitahuan hanya ke administrator
 
 ```bash

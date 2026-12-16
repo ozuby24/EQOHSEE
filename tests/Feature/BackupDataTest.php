@@ -321,6 +321,33 @@ class BackupDataTest extends TestCase
             ->has('rclone'));
     }
 
+    public function test_tujuan_drive_apps_script_menyimpan_rahasia_terenkripsi(): void
+    {
+        Mail::fake();
+        $this->admin();
+        $url = 'https://script.google.com/macros/s/AKfycbx0123456789abcdefghijklmnopqrstuv/exec';
+        $rahasia = str_repeat('Kr4hasia', 5);
+        $dasar = ['jenis' => 'gas', 'nama' => 'Drive kantor', 'aktif' => true, 'harian' => 7, 'mingguan' => 4, 'bulanan' => 6];
+
+        $this->post('/admin/backup/tujuan', $dasar + ['url' => 'https://contoh.id/exec', 'rahasia' => $rahasia])->assertSessionHasErrors('url');
+        $this->post('/admin/backup/tujuan', $dasar + ['url' => $url, 'rahasia' => 'pendek'])->assertSessionHasErrors('rahasia');
+        $this->post('/admin/backup/tujuan', $dasar + ['url' => $url])->assertSessionHasErrors('url');
+        $this->assertSame(0, Tujuan::query()->where('jenis', 'gas')->count());
+
+        $this->post('/admin/backup/tujuan', $dasar + ['url' => $url, 'rahasia' => $rahasia])->assertSessionHasNoErrors();
+        $t = Tujuan::query()->where('jenis', 'gas')->sole();
+        $this->assertSame($rahasia, $t->kredensial['rahasia']);
+        $this->assertStringNotContainsString($rahasia, (string) $t->getRawOriginal('kredensial'), 'kata rahasia harus terenkripsi');
+        $this->assertInstanceOf(\App\Support\Backup\Tujuan\AppsScript::class, $t->penggerak());
+
+        // Ubah tanpa mengisi kata rahasia: yang lama tetap dipakai.
+        $this->put("/admin/backup/tujuan/{$t->id}", ['nama' => 'Drive utama', 'aktif' => true, 'harian' => 7, 'mingguan' => 4, 'bulanan' => 6])->assertSessionHasNoErrors();
+        $this->assertSame($rahasia, $t->fresh()->kredensial['rahasia']);
+
+        $this->get('/admin/backup/pengaturan')->assertOk()->assertDontSee($rahasia)->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('tujuan.1.gas.url', $url)->has('skripDrive')->has('rahasiaBaru'));
+    }
+
     public function test_menu_administrasi_memuat_backup_data(): void
     {
         $butir = collect(\App\Support\Menu::modul('admin')['groups']['Sistem & Keamanan'])->pluck(1);
