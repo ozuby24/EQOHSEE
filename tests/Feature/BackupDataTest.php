@@ -146,7 +146,7 @@ class BackupDataTest extends TestCase
     {
         $this->admin();
         $isi = ['sandi_baru' => 'sandi-arsip-baru-123', 'sandi_baru_confirmation' => 'sandi-arsip-baru-123', 'sudah_disimpan' => true,
-            'sertakan_env' => true, 'penerima' => '', 'ambang_jam' => 26, 'heartbeat' => ''];
+            'sertakan_env' => true, 'ambang_jam' => 26, 'heartbeat' => ''];
 
         $this->put('/admin/backup/pengaturan', $isi + ['sandi_akun' => 'salah'])->assertSessionHasErrors('sandi_akun');
         $this->assertFalse(Setelan::siap());
@@ -268,6 +268,57 @@ class BackupDataTest extends TestCase
         $this->assertSame('sebagian', $jalan->status);
         $this->assertSame('perlu_hubung', $t->fresh()->status_koneksi);
         $this->assertTrue($jalan->adaLokal(), 'salinan lokal tetap ada');
+    }
+
+    public function test_pemberitahuan_hanya_ke_akun_administrator(): void
+    {
+        $admin = $this->admin();
+        User::factory()->create(['is_admin' => false, 'email' => 'staf@contoh.id']);
+
+        // Daftar alamat bebas dari Update 73 tidak lagi dipakai.
+        Pengaturan::simpan(['backup.penerima' => 'orang.luar@contoh.id']);
+
+        $this->assertSame([$admin->email], Setelan::penerima());
+
+        $this->put('/admin/backup/pengaturan', ['sandi_akun' => 'password', 'sertakan_env' => true, 'ambang_jam' => 26,
+            'heartbeat' => '', 'penerima' => 'orang.luar@contoh.id'])->assertSessionHasNoErrors();
+        $this->assertSame([$admin->email], Setelan::penerima());
+    }
+
+    public function test_tujuan_sftp_menyimpan_kunci_ssh_terenkripsi_dan_mengabari_admin(): void
+    {
+        if (trim((string) shell_exec('command -v ssh-keygen')) === '') {
+            $this->markTestSkipped('ssh-keygen tidak tersedia.');
+        }
+
+        Mail::fake();
+        $this->admin();
+
+        $this->post('/admin/backup/tujuan', ['jenis' => 'sftp', 'nama' => 'Server cadangan', 'aktif' => true, 'folder' => '/backup/eqohsee/',
+            'harian' => 14, 'mingguan' => 8, 'bulanan' => 12, 'host' => '203.0.113.10', 'port' => 22, 'user' => 'backup'])
+            ->assertSessionHasNoErrors();
+
+        $t = Tujuan::query()->where('jenis', 'sftp')->sole();
+        $this->assertSame('backup/eqohsee', $t->folder);
+        $this->assertStringContainsString('PRIVATE KEY', $t->kredensial['kunci_privat']);
+        $this->assertStringStartsWith('ssh-ed25519 ', $t->kredensial['kunci_publik']);
+        $this->assertStringNotContainsString('PRIVATE KEY', (string) $t->getRawOriginal('kredensial'), 'kunci privat harus terenkripsi');
+        $this->assertInstanceOf(\App\Support\Backup\Tujuan\Sftp::class, $t->penggerak());
+
+        $kunciLama = $t->kredensial['kunci_publik'];
+        $this->put("/admin/backup/tujuan/{$t->id}", ['nama' => 'Server cadangan', 'aktif' => true, 'folder' => 'backup/eqohsee',
+            'harian' => 14, 'mingguan' => 8, 'bulanan' => 12])->assertSessionHasNoErrors();
+        $this->assertSame($kunciLama, $t->fresh()->kredensial['kunci_publik'], 'ubah tanpa kunci_baru tidak mengganti kunci');
+
+        $this->put("/admin/backup/tujuan/{$t->id}", ['nama' => 'Server cadangan', 'aktif' => true, 'folder' => 'backup/eqohsee',
+            'harian' => 14, 'mingguan' => 8, 'bulanan' => 12, 'kunci_baru' => true])->assertSessionHasNoErrors();
+        $this->assertNotSame($kunciLama, $t->fresh()->kredensial['kunci_publik']);
+
+        $this->get('/admin/backup/pengaturan')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+            ->component('Admin/Backup/Pengaturan')
+            ->where('tujuan.1.sftp.host', '203.0.113.10')
+            ->missing('tujuan.1.sftp.kunci_privat')
+            ->has('rclone'));
     }
 
     public function test_menu_administrasi_memuat_backup_data(): void
