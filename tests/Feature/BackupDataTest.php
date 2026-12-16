@@ -47,7 +47,7 @@ class BackupDataTest extends TestCase
 
     private function admin(): User
     {
-        $u = User::factory()->create(['is_admin' => true]);
+        $u = User::factory()->superadmin()->create();
         $this->actingAs($u);
 
         return $u;
@@ -257,7 +257,7 @@ class BackupDataTest extends TestCase
         Mail::fake();
         $this->aturSandi();
         config(['backup.google.client_id' => 'id-uji', 'backup.google.client_secret' => 'rahasia-uji', 'mail.default' => 'smtp']);
-        User::factory()->create(['is_admin' => true, 'email' => 'admin@contoh.co.id']);
+        User::factory()->superadmin()->create(['email' => 'admin@contoh.co.id']);
         $t = Tujuan::create(['jenis' => 'gdrive', 'nama' => 'Google Drive', 'aktif' => true, 'status_koneksi' => 'ok',
             'kredensial' => ['refresh_token' => 'rt-dicabut', 'folder_id' => 'f']]);
 
@@ -274,6 +274,8 @@ class BackupDataTest extends TestCase
     {
         $admin = $this->admin();
         User::factory()->create(['is_admin' => false, 'email' => 'staf@contoh.id']);
+        // Keamanan Tahap 0: administrator biasa (bukan superadmin) tidak menerima.
+        User::factory()->create(['is_admin' => true, 'email' => 'admin.biasa@contoh.id']);
 
         // Daftar alamat bebas dari Update 73 tidak lagi dipakai.
         Pengaturan::simpan(['backup.penerima' => 'orang.luar@contoh.id']);

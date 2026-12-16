@@ -71,7 +71,12 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $data = $this->validated($request, null);
-        $data['password'] = $data['password'] ?: 'password';
+
+        /* Keamanan Tahap 0: sandi WAJIB diisi. Dulu sandi kosong diam-diam
+           menjadi 'password' — sandi pertama yang dicoba setiap penebak. */
+
+        // Hanya superadmin yang dapat membuat administrator.
+        $this->pastikanBolehUbahAdmin($data, null);
         $this->pastikanKuotaAuditi($data);
         $user = User::create($data);
         ActivityLog::write('Buat pengguna', $user->name.' ('.$user->email.')');
@@ -81,6 +86,8 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
+        $this->pastikanBolehSentuh($user);
+
         return $this->formulir($user);
     }
 
@@ -92,6 +99,7 @@ class UserController extends Controller
             'subjudul' => $u->exists ? $u->email : 'Buat akun baru beserta peran dan aksesnya',
 
             'tersimpan' => $u->exists,
+            'bolehAdmin' => (bool) auth()->user()?->isSuperadmin(),
 
             'awal' => [
                 'name'        => (string) ($u->name ?? ''),
@@ -217,8 +225,13 @@ class UserController extends Controller
 
     public function update(Request $request, User $user)
     {
+        $this->pastikanBolehSentuh($user);
+
         $data = $this->validated($request, $user->id);
         if (empty($data['password'])) unset($data['password']);
+
+        $this->pastikanBolehUbahAdmin($data, $user);
+        $this->pastikanAkarUtuh($user, $data);
 
         // Pengaman: admin terakhir tidak boleh menurunkan dirinya sendiri
         if ($user->id === auth()->id() && empty($data['is_admin']) && User::where('is_admin', true)->count() <= 1) {
@@ -235,6 +248,12 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
+        $this->pastikanBolehSentuh($user);
+
+        if (\App\Support\Superadmin::akarKah($user->email)) {
+            return back()->withErrors(['user' => 'Akun superadmin akar tidak dapat dihapus dari aplikasi.']);
+        }
+
         if ($user->id === auth()->id()) {
             return back()->withErrors(['user' => 'Tidak dapat menghapus akun yang sedang dipakai.']);
         }
@@ -248,12 +267,59 @@ class UserController extends Controller
         return back()->with('ok', 'Pengguna dihapus.');
     }
 
+    /* ───────────── Superadmin (keamanan Tahap 0) ─────────────
+       Administrator biasa tidak dapat menyentuh akun administrator
+       lain, dan tidak dapat mengangkat atau menurunkan administrator.
+       Dulu satu akun admin yang dicuri cukup untuk menanam admin baru. */
+
+    /** Akun administrator hanya boleh diubah atau dihapus superadmin. */
+    private function pastikanBolehSentuh(User $target): void
+    {
+        $saya = auth()->user();
+        if ($saya?->isSuperadmin()) return;
+
+        if ($target->is_admin || \App\Support\Superadmin::alamat($target->email)) {
+            abort(403, 'Hanya superadmin yang dapat mengubah akun administrator.');
+        }
+    }
+
+    /** Status administrator hanya boleh diubah superadmin. */
+    private function pastikanBolehUbahAdmin(array $data, ?User $lama): void
+    {
+        if (auth()->user()?->isSuperadmin()) return;
+
+        $sebelum = (bool) $lama?->is_admin;
+        $sesudah = array_key_exists('is_admin', $data) ? (bool) $data['is_admin'] : $sebelum;
+
+        if ($sesudah !== $sebelum) {
+            throw ValidationException::withMessages([
+                'is_admin' => 'Hanya superadmin yang dapat mengangkat atau menurunkan administrator.',
+            ]);
+        }
+    }
+
+    /** Akun superadmin akar tidak boleh diturunkan, dinonaktifkan, atau diganti surelnya. */
+    private function pastikanAkarUtuh(User $target, array $data): void
+    {
+        if (! \App\Support\Superadmin::akarKah($target->email)) return;
+
+        $turun   = array_key_exists('is_admin', $data) && ! $data['is_admin'];
+        $mati    = array_key_exists('active', $data) && ! $data['active'];
+        $pindah  = isset($data['email']) && mb_strtolower($data['email']) !== mb_strtolower($target->email);
+
+        if ($turun || $mati || $pindah) {
+            throw ValidationException::withMessages([
+                'is_admin' => 'Akun superadmin akar tidak dapat diturunkan, dinonaktifkan, atau diganti surelnya dari aplikasi.',
+            ]);
+        }
+    }
+
     private function validated(Request $request, ?int $id): array
     {
         return $request->validate([
             'name'        => ['required','string','max:150'],
             'email'       => ['required','email','max:150', Rule::unique('users')->ignore($id)],
-            'password'    => [$id ? 'nullable' : 'nullable', 'string','min:8'],
+            'password'    => [$id ? 'nullable' : 'required', 'string','min:8'],
             'is_admin'    => ['nullable','boolean'],
             'lms_role'    => ['nullable', Rule::in(['trainee','trainer','ktt'])],
             'audit_role'  => ['nullable', Rule::in([User::ROLE_AUDITOR, User::ROLE_AUDITI])],

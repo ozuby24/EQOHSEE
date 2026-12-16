@@ -52,6 +52,17 @@ class UserFactory extends Factory
         return $this->state(fn () => ['is_admin' => true, 'audit_role' => User::ROLE_AUDITOR]);
     }
 
+    /**
+     * Superadmin (keamanan Tahap 0): administrator yang alamatnya diangkat
+     * sebagai superadmin tambahan. Bukan alamat akar — uji tidak boleh
+     * bergantung pada alamat pribadi pemilik pemasangan.
+     */
+    public function superadmin(): static
+    {
+        return $this->state(fn () => ['is_admin' => true, 'audit_role' => User::ROLE_AUDITOR, 'active' => true])
+            ->afterCreating(fn (User $u) => \App\Support\Superadmin::tambah($u->email));
+    }
+
     /** Auditor SMKP: mengisi dan mengubah audit perusahaan dalam jangkauannya. */
     public function auditor(?int $companyId = null): static
     {

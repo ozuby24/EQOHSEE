@@ -91,6 +91,10 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('admin',   fn (User $u) => $u->isAdmin());
 
+        /* Superadmin (keamanan Tahap 0): satu tingkat di atas admin — lihat
+           App\Support\Superadmin. Mengangkat admin, Keamanan, Backup. */
+        Gate::define('superadmin', fn (User $u) => $u->isSuperadmin());
+
         /* Hak membership Cloud: @can('hak', 'audit.smkp') / Gate::allows('hak', 'ekspor.excel').
            Selalu boleh di mode dedicated — lihat App\Support\Anggota\Hak. */
         Gate::define('hak', fn (User $u, string $kunci) => \App\Support\Anggota\Hak::boleh($u, $kunci));

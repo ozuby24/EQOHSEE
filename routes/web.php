@@ -2937,10 +2937,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         /* Kendali keamanan. Terpisah dari Diagnosa: diagnosa menjawab
            "apakah pemasangannya benar", halaman ini menjawab "apa yang
            sedang terjadi padanya sekarang". */
-        Route::get('keamanan',              [KeamananController::class,'index'])->name('keamanan');
-        Route::delete('keamanan/sesi',      [KeamananController::class,'putusSesi'])->name('keamanan.sesi.putus');
-        Route::post('keamanan/sesi/bersih', [KeamananController::class,'bersihSesi'])->name('keamanan.sesi.bersih');
-        Route::post('keamanan/jejak/pangkas',[KeamananController::class,'pangkasJejak'])->name('keamanan.jejak.pangkas');
+        /* Keamanan Tahap 0: khusus SUPERADMIN, bukan admin mana pun —
+           halaman ini memutus sesi siapa saja dan memangkas jejak. */
+        Route::middleware('can:superadmin')->group(function () {
+            Route::get('keamanan',              [KeamananController::class,'index'])->name('keamanan');
+            Route::delete('keamanan/sesi',      [KeamananController::class,'putusSesi'])->name('keamanan.sesi.putus');
+            Route::post('keamanan/sesi/bersih', [KeamananController::class,'bersihSesi'])->name('keamanan.sesi.bersih');
+            Route::post('keamanan/jejak/pangkas',[KeamananController::class,'pangkasJejak'])->name('keamanan.jejak.pangkas');
+
+            /* Daftar superadmin: akar di kode, tambahan diangkat di sini. */
+            Route::get('superadmin',            [\App\Http\Controllers\Admin\SuperadminController::class,'index'])->name('superadmin');
+            Route::post('superadmin',           [\App\Http\Controllers\Admin\SuperadminController::class,'tambah'])->middleware('password.confirm')->name('superadmin.tambah');
+            Route::delete('superadmin',         [\App\Http\Controllers\Admin\SuperadminController::class,'cabut'])->name('superadmin.cabut');
+        });
 
         /* Penetapan pemilik bagi prosedur dan berita lama yang belum
            bertuan — akibat yang disengaja dari migrasi tanpa backfill. */
@@ -2951,7 +2960,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
            Drive menuntut sandi akun diketik ulang (password.confirm);
            perubahan pengaturan menuntut sandi akun di formulirnya.
            Restore sengaja TIDAK ada di sini: hanya artisan di server. */
-        Route::prefix('backup')->name('backup')->group(function () {
+        /* Keamanan Tahap 0: backup berisi SELURUH data — khusus superadmin. */
+        Route::prefix('backup')->name('backup')->middleware('can:superadmin')->group(function () {
             $B = \App\Http\Controllers\Admin\BackupController::class;
             Route::get('/',                         [$B, 'index']);
             Route::post('jalankan',                 [$B, 'jalankan'])->middleware('throttle:3,60')->name('.jalankan');
@@ -2974,7 +2984,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
        Di luar nama rute `admin.*` karena bukan halaman: yang satu
        mengalihkan ke Google, yang lain menerima kembaliannya. Gerbangnya
        tetap admin, dan menghubungkan menuntut sandi akun diketik ulang. */
-    Route::middleware('can:admin')->prefix('admin/backup/google')->name('backup.google.')->group(function () {
+    Route::middleware('can:superadmin')->prefix('admin/backup/google')->name('backup.google.')->group(function () {
         Route::get('hubungkan', [\App\Http\Controllers\Admin\BackupController::class, 'googleHubungkan'])
             ->middleware('password.confirm')->name('hubungkan');
         Route::get('kembali',   [\App\Http\Controllers\Admin\BackupController::class, 'googleKembali'])->name('kembali');
