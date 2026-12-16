@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Pengaturan Backup (Update 73): sandi arsip, jadwal, tujuan (lokal,
- * Google Drive, S3/R2), retensi, dan pemberitahuan. Setiap perubahan
+ * Pengaturan Backup (Update 73, diperluas Update 85): sandi arsip, jadwal,
+ * tujuan (lokal, Google Drive, S3/R2, server lain lewat SFTP), retensi, dan
+ * pemberitahuan yang hanya dikirim ke akun administrator. Setiap perubahan
  * menuntut sandi akun diketik ulang.
  */
 import { computed, ref, shallowRef, watch } from 'vue';
@@ -16,15 +17,17 @@ interface Tujuan {
   diuji: string | null; terakhir: string | null; jumlah: number; folder: string | null;
   retensi: { harian: number; mingguan: number; bulanan: number };
   s3: { endpoint?: string; bucket?: string; region?: string; path_style?: boolean } | null;
+  sftp: { host?: string; port?: number; user?: string; known_hosts?: string; kunci_publik?: string } | null;
 }
 interface Jadwal { id: number | null; nama: string; profil: string; ekspresi_cron: string; aktif: boolean; terakhir?: string | null; berikutnya?: string | null; hapus?: boolean }
 
 const props = propHalaman<{
-  setelan: { sandiAda: boolean; sertakanEnv: boolean; penerima: string; penerimaBawaan: string[]; ambangJam: number; heartbeat: string };
+  setelan: { sandiAda: boolean; sertakanEnv: boolean; penerimaBawaan: string[]; ambangJam: number; heartbeat: string };
   jadwal: Jadwal[];
   tujuan: Tujuan[];
   google: { siap: boolean; kembali: string };
   s3Paket: boolean;
+  rclone: boolean;
   mailer: boolean;
   zona: string;
 }>();
@@ -38,7 +41,6 @@ const umum = useForm({
   sandi_baru_confirmation: '',
   sudah_disimpan: false,
   sertakan_env: props.setelan.sertakanEnv,
-  penerima: props.setelan.penerima,
   ambang_jam: props.setelan.ambangJam,
   heartbeat: props.setelan.heartbeat,
 });
@@ -67,10 +69,10 @@ const contohCron = [
 
 /* ── tujuan ── */
 const formTujuan = shallowRef<Record<number, ReturnType<typeof buatForm>>>({});
-function buatForm(t: Tujuan | null) {
+function buatForm(t: Tujuan | null, jenisBaru: 's3' | 'sftp' = 's3') {
   return useForm({
-    jenis: t ? t.jenis : 's3',
-    nama: t?.nama ?? 'Cloudflare R2',
+    jenis: t ? t.jenis : jenisBaru,
+    nama: t?.nama ?? (jenisBaru === 'sftp' ? 'Server cadangan' : 'Cloudflare R2'),
     aktif: t?.aktif ?? true,
     folder: t?.folder ?? 'eqohsee-backup',
     harian: t?.retensi.harian ?? 14,
@@ -82,6 +84,11 @@ function buatForm(t: Tujuan | null) {
     key: '',
     secret: '',
     path_style: t?.s3?.path_style ?? true,
+    host: t?.sftp?.host ?? '',
+    port: t?.sftp?.port ?? 22,
+    user: t?.sftp?.user ?? '',
+    known_hosts: t?.sftp?.known_hosts ?? '',
+    kunci_baru: false,
   });
 }
 watch(() => props.tujuan, (daftar) => {
@@ -90,6 +97,7 @@ watch(() => props.tujuan, (daftar) => {
   formTujuan.value = baru;
 }, { immediate: true });
 const baruS3 = shallowRef<ReturnType<typeof buatForm> | null>(null);
+const baruSftp = shallowRef<ReturnType<typeof buatForm> | null>(null);
 const galatHalaman = computed(() => (usePage().props as any).errors?.tujuan as string | undefined);
 
 function simpanTujuan(t: Tujuan) {
@@ -97,6 +105,9 @@ function simpanTujuan(t: Tujuan) {
 }
 function simpanBaru() {
   baruS3.value?.post('/admin/backup/tujuan', { preserveScroll: true, onSuccess: () => { baruS3.value = null; router.reload(); } });
+}
+function simpanBaruSftp() {
+  baruSftp.value?.post('/admin/backup/tujuan', { preserveScroll: true, onSuccess: () => { baruSftp.value = null; router.reload(); } });
 }
 function uji(t: Tujuan) {
   router.post(`/admin/backup/tujuan/${t.id}/uji`, {}, { preserveScroll: true });
@@ -159,13 +170,12 @@ const adaDrive = props.tujuan.some((t) => t.jenis === 'gdrive');
             data terenkripsi (rahasia 2FA, token Google Drive) tidak terbaca setelah pemulihan ke server baru.</span>
         </label>
 
-        <label class="block sm:col-span-2">
-          <span class="block text-[12px] font-semibold text-cam-ink">Penerima pemberitahuan <span class="font-normal text-stone-400">(pisahkan koma; kosong = semua admin)</span></span>
-          <input v-model="umum.penerima" type="text" :class="kelas" placeholder="nama@perusahaan.co.id">
-          <span class="block text-[11px] text-stone-500 mt-1">Sekarang terkirim ke: {{ props.setelan.penerimaBawaan.join(', ') || 'belum ada alamat' }}.
+        <div class="block sm:col-span-2">
+          <span class="block text-[12px] font-semibold text-cam-ink">Penerima pemberitahuan</span>
+          <span class="block text-[11.5px] text-stone-600 mt-1">Hanya akun administrator: {{ props.setelan.penerimaBawaan.join(', ') || 'belum ada akun administrator dengan alamat surel' }}.
+            Daftar ini mengikuti akun administrator dan tidak bisa diarahkan ke alamat lain.
             <template v-if="!props.mailer"> Mailer masih "log", surel belum benar-benar terkirim.</template></span>
-          <span v-if="umum.errors.penerima" class="block text-[11px] text-red-600 mt-1">{{ umum.errors.penerima }}</span>
-        </label>
+        </div>
 
         <label class="block">
           <span class="block text-[12px] font-semibold text-cam-ink">Peringatan bila tidak ada backup penuh sukses selama (jam)</span>
@@ -256,6 +266,19 @@ const adaDrive = props.tujuan.some((t) => t.jenis === 'gdrive');
                 <InputSandi v-model="formTujuan[t.id].secret" :kelas="kelas" autocomplete="off" label="Secret S3" />
               </label>
             </template>
+            <template v-if="t.jenis === 'sftp'">
+              <label class="block sm:col-span-3"><span class="block text-[11.5px] font-semibold">Host</span><input v-model="formTujuan[t.id].host" type="text" :class="kelas"></label>
+              <label class="block"><span class="block text-[11.5px] font-semibold">Port</span><input v-model.number="formTujuan[t.id].port" type="number" min="1" :class="kelas"></label>
+              <label class="block sm:col-span-2"><span class="block text-[11.5px] font-semibold">Pengguna</span><input v-model="formTujuan[t.id].user" type="text" :class="kelas"></label>
+              <label class="block sm:col-span-2"><span class="block text-[11.5px] font-semibold">Folder</span><input v-model="formTujuan[t.id].folder" type="text" :class="kelas"></label>
+              <label class="block sm:col-span-4"><span class="block text-[11.5px] font-semibold">Sidik kunci host <span class="font-normal text-stone-400">(hasil ssh-keyscan, disarankan)</span></span>
+                <input v-model="formTujuan[t.id].known_hosts" type="text" class="font-mono" :class="kelas"></label>
+              <div v-if="t.sftp?.kunci_publik" class="sm:col-span-6">
+                <span class="block text-[11.5px] font-semibold">Kunci publik untuk <span class="font-mono">~/.ssh/authorized_keys</span> di server tujuan</span>
+                <textarea readonly rows="2" class="font-mono text-[11px]" :class="kelas" :value="t.sftp.kunci_publik"></textarea>
+              </div>
+              <label class="sm:col-span-6 flex items-center gap-1.5 text-[12px]"><input v-model="formTujuan[t.id].kunci_baru" type="checkbox" class="rounded border-stone-300"> Buat ulang kunci SSH (kunci lama tidak berlaku lagi)</label>
+            </template>
             <div class="sm:col-span-6 flex items-center gap-3">
               <button type="submit" class="eq-btn-utama text-[12px]" :disabled="formTujuan[t.id].processing">Simpan</button>
               <span v-for="(e, k) in formTujuan[t.id].errors" :key="k" class="text-[11px] text-red-600">{{ e }}</span>
@@ -295,7 +318,7 @@ const adaDrive = props.tujuan.some((t) => t.jenis === 'gdrive');
           <p class="text-[11.5px] text-stone-500 mt-1 leading-relaxed">Salinan kedua di luar VPS untuk data besar. R2 gratis 10 GB per bulan dan unduhnya gratis.
             Buat kunci API khusus untuk satu bucket.</p>
           <p v-if="!props.s3Paket" class="mt-2 text-[11.5px] text-amber-800">Paket <span class="font-mono">league/flysystem-aws-s3-v3</span> belum terpasang di server. Tujuan bisa diisi sekarang, tetapi pengiriman menunggu paket itu dipasang.</p>
-          <button v-if="!baruS3" type="button" class="eq-btn-lain text-[12px] mt-3" @click="baruS3 = buatForm(null)">Tambah tujuan S3/R2</button>
+          <button v-if="!baruS3" type="button" class="eq-btn-lain text-[12px] mt-3" @click="baruS3 = buatForm(null, 's3')">Tambah tujuan S3/R2</button>
           <form v-else class="mt-3 grid gap-2 sm:grid-cols-2" @submit.prevent="simpanBaru">
             <label class="block sm:col-span-2"><span class="block text-[11.5px] font-semibold">Nama</span><input v-model="baruS3.nama" type="text" :class="kelas"></label>
             <label class="block sm:col-span-2"><span class="block text-[11.5px] font-semibold">Endpoint</span><input v-model="baruS3.endpoint" type="url" :class="kelas" placeholder="https://<akun>.r2.cloudflarestorage.com"></label>
@@ -307,6 +330,28 @@ const adaDrive = props.tujuan.some((t) => t.jenis === 'gdrive');
               <button type="submit" class="eq-btn-utama text-[12px]" :disabled="baruS3.processing">Simpan tujuan</button>
               <button type="button" class="eq-btn-lain text-[12px]" @click="baruS3 = null">Batal</button>
               <span v-for="(e, k) in baruS3.errors" :key="k" class="text-[11px] text-red-600">{{ e }}</span>
+            </div>
+          </form>
+        </div>
+
+        <div class="rounded-xl border border-dashed border-stone-300 p-4 md:col-span-2">
+          <b class="text-[13px] text-cam-ink">Server lain (SFTP)</b>
+          <p class="text-[11.5px] text-stone-500 mt-1 leading-relaxed">Salinan ke VPS lain milik sendiri, dikirim dengan rclone. EQOHSEE membuat kunci SSH saat tujuan disimpan;
+            tempel kunci publiknya ke <span class="font-mono">~/.ssh/authorized_keys</span> pengguna khusus backup di server tujuan (bukan root), lalu tekan Uji koneksi.</p>
+          <p v-if="!props.rclone" class="mt-2 text-[11.5px] text-amber-800">rclone belum terpasang di server. Pasang dulu: <span class="font-mono">apt install rclone</span>.</p>
+          <button v-if="!baruSftp" type="button" class="eq-btn-lain text-[12px] mt-3" @click="baruSftp = buatForm(null, 'sftp')">Tambah tujuan SFTP</button>
+          <form v-else class="mt-3 grid gap-2 sm:grid-cols-4" @submit.prevent="simpanBaruSftp">
+            <label class="block sm:col-span-2"><span class="block text-[11.5px] font-semibold">Nama</span><input v-model="baruSftp.nama" type="text" :class="kelas"></label>
+            <label class="block sm:col-span-2"><span class="block text-[11.5px] font-semibold">Folder</span><input v-model="baruSftp.folder" type="text" :class="kelas" placeholder="backup/eqohsee"></label>
+            <label class="block sm:col-span-2"><span class="block text-[11.5px] font-semibold">Host</span><input v-model="baruSftp.host" type="text" :class="kelas" placeholder="203.0.113.10"></label>
+            <label class="block"><span class="block text-[11.5px] font-semibold">Port</span><input v-model.number="baruSftp.port" type="number" min="1" :class="kelas"></label>
+            <label class="block"><span class="block text-[11.5px] font-semibold">Pengguna</span><input v-model="baruSftp.user" type="text" :class="kelas" placeholder="backup"></label>
+            <label class="block sm:col-span-4"><span class="block text-[11.5px] font-semibold">Sidik kunci host <span class="font-normal text-stone-400">(opsional: ssh-keyscan -t ed25519 HOST)</span></span>
+              <input v-model="baruSftp.known_hosts" type="text" class="font-mono" :class="kelas"></label>
+            <div class="sm:col-span-4 flex flex-wrap items-center gap-2">
+              <button type="submit" class="eq-btn-utama text-[12px]" :disabled="baruSftp.processing">Simpan tujuan</button>
+              <button type="button" class="eq-btn-lain text-[12px]" @click="baruSftp = null">Batal</button>
+              <span v-for="(e, k) in baruSftp.errors" :key="k" class="text-[11px] text-red-600">{{ e }}</span>
             </div>
           </form>
         </div>

@@ -31,6 +31,9 @@ return [
     // Ukuran potongan unggah bertahap (Google Drive mensyaratkan kelipatan 256 KiB).
     'potongan_byte' => 8 * 1024 * 1024,
 
+    // rclone, pengirim ke tujuan Server lain (SFTP). Kosongkan untuk mencarinya di PATH.
+    'rclone' => env('BACKUP_RCLONE', 'rclone'),
+
     // Program dump basis data. Kosongkan untuk mencarinya di PATH.
     'mysqldump' => env('BACKUP_MYSQLDUMP', 'mysqldump'),
     'mysql'     => env('BACKUP_MYSQL', 'mysql'),

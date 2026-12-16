@@ -33,20 +33,21 @@ final class Setelan
         return Pengaturan::ambil('backup.sertakan_env', '1') === '1';
     }
 
-    /** @return list<string> alamat surel penerima pemberitahuan */
+    /**
+     * Penerima pemberitahuan: HANYA superadmin (administrator yang
+     * alamatnya ada di daftar superadmin). Daftar alamat bebas `backup.penerima` dari Update 73 tidak
+     * dipakai lagi, supaya kabar backup (lokasi, ukuran, galat server) tidak
+     * bisa diarahkan ke orang di luar akun administrator.
+     *
+     * @return list<string>
+     */
     public static function penerima(): array
     {
-        $isi = (string) Pengaturan::ambil('backup.penerima', '');
-        $daftar = array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', $isi) ?: []),
-            fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL)));
-
-        if ($daftar !== []) return $daftar;
-
-        /* Keamanan Tahap 0: pemberitahuan backup hanya ke SUPERADMIN,
-           bukan ke setiap administrator. */
+        /* Keamanan Tahap 0: dari para administrator itu, hanya yang
+           SUPERADMIN (lihat App\Support\Superadmin). */
         return User::query()->where('is_admin', true)->whereNotNull('email')->get()
             ->filter(fn (User $u) => $u->isSuperadmin() && filter_var($u->email, FILTER_VALIDATE_EMAIL))
-            ->pluck('email')->values()->all();
+            ->pluck('email')->unique()->values()->all();
     }
 
     /** Jam tanpa backup penuh yang sukses sebelum peringatan dikirim. */

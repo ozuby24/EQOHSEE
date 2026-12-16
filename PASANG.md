@@ -1,10 +1,10 @@
-# Update 85: Keamanan Tahap 0 — superadmin, sandi wajib, dua faktor superadmin, Keamanan dan Backup khusus superadmin
+# Update 86: Keamanan Tahap 0 — superadmin, sandi wajib, dua faktor superadmin, Keamanan dan Backup khusus superadmin
 
 ```bash
 # Di VPS, dari /var/www/EQOHSEE
 bash deploy/deploy.sh          # tanpa migrasi; build ulang aset
 ```
-Tanpa migrasi. Setelan `.env` baru yang opsional: `KEAMANAN_WAJIB_DUA_FAKTOR` (`superadmin` bawaan, `admin`, atau `mati`). Pasang sesudah Update 84.
+Tanpa migrasi. Setelan `.env` baru yang opsional: `KEAMANAN_WAJIB_DUA_FAKTOR` (`superadmin` bawaan, `admin`, atau `mati`). Pasang sesudah Update 85.
 
 - **Superadmin**, satu tingkat di atas administrator. Akarnya ditulis di kode (`App\Support\Superadmin::AKAR`): `febrian@eqohsee.id` dan `febrian24z@gmail.com`. Superadmin lain diangkat dan dicabut di **Administrasi → Pengguna & Akses → Superadmin** (khusus superadmin, mengangkat meminta sandi diketik ulang), dan hanya dari akun aktif bersurel terverifikasi. Alamat di daftar saja tidak cukup: akunnya juga harus administrator, aktif, dan surelnya terverifikasi. Akar tidak dapat dicabut, diturunkan, dinonaktifkan, dihapus, atau diganti surelnya dari aplikasi.
 - **Hanya superadmin** yang dapat mengangkat atau menurunkan administrator, dan membuka, mengubah, atau menghapus akun administrator lain. Administrator biasa tetap mengelola pengguna non-admin. Kotak "Administrator" di formulir pengguna terkunci bagi yang bukan superadmin.
@@ -12,6 +12,21 @@ Tanpa migrasi. Setelan `.env` baru yang opsional: `KEAMANAN_WAJIB_DUA_FAKTOR` (`
 - **Sandi wajib** saat membuat pengguna. Dulu sandi kosong diam-diam menjadi `password`.
 - **Dua faktor wajib bagi superadmin** (bawaan): superadmin yang belum menyalakannya diantar ke Akun → Dua faktor sampai selesai. Setel `KEAMANAN_WAJIB_DUA_FAKTOR=admin` untuk mewajibkan seluruh administrator.
 - **Sesudah deploy**: masuk dengan salah satu akun akar dan nyalakan dua faktor. Bila `febrian24z@gmail.com` belum punya akun, buat dulu (lalu verifikasi surelnya) sebelum memakainya sebagai superadmin. Tinjau daftar administrator di Kelola Pengguna dan turunkan yang tidak dikenal.
+- **Pemberitahuan backup** (Update 85 mengirimnya ke semua administrator) kini hanya ke administrator yang juga superadmin.
+
+# Update 85: Backup Data, tujuan Server lain (SFTP) dan pemberitahuan hanya ke administrator
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+apt install -y rclone openssh-client   # pengirim ke tujuan SFTP dan pembuat kunci SSH
+bash deploy/deploy.sh
+```
+Tanpa migrasi. Setelan `.env` opsional: `BACKUP_RCLONE` bila rclone tidak ada di PATH. Pasang sesudah Update 84.
+
+- **Tujuan baru Server lain (SFTP)** di Administrasi > Sistem & Keamanan > Backup Data > Pengaturan. Isi host, port, pengguna, dan folder; EQOHSEE membuat kunci SSH ed25519 saat tujuan disimpan dan menampilkan kunci publiknya. Tempel kunci itu ke `~/.ssh/authorized_keys` pengguna khusus backup di server tujuan (bukan root), lalu tekan Uji koneksi. Sidik kunci host (hasil `ssh-keyscan -t ed25519 HOST`) disarankan diisi supaya pengiriman menolak server tiruan. Kunci privat tersimpan terenkripsi APP_KEY bersama kredensial tujuan lain dan tidak pernah dikirim ke peramban. Kunci bisa dibuat ulang dari formulir ubah tujuan.
+- Pengiriman memakai rclone (keputusan K1 PRD Backup Otomatis 16 Desember 2026). Kredensial tidak ditulis ke `rclone.conf`: rclone menerima setelan lewat variabel lingkungan yang hanya hidup selama prosesnya, dan kunci privat ditulis ke berkas sementara ber-izin 600 yang langsung dihapus. Ukuran berkas di server tujuan dicocokkan dengan arsip sesudah dikirim. Retensi bawaan 14 harian, 8 mingguan, 12 bulanan.
+- **Pemberitahuan hanya ke akun administrator.** Isian daftar alamat bebas dihapus dari layar dan nilai lama `backup.penerima` tidak dipakai lagi, supaya kabar backup tidak bisa diarahkan ke orang di luar akun administrator.
+- Setiap tujuan yang ditambah atau diubah, dan setiap arsip yang diunduh, dikabarkan ke semua administrator lewat surel (unduhan paling sering sekali per jam per arsip per akun).
 
 # Update 84: Penaatan air limbah, persetujuan teknis dan SLO, pH dan debit harian, uji bulanan, pelampauan, laporan triwulan, dan papan penirisan
 
