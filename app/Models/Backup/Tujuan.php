@@ -2,7 +2,7 @@
 
 namespace App\Models\Backup;
 
-use App\Support\Backup\Tujuan\{GoogleDrive, Kontrak, Lokal, S3, Sftp};
+use App\Support\Backup\Tujuan\{AppsScript, GoogleDrive, Kontrak, Lokal, S3, Sftp};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -26,12 +26,13 @@ class Tujuan extends Model
         'diuji_pada' => 'datetime',
     ];
 
-    public const JENIS = ['lokal' => 'Lokal VPS', 'gdrive' => 'Google Drive', 's3' => 'S3 / Cloudflare R2', 'sftp' => 'Server lain (SFTP)'];
+    public const JENIS = ['lokal' => 'Lokal VPS', 'gdrive' => 'Google Drive', 'gas' => 'Google Drive (Apps Script)', 's3' => 'S3 / Cloudflare R2', 'sftp' => 'Server lain (SFTP)'];
 
     /** Retensi bawaan per jenis (FSD: harian / mingguan / bulanan). */
     public const RETENSI_BAWAAN = [
         'lokal'  => ['harian' => 3,  'mingguan' => 0, 'bulanan' => 0],
         'gdrive' => ['harian' => 7,  'mingguan' => 4, 'bulanan' => 6],
+        'gas'    => ['harian' => 7,  'mingguan' => 4, 'bulanan' => 6],
         's3'     => ['harian' => 14, 'mingguan' => 8, 'bulanan' => 12],
         'sftp'   => ['harian' => 14, 'mingguan' => 8, 'bulanan' => 12],
     ];
@@ -47,6 +48,7 @@ class Tujuan extends Model
             'gdrive' => new GoogleDrive($this),
             's3'     => new S3($this),
             'sftp'   => new Sftp($this),
+            'gas'    => new AppsScript($this),
             default  => new Lokal($this),
         };
     }

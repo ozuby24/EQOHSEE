@@ -7,7 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Backup\{Jadwal, Jalan, Salinan, Tujuan};
 use App\Models\Pengaturan;
 use App\Support\Backup\{Format, Pemantau, Pemberitahu, Penyusun, Setelan};
-use App\Support\Backup\Tujuan\{GoogleDrive, S3, Sftp};
+use App\Support\Backup\Tujuan\{AppsScript, GoogleDrive, S3, Sftp};
 use App\Support\Waktu;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -189,7 +189,10 @@ class BackupController extends Controller
                 'folder'  => $t->folder,
                 's3'      => $t->jenis === 's3' ? array_intersect_key($t->kredensial ?? [], array_flip(['endpoint', 'bucket', 'region', 'path_style'])) : null,
                 'sftp'    => $t->jenis === 'sftp' ? array_intersect_key($t->kredensial ?? [], array_flip(['host', 'port', 'user', 'known_hosts', 'kunci_publik'])) : null,
+                'gas'     => $t->jenis === 'gas' ? ['url' => $t->kredensial['url'] ?? null] : null,
             ])->values(),
+            'skripDrive'  => is_file(base_path('deploy/backup-drive-apps-script.gs')) ? (string) file_get_contents(base_path('deploy/backup-drive-apps-script.gs')) : '',
+            'rahasiaBaru' => \Illuminate\Support\Str::random(40),
             'google' => [
                 'siap'     => GoogleDrive::siapDikonfigurasi(),
                 'kembali'  => route('backup.google.kembali'),
@@ -270,7 +273,7 @@ class BackupController extends Controller
     public function simpanTujuan(Request $request, ?Tujuan $tujuan = null)
     {
         $data = $request->validate([
-            'jenis'      => [$tujuan ? 'nullable' : 'required', 'in:s3,sftp'],
+            'jenis'      => [$tujuan ? 'nullable' : 'required', 'in:s3,sftp,gas'],
             'nama'       => ['required', 'string', 'max:100'],
             'aktif'      => ['required', 'boolean'],
             'folder'     => ['nullable', 'string', 'max:200'],
@@ -288,6 +291,12 @@ class BackupController extends Controller
             'user'       => ['nullable', 'string', 'max:80', 'regex:/^[A-Za-z0-9._\-]+$/'],
             'known_hosts'=> ['nullable', 'string', 'max:4000'],
             'kunci_baru' => ['nullable', 'boolean'],
+            'url'        => ['nullable', 'string', 'max:255', 'regex:'.AppsScript::POLA_URL],
+            'rahasia'    => ['nullable', 'string', 'min:24', 'max:200', 'regex:/^[A-Za-z0-9_-]+$/'],
+        ], [
+            'url.regex'     => 'URL harus alamat aplikasi web Apps Script yang berakhir /exec, misalnya https://script.google.com/macros/s/.../exec.',
+            'rahasia.min'   => 'Kata rahasia minimal 24 karakter.',
+            'rahasia.regex' => 'Kata rahasia hanya boleh huruf, angka, garis bawah, dan tanda hubung.',
         ]);
 
         $jenis = $tujuan?->jenis ?? $data['jenis'];
@@ -341,6 +350,17 @@ class BackupController extends Controller
                     return back()->withErrors(['host' => $e->getMessage()]);
                 }
             }
+        }
+
+        if ($jenis === 'gas') {
+            $lama = $tujuan?->kredensial ?? [];
+            $url = filled($data['url'] ?? null) ? $data['url'] : ($lama['url'] ?? null);
+            $rahasia = filled($data['rahasia'] ?? null) ? $data['rahasia'] : ($lama['rahasia'] ?? null);
+            if (! $url || ! $rahasia) {
+                return back()->withErrors(['url' => 'URL aplikasi web dan kata rahasia wajib diisi.']);
+            }
+            $isi['folder'] = null;
+            $isi['kredensial'] = ['url' => $url, 'rahasia' => $rahasia];
         }
 
         $baru = ! $tujuan;
