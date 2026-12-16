@@ -61,7 +61,7 @@ function keterangan(b: Baris): string {
     <!-- Judul dan subjudul sudah dicetak kop kerangka; di sini cukup tautannya. -->
     <div class="flex justify-end">
       <Link :href="tautan.users"
-            class="rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-[11.5px] font-bold text-gray-700 hover:bg-gray-50 transition">
+            class="btn-garis">
         Kelola Pengguna
       </Link>
     </div>
