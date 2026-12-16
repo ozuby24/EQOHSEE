@@ -34,8 +34,8 @@ final class Setelan
     }
 
     /**
-     * Penerima pemberitahuan: HANYA akun administrator (peran tertinggi
-     * EQOHSEE). Daftar alamat bebas `backup.penerima` dari Update 73 tidak
+     * Penerima pemberitahuan: HANYA superadmin (administrator yang
+     * alamatnya ada di daftar superadmin). Daftar alamat bebas `backup.penerima` dari Update 73 tidak
      * dipakai lagi, supaya kabar backup (lokasi, ukuran, galat server) tidak
      * bisa diarahkan ke orang di luar akun administrator.
      *
@@ -43,8 +43,11 @@ final class Setelan
      */
     public static function penerima(): array
     {
-        return User::query()->where('is_admin', true)->whereNotNull('email')
-            ->pluck('email')->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL))->unique()->values()->all();
+        /* Keamanan Tahap 0: dari para administrator itu, hanya yang
+           SUPERADMIN (lihat App\Support\Superadmin). */
+        return User::query()->where('is_admin', true)->whereNotNull('email')->get()
+            ->filter(fn (User $u) => $u->isSuperadmin() && filter_var($u->email, FILTER_VALIDATE_EMAIL))
+            ->pluck('email')->unique()->values()->all();
     }
 
     /** Jam tanpa backup penuh yang sukses sebelum peringatan dikirim. */

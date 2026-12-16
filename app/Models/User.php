@@ -84,6 +84,9 @@ class User extends Authenticatable implements MustVerifyEmail
 
     // Helper peran
     public function isAdmin(): bool   { return (bool) $this->is_admin; }
+
+    /** Superadmin: admin yang alamatnya ada di App\Support\Superadmin. */
+    public function isSuperadmin(): bool { return \App\Support\Superadmin::adalah($this); }
     public function isTrainer(): bool { return $this->lms_role === 'trainer'; }
     public function isKtt(): bool     { return $this->lms_role === 'ktt'; }
 

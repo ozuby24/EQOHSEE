@@ -50,6 +50,10 @@ return Application::configure(basePath: dirname(__DIR__))
                termasuk sesi terbuka dan cookie "Ingat saya" (Aurorasys). */
             \App\Http\Middleware\PastikanAktif::class,
 
+            /* Keamanan Tahap 0: superadmin (dan admin, bila disetel)
+               wajib dua faktor sebelum membuka halaman lain. */
+            \App\Http\Middleware\WajibDuaFaktor::class,
+
             /* Sebelum pengendali berjalan: pesan validasi halaman tamu
                ikut bahasa yang dipilih di pil bahasa. */
             \App\Http\Middleware\BahasaTamu::class,

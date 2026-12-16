@@ -103,7 +103,8 @@ class MenuRapiTest extends TestCase
 
     public function test_administrasi_memuat_seluruh_halaman_admin(): void
     {
-        $admin = $this->admin();
+        // Superadmin melihat seluruh butir, termasuk Keamanan, Backup, Superadmin.
+        $admin = $this->superadmin();
         $menu = $this->butir($admin, '/admin/system');
 
         foreach (['Pusat Kendali', 'Kelola Pengguna', 'Kelola Perusahaan', 'Aturan Akses Audit',
@@ -134,7 +135,7 @@ class MenuRapiTest extends TestCase
 
     public function test_halaman_admin_berbilah_administrasi(): void
     {
-        $admin = $this->admin();
+        $admin = $this->superadmin();
 
         foreach (['/admin/system', '/admin/system/diagnosa', '/admin/ai', '/admin/keamanan',
                   '/admin/pemilik', '/admin/pengingat', '/admin/kupon', '/admin/monetisasi',

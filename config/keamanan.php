@@ -59,4 +59,21 @@ return [
     'ambang_gagal_perhatian' => (int) env('KEAMANAN_AMBANG_PERHATIAN', 8),
     'ambang_gagal_gawat'     => (int) env('KEAMANAN_AMBANG_GAWAT', 20),
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | Dua faktor wajib (keamanan Tahap 0)
+    |--------------------------------------------------------------------------
+    |
+    | 'superadmin' (bawaan) — superadmin wajib menyalakan dua faktor sebelum
+    |                          membuka halaman lain.
+    | 'admin'                — seluruh administrator, termasuk superadmin.
+    | 'mati'                 — tidak diwajibkan.
+    |
+    | Yang belum menyalakannya diantar ke Akun → Dua faktor dan hanya dapat
+    | membuka halaman itu (dan keluar) sampai selesai.
+    |
+    */
+    'wajib_dua_faktor' => env('KEAMANAN_WAJIB_DUA_FAKTOR', 'superadmin'),
+
 ];

@@ -109,6 +109,7 @@ final class RuteInertia
         'admin.system',
         'admin.system.diagnosa',
         'admin.keamanan',
+        'admin.superadmin',
         'admin.pemilik',
         'admin.ai',
         'admin.pengingat',

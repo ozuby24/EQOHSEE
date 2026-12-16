@@ -11,8 +11,9 @@ use App\Models\{Company, User};
  * Penyesuaian EQOHSEE: peran auditor/auditi ada di kolom `audit_role`
  * ('auditor' / 'company'), akun dari factory sudah terverifikasi, dan
  * nomor kop dokumen disusun dari `doc_no_prefix` (Support\Nomor) — di sini
- * disamakan dengan kode perusahaan. EQOHSEE tidak mengenal super
- * administrator terpisah; superadmin() memulangkan administrator biasa.
+ * disamakan dengan kode perusahaan. Sejak keamanan Tahap 0 EQOHSEE punya
+ * superadmin (App\Support\Superadmin); superadmin() membuat administrator
+ * yang diangkat sebagai superadmin tambahan.
  */
 trait DataGrup
 {
@@ -29,7 +30,7 @@ trait DataGrup
 
     protected function superadmin(): User
     {
-        return $this->admin();
+        return User::factory()->superadmin()->create();
     }
 
     protected function admin(): User
