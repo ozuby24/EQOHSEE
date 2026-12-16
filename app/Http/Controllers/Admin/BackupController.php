@@ -7,7 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Backup\{Jadwal, Jalan, Salinan, Tujuan};
 use App\Models\Pengaturan;
 use App\Support\Backup\{Format, Pemantau, Pemberitahu, Penyusun, Setelan};
-use App\Support\Backup\Tujuan\{GoogleDrive, S3};
+use App\Support\Backup\Tujuan\{GoogleDrive, S3, Sftp};
 use App\Support\Waktu;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -127,6 +127,10 @@ class BackupController extends Controller
         abort_unless($jalan->adaLokal(), 404, 'Arsip lokal sudah tidak ada (terhapus retensi).');
 
         ActivityLog::write('backup.unduh', $jalan->kode.' · '.Format::ukuran($jalan->ukuran_byte), 'backup');
+        Pemberitahu::sekaliPer('unduh:'.$jalan->id.':'.$request->user()?->id, 1, '[EQOHSEE] Backup diunduh: '.$jalan->kode,
+            'Arsip '.$jalan->kode.' ('.Format::ukuran($jalan->ukuran_byte).') diunduh dari layar Backup Data.'
+            ."\nOleh: ".($request->user()?->name ?? '-').' ('.($request->user()?->email ?? '-').')'
+            ."\nIP: ".$request->ip());
 
         return response()->download($jalan->jalur_lokal, $jalan->nama_arsip ?? basename($jalan->jalur_lokal), [
             'Content-Type'  => 'application/zip',
@@ -175,7 +179,6 @@ class BackupController extends Controller
             'setelan'  => [
                 'sandiAda'          => Setelan::siap(),
                 'sertakanEnv'       => Setelan::sertakanEnv(),
-                'penerima'          => (string) Pengaturan::ambil('backup.penerima', ''),
                 'penerimaBawaan'    => Setelan::penerima(),
                 'ambangJam'         => Setelan::ambangJam(),
                 'heartbeat'         => (string) Pengaturan::ambil('backup.heartbeat', ''),
@@ -185,12 +188,14 @@ class BackupController extends Controller
                 'retensi' => $t->aturanRetensi(),
                 'folder'  => $t->folder,
                 's3'      => $t->jenis === 's3' ? array_intersect_key($t->kredensial ?? [], array_flip(['endpoint', 'bucket', 'region', 'path_style'])) : null,
+                'sftp'    => $t->jenis === 'sftp' ? array_intersect_key($t->kredensial ?? [], array_flip(['host', 'port', 'user', 'known_hosts', 'kunci_publik'])) : null,
             ])->values(),
             'google' => [
                 'siap'     => GoogleDrive::siapDikonfigurasi(),
                 'kembali'  => route('backup.google.kembali'),
             ],
             's3Paket' => S3::paketTersedia(),
+            'rclone'  => Sftp::rcloneTersedia(),
             'mailer'  => Pemberitahu::mailerAktif(),
             'zona'    => Waktu::zona(),
         ]);
@@ -203,7 +208,6 @@ class BackupController extends Controller
             'sandi_baru'       => ['nullable', 'string', 'min:12', 'max:200', 'confirmed'],
             'sudah_disimpan'   => ['nullable', 'boolean'],
             'sertakan_env'     => ['required', 'boolean'],
-            'penerima'         => ['nullable', 'string', 'max:1000'],
             'ambang_jam'       => ['required', 'integer', 'min:2', 'max:720'],
             'heartbeat'        => ['nullable', 'url:https', 'max:500'],
         ], [
@@ -219,15 +223,8 @@ class BackupController extends Controller
             Pengaturan::simpanRahasia(Setelan::SANDI, $data['sandi_baru']);
         }
 
-        foreach (preg_split('/[\s,;]+/', (string) ($data['penerima'] ?? '')) ?: [] as $e) {
-            if ($e !== '' && ! filter_var($e, FILTER_VALIDATE_EMAIL)) {
-                return back()->withErrors(['penerima' => "Alamat surel tidak sah: {$e}"]);
-            }
-        }
-
         Pengaturan::simpan([
             'backup.sertakan_env' => $request->boolean('sertakan_env') ? '1' : '0',
-            'backup.penerima'     => trim((string) ($data['penerima'] ?? '')),
             'backup.ambang_jam'   => (string) $data['ambang_jam'],
             'backup.heartbeat'    => trim((string) ($data['heartbeat'] ?? '')),
         ]);
@@ -273,7 +270,7 @@ class BackupController extends Controller
     public function simpanTujuan(Request $request, ?Tujuan $tujuan = null)
     {
         $data = $request->validate([
-            'jenis'      => [$tujuan ? 'nullable' : 'required', 'in:s3'],
+            'jenis'      => [$tujuan ? 'nullable' : 'required', 'in:s3,sftp'],
             'nama'       => ['required', 'string', 'max:100'],
             'aktif'      => ['required', 'boolean'],
             'folder'     => ['nullable', 'string', 'max:200'],
@@ -286,6 +283,11 @@ class BackupController extends Controller
             'key'        => ['nullable', 'string', 'max:200'],
             'secret'     => ['nullable', 'string', 'max:300'],
             'path_style' => ['nullable', 'boolean'],
+            'host'       => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9.\-:\[\]]+$/'],
+            'port'       => ['nullable', 'integer', 'min:1', 'max:65535'],
+            'user'       => ['nullable', 'string', 'max:80', 'regex:/^[A-Za-z0-9._\-]+$/'],
+            'known_hosts'=> ['nullable', 'string', 'max:4000'],
+            'kunci_baru' => ['nullable', 'boolean'],
         ]);
 
         $jenis = $tujuan?->jenis ?? $data['jenis'];
@@ -314,8 +316,43 @@ class BackupController extends Controller
             ];
         }
 
+        if ($jenis === 'sftp') {
+            $lama = $tujuan?->kredensial ?? [];
+            $host = filled($data['host'] ?? null) ? $data['host'] : ($lama['host'] ?? null);
+            $user = filled($data['user'] ?? null) ? $data['user'] : ($lama['user'] ?? null);
+            if (! $host || ! $user) {
+                return back()->withErrors(['host' => 'Host dan pengguna server tujuan wajib diisi.']);
+            }
+
+            $isi['folder'] = trim((string) ($data['folder'] ?? ''), '/') ?: 'eqohsee-backup';
+            $isi['kredensial'] = [
+                'host'         => $host,
+                'port'         => (int) ($data['port'] ?? ($lama['port'] ?? 22)),
+                'user'         => $user,
+                'known_hosts'  => array_key_exists('known_hosts', $data) ? trim((string) $data['known_hosts']) : ($lama['known_hosts'] ?? ''),
+                'kunci_privat' => $lama['kunci_privat'] ?? null,
+                'kunci_publik' => $lama['kunci_publik'] ?? null,
+            ];
+
+            if (empty($isi['kredensial']['kunci_privat']) || $request->boolean('kunci_baru')) {
+                try {
+                    [$isi['kredensial']['kunci_privat'], $isi['kredensial']['kunci_publik']] = Sftp::buatKunci();
+                } catch (Throwable $e) {
+                    return back()->withErrors(['host' => $e->getMessage()]);
+                }
+            }
+        }
+
+        $baru = ! $tujuan;
         $tujuan ? $tujuan->update($isi) : ($tujuan = Tujuan::create($isi + ['jenis' => $jenis, 'status_koneksi' => 'belum']));
         Cache::forget('backup:kuota:'.$tujuan->id);
+
+        // Tujuan menentukan ke mana data perusahaan dikirim: setiap perubahan
+        // dikabarkan ke semua administrator.
+        Pemberitahu::kirim('[EQOHSEE] Tujuan backup '.($baru ? 'ditambah' : 'diubah').': '.$tujuan->nama,
+            'Jenis: '.(Tujuan::JENIS[$tujuan->jenis] ?? $tujuan->jenis)."\nFolder: ".($tujuan->folder ?: '-')
+            ."\nOleh: ".($request->user()?->name ?? '-').' ('.($request->user()?->email ?? '-').')'
+            ."\nIP: ".$request->ip());
         ActivityLog::write('backup.pengaturan', "Tujuan {$tujuan->nama} disimpan", 'backup');
 
         return back()->with('ok', "Tujuan {$tujuan->nama} disimpan.");

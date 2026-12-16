@@ -2,13 +2,13 @@
 
 namespace App\Models\Backup;
 
-use App\Support\Backup\Tujuan\{GoogleDrive, Kontrak, Lokal, S3};
+use App\Support\Backup\Tujuan\{GoogleDrive, Kontrak, Lokal, S3, Sftp};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Tempat salinan arsip dikirim. Kredensial (refresh token Drive, kunci
- * S3) disimpan dengan cast `encrypted:array` dan tidak pernah dikirim ke
+ * S3, kunci SSH tujuan SFTP) disimpan dengan cast `encrypted:array` dan tidak pernah dikirim ke
  * peramban.
  */
 class Tujuan extends Model
@@ -26,13 +26,14 @@ class Tujuan extends Model
         'diuji_pada' => 'datetime',
     ];
 
-    public const JENIS = ['lokal' => 'Lokal VPS', 'gdrive' => 'Google Drive', 's3' => 'S3 / Cloudflare R2'];
+    public const JENIS = ['lokal' => 'Lokal VPS', 'gdrive' => 'Google Drive', 's3' => 'S3 / Cloudflare R2', 'sftp' => 'Server lain (SFTP)'];
 
     /** Retensi bawaan per jenis (FSD: harian / mingguan / bulanan). */
     public const RETENSI_BAWAAN = [
         'lokal'  => ['harian' => 3,  'mingguan' => 0, 'bulanan' => 0],
         'gdrive' => ['harian' => 7,  'mingguan' => 4, 'bulanan' => 6],
         's3'     => ['harian' => 14, 'mingguan' => 8, 'bulanan' => 12],
+        'sftp'   => ['harian' => 14, 'mingguan' => 8, 'bulanan' => 12],
     ];
 
     public function salinan(): HasMany
@@ -45,6 +46,7 @@ class Tujuan extends Model
         return match ($this->jenis) {
             'gdrive' => new GoogleDrive($this),
             's3'     => new S3($this),
+            'sftp'   => new Sftp($this),
             default  => new Lokal($this),
         };
     }

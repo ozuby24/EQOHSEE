@@ -1,3 +1,17 @@
+# Update 85: Backup Data, tujuan Server lain (SFTP) dan pemberitahuan hanya ke administrator
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+apt install -y rclone openssh-client   # pengirim ke tujuan SFTP dan pembuat kunci SSH
+bash deploy/deploy.sh
+```
+Tanpa migrasi. Setelan `.env` opsional: `BACKUP_RCLONE` bila rclone tidak ada di PATH. Pasang sesudah Update 84.
+
+- **Tujuan baru Server lain (SFTP)** di Administrasi > Sistem & Keamanan > Backup Data > Pengaturan. Isi host, port, pengguna, dan folder; EQOHSEE membuat kunci SSH ed25519 saat tujuan disimpan dan menampilkan kunci publiknya. Tempel kunci itu ke `~/.ssh/authorized_keys` pengguna khusus backup di server tujuan (bukan root), lalu tekan Uji koneksi. Sidik kunci host (hasil `ssh-keyscan -t ed25519 HOST`) disarankan diisi supaya pengiriman menolak server tiruan. Kunci privat tersimpan terenkripsi APP_KEY bersama kredensial tujuan lain dan tidak pernah dikirim ke peramban. Kunci bisa dibuat ulang dari formulir ubah tujuan.
+- Pengiriman memakai rclone (keputusan K1 PRD Backup Otomatis 16 Desember 2026). Kredensial tidak ditulis ke `rclone.conf`: rclone menerima setelan lewat variabel lingkungan yang hanya hidup selama prosesnya, dan kunci privat ditulis ke berkas sementara ber-izin 600 yang langsung dihapus. Ukuran berkas di server tujuan dicocokkan dengan arsip sesudah dikirim. Retensi bawaan 14 harian, 8 mingguan, 12 bulanan.
+- **Pemberitahuan hanya ke akun administrator.** Isian daftar alamat bebas dihapus dari layar dan nilai lama `backup.penerima` tidak dipakai lagi, supaya kabar backup tidak bisa diarahkan ke orang di luar akun administrator.
+- Setiap tujuan yang ditambah atau diubah, dan setiap arsip yang diunduh, dikabarkan ke semua administrator lewat surel (unduhan paling sering sekali per jam per arsip per akun).
+
 # Update 84: Penaatan air limbah, persetujuan teknis dan SLO, pH dan debit harian, uji bulanan, pelampauan, laporan triwulan, dan papan penirisan
 
 ```bash
