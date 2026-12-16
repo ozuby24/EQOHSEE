@@ -71,6 +71,7 @@ class CakupanDataContohTest extends TestCase
         'kunjungan_harian' => 'hitungan pengunjung situs anonim yang terisi sendiri dari lalu lintas nyata; data contoh tidak boleh mengarang jumlah pengunjung',
         'activity_logs'=> 'jejak perbuatan; terisi sendiri saat dipakai',
         'jejak_akses'  => 'jejak masuk; terisi sendiri saat dipakai',
+        'perisai_lokasi_ip' => 'tembolok lokasi alamat IP (Perisai Akun, Update 88); terisi sendiri saat superadmin membuka Analisa akun',
         'energi_jejak' => 'jejak perubahan data energi; terisi sendiri saat pengguna mengubah baris',
         'ai_kredit_pakai' => 'meteran kredit AI yang terisi sendiri saat AI dipakai; pemakaian karangan akan memotong kuota sungguhan perusahaan contoh',
         /* Backup Data (Update 73): milik server, bukan milik perusahaan.

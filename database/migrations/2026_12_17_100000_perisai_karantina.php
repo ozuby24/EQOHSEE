@@ -47,6 +47,11 @@ return new class extends Migration
     {
         Schema::dropIfExists('perisai_lokasi_ip');
 
+        // Indeks dibuang lebih dulu: SQLite menolak membuang kolom berindeks.
+        if (Schema::hasColumn('users', 'karantina_at')) {
+            Schema::table('users', fn (Blueprint $t) => $t->dropIndex(['karantina_at']));
+        }
+
         Schema::table('users', function (Blueprint $t) {
             foreach (['karantina_at', 'karantina_alasan', 'karantina_oleh', 'karantina_sebelum'] as $k) {
                 if (Schema::hasColumn('users', $k)) $t->dropColumn($k);
