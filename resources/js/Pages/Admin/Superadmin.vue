@@ -58,20 +58,13 @@ function keterangan(b: Baris): string {
   <Head :title="judul" />
 
   <div class="space-y-5">
-    <section class="brand-gradient rounded-2xl p-6 text-white shadow-card relative overflow-hidden">
-      <div class="absolute -right-20 -top-20 w-56 h-56 rounded-full bg-cam-lime/20 blur-3xl"></div>
-      <div class="relative flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-[0.22em] text-cam-lime-light">Keamanan</span>
-          <h1 class="text-[20px] font-extrabold mt-1">{{ judul }}</h1>
-          <p class="text-[12px] text-white/80 mt-1">{{ subjudul }}</p>
-        </div>
-        <Link :href="tautan.users"
-              class="glass rounded-xl px-3.5 py-2 text-[11.5px] font-bold text-white hover:bg-white/20 transition shrink-0">
-          Kelola Pengguna
-        </Link>
-      </div>
-    </section>
+    <!-- Judul dan subjudul sudah dicetak kop kerangka; di sini cukup tautannya. -->
+    <div class="flex justify-end">
+      <Link :href="tautan.users"
+            class="rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-[11.5px] font-bold text-gray-700 hover:bg-gray-50 transition">
+        Kelola Pengguna
+      </Link>
+    </div>
 
     <div v-if="galat.email"
          class="rounded-2xl border border-red-100 bg-red-50 px-5 py-4 text-[12.5px] text-red-700 leading-relaxed">
