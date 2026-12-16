@@ -32,6 +32,12 @@ class PastikanAktif
             return $this->keluarkan($request, \App\Support\Demo\AkunDemo::pesanHabis($u));
         }
 
+        /* Perisai (Update 88): akun yang dikarantina superadmin selalu
+           dikeluarkan, sekalipun kolom aktifnya entah bagaimana menyala. */
+        if ($u && \App\Support\Perisai\Karantina::aktif($u)) {
+            return $this->keluarkan($request, __(self::PESAN));
+        }
+
         // null (model baru dalam memori tanpa kolom ini) = aktif: bawaan kolomnya true.
         if ($u && $u->active === false) {
             return $this->keluarkan($request, __(self::PESAN));

@@ -77,6 +77,11 @@ class User extends Authenticatable implements MustVerifyEmail
             'dua_faktor_rahasia'   => 'encrypted',
             'dua_faktor_pemulihan' => 'encrypted:array',
             'dua_faktor_aktif_at'  => 'datetime',
+
+            /* Perisai (Update 88): sengaja TIDAK ikut $fillable — hanya
+               App\Support\Perisai\Karantina yang memasang dan melepasnya. */
+            'karantina_at'         => 'datetime',
+            'karantina_sebelum'    => 'array',
             'is_admin'          => 'boolean',
             'active'            => 'boolean',
         ];
