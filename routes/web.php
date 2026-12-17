@@ -2949,6 +2949,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('superadmin',            [\App\Http\Controllers\Admin\SuperadminController::class,'index'])->name('superadmin');
             Route::post('superadmin',           [\App\Http\Controllers\Admin\SuperadminController::class,'tambah'])->middleware('password.confirm')->name('superadmin.tambah');
             Route::delete('superadmin',         [\App\Http\Controllers\Admin\SuperadminController::class,'cabut'])->name('superadmin.cabut');
+
+            /* Perisai Akun (Update 88): karantina dan analisa asal akun. */
+            Route::get('perisai',                 [\App\Http\Controllers\Admin\PerisaiController::class,'index'])->name('perisai');
+            Route::get('perisai/{user}',          [\App\Http\Controllers\Admin\PerisaiController::class,'analisa'])->name('perisai.analisa');
+            Route::post('perisai/{user}/karantina',[\App\Http\Controllers\Admin\PerisaiController::class,'karantina'])->name('perisai.karantina');
+            Route::post('perisai/{user}/lepas',   [\App\Http\Controllers\Admin\PerisaiController::class,'lepas'])->name('perisai.lepas');
         });
 
         /* Penetapan pemilik bagi prosedur dan berita lama yang belum

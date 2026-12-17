@@ -101,6 +101,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_16_200001_peledakan_pengamanan_misfire',
         // Update 73: Backup Data.
         '2026_12_16_900001_backup_data',
+        // Update 88: Perisai Akun — karantina akun dan tembolok lokasi IP.
+        '2026_12_17_100000_perisai_karantina',
         // Update 72: TARP lereng.
         '2026_12_17_100001_geoteknik_tarp',
         // Update 74: inspeksi visual lereng dan papan status lereng.

@@ -1,3 +1,16 @@
+# Update 88: Perisai Akun — karantina akun tidak dikenal dan analisa asalnya (khusus superadmin)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi 2026_12_17_100000_perisai_karantina
+```
+Migrasi menambah kolom `users.karantina_*` dan tabel `perisai_lokasi_ip`. Data akun tidak diubah. Setelan `.env` opsional: `PERISAI_LOKASI=false` mematikan pencarian lokasi IP, `PERISAI_IPINFO_TOKEN` untuk kuota ipinfo.io lebih besar. Pasang sesudah Update 87.
+
+- **Administrasi → Pengguna & Akses → Perisai Akun** (khusus superadmin): akun yang patut ditinjau (administrator tanpa jejak pembuatan, nama berbentuk iklan, surel sekali pakai, surel belum terverifikasi, sering gagal masuk) dengan skor risiko, pencarian akun, dan daftar karantina.
+- **Analisa akun**: asal akun, setiap alamat IP dengan perkiraan negara dan kota (ipinfo.io, ditembolok 30 hari), tanda jaringan pusat data atau VPN, perangkat, riwayat masuk, dan aksi per modul.
+- **Karantina**: akun keluar dari semua sesi, tidak dapat masuk, diturunkan dari administrator, sandinya diganti acak. Kelola Pengguna menolak mengubahnya; hanya superadmin yang melepas, dengan sandi baru yang tampil sekali. Akun superadmin tidak dapat dikarantina.
+- Lokasi IP membutuhkan server dapat menghubungi `https://ipinfo.io`.
+
 # Update 87: Backup Data, tujuan Google Drive lewat Apps Script (tanpa Google Cloud Console)
 
 ```bash

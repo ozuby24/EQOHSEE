@@ -1336,6 +1336,7 @@ final class Menu
           ['Kelola Pengguna',    'admin.users.index',     'admin/users*'],
           // Keamanan Tahap 0: hanya superadmin yang melihat dan membukanya.
           ['Superadmin',         'admin.superadmin',      'admin/superadmin*', 'superadmin'],
+          ['Perisai Akun',       'admin.perisai',         'admin/perisai*', 'superadmin'],
           ['Kelola Perusahaan',  'admin.companies.index', 'admin/companies*'],
           ['Aturan Akses Audit', 'admin.akses-audit',     'admin/akses-audit*'],
           ['Penanda Tangan',     'signatories.index',     'signatories*'],

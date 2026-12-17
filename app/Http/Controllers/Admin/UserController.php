@@ -227,6 +227,14 @@ class UserController extends Controller
     {
         $this->pastikanBolehSentuh($user);
 
+        /* Perisai (Update 88): akun yang dikarantina hanya dilepas
+           superadmin dari layar Perisai Akun, tidak lewat formulir ini. */
+        if (\App\Support\Perisai\Karantina::aktif($user)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'active' => 'Akun ini dikarantina. Lepas karantinanya dulu dari Perisai Akun (khusus superadmin).',
+            ]);
+        }
+
         $data = $this->validated($request, $user->id);
         if (empty($data['password'])) unset($data['password']);
 

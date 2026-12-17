@@ -97,7 +97,7 @@ class LoginRequest extends FormRequest
      */
     private function tolakBilaNonaktif(?\Illuminate\Contracts\Auth\Authenticatable $u): void
     {
-        if ($u instanceof User && $u->active === false) {
+        if ($u instanceof User && ($u->active === false || \App\Support\Perisai\Karantina::aktif($u))) {
             if (Auth::guard('web')->check()) Auth::guard('web')->logout();
 
             throw ValidationException::withMessages([
