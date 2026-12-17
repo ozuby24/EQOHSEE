@@ -160,6 +160,25 @@ class SmkpTemuanOtomatisTest extends TestCase
         $this->assertFalse($k['diubah']);
     }
 
+    /** Isian Rencana Audit EQOHSEE: satu teks metode & sampel per kriteria, kelompok sampel dipisah ";". */
+    public function test_area_observasi_dari_isian_rencana_satu_teks(): void
+    {
+        $a = $this->buat();
+        $lokasi = function (string $metode, string $sampel) use ($a) {
+            $a->rencana = ['metode_sampel' => ['I.4' => ['metode' => $metode, 'sampel' => $sampel]]];
+
+            return SmkpPlor::frasaLokasi(SmkpPlor::konteks($a), 'I.4');
+        };
+        // Kelompok per metode: kelompok Observasi = area.
+        $this->assertSame('Area kantor dan Area port', $lokasi('Tinjauan dokumen; Observasi', 'SOP Komunikasi KP; Area kantor, Area port'));
+        // Satu kelompok untuk semua metode: dokumen tidak dibaca sebagai area, hanya kelompok Key Area.
+        $this->assertSame('Area kantor dan Area port', $lokasi("Tinjauan dokumen\nTinjauan rekaman\nObservasi",
+            "SOP Komunikasi KP\nDaftar hadir sosialisasi\nKey Area: Area kantor, Area port"));
+        $this->assertSame('', $lokasi('Tinjauan dokumen, Observasi', 'SOP Komunikasi KP'));
+        // Baris jumlah & nama teknik sampling bukan area.
+        $this->assertSame('Pit Utara dan Workshop', $lokasi('Observasi', "Purposive Sampling\nJumlah sampel: 2\nPit Utara\nWorkshop"));
+    }
+
     public function test_deskripsi_mayor_dan_minor_sesuai_contoh_laporan(): void
     {
         // Mayor sub-elemen berincian: pembuka, tiap butir dengan dasarnya, penutup di baris sendiri.

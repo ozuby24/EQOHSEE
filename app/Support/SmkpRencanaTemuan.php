@@ -35,9 +35,16 @@ final class SmkpRencanaTemuan
         // Area observasi per kriteria (metode Observasi pada Metode & Sampel): cadangan lokasi.
         $observasi = [];
         foreach (SmkpMetode::daftar($r) as $kode => $rows) {
-            foreach ($rows as $row) {
+            foreach ($rows as $i => $row) {
                 if (SmkpMetode::normalMetode((string) ($row['metode'] ?? '')) !== 'Observasi') continue;
-                foreach (SmkpMetode::areaObservasi((string) ($row['sampel'] ?? '')) as $x) $observasi[$kode][] = $x;
+                // Satu kelompok sampel dipakai bersama beberapa metode (isian tanpa pemisah ";"):
+                // dokumen dan area tercampur, jadi hanya butir kelompok "Key Area" yang dibaca area.
+                $sampel = (string) ($row['sampel'] ?? '');
+                $bersama = false;
+                foreach ($rows as $j => $lain) {
+                    if ($j !== $i && trim((string) ($lain['sampel'] ?? '')) === trim($sampel) && trim($sampel) !== '') $bersama = true;
+                }
+                foreach (SmkpMetode::areaObservasi($sampel, $bersama) as $x) $observasi[$kode][] = $x;
             }
         }
 

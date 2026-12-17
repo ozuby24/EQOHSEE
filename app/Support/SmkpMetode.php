@@ -321,19 +321,23 @@ final class SmkpMetode
      * Objek sampel baris Observasi sebagai daftar area: butir per baris/koma,
      * tanpa baris "Jumlah sampel: …" dan tanpa judul kelompok ("Area:").
      */
-    public static function areaObservasi(string $sampel): array
+    public static function areaObservasi(string $sampel, bool $hanyaKeyArea = false): array
     {
         $out = [];
+        $teknik = null;
         foreach (preg_split('/\r\n|\r|\n/', $sampel) ?: [] as $baris) {
             // Baris jumlah sampel, nama teknik sampling ("Key Area") dan judul kelompok
             // ("Area:") bukan objek observasi; "Key Area: Pit A, Port" dibaca isinya.
-            if (SmkpSampel::bacaJumlah($baris) !== null) continue;
-            if (preg_match('/^\s*([^:]{1,40}):\s*(.*)$/u', $baris, $m) && self::teknikBaku($m[1]) !== null) {
+            if (SmkpSampel::bacaJumlah($baris) !== null || preg_match('/^\s*jumlah\s+sampel\b/iu', $baris)) continue;
+            if (preg_match('/^\s*([^:]{1,40}):\s*(.*)$/u', $baris, $m) && ($t = self::teknikBaku($m[1])) !== null) {
+                $teknik = $t;
                 $baris = $m[2];
-            } elseif (self::teknikBaku($baris) !== null) {
+            } elseif (($t = self::teknikBaku($baris)) !== null) {
+                $teknik = $t;
                 continue;
             }
             if (str_ends_with(trim($baris), ':')) continue;
+            if ($hanyaKeyArea && $teknik !== 'Key Area') continue;
             foreach (self::pecah($baris, ',;') as $x) {
                 $x = trim((string) preg_replace('/\s+/u', ' ', (string) preg_replace('/^\s*(?:[-•*·]|\d+[.)])\s+/u', '', $x)), " \t:;,.");
                 if ($x !== '' && $x !== '-') $out[] = $x;
