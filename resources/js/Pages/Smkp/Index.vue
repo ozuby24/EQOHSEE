@@ -77,7 +77,7 @@ const STATUS: Record<string, string> = {
       <form class="flex flex-wrap items-center gap-3 p-4 border-b border-slate-100" @submit.prevent="terapkan()">
         <label class="relative flex-1 min-w-[220px]">
           <Ikon nama="cari" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input v-model="q" type="search" placeholder="Cari judul audit, perusahaan, ketua tim…" class="input pl-10">
+          <input v-model="q" type="search" placeholder="Cari judul audit, perusahaan, Lead Auditor…" class="input pl-10">
         </label>
         <select v-model="pilihPerusahaan" class="input w-auto min-w-[220px]" aria-label="Saring perusahaan" @change="terapkan()">
           <option value="">Semua perusahaan</option>

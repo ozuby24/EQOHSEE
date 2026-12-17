@@ -342,7 +342,8 @@ function kop(dok: KopDok, logo: Gambar | null) {
                     new TableRow({ children: [sel1, sel2, sel3] }),
                     new TableRow({ children: [new TableCell({
                         columnSpan: 3, width: { size: LEBAR_ISI, type: WidthType.DXA }, margins: { top: 90, bottom: 90, left: 120, right: 120 },
-                        children: [unit('Divisi', dok.divisi), unit('Departemen', dok.departemen)],
+                        // Kop tanpa baris Divisi, cukup Departemen (port DBEST, Desember 2026).
+                        children: [unit('Departemen', dok.departemen)],
                     })] }),
                 ],
                 width: { size: LEBAR_ISI, type: WidthType.DXA }, columnWidths: kolom, layout: TableLayoutType.FIXED,

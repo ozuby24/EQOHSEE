@@ -108,8 +108,8 @@ final class SmkpTahap
                      'ket'=>'Siapa mengaudit elemen apa, lengkap dengan nomor registrasi auditor DBT.'],
                     ['kunci'=>'sampel',   'judul'=>'Metode, Sampel & Top Risks',      'jenis'=>'kerja','rute'=>'smkp.rencana',
                      'ket'=>'Cara pembuktian dan dasar pengambilan sampel, mengacu risiko tertinggi periode berjalan dan rencana kegiatan berikutnya.'],
-                    ['kunci'=>'sah',      'judul'=>'Pengesahan KTT & Ketua Tim',      'jenis'=>'kerja','rute'=>'smkp.rencana',
-                     'ket'=>'Tanda tangan Kepala Teknik Tambang, Penanggung Jawab Operasional bila auditi perusahaan jasa, dan Ketua Tim Audit.'],
+                    ['kunci'=>'sah',      'judul'=>'Pengesahan Lead Auditor & KTT',      'jenis'=>'kerja','rute'=>'smkp.rencana',
+                     'ket'=>'Tanda tangan Lead Auditor, Penanggung Jawab Operasional bila auditi perusahaan jasa, lalu Kepala Teknik Tambang (atau Penanggung Jawab Teknik dan Lingkungan).'],
                     ['kunci'=>'rencana-cetak','judul'=>'Laporan Rencana Audit',       'jenis'=>'cetak','rute'=>'smkp.rencana.cetak',
                      'ket'=>'Sembilan komponen wajib dalam satu berkas bernomor, siap dibagikan ke auditi.'],
                 ],
@@ -509,7 +509,7 @@ final class SmkpTahap
             ],
             'pengesahan' => [
                 'judul' => 'Pengesahan Rencana Audit',
-                'ket'   => 'Kepala Teknik Tambang, Penanggung Jawab Operasional (bila auditi perusahaan jasa), dan Ketua Tim Audit.',
+                'ket'   => 'Lead Auditor, Penanggung Jawab Operasional (bila auditi perusahaan jasa), lalu Kepala Teknik Tambang atau Penanggung Jawab Teknik dan Lingkungan.',
             ],
         ];
     }
@@ -566,13 +566,51 @@ final class SmkpTahap
      * Pihak yang mengesahkan Rencana Audit. Auditi perusahaan jasa
      * pertambangan (PJP) wajib menyertakan Penanggung Jawab Operasionalnya.
      */
-    public static function pengesah(?string $kategori = null): array
+    public static function pengesah(?string $kategori = null, ?\App\Models\SmkpAudit $audit = null): array
     {
+        // Urutan sama dengan cetakan (port DBEST, Desember 2026): Lead Auditor,
+        // PJO (audit jasa pertambangan), lalu KTT — atau PTL bila IUP khusus
+        // pengolahan dan/atau pemurnian.
         return [
-            'ktt'   => ['peran' => 'Kepala Teknik Tambang', 'wajib' => true],
-            'pjo'   => ['peran' => 'Penanggung Jawab Operasional', 'wajib' => $kategori === 'pjp'],
-            'ketua' => ['peran' => 'Ketua Tim Audit', 'wajib' => true],
+            'ketua' => ['peran' => 'Lead Auditor', 'wajib' => true],
+            'pjo'   => ['peran' => self::PJO, 'wajib' => $kategori === 'pjp'],
+            'ktt'   => ['peran' => $audit ? self::labelKtt($audit) : self::KTT, 'wajib' => true],
         ];
+    }
+
+    /** Sebutan pimpinan teknis pemegang izin dan penanggung jawab operasional mitra. */
+    public const KTT = 'Kepala Teknik Tambang';
+    public const PTL = 'Penanggung Jawab Teknik dan Lingkungan';
+    public const PJO = 'Penanggung Jawab Operasional';
+
+    /** Sebutan bawaan lama yang tersimpan di isian — dicetak dengan sebutan baru. */
+    private const JABATAN_LAMA = ['ketua tim audit', 'ketua tim', 'ketua tim auditor', 'kepala teknik tambang',
+        'penanggung jawab teknik dan lingkungan', 'penanggung jawab operasional', 'penanggung jawab operasional dari auditi'];
+
+    /**
+     * Sebutan pihak 'ktt' pada blok tanda tangan, disesuaikan dengan IUP-nya:
+     * Penanggung Jawab Teknik dan Lingkungan bila Jenis perizinan (Tahap I, atau
+     * profil perusahaan) adalah IUP Operasi Produksi khusus pengolahan dan/atau
+     * pemurnian, selain itu Kepala Teknik Tambang. Kata "khusus" wajib ada: IUP OP
+     * biasa juga mencakup tahap pengolahan. Audit mitra (IUJP) selalu KTT.
+     */
+    public static function labelKtt(\App\Models\SmkpAudit $a): string
+    {
+        if ($a->company?->kategori === 'pjp') return self::KTT;
+        $izin = trim((string) ($a->permulaan['izin'] ?? '')) ?: (string) $a->company?->izin_type;
+
+        return preg_match('/\bkhusus\s+(untuk\s+)?(pengolahan|pemurnian)\b/iu', $izin) ? self::PTL : self::KTT;
+    }
+
+    /**
+     * Jabatan tercetak: isian penyusun apa adanya, kecuali masih sebutan bawaan
+     * lama ("Ketua Tim Audit", "… dari Auditi") — itu ikut sebutan barunya.
+     */
+    public static function jabatan(?string $tersimpan, string $bawaan): string
+    {
+        $t = trim((string) $tersimpan);
+
+        return $t === '' || in_array(mb_strtolower($t), self::JABATAN_LAMA, true) ? $bawaan : $t;
     }
 
     /**

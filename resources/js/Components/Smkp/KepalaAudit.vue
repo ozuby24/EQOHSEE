@@ -49,7 +49,7 @@ const STATUS: Record<string, string> = {
             <span class="lencana" :class="STATUS[audit.status] ?? STATUS.draft">{{ audit.labelStatus }}</span>
           </div>
           <p class="mt-1 text-[13px] text-slate-500">
-            {{ audit.perusahaan.nama }} · {{ audit.periode }}<template v-if="audit.ketua"> · Ketua tim {{ audit.ketua }}</template>
+            {{ audit.perusahaan.nama }} · {{ audit.periode }}<template v-if="audit.ketua"> · Lead Auditor {{ audit.ketua }}</template>
           </p>
           <p class="mt-1 text-[12px] font-semibold text-brand-600">{{ audit.labelTahap }}</p>
         </div>

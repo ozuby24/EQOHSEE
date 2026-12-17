@@ -8756,7 +8756,7 @@ final class DataContoh
                     'pengesahan'      => [
                         'ktt'   => ['nama' => $ktt, 'jabatan' => 'Kepala Teknik Tambang', 'tanggal' => $mulai->copy()->subWeeks(2)->toDateString()],
                         'pjo'   => ['nama' => $pjo, 'jabatan' => 'Penanggung Jawab Operasional', 'tanggal' => $pjo !== '' ? $mulai->copy()->subWeeks(2)->toDateString() : ''],
-                        'ketua' => ['nama' => $ketua, 'jabatan' => 'Ketua Tim Audit', 'tanggal' => $mulai->copy()->subWeeks(2)->toDateString()],
+                        'ketua' => ['nama' => $ketua, 'jabatan' => 'Lead Auditor', 'tanggal' => $mulai->copy()->subWeeks(2)->toDateString()],
                     ],
                 ],
                 'risiko'          => [

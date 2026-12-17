@@ -533,24 +533,232 @@ class Smkp
     }
 
     /**
-     * Deskripsi Formulir Ketidaksesuaian disusun dari isian temuan:
-     * "Ditemukan bukti {uraian masalah}, berdasarkan {bukti} di {lokasi},
-     * sehingga tidak sesuai dengan {referensi}." Bagian yang kosong
-     * dilewati. Harus sama persis dengan deskripsiDari() di Smkp/Temuan.vue.
+     * Deskripsi Formulir Ketidaksesuaian disusun dari isian temuan, seperti contoh
+     * Laporan Audit SMKP (port DBEST, Desember 2026; penutup sama dengan
+     * Rekapitulasi Ketidaksesuaian):
+     *  - Minor / satu kalimat: "{uraian masalah}, berdasarkan hasil {bukti} di {lokasi}.
+     *    Hal ini tidak sesuai dengan {acuan}."
+     *  - uraian berbutir: kalimat pembuka apa adanya ("Pengelolaan Manajemen Risiko di
+     *    PT X belum memadai dengan ketentuan sebagai berikut:"), butir per baris, lalu
+     *    "Hal ini tidak sesuai dengan {acuan}." di baris sendiri. Mayor sub-elemen
+     *    berincian: tiap butir diberi dasarnya "…, berdasarkan hasil {bukti} di {lokasi};";
+     *    uraian berbutir lain: dasar di akhir butir terakhir.
+     * Bukti berupa metode audit dibaca "berdasarkan hasil …". Lokasi kosong memakai
+     * $lokasiRencana (SmkpPlor::frasaLokasi). Uraian/butir yang sudah memuat
+     * "berdasarkan …" tidak diberi dasar lagi. Bagian kosong dilewati.
+     * Harus sama persis dengan deskripsiDari() di Smkp/Temuan.vue.
      */
-    public static function deskripsiTemuan(string $kode, ?string $uraian, ?string $bukti, ?string $lokasi): string
+    public static function deskripsiTemuan(string $kode, ?string $uraian, ?string $bukti, ?string $lokasi, ?string $lokasiRencana = ''): string
     {
-        $masalah = self::potongan(self::pernyataanTemuan($kode, $uraian));
+        $pernyataan = self::pernyataanTemuan($kode, $uraian);
         $bukti = self::potongan($bukti);
         $lokasi = self::potongan($lokasi);
-        $acuan = self::acuanTemuan($kode);
+        if ($lokasi === '') {
+            $lokasi = (string) preg_replace(['/[ \t\r\n]+/', '/^ +/', '/[ .;,:]+$/'], [' ', '', ''], (string) $lokasiRencana);
+        }
+        $acuan = self::acuanReferensi($kode);
+        $tutup = $acuan !== '' ? 'Hal ini tidak sesuai dengan '.$acuan.'.' : '';
+        $dasar = self::dasarDeskripsi($bukti, $lokasi);
 
-        $teks = $masalah !== '' ? "Ditemukan bukti {$masalah}" : 'Ditemukan ketidaksesuaian';
-        if ($bukti !== '') $teks .= ", berdasarkan {$bukti}";
-        if ($lokasi !== '') $teks .= " di {$lokasi}";
-        if ($acuan !== '') $teks .= ", sehingga tidak sesuai dengan {$acuan}";
+        $baris = self::butirUraian($pernyataan);
+        if ($baris) {
+            $awal = self::kapital(self::tanpaDitemukan(rtrim($baris[0], " \t.;,:"))).':';
+            $isi = array_slice($baris, 1);
+            $perButir = self::punyaRincian($kode);
+            $n = count($isi);
+            foreach ($isi as $i => $l) {
+                $l = rtrim($l, " \t.;,:");
+                $ujung = $i === $n - 1;
+                if ($dasar !== '' && ($perButir ? !self::adaDasar($l) : ($ujung && !self::adaDasar($pernyataan)))) {
+                    $l .= self::sambungDasar($dasar);
+                }
+                $isi[$i] = $l.($ujung ? '.' : ';');
+            }
 
-        return $teks.'.';
+            return $awal."\n".implode("\n", $isi).($tutup !== '' ? "\n".$tutup : '');
+        }
+
+        $teks = self::tanpaDitemukan(trim((string) preg_replace('/[ \t\r\n]+/u', ' ', $pernyataan), " \t.;,:"));
+        if ($teks === '') {
+            $teks = 'Ditemukan ketidaksesuaian';
+        } elseif (preg_match('/^yang(?![\p{L}\p{N}])/u', $teks)) {
+            $teks = 'Ditemukan bukti '.$teks;   // penggalan "yang tidak memuat …" bukan kalimat utuh
+        } else {
+            $teks = self::kapital($teks);
+        }
+        if ($dasar !== '' && !self::adaDasar($teks)) $teks .= self::sambungDasar($dasar);
+
+        return $teks.'.'.($tutup !== '' ? ' '.$tutup : '');
+    }
+
+    /** Kata awal isian bukti yang berupa metode audit (dibaca "berdasarkan hasil …"). */
+    public const KATA_METODE_BUKTI = '/^(?:tinjauan|peninjauan|wawancara|observasi|pengamatan|inspeksi|verifikasi|pemeriksaan|pengujian)(?![\p{L}\p{N}])/u';
+
+    /**
+     * Uraian ketikan "Ditemukan PT X telah …" dibaca "PT X telah …" seperti contoh
+     * Laporan Audit SMKP; "Ditemukan bukti …", "Ditemukan bahwa …" dan "Ditemukan
+     * struktur …" (bukan nama diri) tetap.
+     */
+    private static function tanpaDitemukan(string $t): string
+    {
+        return (string) preg_replace('/^[Dd]itemukan\s+(?!(?:bukti|bahwa)(?![\p{L}\p{N}]))(?=\p{Lu})/u', '', $t);
+    }
+
+    /** Huruf pertama kapital (nama diri & singkatan sesudahnya tetap). */
+    private static function kapital(string $t): string
+    {
+        return mb_strtoupper(mb_substr($t, 0, 1)).mb_substr($t, 1);
+    }
+
+    /** Penyambung dasar ke pernyataan: ", berdasarkan …", tetapi " di {lokasi}" tanpa koma bila hanya lokasi. */
+    public static function sambungDasar(string $dasar): string
+    {
+        return (str_starts_with($dasar, 'di ') ? ' ' : ', ').$dasar;
+    }
+
+    /** Teks sudah menyebut dasarnya sendiri ("… berdasarkan hasil wawancara …"). */
+    private static function adaDasar(string $t): bool
+    {
+        return (bool) preg_match('/(?:^|[^\p{L}\p{N}])berdasarkan(?![\p{L}\p{N}])/iu', $t);
+    }
+
+    /** "berdasarkan [hasil] {bukti} di {lokasi}" ('' bila keduanya kosong). */
+    private static function dasarDeskripsi(string $bukti, string $lokasi): string
+    {
+        $d = $bukti !== '' ? 'berdasarkan '.(preg_match(self::KATA_METODE_BUKTI, $bukti) ? 'hasil ' : '').$bukti : '';
+        if ($lokasi !== '') $d .= ($d !== '' ? ' di ' : 'di ').$lokasi;
+
+        return $d;
+    }
+
+    /** Kode sub-elemen yang dinilai lewat rinciannya (II.2, IV.3, …) — temuan Mayor gabungannya berbutir per rincian. */
+    public static function punyaRincian(string $kode): bool
+    {
+        static $rincian = null;
+        if ($rincian === null) {
+            $rincian = [];
+            foreach (self::elemen() as $e) {
+                foreach ($e['sub'] as $s) {
+                    if (!empty($s['subsub'])) $rincian[$s['kode']] = true;
+                }
+            }
+        }
+
+        return isset($rincian[trim($kode)]);
+    }
+
+    /**
+     * Catatan auditor penilaian untuk satu temuan — tampil di Temuan & CAR sebagai
+     * saran / catatan tambahan (tidak tercetak di formulir): butir = catatannya;
+     * sub-elemen berincian (Mayor gabungan) = catatan tiap rinciannya.
+     *
+     * @return list<array{kode:string, isi:string}>
+     */
+    public static function catatanAuditor(string $kode, array $hasil): array
+    {
+        $kode = trim($kode);
+        $daftar = [$kode];
+        if (self::punyaRincian($kode)) {
+            foreach (self::elemen() as $e) {
+                foreach ($e['sub'] as $s) {
+                    if ($s['kode'] === $kode) $daftar = array_column(self::butirSub($s), 'kode');
+                }
+            }
+        }
+        $out = [];
+        foreach ($daftar as $k) {
+            $isi = trim((string) ($hasil[$k]['ket'] ?? ''));
+            if ($isi !== '') $out[] = ['kode' => (string) $k, 'isi' => $isi];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Kalimat pembuka temuan Mayor, seperti contoh Laporan Audit SMKP: "Pengelolaan
+     * Manajemen Risiko di PT X belum memadai dengan ketentuan sebagai berikut:";
+     * nama yang sudah berupa kegiatan (Pelaksanaan …, Pendidikan …, Evaluasi …) apa adanya.
+     */
+    public static function pembukaMayor(string $nama, string $pt): string
+    {
+        $nama = trim($nama);
+        $giat = preg_match('/^(?:Pe\p{L}*an|Evaluasi)(?![\p{L}\p{N}])/u', $nama) ? $nama : 'Pengelolaan '.$nama;
+
+        return $giat.(trim($pt) !== '' ? ' di '.trim($pt) : '').' belum memadai dengan ketentuan sebagai berikut:';
+    }
+
+    /**
+     * Acuan kalimat penutup seperti Rekapitulasi Ketidaksesuaian (referensi tanpa
+     * "tidak sesuai dengan"): "Sub Elemen II.4 Penetapan Tujuan, Sasaran, dan Program";
+     * rincian: "Sub Elemen II.2 Manajemen Risiko, Sub-sub Elemen II.2.1 …".
+     */
+    public static function acuanReferensi(string $kode): string
+    {
+        return trim((string) preg_replace('/^tidak sesuai dengan\s+/u', '', rtrim(trim((string) self::referensi($kode)['kalimat']), ' .')));
+    }
+
+    /** Baris lanjutan uraian berbutir: "a) ", "(1) ", "(a) ", "1. ", "- ", boleh diawali "dan"/"atau"/"serta". */
+    public const POLA_BUTIR_URAIAN = '/^(?:(?:dan\/atau|dan|atau|serta)\s+)?(?:\(?[a-z0-9]{1,2}\)|\d{1,2}\.|[-\x{2022}\x{2013}])\s+\S/iu';
+
+    /**
+     * Baris-baris uraian berbutir (kalimat pembuka lalu butir per baris); [] bila uraian
+     * satu baris atau baris lanjutannya bukan butir (mis. teks tempelan yang terpotong
+     * baris). Harus sama dengan butirUraian() di Smkp/Temuan.vue.
+     */
+    public static function butirUraian(?string $teks): array
+    {
+        $baris = [];
+        foreach (preg_split('/\r\n|\r|\n/', trim((string) $teks)) ?: [] as $l) {
+            $l = trim((string) preg_replace('/[ \t]+/u', ' ', $l));
+            if ($l !== '') $baris[] = $l;
+        }
+        if (count($baris) < 2) return [];
+        foreach (array_slice($baris, 1) as $l) {
+            if (!preg_match(self::POLA_BUTIR_URAIAN, $l)) return [];
+        }
+
+        return $baris;
+    }
+
+    /**
+     * Pernyataan bawaan temuan sesuai parameter penilaian: deskripsi rubrik pada
+     * nilai yang diberikan dengan subjek nama perusahaan ("PT A telah …, namun
+     * belum …"; "PT A belum …"). Temuan sub-elemen berincian (Mayor gabungan)
+     * seperti contoh Laporan Audit SMKP: "Pengelolaan {sub-elemen} di PT A belum
+     * memadai dengan ketentuan sebagai berikut:" lalu 1. 2. … kondisi tiap rincian
+     * yang belum bernilai penuh. Kosong bila butir belum dinilai, N/A, atau tanpa rubrik.
+     */
+    public static function uraianBawaanTemuan(string $kode, array $hasil, string $pt, bool $jasa = false): string
+    {
+        $kode = trim($kode);
+        $kalimat = function (array $b) use ($hasil, $pt, $jasa): string {
+            $v = self::nilaiSetara($hasil, $b);
+            if (!is_float($v) && !is_int($v)) return '';
+            if ((float) $v >= (float) $b['maks']) return '';
+
+            return trim((string) self::uraianPenerapan($b['kode'], (float) $v, $pt, $jasa));
+        };
+
+        foreach (self::elemen() as $e) {
+            foreach ($e['sub'] as $s) {
+                $butir = self::butirSub($s);
+                if ($s['kode'] === $kode && !empty($s['subsub'])) {
+                    $baris = array_values(array_filter(array_map($kalimat, $butir), 'strlen'));
+                    if (count($baris) < 2) return $baris[0] ?? '';
+                    foreach ($baris as $i => $t) {
+                        $t = (string) preg_replace('/[\s.;,:]+$/u', '', $t);
+                        $baris[$i] = ($i + 1).'. '.$t.($i < count($baris) - 1 ? ';' : '.');
+                    }
+
+                    return self::pembukaMayor($s['nama'], $pt)."\n".implode("\n", $baris);
+                }
+                foreach ($butir as $b) {
+                    if ($b['kode'] === $kode) return $kalimat($b);
+                }
+            }
+        }
+
+        return '';
     }
 
     /** Isian sebagai bagian kalimat: satu baris, tanpa tanda baca penutup, huruf awal kata biasa dikecilkan. */

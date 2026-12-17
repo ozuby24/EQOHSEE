@@ -77,8 +77,8 @@ async function hapus() {
           <p v-if="form.errors.tanggal_selesai" class="galat">{{ form.errors.tanggal_selesai }}</p>
         </div>
         <div class="sm:col-span-2">
-          <label class="label">Ketua tim audit</label>
-          <input v-model="form.ketua_auditor" class="input" placeholder="Nama ketua tim audit">
+          <label class="label">Lead Auditor</label>
+          <input v-model="form.ketua_auditor" class="input" placeholder="Nama Lead Auditor">
         </div>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-7 py-4 border-t border-slate-100 bg-slate-50/60 rounded-b-2xl">

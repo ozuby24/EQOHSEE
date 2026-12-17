@@ -210,8 +210,13 @@ class SmkpPerbaikanTest extends TestCase
             ->where('temuan', fn ($t) => $cari($t, 'I.4')['pernyataan'] === 'Tidak sesuai dengan Sub Elemen I.4 Komunikasi Kebijakan.'
                 && $cari($t, 'I.1')['pernyataan'] === 'Kebijakan belum ditinjau. Hal ini tidak sesuai dengan Sub Elemen I.1 Penyusunan Kebijakan.'));
 
-        // Ringkasan: ketidaksesuaian yang belum diangkat terhitung.
+        // Nilai Minor/Mayor langsung menjadi temuan (port DBEST, Update 89): tidak ada yang tertinggal.
         $this->post("/smkp/{$a->id}/elemen/I", ['k' => ['I.2' => ['v' => 0]]])->assertSessionHasNoErrors();
+        $this->get("/smkp/{$a->id}")->assertInertia(fn (Inertia $p) => $p->where('hitung.belum', 0)->where('hitung.diangkat', 4));
+
+        // Ringkasan: ketidaksesuaian yang temuannya dihapus terhitung belum diangkat.
+        $i2 = SmkpFinding::where('audit_id', $a->id)->where('kode_kriteria', 'I.2')->sole();
+        $this->delete("/smkp/{$a->id}/temuan/{$i2->id}")->assertSessionHasNoErrors();
         $this->get("/smkp/{$a->id}")->assertInertia(fn (Inertia $p) => $p->where('hitung.belum', 1)->where('hitung.diangkat', 3));
     }
 
@@ -226,11 +231,14 @@ class SmkpPerbaikanTest extends TestCase
         $this->post("/smkp/{$a->id}/elemen/III", ['k' => $k])->assertSessionHasNoErrors();
         $this->assertSame('minor', $car->fresh()->jenis, 'Rincian hanya mengenal Minor.');
 
-        // Seluruh rincian 0: sub-elemen Mayor → satu usulan Mayor berkode III.12.
+        // Seluruh rincian 0: sub-elemen Mayor → satu temuan Mayor berkode III.12, langsung
+        // dari penilaian (port DBEST, Update 89); temuan otomatis per rincian dilepas,
+        // CAR yang dicatat auditor tetap.
         $this->post("/smkp/{$a->id}/elemen/III", ['k' => array_map(fn () => ['v' => 0], $nilai)])->assertSessionHasNoErrors();
-        $this->get("/smkp/{$a->id}/temuan")->assertInertia(fn (Inertia $p) => $p
-            ->where('usulan', fn ($u) => collect($u)->where('kode', 'III.12')->pluck('jenis')->all() === ['mayor']
-                && collect($u)->filter(fn ($x) => str_starts_with($x['kode'], 'III.12.'))->isEmpty()));
+        $f = SmkpFinding::where('audit_id', $a->id)->get();
+        $this->assertSame(['mayor'], $f->where('kode_kriteria', 'III.12')->pluck('jenis')->values()->all());
+        $this->assertSame(['III.12.2'], $f->filter(fn ($x) => str_starts_with((string) $x->kode_kriteria, 'III.12.'))->pluck('kode_kriteria')->values()->all());
+        $this->get("/smkp/{$a->id}/temuan")->assertInertia(fn (Inertia $p) => $p->where('usulan', []));
     }
 
     public function test_jenis_temuan_mengikuti_nilai_terbaru(): void

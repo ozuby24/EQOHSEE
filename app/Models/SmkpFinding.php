@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Models\Scopes\IndukAuditTerjangkau;
-use App\Support\Smkp;
+use App\Support\{Smkp, SmkpKesesuaian, SmkpPlor};
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
@@ -76,6 +76,49 @@ class SmkpFinding extends Model
     public function labelKategori(): string
     {
         return self::KATEGORI[$this->jenis] ?? ucfirst((string) $this->jenis);
+    }
+
+    /**
+     * Uraian bawaan temuan: parameter penilaian (rubrik pada nilai butir) bersubjek
+     * nama perusahaan; Mayor sub-elemen berincian berbutir per rincian.
+     */
+    public function uraianBawaan(?SmkpAudit $a = null): string
+    {
+        $a ??= $this->audit;
+
+        return $a ? Smkp::uraianBawaanTemuan((string) $this->kode_kriteria, (array) ($a->hasil ?? []),
+            SmkpKesesuaian::namaPerusahaan($a), SmkpKesesuaian::jasa($a)) : '';
+    }
+
+    /**
+     * Bukti bawaan (O pada PLOR): metode Rencana Audit saja ("hasil tinjauan dokumen,
+     * rekaman dan wawancara"), seperti contoh Laporan Audit SMKP — auditor menulis
+     * dokumen/rekaman yang menjadi temuan, bukan seluruh daftar dokumen.
+     */
+    public function buktiBawaan(?SmkpAudit $a = null): string
+    {
+        $a ??= $this->audit;
+
+        return $a ? SmkpPlor::frasaMetode(SmkpPlor::konteks($a), (string) $this->kode_kriteria) : '';
+    }
+
+    /** Lokasi bawaan deskripsi (L pada PLOR): area Rencana Audit, ringkas. */
+    public function lokasiRencana(?SmkpAudit $a = null): string
+    {
+        $a ??= $this->audit;
+
+        return $a ? SmkpPlor::frasaLokasi(SmkpPlor::konteks($a), (string) $this->kode_kriteria) : '';
+    }
+
+    /**
+     * Deskripsi bertemplat PLOR dari uraian, bukti, lokasi, dan acuan kriteria; lokasi
+     * kosong memakai area Rencana Audit kecuali uraian/bukti yang ditulis auditor sudah
+     * menyebut dasar & lokasinya (SmkpPlor::lokasiCadangan).
+     */
+    public function deskripsiOtomatis(string $lokasiRencana = '', ?string $buktiBawaan = null): string
+    {
+        return Smkp::deskripsiTemuan((string) $this->kode_kriteria, $this->uraian, $this->bukti, $this->lokasi,
+            SmkpPlor::lokasiCadangan($lokasiRencana, $this->uraian, $this->bukti, $buktiBawaan));
     }
 
     /** Lewat target penyelesaian dan belum ditutup. */

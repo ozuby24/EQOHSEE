@@ -139,14 +139,24 @@ class FormulirAuditTest extends TestCase
 
         $t->refresh();
         $this->assertSame('kritikal', $t->jenis);
+        // Nomor diatur sistem selama audit berjalan (port DBEST, Update 89): isian nomor
+        // diabaikan, kategori Kritikal bernomor KRT-01.
+        $this->assertSame('IU-KRT-01-'.$a->tahun, $t->nomor);
         $this->assertSame(now()->subDays(3)->toDateString(), $t->tanggal_selesai->toDateString());
         $this->assertNull($t->nomor_tindak_lanjut, 'Nomor tindak lanjut tidak diisi terpisah.');
 
         // Nomor tindak lanjut = nomor ketidaksesuaian; deskripsi otomatis dari kriteria tersedia untuk formulir.
         $this->actingAs($u)->get("/smkp/{$a->id}/formulir/ketidaksesuaian/cetak")->assertInertia(fn (Inertia $p) => $p
-            ->where('temuan.0.nomor', 'KTS-07')->where('temuan.0.nomorTindakLanjut', 'KTS-07')
+            ->where('temuan.0.nomor', $t->nomor)->where('temuan.0.nomorTindakLanjut', $t->nomor)
             ->where('temuan.0.deskripsi', 'Kebijakan wajib dikomunikasikan ke seluruh pekerja')
-            ->where('temuan.0.deskripsiOtomatis', 'Ditemukan bukti kebijakan belum dikomunikasikan, berdasarkan tidak ada daftar hadir sosialisasi di kantor tambang · Dept. OHSE, sehingga tidak sesuai dengan '.Smkp::acuanTemuan($t->kode_kriteria).'.'));
+            ->where('temuan.0.deskripsiOtomatis', 'Kebijakan belum dikomunikasikan, berdasarkan tidak ada daftar hadir sosialisasi di kantor tambang · Dept. OHSE. Hal ini tidak sesuai dengan '.Smkp::acuanReferensi($t->kode_kriteria).'.'));
+
+        // Audit yang sudah selesai: nomor boleh diketik (nomor lama yang sudah tercetak).
+        $a->update(['status' => 'selesai']);
+        $this->actingAs($u)->put("/smkp/{$a->id}/temuan/{$t->id}", ['nomor' => 'KTS-07', 'status' => 'Closed', 'tanggal_selesai' => now()->subDays(3)->toDateString()])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('KTS-07', $t->refresh()->nomor);
+        $a->update(['status' => 'berjalan']);
         $this->actingAs($u)->get("/smkp/{$a->id}/temuan")->assertInertia(fn (Inertia $p) => $p
             ->where('temuan.0.acuan', Smkp::acuanTemuan($t->kode_kriteria))->where('temuan.0.namaKriteria', fn ($n) => $n !== '')
             ->missing('temuan.0.nomor_tindak_lanjut'));
@@ -159,17 +169,18 @@ class FormulirAuditTest extends TestCase
 
     public function test_deskripsi_temuan_disusun_dari_uraian_bukti_lokasi_dan_referensi(): void
     {
+        // Pola PLOR (port DBEST, Update 89): "P, berdasarkan [hasil] O di L. Hal ini tidak sesuai dengan R."
         $this->assertSame(
-            'Ditemukan bukti PT Allied Indo Coal Jaya belum melakukannya komunikasi kebijakan perusahaan, berdasarkan tinjauan dokumen dan rekaman di kantor Tambang, sehingga tidak sesuai dengan Sub Elemen I.4 – Komunikasi Kebijakan.',
+            'PT Allied Indo Coal Jaya belum melakukannya komunikasi kebijakan perusahaan, berdasarkan hasil tinjauan dokumen dan rekaman di kantor Tambang. Hal ini tidak sesuai dengan Sub Elemen I.4 Komunikasi Kebijakan.',
             Smkp::deskripsiTemuan('I.4', 'PT Allied Indo Coal Jaya belum melakukannya komunikasi kebijakan perusahaan', 'Tinjauan dokumen dan rekaman', 'Kantor Tambang'),
         );
         // Sub-sub elemen menyebut sub elemennya; tanda baca penutup & baris baru dirapikan; bagian kosong dilewati.
         $this->assertSame(
-            'Ditemukan bukti penilaian risiko belum melibatkan pekerja di pit Utara, sehingga tidak sesuai dengan Sub Elemen II.2 – Manajemen Risiko, Sub-sub Elemen II.2.1 – Komunikasi dan Konsultasi Risiko.',
+            'Penilaian risiko belum melibatkan pekerja di pit Utara. Hal ini tidak sesuai dengan Sub Elemen II.2 Manajemen Risiko, Sub-sub Elemen II.2.1 Komunikasi dan Konsultasi Risiko.',
             Smkp::deskripsiTemuan('II.2.1', "Penilaian risiko\nbelum melibatkan pekerja.", '  ', 'Pit Utara'),
         );
         // Uraian bawaan (nama kriteria) bukan pernyataan masalah; singkatan tidak dikecilkan.
-        $this->assertSame('Ditemukan ketidaksesuaian, berdasarkan SOP belum ada, sehingga tidak sesuai dengan Sub Elemen I.1 – Penyusunan Kebijakan.',
+        $this->assertSame('Ditemukan ketidaksesuaian, berdasarkan SOP belum ada. Hal ini tidak sesuai dengan Sub Elemen I.1 Penyusunan Kebijakan.',
             Smkp::deskripsiTemuan('I.1', 'Penyusunan Kebijakan', 'SOP belum ada', null));
 
         // Rekapitulasi/laporan tidak menambah "Hal ini tidak sesuai dengan …" kedua kalinya.

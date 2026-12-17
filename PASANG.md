@@ -1,3 +1,20 @@
+# Update 89: Audit SMKP mengikuti DBEST — temuan otomatis, deskripsi PLOR, Lead Auditor (tahap 1 dari 3)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi 2026_12_23_100001_smkp_temuan_otomatis
+```
+Migrasi menambah kolom `smkp_findings.sidik_otomatis`. Temuan yang sudah ada tidak diubah dan dianggap temuan manual. Pasang sesudah Update 88.
+
+- **Temuan otomatis**: butir atau sub-elemen yang nilainya jatuh ke Minor/Mayor langsung menjadi temuan saat penilaian disimpan, tanpa tombol Angkat. Temuan otomatis yang belum disunting mengikuti nilai: pindah kategori bila nilai berubah, dilepas bila butirnya kini sesuai. Temuan yang sudah disunting auditor, dicatat manual, atau sudah punya tindak lanjut tidak pernah dihapus.
+- **Nomor baku** `(kode perusahaan)-MYR/MNR-01-(tahun)`: Mayor lalu Minor, urut elemen. Nomor disusun ulang setiap temuan bertambah, terhapus, atau pindah kategori, termasuk temuan audit berjalan yang nomornya dulu diketik manual. Audit berstatus Selesai tidak diubah, dan di sana nomor masih dapat diketik.
+- **Deskripsi PLOR**: "P, berdasarkan hasil O di L. Hal ini tidak sesuai dengan R.", bukti dan area dari Rencana Audit (Metode & Sampel, Susunan Acara). Mayor sub-elemen berincian: "Pengelolaan … belum memadai dengan ketentuan sebagai berikut:" lalu butir bernomor. Keterangan bawaan Formulir Kesesuaian: "… Hal ini sesuai dengan R."
+- **Catatan auditor** di Penilaian: rekomendasi PLOR terisi saat nilai dipilih bila catatan masih kosong; tulisan auditor tidak ditimpa. Batas catatan 3.000 karakter.
+- **Temuan tahun lalu**: temuan audit perusahaan yang sama pada tahun sebelumnya tampil sebagai pengingat di Penilaian (per butir/sub-elemen) dan Temuan. Tidak mengubah nilai maupun temuan.
+- **Sebutan**: Ketua Tim menjadi **Lead Auditor**. Pengesah: Lead Auditor, PJO (Penanggung Jawab Operasional, audit jasa pertambangan), lalu KTT, atau **PTL** (Penanggung Jawab Teknik dan Lingkungan) bila izinnya IUP Operasi Produksi khusus pengolahan dan/atau pemurnian. Jabatan bawaan lama yang tersimpan dicetak dengan sebutan baru.
+- **Kop dokumen** SMKP: baris Divisi dihapus, tinggal Departemen.
+- Menyusul: tahap 2 (bukti per dokumen Rencana Audit, tautan Google Drive, bukti bersama, pratinjau) dan tahap 3 (PIC & surel pengingat, format Laporan 2025, Kesesuaian & OFI, pusat unduhan Formulir, Respon Manajemen).
+
 # Update 88: Perisai Akun — karantina akun tidak dikenal dan analisa asalnya (khusus superadmin)
 
 ```bash

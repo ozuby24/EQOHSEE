@@ -149,6 +149,27 @@ class SmkpAudit extends Model
         return mb_strtoupper($kode) ?: null;
     }
 
+    /**
+     * Audit perusahaan yang sama pada tahun terdekat sebelumnya (port DBEST
+     * Audit::sebelumnya) — sumber pengingat temuan tahun lalu (SmkpTemuanLalu).
+     * Audit grup (tanpa baris perusahaan) dicocokkan dengan nama perusahaan luarnya.
+     */
+    public function sebelumnya(): ?self
+    {
+        $tahun = (int) $this->tahun;
+        if ($tahun <= 0) return null;
+        if ($this->grup()) {
+            $q = static::withoutGlobalScopes()->where('lingkup', self::LINGKUP_GRUP)
+                ->where('perusahaan_luar', (string) $this->perusahaan_luar);
+        } else {
+            if (!$this->company_id) return null;
+            $q = static::query()->tanpaGrup()->where('company_id', $this->company_id);
+        }
+
+        return $q->where('id', '<>', (int) $this->id)->where('tahun', '<', $tahun)
+            ->orderByDesc('tahun')->orderByDesc('id')->first();
+    }
+
     /** Nomor ketidaksesuaian ke-$urutan untuk kategori itu (lihat Smkp::nomorTemuan). */
     public function nomorTemuanBaru(string $jenis, int $urutan): string
     {
@@ -222,7 +243,7 @@ class SmkpAudit extends Model
             'jadwal'    => $this->langkah($ren(['tanggal', 'susunan']), 'Tanggal pelaksanaan dan susunan kegiatan'),
             'tim'       => $this->langkah($ren(['tugas']), count($this->tim()).' auditor dengan lingkupnya'),
             'sampel'    => $this->langkah($ren(['metode']), count((array) ($this->risiko['present'] ?? [])).' risiko periode berjalan tercatat'),
-            'sah'       => $this->langkah($ren(['pengesahan']), 'Pengesahan KTT dan Ketua Tim'),
+            'sah'       => $this->langkah($ren(['pengesahan']), 'Pengesahan Lead Auditor dan KTT'),
             'rencana-cetak' => $this->langkah($rr['lengkap'], $rr['jumlah'].' dari '.$rr['total'].' komponen wajib'),
 
             'pembukaan' => $this->langkah($hadirBuka > 0, $hadirBuka.' peserta tercatat'),

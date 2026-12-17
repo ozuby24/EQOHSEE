@@ -188,7 +188,7 @@ const blok = computed<Blok[]>(() => {
     teks([`Rencana Audit Internal ${SMKP} Tahap II mencakup:`], true),
     { k: 'daftar', gaya: '1)', butir: ['Penetapan Tujuan Audit', 'Penetapan Kriteria Audit', 'Penetapan Ruang Lingkup Audit', 'Penetapan Tanggal Pelaksanaan Audit', 'Penetapan Susunan Kegiatan Audit',
       'Pembagian Tugas dan Tanggung Jawab Anggota Tim Audit', 'Penetapan Alokasi Sumberdaya terkait', 'Penetapan Metode dan Sampel Audit',
-      'Pengesahan Rencana Audit dari Kepala Teknik Tambang, Penanggung Jawab Operasional (untuk auditi yang merupakan perusahaan jasa pertambangan) dan Ketua Tim Audit'].map((t) => ({ isi: [t] })) },
+      'Pengesahan Rencana Audit dari Lead Auditor, Penanggung Jawab Operasional (untuk auditi yang merupakan perusahaan jasa pertambangan) dan Kepala Teknik Tambang atau Penanggung Jawab Teknik dan Lingkungan'].map((t) => ({ isi: [t] })) },
     teks([`Rencana Audit yang memuat informasi angka nomor 1 (satu) s.d. 9 (sembilan) tersebut di atas ditetapkan secara lengkap pada Formulir Rencana Audit ${pt} nomor ${props.nomorForm.rencana}.`]),
     teks([`Mempertimbangkan bahwa program Audit Internal ${SMKP} wajib didasarkan pada hasil penilaian risiko pada kegiatan operasional dan hasil penilaian kinerja Keselamatan Pertambangan dari Auditi, dan berikut informasi terkait ${pt} yang `, B('wajib dipertimbangkan'),
       ' Auditor dalam penetapan metode dan sampel khususnya sebagai ', { t: 'critical point', i: true }, ' untuk jenis pembuktian primer:']),
@@ -244,8 +244,8 @@ const blok = computed<Blok[]>(() => {
     { k: 'ttd' },
     { k: 'teks', inden: 0, lekat: true, isi: ['Catatan:'] },
     { k: 'daftar', gaya: '•', inden: 0, butir: [
-      { isi: ['Untuk audit perusahaan jasa pertambangan, ditandatangani oleh Ketua Tim Audit, PJO dan KTT'] },
-      { isi: ['Untuk audit perusahaan pertambangan, ditandatangani oleh Ketua Tim Audit dan KTT'] },
+      { isi: ['Untuk audit perusahaan jasa pertambangan, ditandatangani oleh Lead Auditor, PJO dan KTT'] },
+      { isi: ['Untuk audit perusahaan pertambangan, ditandatangani oleh Lead Auditor dan KTT (atau PTL untuk IUP khusus pengolahan dan/atau pemurnian)'] },
     ] },
   ];
 });

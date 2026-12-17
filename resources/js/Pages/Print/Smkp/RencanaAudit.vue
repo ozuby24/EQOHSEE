@@ -155,9 +155,9 @@ const dari = computed(() => halDasar.value + lembarDasar.value.length);
  * baris: metode bernomor dan sampelnya ditulis berbaris di dalam selnya.
  */
 const CATATAN = [
-  'Untuk audit perusahaan jasa pertambangan, Rencana Audit ditandatangani oleh Ketua Tim Audit, PJO dan KTT/PTL.',
-  'Untuk audit perusahaan pertambangan, Rencana Audit ditandatangani oleh Ketua Tim Audit dan KTT.',
-  'Untuk audit perusahaan pengolahan dan/atau pemurnian, Rencana Audit ditandatangani oleh Ketua Tim Audit dan PTL.',
+  'Untuk audit perusahaan jasa pertambangan, Rencana Audit ditandatangani oleh Lead Auditor, PJO dan KTT/PTL.',
+  'Untuk audit perusahaan pertambangan, Rencana Audit ditandatangani oleh Lead Auditor dan KTT.',
+  'Untuk audit perusahaan pengolahan dan/atau pemurnian, Rencana Audit ditandatangani oleh Lead Auditor dan PTL.',
 ];
 
 function sampelTeks(rs: BarisMS[]): string {
@@ -393,9 +393,9 @@ async function unduhWord() {
       <div class="mt-5 text-[10.5px] text-slate-700">
         <p class="font-bold">Catatan:</p>
         <ul class="list-disc pl-4">
-          <li :class="jasa ? 'font-semibold text-slate-900' : ''">Untuk audit perusahaan jasa pertambangan, Rencana Audit ditandatangani oleh Ketua Tim Audit, PJO dan KTT/PTL.</li>
-          <li :class="!jasa ? 'font-semibold text-slate-900' : ''">Untuk audit perusahaan pertambangan, Rencana Audit ditandatangani oleh Ketua Tim Audit dan KTT.</li>
-          <li>Untuk audit perusahaan pengolahan dan/atau pemurnian, Rencana Audit ditandatangani oleh Ketua Tim Audit dan PTL.</li>
+          <li :class="jasa ? 'font-semibold text-slate-900' : ''">Untuk audit perusahaan jasa pertambangan, Rencana Audit ditandatangani oleh Lead Auditor, PJO dan KTT/PTL.</li>
+          <li :class="!jasa ? 'font-semibold text-slate-900' : ''">Untuk audit perusahaan pertambangan, Rencana Audit ditandatangani oleh Lead Auditor dan KTT.</li>
+          <li>Untuk audit perusahaan pengolahan dan/atau pemurnian, Rencana Audit ditandatangani oleh Lead Auditor dan PTL.</li>
         </ul>
       </div>
     </Lembar>

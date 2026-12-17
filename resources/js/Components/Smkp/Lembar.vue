@@ -36,8 +36,8 @@ defineProps<{ dok: KopDok; halaman: number; dari: number; lanskap?: boolean; pol
           </td>
         </tr>
         <tr>
+          <!-- Kop tanpa baris Divisi, cukup Departemen (port DBEST, Desember 2026). -->
           <td colspan="3" class="px-2 py-1.5">
-            <p><span class="inline-block w-24 text-slate-500">Divisi</span>: {{ dok.divisi }}</p>
             <p><span class="inline-block w-24 text-slate-500">Departemen</span>: {{ dok.departemen }}</p>
           </td>
         </tr>
