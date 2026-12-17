@@ -562,7 +562,7 @@ class KepatuhanController extends Controller
         ], ['teks' => 'teks peraturan', 'berkas' => 'berkas']);
         if ($tolak) return $tolak;
 
-        @set_time_limit(115);
+        $this->longgarkanBatasWaktu();
 
         $catatan = [];
         $naskah  = trim((string) ($d['teks'] ?? ''));
@@ -646,7 +646,7 @@ class KepatuhanController extends Controller
 
         if (!Ai::aktif()) return $this->aiMati();
 
-        @set_time_limit(115);
+        $this->longgarkanBatasWaktu();
 
         return response()->json(AnalisisPeraturan::butir($d['butir'], $d['kegiatan'] ?? null));
     }
@@ -661,7 +661,7 @@ class KepatuhanController extends Controller
 
         if (!Ai::aktif()) return $this->aiMati();
 
-        @set_time_limit(115);
+        $this->longgarkanBatasWaktu();
 
         return response()->json(
             AnalisisPeraturan::identitas($d['naskah'], PemecahPeraturan::identitas($d['naskah'])),
@@ -688,7 +688,7 @@ class KepatuhanController extends Controller
                 'pesan' => 'Berkas sementara sudah tidak ada — unggah ulang berkasnya.'], 404);
         }
 
-        @set_time_limit(115);
+        $this->longgarkanBatasWaktu();
 
         $sampai = min($d['sampai'], $d['dari'] + AnalisisPeraturan::HALAMAN_PER_BACA - 1);
 
@@ -713,7 +713,7 @@ class KepatuhanController extends Controller
 
         if (!Ai::aktif()) return $this->aiMati();
 
-        @set_time_limit(115);
+        $this->longgarkanBatasWaktu();
 
         return response()->json(AnalisisPeraturan::bacaGambar($d['halaman']));
     }
@@ -1025,5 +1025,21 @@ class KepatuhanController extends Controller
             'pic'           => ['nullable', 'string', 'max:150'],
             'target'        => ['nullable', 'date'],
         ]);
+    }
+
+    /**
+     * 115 detik mengikuti fastcgi_read_timeout 120 detik di nginx. Hanya
+     * menaikkan batas yang lebih rendah, tidak pernah memasang batas baru:
+     * nol berarti tanpa batas (CLI dan proses uji), dan memasang 115 di sana
+     * mengikat sisa prosesnya, sehingga uji yang berjalan sesudahnya ikut
+     * terhenti di tengah jalan (seperti SystemController::longgarkanBatasWaktu).
+     */
+    private function longgarkanBatasWaktu(): void
+    {
+        $batas = (int) ini_get('max_execution_time');
+
+        if ($batas > 0 && $batas < 115 && function_exists('set_time_limit')) {
+            @set_time_limit(115);
+        }
     }
 }
