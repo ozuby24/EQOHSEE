@@ -1,3 +1,15 @@
+# Update 101: Audit SMKP, ukuran huruf Laporan 2025 dan temuan tahun lalu
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 100.
+
+- **Ukuran huruf Laporan Audit** (DBEST #55): mengikuti Laporan 2025. Di Word, judul dan nama perusahaan di sampul 14 pt, dan isi tabel seukuran isi laporan (bawaannya 11 pt, sebelumnya 1 pt lebih kecil) berspasi 1,5 baris. Di tampilan cetak, sampul memakai ukuran yang sama dan tabel isi bergaris hitam dengan spasi 1,5. Formulir lain tidak berubah.
+- **Temuan tahun lalu sebagai pengingat** (DBEST #51): halaman Temuan memuat daftar "Temuan audit {tahun}" dari audit perusahaan yang sama tahun sebelumnya yang terdekat (audit grup tidak dibandingkan dengan audit perusahaan sendiri). Kartu temuan yang kodenya juga menjadi temuan tahun itu diberi tanda "Juga temuan {tahun}", dan formulir temuan menampilkan catatannya. Penilaian elemen menampilkan temuan tahun lalu untuk elemen itu saja. Tidak ada yang disalin atau diubah.
+- **Perbaikan**: kolom kata sandi awal di impor akun massal (Update 100) kini memakai kolom sandi dengan tombol intip seperti halaman lain, dan satu teks di Tahap I yang terlalu gelap pada mode gelap.
+
 # Update 100: Aturan Akses Audit, impor akun massal
 
 ```bash

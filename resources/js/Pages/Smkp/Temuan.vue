@@ -39,7 +39,16 @@ const props = defineProps<{
   batasBerkas: { jumlah: number; kb: number; ekstensi: string[] };
   rekapPic: RekapPic[];
   pengingat: { siap: boolean; mode: 'ganti' | 'tambah'; calon: Array<{ email: string; nama: string }>; maks: number } | null;
+  temuanLalu: { tahun: number | null; semua: TemuanLalu[] };
 }>();
+
+interface TemuanLalu { nomor: string; kode: string; jenis: string; label: string; status: string; deskripsi: string }
+/* Temuan audit tahun sebelumnya berkode sama, hanya pengingat (port DBEST #51). */
+const laluPerKode = computed(() => {
+  const m: Record<string, TemuanLalu[]> = {};
+  for (const x of props.temuanLalu.semua) (m[x.kode] ??= []).push(x);
+  return m;
+});
 
 interface RekapPic {
   kunci: string; nama: string; jumlah: number; terbuka: number; lewat: number; mati: number; terdekat: string | null; penerima: string[];
@@ -308,6 +317,26 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
       <p v-if="usulan.length > 6" class="mt-2 text-[12px] text-amber-800/70">…dan {{ usulan.length - 6 }} lainnya.</p>
     </section>
 
+    <details v-if="temuanLalu.semua.length" class="kartu mb-5 overflow-hidden group">
+      <summary class="flex flex-wrap items-center gap-3 px-5 py-4 cursor-pointer list-none">
+        <Ikon nama="riwayat" class="w-4 h-4 text-slate-500" />
+        <b class="text-[14px] text-navy-900">Temuan audit {{ temuanLalu.tahun }}</b>
+        <span class="text-[12.5px] text-slate-500">{{ temuanLalu.semua.length }} temuan, sebagai pengingat. Tidak mengubah nilai maupun temuan tahun ini.</span>
+        <Ikon nama="chevron-down" class="ml-auto w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform" />
+      </summary>
+      <ul class="border-t border-slate-100 divide-y divide-slate-100">
+        <li v-for="x in temuanLalu.semua" :key="x.nomor + x.kode" class="px-5 py-3 text-[13px]">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[12px] font-semibold text-slate-500 tabular-nums">{{ x.nomor }}</span>
+            <span class="lencana uppercase tracking-wide" :class="JENIS[x.jenis] ?? 'bg-slate-500 text-white'">{{ x.label }}</span>
+            <b class="tabular-nums text-navy-900">{{ x.kode }}</b>
+            <span class="lencana" :class="STATUS[x.status] ?? 'bg-slate-100 text-slate-600'">{{ x.status }}</span>
+          </div>
+          <p class="mt-1 text-slate-600 leading-relaxed line-clamp-3">{{ x.deskripsi }}</p>
+        </li>
+      </ul>
+    </details>
+
     <section v-if="rekapPic.length" class="kartu mb-5 overflow-hidden">
       <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
         <div>
@@ -378,6 +407,7 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
           <span v-if="t.tinjau" class="lencana bg-amber-100 text-amber-800" title="Nilai butir ini kini sesuai, tetapi temuannya sudah disunting atau ditindaklanjuti. Tinjau apakah temuan masih berlaku.">Tinjau: nilai berubah</span>
           <span v-else-if="t.otomatis" class="lencana bg-slate-100 text-slate-600" title="Dibuat dari nilai penilaian. Selama belum disunting, temuan ini mengikuti perubahan nilai.">Dari nilai</span>
           <span v-if="t.terlambat" class="lencana bg-rose-100 text-rose-700">Lewat target</span>
+          <span v-if="laluPerKode[t.kode]" class="lencana bg-slate-100 text-slate-600" :title="`Kode yang sama juga menjadi temuan audit ${temuanLalu.tahun}`">Juga temuan {{ temuanLalu.tahun }}</span>
           <span v-if="t.kiriman.length" class="lencana bg-brand-50 text-brand-700" :title="`${t.kiriman.length} kiriman tindak lanjut`"><Ikon nama="unggah" class="w-3 h-3" /> {{ t.kiriman.length }}</span>
           <span class="lencana" :class="STATUS[t.status]">{{ t.status }}</span>
           <span class="text-[12px] text-slate-400 whitespace-nowrap">{{ t.penanggung_jawab || 'PJ belum ditetapkan' }}</span>
@@ -385,6 +415,10 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
         </button>
 
         <form v-if="buka === t.id" class="border-t border-slate-100" @submit.prevent="bisaSunting ? simpan(t) : kirim(t)">
+          <div v-if="laluPerKode[t.kode]" class="mx-5 mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[12.5px] text-slate-700" role="note">
+            <p class="font-semibold text-slate-800">Temuan audit {{ temuanLalu.tahun }} pada {{ t.kode }}</p>
+            <p v-for="x in laluPerKode[t.kode]" :key="x.nomor" class="mt-1 leading-relaxed"><span class="font-semibold tabular-nums">{{ x.nomor }}</span> · {{ x.label }} · {{ x.status }}: {{ x.deskripsi }}</p>
+          </div>
           <div class="divide-y divide-slate-100">
             <!-- Uraian ketidaksesuaian (diisi auditor) -->
             <fieldset :disabled="!bisaSunting"><div class="p-5 grid lg:grid-cols-[180px_1fr] gap-x-6 gap-y-4">

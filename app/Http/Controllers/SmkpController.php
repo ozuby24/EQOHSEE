@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, SmkpAttendee, SmkpAudit, SmkpBukti, SmkpFinding, SmkpTindakLanjut, User};
-use App\Support\{KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpGambarLaporan, SmkpPakaiUlang, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTemuanOtomatis, SmkpTtd, Waktu};
+use App\Support\{KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpGambarLaporan, SmkpPakaiUlang, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTemuanLalu, SmkpTemuanOtomatis, SmkpTtd, Waktu};
 use App\Services\PengingatTindakLanjut;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -1033,6 +1033,12 @@ class SmkpController extends Controller
                 'batas'      => BuktiAuditController::batas(),
                 'adaRencana' => (bool) $diminta,
             ],
+            /* Temuan audit tahun sebelumnya di elemen ini, hanya pengingat (port DBEST #51). */
+            'temuanLalu'  => (function () use ($smkp, $ref) {
+                $p = SmkpTemuanLalu::peta($smkp);
+                $p['semua'] = array_values(array_filter($p['semua'], fn ($x) => $x['kode'] === $ref['kode'] || str_starts_with($x['kode'], $ref['kode'].'.')));
+                return $p;
+            })(),
         ]);
     }
 
@@ -1208,6 +1214,8 @@ class SmkpController extends Controller
             'bisaTindakLanjut' => $request->user()->can('tindak-lanjut'),
             // Rekap per penanggung jawab dan email pengingat per temuan (port DBEST #53/#54).
             'rekapPic'    => app(PengingatTindakLanjut::class)->rekapPic($daftar),
+            /* Temuan audit tahun sebelumnya, hanya pengingat (port DBEST #51). */
+            'temuanLalu'  => SmkpTemuanLalu::peta($smkp),
             'pengingat'   => $bisaSunting ? [
                 'siap'   => PengingatTindakLanjut::suratSiap(),
                 'mode'   => PengingatTindakLanjut::modePilihan(),

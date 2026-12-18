@@ -204,7 +204,7 @@ function pakaiRate(v: Record<'fr' | 'sr' | 'asr' | 'mfr', string>) {
       </template>
     </KepalaAudit>
 
-    <div v-if="hasilSalin" class="mb-5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-[13px] text-teal-900 flex items-start gap-2.5" role="status">
+    <div v-if="hasilSalin" class="mb-5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-[13px] text-teal-800 flex items-start gap-2.5" role="status">
       <Ikon nama="centang" class="w-4 h-4 shrink-0 mt-0.5" />
       <p class="flex-1">
         <template v-if="hasilSalin.jumlah">{{ hasilSalin.jumlah }} isian disalin dari {{ hasilSalin.judul }} ({{ hasilSalin.tahun }}). Periksa dan sesuaikan dengan audit ini; perubahan tersimpan otomatis.</template>

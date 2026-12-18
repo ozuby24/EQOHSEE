@@ -50,6 +50,11 @@ export interface OpsiWord {
      * spasi 1,5. Baris pertama `kaki` dicetak 8 pt, berikutnya 7 pt.
      */
     surat?: { kaki: Array<{ t: string; tebal?: boolean; warna?: string }> };
+    /**
+     * Ukuran huruf Laporan 2025 (DBEST #55): isi tabel seukuran isi dengan
+     * spasi 1,5 baris; judul dan nama perusahaan halaman judul 14 pt.
+     */
+    laporan2025?: boolean;
 }
 
 /* Ukuran dalam twip (1/20 pt; 1 px lembar cetak = 15 twip). */
@@ -476,18 +481,20 @@ function kop(dok: KopDok, logo: Gambar | null, sampul = false) {
     });
 }
 
-function halamanJudul(s: NonNullable<OpsiWord['sampul']>, logo: Gambar | null) {
+function halamanJudul(s: NonNullable<OpsiWord['sampul']>, logo: Gambar | null, laporan2025 = false) {
+    const ukuranJudul = laporan2025 ? 28 : 30;
+    const ukuranPt = laporan2025 ? 28 : 26;
     const kolom = [Math.round(0.34 * LEBAR_ISI), 240];
     kolom.push(LEBAR_ISI - kolom[0] - kolom[1]);
     const besar = (isi: Isi) => isi.map((r) => (typeof r === 'string' ? r.toUpperCase() : { ...r, t: r.t.toUpperCase() }));
     const isi: Array<Paragraph | Table> = [
         new Paragraph({
             alignment: AlignmentType.CENTER, spacing: { before: 600, after: 0, line: 300, lineRule: LineRuleType.AUTO },
-            children: s.judul.flatMap((baris, i) => [...(i ? [new TextRun({ break: 1 })] : []), ...runs(besar(baris), { tebal: true, ukuran: 30 })]),
+            children: s.judul.flatMap((baris, i) => [...(i ? [new TextRun({ break: 1 })] : []), ...runs(besar(baris), { tebal: true, ukuran: ukuranJudul })]),
         }),
     ];
     if (logo) isi.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 1100 }, children: [gambarRun(logo, Math.floor((0.6 * LEBAR_ISI) / 15), 128, true, 'Logo')] }));
-    isi.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: logo ? 520 : 1100 }, children: [new TextRun({ text: s.perusahaan.toUpperCase(), bold: true, size: 26 })] }));
+    isi.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: logo ? 520 : 1100 }, children: [new TextRun({ text: s.perusahaan.toUpperCase(), bold: true, size: ukuranPt })] }));
     // Rincian alamat & pelaksanaan menempel di dasar halaman (tabel mengambang pada tepi bawah).
     isi.push(new Table({
         rows: s.rincian.map(([label, nilai]) => new TableRow({ children: [
@@ -557,7 +564,7 @@ export async function unduhWord(o: OpsiWord): Promise<void> {
             children: penyusun.isi,
         });
     } else {
-        if (o.sampul) bagian.push({ properties: { page: halaman }, children: halamanJudul(o.sampul, logo) });
+        if (o.sampul) bagian.push({ properties: { page: halaman }, children: halamanJudul(o.sampul, logo, o.laporan2025) });
         bagian.push({
             properties: { page: { ...halaman, margin: { ...halaman.margin, top: ATAS_ISI }, pageNumbers: { start: 1 } } },
             headers: { default: kop(o.dok, logo, !!o.sampul) },
@@ -577,7 +584,8 @@ export async function unduhWord(o: OpsiWord): Promise<void> {
                 heading3: { run: { bold: true, size: huruf }, paragraph: { keepNext: true, keepLines: true, spacing: { before: 60, after: 80 } } },
             },
             paragraphStyles: [
-                { id: 'IsiTabel', name: 'Isi Tabel', basedOn: 'Normal', quickFormat: true, run: { size: huruf - 2 }, paragraph: { spacing: { after: 0, line: 252, lineRule: LineRuleType.AUTO } } },
+                // Laporan 2025: isi tabel seukuran isi, spasi 1,5 baris; dokumen lain rapat (1,05).
+                { id: 'IsiTabel', name: 'Isi Tabel', basedOn: 'Normal', quickFormat: true, run: { size: o.laporan2025 ? huruf : huruf - 2 }, paragraph: { spacing: { after: 0, line: o.laporan2025 ? 360 : 252, lineRule: LineRuleType.AUTO } } },
                 { id: 'Kop', name: 'Kop Dokumen', basedOn: 'Normal', run: { size: 16 }, paragraph: { spacing: { after: 0, line: 240, lineRule: LineRuleType.AUTO } } },
             ],
         },

@@ -302,8 +302,9 @@ async function unduhWord() {
     const { unduhWord: susunWord } = await import('../../../smkp/lib/wordCetak');
     await susunWord({
       namaBerkas: `Laporan Audit SMKP ${pt.value} ${props.audit.tahun}`,
-      // Laporan Audit: Arial 12 pt (isi tabel 11 pt, judul bab 13 pt) — mengikuti DBEST.
+      // Laporan Audit: Arial 12 pt, judul bab 13 pt; isi tabel 12 pt spasi 1,5 seperti Laporan 2025 (DBEST #55).
       huruf: 24,
+      laporan2025: true,
       judul: `Laporan Audit Internal SMKP Minerba ${pt.value}`,
       dok: props.dok,
       blok: blok.value,
@@ -348,7 +349,7 @@ onMounted(() => {
     </template>
     <!-- Wadah ukur: lebar & tata letak sama dengan lembar cetak, tidak terlihat. -->
     <div ref="ukurEl" class="smkp-ukur no-print" aria-hidden="true" inert>
-      <Lembar :dok="dok" :halaman="1" :dari="1">
+      <Lembar class="lap-2025" :dok="dok" :halaman="1" :dari="1">
         <div data-awal />
         <BlokCetak v-for="(b, i) in blok" :key="i" :blok="b" data-blok>
           <template v-if="b.k === 'ttd'">
@@ -362,11 +363,12 @@ onMounted(() => {
     <!-- Halaman judul -->
     <Lembar polos :dok="dok" :halaman="0" :dari="0">
       <div class="flex min-h-[255mm] flex-col items-center text-center">
-        <h1 class="mt-14 text-[19px] font-bold uppercase leading-snug text-slate-900">
+        <!-- Laporan 2025: judul dan nama perusahaan sama besar (14 pt), rincian 12 pt. -->
+        <h1 class="mt-14 text-[14px] font-bold uppercase leading-[1.8] text-slate-900">
           Laporan <i>Internal Audit</i><br>Penerapan Sistem Manajemen<br>Keselamatan Pertambangan<br>Mineral dan Batubara
         </h1>
         <img v-if="logoSampul" :src="logoSampul" alt="" class="mt-16 h-32 w-auto max-w-[60%] object-contain">
-        <p class="mt-8 text-[15px] font-bold uppercase text-slate-900">{{ audit.perusahaan.nama }}</p>
+        <p class="mt-10 text-[14px] font-bold uppercase text-slate-900">{{ audit.perusahaan.nama }}</p>
         <table class="mt-auto mb-6 w-full text-left text-[12px] font-bold text-slate-900">
           <tbody>
             <tr v-for="r in [['Alamat Kantor Pusat', audit.perusahaan.alamat], ['Alamat Kantor Site', alamatSite], ['Pelaksanaan Audit', pelaksanaan]]" :key="r[0]">
@@ -380,7 +382,7 @@ onMounted(() => {
 
     <p v-if="!lembar" class="text-center text-[12.5px] text-slate-500 py-10">Menyusun halaman…</p>
     <template v-else>
-      <Lembar v-for="(isi, n) in lembar" :key="n" :dok="dok" :halaman="n + 1" :dari="lembar.length">
+      <Lembar v-for="(isi, n) in lembar" :key="n" class="lap-2025" :dok="dok" :halaman="n + 1" :dari="lembar.length">
         <BlokCetak v-for="c in isi" :key="`${c.i}-${c.dari ?? 0}`" :blok="blok[c.i]" :dari="c.dari" :sampai="c.sampai">
           <template v-if="blok[c.i].k === 'ttd'">
             <FormTtd v-if="(blok[c.i] as { id?: string }).id === 'tim'" daftar :pihak="pihakTim" :ttd="ttd" />

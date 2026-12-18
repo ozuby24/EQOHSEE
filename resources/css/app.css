@@ -1054,6 +1054,9 @@ input,select,textarea{ outline:none; }
 /* Kata/kode panjang tanpa spasi dipatahkan di dalam selnya, bukan melebarkan kolom
    — lebar kolom tetap seperti yang diperkirakan pembagi lembar (smkp/lib/halaman.ts). */
 .smkp-cetak .tabel-form td{ overflow-wrap:anywhere; }
+/* Laporan Audit mengikuti Laporan 2025 (DBEST #55): isi tabel spasi 1,5 baris, garis hitam. */
+.smkp-cetak .lap-2025 .tabel-form{ line-height:1.5; }
+.smkp-cetak .lap-2025 .tabel-form th, .smkp-cetak .lap-2025 .tabel-form td{ border-color:#000; }
 .smkp-cetak .tabel-form th{ background:#f1f5f9; font-weight:700; text-align:center; vertical-align:middle; }
 /* Tabel uraian Formulir Ketidaksesuaian dibagi beberapa seksi yang dapat berlanjut ke lembar berikutnya (port DBEST #48). */
 .smkp-cetak .tabel-uraian{ table-layout:fixed; }

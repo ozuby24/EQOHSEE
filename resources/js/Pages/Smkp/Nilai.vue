@@ -45,6 +45,8 @@ const props = defineProps<{
   /** Sub-elemen yang dibuka lebih dulu (tautan dari halaman Bukti Audit). */
   pilihSub: string | null;
   bukti: { bisaUnggah: boolean; batas: BatasBerkas; adaRencana: boolean };
+  /** Temuan audit tahun sebelumnya di elemen ini, hanya pengingat (port DBEST #51). */
+  temuanLalu: { tahun: number | null; semua: Array<{ nomor: string; kode: string; label: string; status: string; deskripsi: string }> };
 }>();
 
 // `ulang` = auditor telah memilih nilai baru untuk butir yang perlu dinilai ulang.
@@ -74,6 +76,10 @@ const pilih = ref(subAwal());
 watch(() => props.elemen.kode, () => { pilih.value = subAwal(); });
 
 const subAktif = computed(() => props.sub.find((s) => s.kode === pilih.value) ?? props.sub[0]);
+const laluSub = computed(() => {
+  const k = subAktif.value?.kode;
+  return k ? props.temuanLalu.semua.filter((x) => x.kode === k || x.kode.startsWith(`${k}.`)) : [];
+});
 
 /* Rekap hidup — cermin Smkp::rekapSub di server, hanya untuk dibaca. */
 function kategoriDari(capaian: number) {
@@ -384,6 +390,11 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
             <div class="mt-3 flex items-center gap-3">
               <div class="bilah h-2 flex-1"><i :style="{ width: `${(rekapPer[subAktif.kode].capaian * 100).toFixed(1)}%`, background: rekapPer[subAktif.kode].kategori ? warnaSub(subAktif) : '#1592D6' }" /></div>
               <span class="text-[12.5px] font-semibold text-navy-900 tabular-nums">{{ angkaRingkas(rekapPer[subAktif.kode].nilai) }}/{{ rekapPer[subAktif.kode].maks }}</span>
+            </div>
+
+            <div v-if="laluSub.length" class="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[12.5px] text-slate-700" role="note">
+              <p class="font-semibold text-slate-800">Temuan audit {{ temuanLalu.tahun }} di sub-elemen ini <span class="font-normal text-slate-500">(pengingat, tidak memengaruhi nilai)</span></p>
+              <p v-for="x in laluSub" :key="x.nomor + x.kode" class="mt-1 leading-relaxed"><span class="font-semibold tabular-nums">{{ x.nomor }} · {{ x.kode }}</span> · {{ x.label }} · {{ x.status }}: {{ x.deskripsi }}</p>
             </div>
 
             <!-- Acuan dokumen dari Rencana Audit -->

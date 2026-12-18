@@ -11,6 +11,7 @@
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import Dialog from '../../Components/Dialog.vue';
+import InputSandi from '../../Components/InputSandi.vue';
 import { useDialog } from '../../dialog';
 
 interface Orang { id: number; nama: string; email: string }
@@ -155,7 +156,7 @@ async function cabut(o: Orang, b: Baris, peran: string) {
           <button type="submit" class="eq-btn-lain" style="flex:none" :disabled="impor.processing">Pratinjau</button>
           <template v-if="pratinjau && akanDiproses">
             <label v-if="akanDibuat" class="block"><span class="block text-[11px] font-bold uppercase tracking-wide text-stone-500 mb-1">Kata sandi awal akun baru</span>
-              <input v-model="impor.sandi" type="password" autocomplete="new-password" minlength="8" class="w-60 rounded-xl border border-stone-200 px-3 py-2 text-[13px]"></label>
+              <InputSandi v-model="impor.sandi" autocomplete="new-password" sebutan="kata sandi awal" kelas="w-60 rounded-xl border border-stone-200 px-3 py-2 text-[13px]" /></label>
             <button type="button" class="eq-btn-utama" style="flex:none" :disabled="impor.processing" @click="jalankanImpor">Jalankan impor</button>
           </template>
         </div>
