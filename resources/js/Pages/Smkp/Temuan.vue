@@ -17,12 +17,12 @@ interface Kiriman {
   lampiran: Array<{ nama: string; ukuran: number; gambar: boolean; url: string }>; bisaHapus: boolean;
 }
 interface Temuan {
-  id: number; nomor: string; nomorTampil: string; kode: string; jenis: string; uraian: string; lokasi: string; divisi: string; departemen: string; bukti: string; deskripsi: string; deskripsiOtomatis: string; acuan: string; namaKriteria: string;
+  id: number; otomatis: boolean; tinjau: boolean; nomor: string; nomorTampil: string; kode: string; jenis: string; uraian: string; lokasi: string; divisi: string; departemen: string; bukti: string; deskripsi: string; deskripsiOtomatis: string; acuan: string; namaKriteria: string;
   akar_masalah: string; tindakan: string; bukti_perbaikan: string; penanggung_jawab: string;
   target_selesai: string; tanggal_selesai: string; status: string; verifikasi: string; terlambat: boolean;
   kiriman: Kiriman[];
 }
-type Isian = Omit<Temuan, 'id' | 'kode' | 'terlambat' | 'nomorTampil' | 'kiriman' | 'deskripsiOtomatis' | 'acuan' | 'namaKriteria'> & { proses: boolean };
+type Isian = Omit<Temuan, 'id' | 'otomatis' | 'tinjau' | 'kode' | 'terlambat' | 'nomorTampil' | 'kiriman' | 'deskripsiOtomatis' | 'acuan' | 'namaKriteria'> & { proses: boolean };
 
 const props = defineProps<{
   audit: RingkasAudit;
@@ -45,8 +45,8 @@ const dsOtomatis = reactive<Record<number, boolean>>({});
 function muat(hanyaBaru = false) {
   for (const t of props.temuan) {
     if (hanyaBaru && isian[t.id]) continue; // isian yang belum disimpan tidak tertimpa
-    const { id, kode, terlambat, nomorTampil, kiriman, deskripsiOtomatis, acuan, namaKriteria, ...data } = t;
-    void id; void kode; void terlambat; void nomorTampil; void kiriman; void acuan; void namaKriteria;
+    const { id, otomatis, tinjau, kode, terlambat, nomorTampil, kiriman, deskripsiOtomatis, acuan, namaKriteria, ...data } = t;
+    void id; void otomatis; void tinjau; void kode; void terlambat; void nomorTampil; void kiriman; void acuan; void namaKriteria;
     isian[t.id] = { ...data, proses: false };
     dsOtomatis[t.id] = !t.deskripsi.trim() || t.deskripsi.trim() === deskripsiOtomatis;
   }
@@ -246,6 +246,8 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
           <span class="lencana uppercase tracking-wide" :class="JENIS[t.jenis] ?? 'bg-slate-500 text-white'">{{ kategoriPilihan[t.jenis] ?? t.jenis }}</span>
           <b class="tabular-nums text-[13px] text-navy-900">{{ t.kode }}</b>
           <span class="flex-1 min-w-[200px] text-[13.5px] text-slate-700 truncate">{{ t.uraian }}</span>
+          <span v-if="t.tinjau" class="lencana bg-amber-100 text-amber-800" title="Nilai butir ini kini sesuai, tetapi temuannya sudah disunting atau ditindaklanjuti. Tinjau apakah temuan masih berlaku.">Tinjau: nilai berubah</span>
+          <span v-else-if="t.otomatis" class="lencana bg-slate-100 text-slate-600" title="Dibuat dari nilai penilaian. Selama belum disunting, temuan ini mengikuti perubahan nilai.">Dari nilai</span>
           <span v-if="t.terlambat" class="lencana bg-rose-100 text-rose-700">Lewat target</span>
           <span v-if="t.kiriman.length" class="lencana bg-brand-50 text-brand-700" :title="`${t.kiriman.length} kiriman tindak lanjut`"><Ikon nama="unggah" class="w-3 h-3" /> {{ t.kiriman.length }}</span>
           <span class="lencana" :class="STATUS[t.status]">{{ t.status }}</span>

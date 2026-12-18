@@ -210,8 +210,11 @@ class SmkpPerbaikanTest extends TestCase
             ->where('temuan', fn ($t) => $cari($t, 'I.4')['pernyataan'] === 'Tidak sesuai dengan Sub Elemen I.4 Komunikasi Kebijakan.'
                 && $cari($t, 'I.1')['pernyataan'] === 'Kebijakan belum ditinjau. Hal ini tidak sesuai dengan Sub Elemen I.1 Penyusunan Kebijakan.'));
 
-        // Ringkasan: ketidaksesuaian yang belum diangkat terhitung.
+        // Ringkasan: ketidaksesuaian dari nilai langsung menjadi temuan (Update 94);
+        // yang belum diangkat (mis. temuannya dihapus) tetap terhitung.
         $this->post("/smkp/{$a->id}/elemen/I", ['k' => ['I.2' => ['v' => 0]]])->assertSessionHasNoErrors();
+        $this->get("/smkp/{$a->id}")->assertInertia(fn (Inertia $p) => $p->where('hitung.belum', 0)->where('hitung.diangkat', 4));
+        SmkpFinding::where('audit_id', $a->id)->where('kode_kriteria', 'I.2')->delete();
         $this->get("/smkp/{$a->id}")->assertInertia(fn (Inertia $p) => $p->where('hitung.belum', 1)->where('hitung.diangkat', 3));
     }
 
@@ -226,11 +229,14 @@ class SmkpPerbaikanTest extends TestCase
         $this->post("/smkp/{$a->id}/elemen/III", ['k' => $k])->assertSessionHasNoErrors();
         $this->assertSame('minor', $car->fresh()->jenis, 'Rincian hanya mengenal Minor.');
 
-        // Seluruh rincian 0: sub-elemen Mayor → satu usulan Mayor berkode III.12.
+        // Seluruh rincian 0: sub-elemen Mayor → satu temuan Mayor berkode III.12
+        // (langsung dari nilai); temuan Minor otomatis per rincian hilang, CAR
+        // lama yang dicatat manual tetap.
         $this->post("/smkp/{$a->id}/elemen/III", ['k' => array_map(fn () => ['v' => 0], $nilai)])->assertSessionHasNoErrors();
         $this->get("/smkp/{$a->id}/temuan")->assertInertia(fn (Inertia $p) => $p
-            ->where('usulan', fn ($u) => collect($u)->where('kode', 'III.12')->pluck('jenis')->all() === ['mayor']
-                && collect($u)->filter(fn ($x) => str_starts_with($x['kode'], 'III.12.'))->isEmpty()));
+            ->where('usulan', [])
+            ->where('temuan', fn ($t) => collect($t)->where('kode', 'III.12')->pluck('jenis')->all() === ['mayor']
+                && collect($t)->filter(fn ($x) => str_starts_with($x['kode'], 'III.12.'))->pluck('kode')->all() === ['III.12.2']));
     }
 
     public function test_jenis_temuan_mengikuti_nilai_terbaru(): void

@@ -1,3 +1,16 @@
+# Update 94: Audit SMKP, temuan Minor dan Mayor langsung dari nilai
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi 2026_12_25_100001_smkp_temuan_otomatis
+```
+Migrasi menambah kolom `smkp_findings.sidik_otomatis` yang boleh kosong. Temuan lama tidak diubah dan migrasi tidak membuat temuan; ketidaksesuaian lama yang belum diangkat tetap di daftar usulan sampai nilainya disimpan ulang atau diangkat. Tanpa setelan `.env`. Pasang sesudah Update 93.
+
+- **Temuan dari nilai** (DBEST #37): saat penilaian elemen disimpan, butir yang nilainya Minor (50 sampai kurang dari 100%) atau Mayor (kurang dari 50%) langsung menjadi temuan bernomor, sehingga masuk Formulir Ketidaksesuaian, Rekapitulasi, RTL, dan Laporan Audit tanpa menekan Angkat. Catatan auditor pada butir menjadi isian akar masalah awal. Pesan simpan menyebut jumlah temuan yang dibuat, diperbarui, atau dihapus.
+- **Mengikuti nilai selama belum disunting**: temuan yang dibuat dari nilai diberi lencana "Dari nilai". Selama belum disimpan lewat formulir temuan, belum Closed, dan belum ada kiriman tindak lanjut, uraian, akar masalah, dan kategorinya ikut berubah bila nilainya diubah, dan temuan dihapus bila butirnya kini sesuai. Nomor dalam satu kategori yang seluruhnya masih otomatis disusun ulang urut kriteria; kategori yang memuat temuan suntingan tidak dinomori ulang (pakai tombol Susun ulang nomor).
+- **Tinjau: nilai berubah**: temuan dari nilai yang sudah disunting atau ditindaklanjuti tidak diubah. Bila nilainya kini sesuai, temuan itu diberi lencana kuning untuk ditinjau auditor. Temuan Kritikal, observasi, dan temuan yang dicatat manual tidak pernah diubah.
+- **Hapus temuan**: temuan yang dihapus tidak dibuat lagi selama nilai butirnya tidak diubah; butirnya tetap tercantum di usulan temuan dan bisa diangkat dengan Angkat semua. Pesan hapus menyebut bila butirnya masih bernilai di bawah 100%.
+
 # Update 93: Audit SMKP, gambar di Laporan Audit
 
 ```bash

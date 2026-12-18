@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, SmkpAttendee, SmkpAudit, SmkpBukti, SmkpFinding, SmkpTindakLanjut, User};
-use App\Support\{KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpGambarLaporan, SmkpPakaiUlang, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
+use App\Support\{KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpGambarLaporan, SmkpPakaiUlang, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTemuanOtomatis, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Storage};
@@ -1050,7 +1050,7 @@ class SmkpController extends Controller
         // (atau butir lain) yang baru disimpan rekan tidak tertimpa salinan
         // yang dimuat permintaan ini di awal. Bentrok dengan penulis lain
         // diulang otomatis.
-        DB::transaction(function () use ($smkp, $ref, $masuk) {
+        $otomatis = DB::transaction(function () use ($smkp, $ref, $masuk) {
             $segar = SmkpAudit::withoutGlobalScopes()->whereKey($smkp->id)->lockForUpdate()->firstOrFail();
             $hasil = $lama = (array) ($segar->hasil ?? []);
 
@@ -1102,25 +1102,48 @@ class SmkpController extends Controller
             if ($segar->status === 'draft') $segar->status = 'berjalan';
             $segar->save();
 
+            // Butir yang nilainya berubah pada penyimpanan ini; hanya butir ini
+            // yang diangkat menjadi temuan baru, sehingga temuan otomatis yang
+            // sengaja dihapus auditor tidak muncul lagi tanpa nilai baru.
+            $berubah = [];
+            foreach (array_keys($lama + $hasil) as $kode) {
+                if (!str_starts_with((string) $kode, $ref['kode'].'.')) continue;
+                if (($lama[$kode]['v'] ?? null) !== ($hasil[$kode]['v'] ?? null)) $berubah[] = (string) $kode;
+            }
+
+            $otomatis = SmkpTemuanOtomatis::sinkron($segar, $ref['kode'], $berubah);
             $this->selaraskanJenisTemuan($segar, $ref);
+
+            return $otomatis;
         }, 3);
 
         if ($j = SmkpAutosimpan::selesai($request, $smkp, 'nilai', $elemen)) return $j;
         ActivityLog::write('Nilai elemen SMKP', $smkp->namaTampil().' · elemen '.$ref['kode'], 'smkp');
 
+        $catatan = array_filter([
+            $otomatis['baru'] ? $otomatis['baru'].' temuan baru' : '',
+            $otomatis['ubah'] ? $otomatis['ubah'].' temuan diperbarui' : '',
+            $otomatis['hapus'] ? $otomatis['hapus'].' temuan dihapus karena butirnya kini sesuai' : '',
+        ]);
+
         return redirect()->route('smkp.nilai', [$smkp, $elemen])
-            ->with('ok', 'Penilaian elemen '.$ref['kode'].' tersimpan.');
+            ->with('ok', 'Penilaian elemen '.$ref['kode'].' tersimpan.'.($catatan ? ' '.ucfirst(implode(', ', $catatan)).'.' : ''));
     }
 
     /* ---------- Temuan / CAR ---------- */
     public function temuan(Request $request, SmkpAudit $smkp)
     {
         $smkp->load('company');
+        $daftar = $smkp->findings()->with('tindakLanjut.pengirim:id,name')->get()->sort([SmkpFinding::class, 'banding'])->values();
+        $tinjau = SmkpTemuanOtomatis::perluDitinjau($smkp, $daftar);
+        $tl = SmkpTemuanOtomatis::punyaTindakLanjut($daftar);
 
         return Inertia::render('Smkp/Temuan', [
             'audit'  => $this->ringkasAudit($smkp),
-            'temuan' => $smkp->findings()->with('tindakLanjut.pengirim:id,name')->get()->sort([SmkpFinding::class, 'banding'])->values()->map(fn (SmkpFinding $t, int $i) => [
+            'temuan' => $daftar->map(fn (SmkpFinding $t, int $i) => [
                 'id'               => $t->id,
+                'otomatis'         => SmkpTemuanOtomatis::utuh($t, $tl),
+                'tinjau'           => isset($tinjau[$t->id]),
                 'nomor'            => (string) $t->nomor,
                 'nomorTampil'      => $t->nomorTampil($i + 1),
                 'kode'             => $t->kode_kriteria,
@@ -1190,27 +1213,8 @@ class SmkpController extends Controller
         // urutan usulan: Mayor lalu Minor, urut sub-elemen/sub-sub-elemen.
         $n = DB::transaction(function () use ($smkp) {
             $segar = SmkpAudit::withoutGlobalScopes()->with('company')->whereKey($smkp->id)->lockForUpdate()->firstOrFail();
-            $ada = $segar->findings()->pluck('nomor');
-            $terpakai = $ada->filter()->mapWithKeys(fn ($x) => [mb_strtolower(trim($x)) => true])->all();
-            $urut = [];
-            $n = 0;
-            foreach ($this->usulanTemuan($segar) as $t) {
-                $j = $t['jenis'];
-                $urut[$j] ??= (int) $ada->map(fn ($x) => Smkp::urutanNomor((string) $x, $j))->max();
-                do { $nomor = $segar->nomorTemuanBaru($j, ++$urut[$j]); } while (isset($terpakai[mb_strtolower($nomor)]));
-                $terpakai[mb_strtolower($nomor)] = true;
 
-                $segar->findings()->create([
-                    'nomor'         => $nomor,
-                    'kode_kriteria' => $t['kode'],
-                    'jenis'         => $j,
-                    'uraian'        => $t['uraian'],
-                    'akar_masalah'  => $t['ket'] ?: null,
-                    'status'        => 'Open',
-                ]);
-                $n++;
-            }
-            return $n;
+            return count(SmkpTemuanOtomatis::angkat($segar, $this->usulanTemuan($segar)));
         }, 3);
 
         if ($n) ActivityLog::write('Angkat temuan SMKP', $n.' temuan · '.$smkp->namaTampil(), 'smkp');
@@ -1312,6 +1316,7 @@ class SmkpController extends Controller
         $d['nomor'] = trim((string) ($d['nomor'] ?? '')) ?: $temuan->nomor;
 
         $statusLama = $temuan->status;
+        SmkpTemuanOtomatis::tandaiDisunting($temuan);
         $temuan->update($d);
 
         ActivityLog::write('Ubah temuan SMKP', trim($temuan->nomor.' '.$temuan->kode_kriteria)
@@ -1327,7 +1332,11 @@ class SmkpController extends Controller
         Storage::disk('local')->deleteDirectory(SmkpTindakLanjut::folder($smkp->id, $temuan->id));
         ActivityLog::write('Hapus temuan SMKP', trim($temuan->nomor.' '.$temuan->kode_kriteria).' · '.$smkp->namaTampil(), 'smkp');
 
-        return back()->with('ok', 'Temuan dihapus.');
+        $masih = collect(Smkp::temuan($smkp->hasil ?? []))->contains(fn ($u) => $u['kode'] === $temuan->kode_kriteria);
+
+        return back()->with('ok', $masih
+            ? "Temuan dihapus. Butir {$temuan->kode_kriteria} masih bernilai di bawah 100% dan tetap tercantum di usulan temuan."
+            : 'Temuan dihapus.');
     }
 
     /* ---------- Laporan Audit (format Kepdirjen 185.K/37.04/DJB/2019) ---------- */

@@ -127,6 +127,10 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_22_100001_air_limbah',
         // Update 90: Respon Manajemen audit SMKP (kolom smkp_audits.respon).
         '2026_12_23_100001_smkp_respon_manajemen',
+        // Update 92: departemen peserta rapat audit SMKP.
+        '2026_12_24_100001_smkp_hadir_departemen',
+        // Update 94: penanda temuan SMKP otomatis dari nilai.
+        '2026_12_25_100001_smkp_temuan_otomatis',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void
