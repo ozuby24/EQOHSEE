@@ -15,12 +15,25 @@ import { useDialog } from '../../dialog';
 
 interface Orang { id: number; nama: string; email: string }
 interface Baris { id: number; nama: string; kode: string; induk: boolean; auditor: Orang[]; pengunggah: Orang[] }
+type StatusImpor = 'buat' | 'tetapkan' | 'sudah' | 'lewati' | 'selesai';
+interface BarisImpor { email: string; peran: string | null; label: string; kl: string; kunci: number | null; pt: string; akun: string | null; status: StatusImpor; ket: string }
+interface KelompokImpor { kunci: string; label: string; calon: number[]; pilih: number | null; jumlah: number }
+interface Impor {
+  tahap: 'pratinjau' | 'hasil';
+  daftar: string;
+  kelompok: KelompokImpor[];
+  baris: BarisImpor[];
+  perusahaan?: Array<{ id: number; nama: string }>;
+  jumlah?: { dibuat: number; ditetapkan: number; sudah: number; dilewati: number };
+}
 
 const props = defineProps<{
   judul: string;
   baris: Baris[];
   peran: Record<string, string>;
   akun: Array<{ id: number; nama: string; email: string; auditor: boolean }>;
+  impor: Impor | null;
+  maksAuditi: number;
 }>();
 
 const { dialog, tanya, batal, lanjut } = useDialog();
@@ -36,6 +49,36 @@ function tetapkan(companyId?: number) {
   if (companyId) form.company_id = companyId;
   form.post('/admin/akses-audit', { preserveScroll: true, onSuccess: () => form.reset('user_id') });
 }
+/* Impor akun massal (port DBEST #24). Pratinjau tidak menulis apa pun. */
+const contohImpor = 'PT Contoh Tambang\n- Auditor : auditor@contoh.co.id\n- Auditee : a@contoh.co.id, b@contoh.co.id';
+const impor = useForm({
+  daftar: props.impor?.tahap === 'pratinjau' ? props.impor.daftar : '',
+  peta: Object.fromEntries((props.impor?.tahap === 'pratinjau' ? props.impor.kelompok : []).map((k) => [k.kunci, k.pilih])) as Record<string, number | null>,
+  langkah: 'pratinjau' as 'pratinjau' | 'jalankan',
+  sandi: '',
+});
+const pratinjau = computed(() => (props.impor?.tahap === 'pratinjau' ? props.impor : null));
+const hitung = (st: StatusImpor) => (props.impor?.baris ?? []).filter((b) => b.status === st).length;
+const akanDibuat = computed(() => (pratinjau.value ? hitung('buat') : 0));
+const akanDiproses = computed(() => (pratinjau.value ? hitung('buat') + hitung('tetapkan') : 0));
+const labelStatus: Record<StatusImpor, string> = { buat: 'Akun baru', tetapkan: 'Ditetapkan', sudah: 'Sudah ada', lewati: 'Dilewati', selesai: 'Selesai' };
+const warnaStatus: Record<StatusImpor, string> = {
+  buat: 'bg-teal-50 text-teal-800', tetapkan: 'bg-sky-50 text-sky-800', sudah: 'bg-stone-100 text-stone-600',
+  lewati: 'bg-amber-50 text-amber-800', selesai: 'bg-emerald-50 text-emerald-800',
+};
+function kirimImpor(langkah: 'pratinjau' | 'jalankan') {
+  impor.langkah = langkah;
+  impor.post('/admin/akses-audit/impor', { preserveScroll: true, onSuccess: () => impor.reset('sandi') });
+}
+async function jalankanImpor() {
+  const ok = await tanya({
+    judul: 'Jalankan impor?',
+    pesan: `${akanDiproses.value} penugasan akan ditetapkan${akanDibuat.value ? `, termasuk ${akanDibuat.value} akun baru dengan kata sandi awal yang Anda isi` : ''}. Akun yang sudah ada tidak diubah. Baris yang dilewati tidak diproses.`,
+    labelAksi: 'Jalankan',
+  });
+  if (ok) kirimImpor('jalankan');
+}
+
 async function cabut(o: Orang, b: Baris, peran: string) {
   const ok = await tanya({
     judul: 'Cabut penugasan?',
@@ -82,6 +125,66 @@ async function cabut(o: Orang, b: Baris, peran: string) {
       </form>
       <p v-if="galat.user_id" class="mt-2 text-[12.5px] text-red-700">{{ galat.user_id }}</p>
       <p v-if="form.peran === 'auditor'" class="mt-1 text-[11.5px] text-stone-500">Hanya akun berperan auditor yang dapat ditugaskan sebagai auditor.</p>
+    </section>
+
+    <section id="impor" class="rounded-2xl bg-white border border-stone-200 p-5 sm:p-6 shadow-card">
+      <h2 class="text-[15px] font-bold text-stone-900">Impor akun massal</h2>
+      <p class="mt-1 text-[12.5px] text-stone-600 leading-relaxed">
+        Tempelkan daftar per perusahaan: nama perusahaan di satu baris, lalu baris Auditor dan Auditee berisi e-mail. Hanya alamat e-mail yang diambil; teks lain seperti kata sandi diabaikan.
+        Akun yang belum ada dibuat sebagai pengguna biasa: auditor tanpa perusahaan, auditee sebagai auditi perusahaannya (paling banyak {{ maksAuditi }} auditi aktif per perusahaan).
+      </p>
+      <form class="mt-3 space-y-3" @submit.prevent="kirimImpor('pratinjau')">
+        <textarea v-model="impor.daftar" rows="6" class="w-full rounded-xl border border-stone-200 px-3 py-2 font-mono text-[12.5px]" :placeholder="contohImpor" aria-label="Daftar akun"></textarea>
+        <p v-if="impor.errors.daftar" class="text-[12.5px] text-red-700">{{ impor.errors.daftar }}</p>
+
+        <div v-if="pratinjau && pratinjau.kelompok.length" class="rounded-xl border border-stone-200 p-3 space-y-2">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-stone-500">Perusahaan pada daftar</p>
+          <label v-for="k in pratinjau.kelompok" :key="k.kunci" class="grid gap-2 sm:grid-cols-[1fr_1.4fr] items-center text-[13px]">
+            <span><b class="text-stone-900">{{ k.label || 'Tanpa nama perusahaan' }}</b> <span class="text-stone-500">· {{ k.jumlah }} e-mail</span>
+              <span v-if="k.calon.length > 1" class="block text-[11.5px] text-amber-700">{{ k.calon.length }} perusahaan cocok, pilih salah satu.</span>
+              <span v-else-if="!k.calon.length && k.label" class="block text-[11.5px] text-amber-700">Tidak dikenali, pilih perusahaannya.</span></span>
+            <select v-model="impor.peta[k.kunci]" class="w-full rounded-xl border border-stone-200 px-3 py-2 text-[13px]">
+              <option :value="null">Belum dipilih</option>
+              <option v-for="p in pratinjau.perusahaan ?? []" :key="p.id" :value="p.id">{{ k.calon.includes(p.id) ? '★ ' : '' }}{{ p.nama }}</option>
+            </select>
+          </label>
+          <p class="text-[11.5px] text-stone-500">Setelah mengganti pilihan, tekan Pratinjau lagi.</p>
+        </div>
+
+        <div class="flex flex-wrap items-end gap-3">
+          <button type="submit" class="eq-btn-lain" style="flex:none" :disabled="impor.processing">Pratinjau</button>
+          <template v-if="pratinjau && akanDiproses">
+            <label v-if="akanDibuat" class="block"><span class="block text-[11px] font-bold uppercase tracking-wide text-stone-500 mb-1">Kata sandi awal akun baru</span>
+              <input v-model="impor.sandi" type="password" autocomplete="new-password" minlength="8" class="w-60 rounded-xl border border-stone-200 px-3 py-2 text-[13px]"></label>
+            <button type="button" class="eq-btn-utama" style="flex:none" :disabled="impor.processing" @click="jalankanImpor">Jalankan impor</button>
+          </template>
+        </div>
+        <p v-if="impor.errors.sandi" class="text-[12.5px] text-red-700">{{ impor.errors.sandi }}</p>
+        <p v-if="akanDibuat" class="text-[11.5px] text-stone-500">Sampaikan kata sandi awal kepada pemilik akun lewat jalur terpisah, dan minta mereka menggantinya setelah masuk.</p>
+      </form>
+
+      <div v-if="props.impor?.baris.length" class="mt-4">
+        <p class="text-[12.5px] text-stone-700">
+          <template v-if="props.impor.tahap === 'hasil' && props.impor.jumlah">Hasil impor: {{ props.impor.jumlah.dibuat }} akun dibuat, {{ props.impor.jumlah.ditetapkan }} penugasan, {{ props.impor.jumlah.sudah }} sudah ada, {{ props.impor.jumlah.dilewati }} dilewati.</template>
+          <template v-else>Pratinjau: {{ hitung('buat') }} akun baru, {{ hitung('tetapkan') }} ditetapkan ke akun yang ada, {{ hitung('sudah') }} sudah ada, {{ hitung('lewati') }} dilewati.</template>
+        </p>
+        <div class="gulir-x mt-2">
+          <table class="w-full min-w-[720px] text-[12.5px]">
+            <thead class="bg-stone-50 text-left text-[10.5px] uppercase tracking-wide text-stone-500">
+              <tr><th class="px-3 py-2">E-mail</th><th class="px-3 py-2">Peran</th><th class="px-3 py-2">Perusahaan</th><th class="px-3 py-2">Status</th><th class="px-3 py-2">Keterangan</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="(b, i) in props.impor.baris" :key="i" class="border-t border-stone-100 align-top">
+                <td class="px-3 py-2 break-all">{{ b.email }}<span v-if="b.akun" class="block text-[11.5px] text-stone-500">{{ b.akun }}</span></td>
+                <td class="px-3 py-2">{{ b.peran ? peran[b.peran] : '—' }}</td>
+                <td class="px-3 py-2">{{ b.pt || b.label || '—' }}</td>
+                <td class="px-3 py-2"><span class="rounded-full px-2 py-0.5 text-[11.5px] font-semibold" :class="warnaStatus[b.status]">{{ labelStatus[b.status] }}</span></td>
+                <td class="px-3 py-2 text-stone-600">{{ b.ket }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <section class="rounded-2xl bg-white border border-stone-200 shadow-card overflow-hidden">

@@ -2940,6 +2940,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('akses-audit',             [\App\Http\Controllers\Admin\AksesAuditController::class, 'index'])->name('akses-audit');
         Route::post('akses-audit',            [\App\Http\Controllers\Admin\AksesAuditController::class, 'simpan'])->name('akses-audit.simpan');
         Route::delete('akses-audit/{akses}',  [\App\Http\Controllers\Admin\AksesAuditController::class, 'hapus'])->whereNumber('akses')->name('akses-audit.hapus');
+        Route::post('akses-audit/impor',      [\App\Http\Controllers\Admin\AksesAuditController::class, 'impor'])->middleware('throttle:20,1')->name('akses-audit.impor');
 
         Route::get('pengingat',        [PengingatController::class,'index'])->name('pengingat');
         Route::middleware('throttle:20,1')->group(function () {

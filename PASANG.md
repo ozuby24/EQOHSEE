@@ -1,3 +1,17 @@
+# Update 100: Aturan Akses Audit, impor akun massal
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 99.
+
+- **Impor akun massal** (DBEST #24): di Admin, Aturan Akses Audit, bagian baru "Impor akun massal". Administrator menempelkan daftar per perusahaan (nama perusahaan, lalu baris Auditor dan Auditee berisi e-mail). Hanya alamat e-mail yang diambil; teks lain seperti kata sandi diabaikan dan tidak disimpan.
+- **Pratinjau dulu**: nama perusahaan dicocokkan ke kode, nama, atau singkatannya. Bila tidak dikenali atau lebih dari satu yang cocok, admin memilih perusahaannya. Pratinjau tidak menulis apa pun.
+- **Jalankan**: akun yang belum ada dibuat sebagai pengguna biasa (auditor tanpa perusahaan, auditee sebagai auditi perusahaannya) dengan kata sandi awal yang diisi admin (paling sedikit 8 karakter). Akun yang sudah ada tidak diubah, hanya ditetapkan penugasannya.
+- **Dilewati dengan alasan**: akun administrator, akun yang belum berperan auditor untuk peran auditor, pelanggaran aturan independensi, dan auditi baru yang melampaui batas auditi aktif per perusahaan.
+- Setiap akun baru tercatat "Buat pengguna" seperti dari Kelola Pengguna, sehingga Perisai Akun mengenali asalnya.
+
 # Update 99: Audit SMKP, pengingat setelah batas waktu tindak lanjut lewat
 
 ```bash
