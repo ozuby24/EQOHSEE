@@ -10,7 +10,7 @@ import type { RingkasAudit } from '../../smkp/types';
 /* Penegasan memakai dialog EQOHSEE (useDialog), pengganti konfirmasi() Aurorasys. */
 const { dialog, tanya, batal, lanjut } = useDialog();
 
-interface Peserta { id: number; nama: string; jabatan: string | null; perusahaan: string | null }
+interface Peserta { id: number; nama: string; jabatan: string | null; departemen: string | null; perusahaan: string | null }
 
 const props = defineProps<{
   audit: RingkasAudit;
@@ -19,14 +19,14 @@ const props = defineProps<{
   bisaSunting: boolean;
 }>();
 
-const isian = reactive<Record<string, { nama: string; jabatan: string; perusahaan: string; proses: boolean }>>({});
-for (const r of props.rapat) isian[r.kunci] = { nama: '', jabatan: '', perusahaan: props.audit.perusahaan.nama, proses: false };
+const isian = reactive<Record<string, { nama: string; jabatan: string; departemen: string; perusahaan: string; proses: boolean }>>({});
+for (const r of props.rapat) isian[r.kunci] = { nama: '', jabatan: '', departemen: '', perusahaan: props.audit.perusahaan.nama, proses: false };
 
 function tambah(kunci: string) {
   const f = isian[kunci];
   if (!f.nama.trim()) return;
   f.proses = true;
-  router.post(`/smkp/${props.audit.id}/rapat`, { rapat: kunci, nama: f.nama, jabatan: f.jabatan, perusahaan: f.perusahaan }, {
+  router.post(`/smkp/${props.audit.id}/rapat`, { rapat: kunci, nama: f.nama, jabatan: f.jabatan, departemen: f.departemen, perusahaan: f.perusahaan }, {
     preserveScroll: true,
     onSuccess: () => { f.nama = ''; f.jabatan = ''; },
     onFinish: () => { f.proses = false; },
@@ -64,12 +64,13 @@ async function hapus(p: Peserta) {
 
         <div class="flex-1">
           <table v-if="r.peserta.length" class="tabel">
-            <thead><tr><th class="w-10">No</th><th>Nama</th><th>Jabatan</th><th>Perusahaan</th><th v-if="bisaSunting" class="w-10" /></tr></thead>
+            <thead><tr><th class="w-10">No</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Perusahaan</th><th v-if="bisaSunting" class="w-10" /></tr></thead>
             <tbody>
               <tr v-for="(p, i) in r.peserta" :key="p.id">
                 <td class="text-slate-400 tabular-nums">{{ i + 1 }}</td>
                 <td class="font-semibold text-navy-900">{{ p.nama }}</td>
                 <td class="text-slate-600">{{ p.jabatan || '—' }}</td>
+                <td class="text-slate-600">{{ p.departemen || '—' }}</td>
                 <td class="text-slate-600">{{ p.perusahaan || '—' }}</td>
                 <td v-if="bisaSunting" class="text-right"><button type="button" class="p-1.5 rounded-md text-slate-300 hover:text-rose-600 hover:bg-rose-50" @click="hapus(p)" aria-label="Hapus peserta"><Ikon nama="hapus" class="w-4 h-4" /></button></td>
               </tr>
@@ -78,9 +79,10 @@ async function hapus(p: Peserta) {
           <p v-else class="px-6 py-8 text-center text-[13px] text-slate-400">Belum ada peserta.</p>
         </div>
 
-        <form v-if="bisaSunting" class="p-5 border-t border-slate-100 bg-slate-50/60 grid sm:grid-cols-[1.2fr_1fr_1fr_auto] gap-2.5" @submit.prevent="tambah(r.kunci)">
+        <form v-if="bisaSunting" class="p-5 border-t border-slate-100 bg-slate-50/60 grid sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1fr_auto] gap-2.5" @submit.prevent="tambah(r.kunci)">
           <input v-model="isian[r.kunci].nama" class="input" placeholder="Nama peserta" required>
           <input v-model="isian[r.kunci].jabatan" class="input" placeholder="Jabatan">
+          <input v-model="isian[r.kunci].departemen" class="input" placeholder="Departemen">
           <input v-model="isian[r.kunci].perusahaan" class="input" placeholder="Perusahaan">
           <button class="btn-utama" :disabled="isian[r.kunci].proses"><Ikon nama="tambah" class="w-4 h-4" /> Tambah</button>
         </form>

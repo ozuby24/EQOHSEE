@@ -2697,6 +2697,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('jenis', array_keys(SmkpFormulirController::CETAK))->name('formulir.cetak');
         Route::get('{smkp}/formulir/ttd/{pihak}',  [SmkpFormulirController::class, 'lihatTtd'])
             ->whereIn('pihak', SmkpFormulirController::PIHAK)->name('formulir.ttd');
+        Route::get('{smkp}/formulir/sah/{dok}',    [SmkpFormulirController::class, 'lihatSah'])
+            ->whereIn('dok', array_keys(\App\Support\SmkpBerkasSah::DOKUMEN))->name('formulir.sah');
         // Tanda tangan formulir: auditor & auditi (untuk tanda tangannya sendiri) — izin per pihak di pengendali.
         Route::post('{smkp}/formulir/tanggal',     [SmkpFormulirController::class, 'simpanTanggal'])
             ->middleware('throttle:60,1,ttd-isian')->name('formulir.tanggal');
@@ -2754,6 +2756,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('{smkp}/temuan/{temuan}',  [SmkpController::class, 'hapusTemuan'])->name('temuan.hapus');
             Route::post('{smkp}/elemen/{elemen}',    [SmkpController::class, 'simpanNilai'])->name('nilai.simpan');
             Route::post('{smkp}/formulir',           [SmkpFormulirController::class, 'simpan'])->name('formulir.simpan');
+            // Berkas sah: pindaian bertanda tangan & bercap (port DBEST #34).
+            Route::post('{smkp}/formulir/sah/{dok}',   [SmkpFormulirController::class, 'unggahSah'])
+                ->whereIn('dok', array_keys(\App\Support\SmkpBerkasSah::DOKUMEN))->middleware('throttle:20,1,berkas-sah')->name('formulir.sah.unggah');
+            Route::delete('{smkp}/formulir/sah/{dok}', [SmkpFormulirController::class, 'hapusSah'])
+                ->whereIn('dok', array_keys(\App\Support\SmkpBerkasSah::DOKUMEN))->name('formulir.sah.hapus');
         });
 
         Route::delete('{smkp}', [SmkpController::class, 'destroy'])->middleware(\App\Http\Middleware\HapusMilikWorkspace::class)->name('destroy');

@@ -1,3 +1,16 @@
+# Update 92: Audit SMKP, berkas sah bertanda tangan dan departemen di Daftar Hadir
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi 2026_12_24_100001_smkp_hadir_departemen
+php artisan route:cache        # hanya bila server memakai cache rute (rute baru smkp.formulir.sah, .sah.unggah, .sah.hapus)
+```
+Migrasi menambah kolom `smkp_attendees.departemen` yang boleh kosong. Data lama tidak diubah. Tanpa setelan `.env`. Pasang sesudah Update 91.
+
+- **Berkas sah** (DBEST #34): di halaman Formulir, setiap berkas punya tombol **Unggah sah** untuk pindaian yang sudah ditandatangani basah dan dicap (PDF, JPG, atau PNG, paling besar 20 MB). Nama berkas, ukuran, waktu, dan pengunggah tampil di bawah berkasnya dan bisa dibuka atau dihapus. Hanya auditor dan administrator yang mengunggah dan menghapus; semua yang bisa membuka audit dapat melihatnya. Berkas tersimpan di `storage/app/berkas-sah/{id audit}` dan ikut terhapus bila audit dihapus.
+- **Laporan Audit bertanda tangan wajib sebelum audit selesai**: audit tidak bisa dipindah ke tahap Pelaporan sebelum pindaian Laporan Audit diunggah. Audit yang sudah di tahap Pelaporan tidak terpengaruh.
+- **Daftar Hadir**: kolom Departemen di isian peserta rapat dan di cetakan. Kepala cetakan kini memuat Tanggal, Kegiatan, dan Lokasi rapat dari baris rapat pembukaan atau penutupan di Susunan Kegiatan Rencana Audit; tanpa baris itu, tanggal mengikuti tanggal mulai atau selesai audit.
+
 # Update 91: Audit SMKP, pakai audit lain sebagai acuan Tahap I, kop tanpa Divisi, area dari ruang lingkup
 
 ```bash

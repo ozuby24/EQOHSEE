@@ -225,4 +225,32 @@ final class SmkpSusunan
 
         return implode("\n", $baris);
     }
+
+    /**
+     * Kepala Daftar Hadir (port DBEST #34): tanggal dan lokasi dari baris
+     * rapat pembukaan atau penutupan pada Susunan Kegiatan Rencana Audit.
+     * Pembukaan memakai baris pertama yang cocok, penutupan baris terakhir.
+     * Tanpa baris yang cocok, tanggal mengikuti tanggal mulai atau selesai
+     * audit dan lokasi dikosongkan.
+     */
+    public static function infoRapat(\App\Models\SmkpAudit $a, string $rapat): array
+    {
+        $tutup = $rapat === 'penutupan';
+        $pola  = $tutup ? '/\b(penutupan|closing)\b/iu' : '/\b(pembukaan|opening)\b/iu';
+        $baris = null;
+        foreach ((array) ($a->rencana['susunan'] ?? []) as $b) {
+            if (!is_array($b) || !preg_match($pola, (string) ($b['kegiatan'] ?? ''))) continue;
+            $baris = $b;
+            if (!$tutup) break;
+        }
+        $tgl = $baris && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($baris['tanggal'] ?? '')) ? $baris['tanggal']
+            : ($tutup ? $a->tanggal_selesai?->format('Y-m-d') : $a->tanggal_mulai?->format('Y-m-d'));
+
+        return [
+            'tanggal'  => $tgl ? \Illuminate\Support\Carbon::parse($tgl)->translatedFormat('d F Y') : '',
+            'waktu'    => trim((string) ($baris['waktu'] ?? '')),
+            'kegiatan' => SmkpTahap::labelRapat($rapat).' Audit Internal SMKP',
+            'lokasi'   => trim((string) ($baris['area'] ?? '')),
+        ];
+    }
 }

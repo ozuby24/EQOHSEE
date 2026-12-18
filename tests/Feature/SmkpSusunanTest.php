@@ -102,4 +102,31 @@ class SmkpSusunanTest extends TestCase
         $rows = SmkpSusunan::bersih([['tanggal' => '2026-03-02', 'area' => "Kantor\n  Ruang K3", 'kegiatan' => 'Wawancara']]);
         $this->assertSame('Kantor; Ruang K3', $rows[0]['area']);
     }
+
+    public function test_daftar_hadir_departemen_dan_info_rapat_dari_susunan(): void
+    {
+        $this->siapkanGrup();
+        $a = $this->audit();
+        $a->forceFill(['tanggal_mulai' => '2026-10-19', 'tanggal_selesai' => '2026-10-23', 'rencana' => ['susunan' => [
+            ['tanggal' => '2026-10-20', 'waktu' => '08.00–08.30', 'area' => 'Ruang Rapat Kantor', 'kegiatan' => 'Rapat pembukaan'],
+            ['tanggal' => '2026-10-21', 'waktu' => '13.00', 'area' => 'Kantor', 'kegiatan' => 'Wawancara'],
+            ['tanggal' => '2026-10-22', 'waktu' => '15.00', 'area' => 'Ruang Rapat Site', 'kegiatan' => 'Closing meeting'],
+        ]]])->save();
+        $this->actingAs($this->auditor($this->induk));
+
+        $this->post("/smkp/{$a->id}/rapat", ['rapat' => 'pembukaan', 'nama' => 'Peserta Uji', 'jabatan' => 'Pengawas', 'departemen' => 'Produksi'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('smkp_attendees', ['audit_id' => $a->id, 'nama' => 'Peserta Uji', 'departemen' => 'Produksi']);
+
+        $this->get("/smkp/{$a->id}/daftar-hadir/pembukaan")->assertInertia(fn (Inertia $p) => $p
+            ->where('hadir.0.departemen', 'Produksi')
+            ->where('info.tanggal', '20 Oktober 2026')->where('info.waktu', '08.00–08.30')->where('info.lokasi', 'Ruang Rapat Kantor')
+            ->where('info.kegiatan', 'Rapat Pembukaan Audit Internal SMKP'));
+        $this->get("/smkp/{$a->id}/daftar-hadir/penutupan")->assertInertia(fn (Inertia $p) => $p
+            ->where('info.tanggal', '22 Oktober 2026')->where('info.lokasi', 'Ruang Rapat Site'));
+
+        // Tanpa baris rapat di susunan: tanggal mengikuti tanggal audit.
+        $a->forceFill(['rencana' => ['susunan' => []]])->save();
+        $this->assertSame('23 Oktober 2026', SmkpSusunan::infoRapat($a->fresh(), 'penutupan')['tanggal']);
+        $this->assertSame('', SmkpSusunan::infoRapat($a->fresh(), 'penutupan')['lokasi']);
+    }
 }

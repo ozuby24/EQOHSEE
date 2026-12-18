@@ -13,7 +13,7 @@ class SmkpAttendee extends Model
 {
     protected $table = 'smkp_attendees';
 
-    protected $fillable = ['audit_id', 'rapat', 'nama', 'jabatan', 'perusahaan'];
+    protected $fillable = ['audit_id', 'rapat', 'nama', 'jabatan', 'departemen', 'perusahaan'];
 
     public function audit(): BelongsTo
     {

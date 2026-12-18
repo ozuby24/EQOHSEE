@@ -180,6 +180,7 @@ class SmkpController extends Controller
         Storage::disk('local')->deleteDirectory(SmkpTindakLanjut::folder($smkp->id));
         Storage::disk('local')->deleteDirectory(SmkpBukti::folder($smkp->id));
         Storage::disk('local')->deleteDirectory(SmkpAudit::folderTtd($smkp->id));
+        Storage::disk('local')->deleteDirectory(\App\Support\SmkpBerkasSah::folder($smkp->id));
         ActivityLog::write('Hapus audit SMKP', $nama, 'smkp');
 
         return redirect()->route('smkp.index')->with('ok', 'Periode audit dihapus.');
@@ -850,7 +851,7 @@ class SmkpController extends Controller
                 'label'   => $label,
                 'cetak'   => route('smkp.hadir.cetak', [$smkp, $k]),
                 'peserta' => ($hadir[$k] ?? collect())->map(fn (SmkpAttendee $h) => [
-                    'id' => $h->id, 'nama' => $h->nama, 'jabatan' => $h->jabatan, 'perusahaan' => $h->perusahaan,
+                    'id' => $h->id, 'nama' => $h->nama, 'jabatan' => $h->jabatan, 'departemen' => $h->departemen, 'perusahaan' => $h->perusahaan,
                 ])->values(),
             ];
         }
@@ -869,6 +870,7 @@ class SmkpController extends Controller
             'rapat'      => ['required', Rule::in(array_keys(SmkpTahap::rapat()))],
             'nama'       => ['required', 'string', 'max:150'],
             'jabatan'    => ['nullable', 'string', 'max:150'],
+            'departemen' => ['nullable', 'string', 'max:150'],
             'perusahaan' => ['nullable', 'string', 'max:150'],
         ]);
 
@@ -903,8 +905,10 @@ class SmkpController extends Controller
             'audit'   => $this->ringkasAudit($smkp),
             'judul'   => SmkpTahap::labelRapat($rapat),
             'hadir'   => $smkp->hadir($rapat)->map(fn ($h) => [
-                'id' => $h->id, 'nama' => $h->nama, 'jabatan' => $h->jabatan, 'perusahaan' => $h->perusahaan,
+                'id' => $h->id, 'nama' => $h->nama, 'jabatan' => $h->jabatan, 'departemen' => $h->departemen, 'perusahaan' => $h->perusahaan,
             ])->values(),
+            // Tanggal, kegiatan, dan lokasi rapat dari Susunan Kegiatan Rencana Audit (port DBEST #34).
+            'info'    => SmkpSusunan::infoRapat($smkp, $rapat),
             'dok'     => KopDokumen::cetak('daftar-hadir', $smkp->company),
             'kembali' => route('smkp.rapat', $smkp),
         ]);
@@ -926,6 +930,12 @@ class SmkpController extends Controller
                 .($sisa ? "{$sisa} elemen belum ditinjau kecukupan dokumentasinya. " : '')
                 .($kurang ? 'Rencana Audit kurang: '.implode(', ', $kurang).'.' : '')
             )]);
+        }
+
+        // Laporan Audit bertanda tangan dan bercap wajib diunggah sebelum audit selesai (port DBEST #34).
+        if ($tahap === SmkpTahap::PELAPORAN && (int) $smkp->tahap !== SmkpTahap::PELAPORAN
+            && ($pesan = \App\Support\SmkpBerkasSah::pesanSelesai($smkp))) {
+            return back()->withErrors(['tahap' => $pesan]);
         }
 
         // Status Selesai melekat pada tahap Pelaporan: masuk menutup audit,

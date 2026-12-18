@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, SmkpAudit, SmkpFinding};
 use App\Rules\LampiranBukti;
-use App\Support\{BerkasUnggah, KopDokumen, Smkp, SmkpAutosimpan, SmkpKesesuaian, SmkpRespon, SmkpTtd, Waktu};
+use App\Support\{BerkasUnggah, KopDokumen, Smkp, SmkpAutosimpan, SmkpBerkasSah, SmkpKesesuaian, SmkpRespon, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB, Storage};
 use Illuminate\Support\Str;
@@ -84,8 +84,77 @@ class SmkpFormulirController extends SmkpController
                 // Respon Manajemen hanya ditandatangani auditi: PJO (IUJP), KTT atau PTL (IUP).
                 'respon'      => self::singkat([['kunci' => $respon['kunci'], 'peran' => $respon['jabatan']]])[0],
             ],
+            // Pindaian berkas bertanda tangan basah dan bercap (port DBEST #34).
+            'sah'      => (object) SmkpBerkasSah::ringkas($smkp),
+            'sahWajib' => SmkpBerkasSah::WAJIB,
             'bisaSunting' => $request->user()->bisaAudit(),
         ]);
+    }
+
+    /* ---------- Berkas sah: pindaian bertanda tangan & bercap (port DBEST #34) ---------- */
+
+    public function unggahSah(Request $request, SmkpAudit $smkp, string $dok)
+    {
+        abort_unless(isset(SmkpBerkasSah::DOKUMEN[$dok]), 404);
+        $d = $request->validate([
+            'berkas' => ['required', 'file', 'max:'.SmkpBerkasSah::MAKS_KB, 'extensions:'.implode(',', SmkpBerkasSah::EKSTENSI), new LampiranBukti()],
+        ], [
+            'berkas.required'   => 'Pilih berkas pindaian.',
+            'berkas.max'        => 'Berkas paling besar '.BerkasUnggah::mb(SmkpBerkasSah::MAKS_KB * 1024).'.',
+            'berkas.extensions' => 'Pindaian harus PDF, JPG, atau PNG.',
+            'berkas.uploaded'   => 'Berkas gagal terunggah, coba lagi.',
+        ]);
+        $f = $d['berkas'];
+        abort_unless(BerkasUnggah::diskCukup((int) $f->getSize()), 507, 'Ruang penyimpanan server hampir penuh.');
+
+        $ext = strtolower($f->getClientOriginalExtension());
+        $jalur = $f->storeAs(SmkpBerkasSah::folder($smkp->id), $dok.'-'.Str::random(24).'.'.$ext, 'local');
+        abort_if($jalur === false, 500, 'Berkas gagal disimpan.');
+        $entri = [
+            'nama'   => BerkasUnggah::namaAman($f->getClientOriginalName(), $ext, $dok),
+            'jalur'  => $jalur,
+            'mime'   => SmkpBerkasSah::MIME[$ext],
+            'ukuran' => (int) $f->getSize(),
+            'waktu'  => now()->format('Y-m-d H:i'),
+            'oleh'   => (string) $request->user()->name,
+        ];
+
+        $lama = $this->ubahTtd($smkp, function (array &$t) use ($dok, $entri) {
+            $lama = $t['sah'][$dok]['jalur'] ?? null;
+            $t['sah'][$dok] = $entri;
+
+            return $lama;
+        });
+        if (SmkpBerkasSah::milik($smkp, $lama) && $lama !== $jalur) Storage::disk('local')->delete($lama);
+
+        ActivityLog::write('Unggah berkas sah SMKP', SmkpBerkasSah::DOKUMEN[$dok].' · '.$smkp->namaTampil(), 'smkp');
+
+        return back()->with('ok', SmkpBerkasSah::DOKUMEN[$dok].' bertanda tangan tersimpan.');
+    }
+
+    public function lihatSah(SmkpAudit $smkp, string $dok)
+    {
+        $b = SmkpBerkasSah::daftar($smkp)[$dok] ?? null;
+        abort_unless($b, 404);
+        $ext = strtolower(pathinfo((string) $b['jalur'], PATHINFO_EXTENSION));
+
+        return BerkasUnggah::kirim($b['jalur'], (string) ($b['nama'] ?? ''), SmkpBerkasSah::MIME[$ext] ?? null, true);
+    }
+
+    public function hapusSah(SmkpAudit $smkp, string $dok)
+    {
+        abort_unless(isset(SmkpBerkasSah::DOKUMEN[$dok]), 404);
+        $jalur = $this->ubahTtd($smkp, function (array &$t) use ($dok) {
+            $jalur = $t['sah'][$dok]['jalur'] ?? null;
+            unset($t['sah'][$dok]);
+            if (empty($t['sah'])) unset($t['sah']);
+
+            return $jalur;
+        });
+        if (SmkpBerkasSah::milik($smkp, $jalur)) Storage::disk('local')->delete($jalur);
+        if ($jalur) ActivityLog::write('Hapus berkas sah SMKP', SmkpBerkasSah::DOKUMEN[$dok].' · '.$smkp->namaTampil(), 'smkp');
+
+        return back()->with('ok', SmkpBerkasSah::DOKUMEN[$dok].' bertanda tangan dihapus.');
     }
 
     /** Sebutan singkat penanda tangan untuk daftar berkas: PJO, KTT, PTL; selain itu sebutannya. */

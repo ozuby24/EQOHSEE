@@ -70,6 +70,9 @@ class SmkpAlurTest extends TestCase
         $this->post("/smkp/{$a->id}/tahap", ['tahap' => SmkpTahap::LAPANGAN])->assertSessionHasNoErrors();
         $this->assertSame(SmkpTahap::LAPANGAN, (int) $a->fresh()->tahap);
 
+        // Laporan Audit bertanda tangan wajib sebelum selesai (berkas sah).
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->post("/smkp/{$a->id}/formulir/sah/laporan", ['berkas' => \Illuminate\Http\UploadedFile::fake()->createWithContent('laporan.pdf', "%PDF-1.4\n%%EOF\n")])->assertSessionHasNoErrors();
         $this->post("/smkp/{$a->id}/tahap", ['tahap' => SmkpTahap::PELAPORAN])->assertSessionHasNoErrors();
         $this->assertSame('selesai', $a->fresh()->status);
     }
