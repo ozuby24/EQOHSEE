@@ -52,7 +52,39 @@ final class SmkpSusunan
         'Departemen Finance & Accounting',
     ];
 
+    /** Saran area bila Ruang Lingkup Audit belum diisi (lihat saranArea). */
     public const SARAN_AREA = ['Kantor', 'Area Penambangan (PIT)', 'Area Workshop', 'Port', 'Area CPP / CHF', 'Fuel Station', 'Area Reklamasi & Nursery'];
+
+    /**
+     * Lokasi dari Ruang Lingkup Audit (komponen 3) untuk kolom Area (port
+     * DBEST #31). Baris yang diakhiri titik dua adalah kategori area, baris
+     * lain objeknya; penanda butir (-, •, 1.) dibuang. Unik tanpa membedakan
+     * huruf besar, urut seperti tertulis. Cermin lokasiLingkup di
+     * resources/js/smkp/lib/susunan.ts.
+     *
+     * @return list<string>
+     */
+    public static function lokasiLingkup(?string $ruangLingkup): array
+    {
+        $out = [];
+        $ada = [];
+        foreach (preg_split('/\r\n|\r|\n/', (string) $ruangLingkup) as $b) {
+            $t = trim((string) preg_replace('/^\s*(?:[-•*·]|\d+[.)])\s+/u', '', $b));
+            $t = trim((string) preg_replace('/\s*:\s*$/u', '', $t));
+            $t = trim((string) preg_replace('/\s+/u', ' ', $t));
+            if ($t === '' || mb_strlen($t) > self::MAKS['area'] || isset($ada[mb_strtolower($t)])) continue;
+            $ada[mb_strtolower($t)] = true;
+            $out[] = $t;
+        }
+
+        return $out;
+    }
+
+    /** Pilihan kolom Area: lokasi ruang lingkup audit, atau saran umum bila masih kosong. */
+    public static function saranArea(?string $ruangLingkup): array
+    {
+        return self::lokasiLingkup($ruangLingkup) ?: self::SARAN_AREA;
+    }
 
     private const ANGKA = ['I' => 1, 'II' => 2, 'III' => 3, 'IV' => 4, 'V' => 5, 'VI' => 6, 'VII' => 7];
 
@@ -151,6 +183,8 @@ final class SmkpSusunan
             $b = [];
             foreach (self::KOLOM as $k) {
                 $v = str_replace(["\r\n", "\r"], "\n", trim((string) ($r[$k] ?? '')));
+                // Area satu baris: beberapa lokasi (mis. hasil impor) dipisah titik koma.
+                if ($k === 'area') $v = (string) preg_replace('/\s*\n\s*/u', '; ', $v);
                 $b[$k] = mb_substr($v, 0, self::MAKS[$k]);
             }
             $b['kriteria'] = implode(', ', self::kode($b['kriteria']));

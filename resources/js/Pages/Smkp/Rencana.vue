@@ -13,6 +13,7 @@ import { gabungNilai, kirimBerkas, pesanGalat, tabelKosong } from '../../Compone
 import type { BarisMetode, IsiSalin, KunciBagian, SumberRencana } from '../../Components/Smkp/Rencana/api';
 import { angka } from '../../smkp/lib/format';
 import type { RingkasAudit } from '../../smkp/types';
+import { areaDiLuar, lokasiLingkup } from '../../smkp/lib/susunan';
 
 type Baris = Record<string, string>;
 
@@ -102,6 +103,10 @@ const TOP_RISKS = [
 const METODE_SARAN = ['Tinjauan dokumen', 'Wawancara', 'Observasi lapangan', 'Tinjauan dokumen & wawancara', 'Tinjauan dokumen, wawancara & observasi'];
 
 const tambah = (daftar: Baris[], kosong: Baris) => daftar.push({ ...kosong });
+
+/* Area susunan kegiatan dipilih dari Ruang Lingkup Audit (port DBEST #31); saran umum bila masih kosong. */
+const lokasi = computed(() => lokasiLingkup(form.ruang_lingkup));
+const saranArea = computed(() => (lokasi.value.length ? lokasi.value : props.saranSusunan.area));
 
 /* ---------- susunan kegiatan terstruktur (port DBEST, cermin App\Support\SmkpSusunan) ---------- */
 const ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
@@ -417,7 +422,7 @@ function simpan() {
             </div>
             <datalist id="saran-metode"><option v-for="x in saranSusunan.metode" :key="x" :value="x" /></datalist>
             <datalist id="saran-fungsi"><option v-for="x in saranSusunan.fungsi" :key="x" :value="x" /></datalist>
-            <datalist id="saran-area"><option v-for="x in saranSusunan.area" :key="x" :value="x" /></datalist>
+            <datalist id="saran-area"><option v-for="x in saranArea" :key="x" :value="x" /></datalist>
             <ol class="space-y-3">
               <li v-for="(b, i) in form.susunan" :key="i" class="rounded-xl border border-slate-200 p-3 sm:p-4">
                 <div class="flex items-start justify-between gap-2 mb-2">
@@ -436,7 +441,8 @@ function simpan() {
                   <label class="block"><span class="block text-[11px] font-semibold text-slate-500 mb-1">Metode</span>
                     <input v-model="b.metode" list="saran-metode" class="input-kecil" placeholder="Peninjauan Dokumen, Rekaman, Wawancara" :aria-label="`Metode sesi ${i + 1}`"></label>
                   <label class="block"><span class="block text-[11px] font-semibold text-slate-500 mb-1">Area</span>
-                    <input v-model="b.area" list="saran-area" class="input-kecil" placeholder="Kantor, Area Penambangan (PIT)…" :aria-label="`Area sesi ${i + 1}`"></label>
+                    <input v-model="b.area" list="saran-area" class="input-kecil" :placeholder="lokasi.length ? 'Pilih dari ruang lingkup; pisahkan dengan titik koma' : 'Kantor, Area Penambangan (PIT)…'" :aria-label="`Area sesi ${i + 1}`">
+                    <p v-if="areaDiLuar(b.area, lokasi).length" class="mt-1 text-[11px] text-amber-700">Di luar ruang lingkup: {{ areaDiLuar(b.area, lokasi).join('; ') }}</p></label>
                   <label class="block"><span class="block text-[11px] font-semibold text-slate-500 mb-1">Fungsi / jabatan / departemen</span>
                     <input v-model="b.auditi" list="saran-fungsi" class="input-kecil" placeholder="Kepala Teknik Tambang (KTT)" :aria-label="`Fungsi sesi ${i + 1}`"></label>
                 </div>

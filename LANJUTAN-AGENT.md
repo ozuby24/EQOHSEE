@@ -237,7 +237,7 @@ Commit squash di DBEST `main` yang belum dibawa, urut kerja:
 | PR DBEST | Isi | Commit |
 |---|---|---|
 | #24 sisa | pengingat berulang L1..Ln dan kontak pengingat per perusahaan (bawa bersama #53/#54, versi akhir DBEST); impor akun massal Aturan Akses Audit | 21c209d |
-| #28, #29, #31 | tampilan lembar audit, gradasi, dokumen/rekaman bernomor (#27 dan #36 sudah masuk di Update 91: `app/Support/SmkpPakaiUlang.php`, `SmkpPakaiUlangController`, `Components/Smkp/Tahap1/DialogPakaiUlang.vue`, `smkp/lib/kop.ts`) | 42849dd, c36c2fb, 2fec03d |
+| #28, #29, #31 | #28 dan #29 tidak dipindah (EQOHSEE punya sistem tampilan sendiri). #31: area dari ruang lingkup sudah masuk di Update 91 (`smkp/lib/susunan.ts`, `SmkpSusunan::lokasiLingkup`); dokumen/rekaman bernomor tidak berlaku karena EQOHSEE tanpa Daftar Dokumen; editor rincian wawancara ditunda. (#27 dan #36 sudah masuk di Update 91: `app/Support/SmkpPakaiUlang.php`, `SmkpPakaiUlangController`, `Components/Smkp/Tahap1/DialogPakaiUlang.vue`, `smkp/lib/kop.ts`) | 42849dd, c36c2fb, 2fec03d |
 | #34, #55 | Laporan dan lampiran format KaIT 2025, Berkas Sah, ukuran huruf 2025 | e651613, 4603b69 |
 | #37 sampai #44, #47, #48, #50 sampai #52 | temuan Minor/Mayor otomatis, bukti objektif, Google Drive, PLOR, deskripsi temuan, urutan nomor, penilaian ringkas | 749dc8c … e17daa5 |
 | #46, #49 | hanya bagian umum; abaikan nama departemen PT CAM | e53204a, 57133e6 |

@@ -1,4 +1,4 @@
-# Update 91: Audit SMKP, pakai audit lain sebagai acuan Tahap I, kop tanpa Divisi
+# Update 91: Audit SMKP, pakai audit lain sebagai acuan Tahap I, kop tanpa Divisi, area dari ruang lingkup
 
 ```bash
 # Di VPS, dari /var/www/EQOHSEE
@@ -13,6 +13,7 @@ Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 90.
 - **Pakai ulang Rencana Audit** kini memilih audit tahun sebelumnya dari perusahaan yang sama sebagai bawaan, bukan audit tahun berikutnya yang kebetulan ada di urutan teratas.
 - Dialog SMKP (Pakai ulang Rencana Audit, Impor, dan Pakai audit lain) kini memakai gaya formulir SMKP walau dipindah ke luar halaman.
 - **Kop setiap formulir SMKP tanpa baris Divisi** (DBEST #36), di cetak dan Word: cukup baris Departemen. Isi "-" pada Departemen untuk menghilangkan barisnya. Isian Divisi di formulir temuan dihapus; nilai Divisi yang sudah tersimpan dibiarkan dan tidak dicetak. Kop modul lain tidak berubah.
+- **Area susunan kegiatan dari Ruang Lingkup Audit** (DBEST #31): saran kolom Area di Rencana Audit kini diambil dari baris Ruang Lingkup Audit (baris berakhiran titik dua sebagai kategori, butir di bawahnya sebagai lokasi). Bila Ruang Lingkup kosong, saran umum yang lama tetap dipakai. Area yang diketik dan tidak ada di ruang lingkup ditandai "Di luar ruang lingkup" sebagai pengingat, tetap boleh disimpan. Area yang diunggah dari Excel dengan beberapa baris digabung dengan titik koma.
 
 # Update 90: Audit SMKP, Respon Manajemen format surat
 

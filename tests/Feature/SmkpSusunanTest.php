@@ -86,4 +86,20 @@ class SmkpSusunanTest extends TestCase
         $this->actingAs($this->auditi($this->induk))->post("/smkp/{$a->id}/rencana/susunan/impor", ['berkas' => $f], ['Accept' => 'application/json'])
             ->assertForbidden();
     }
+
+    public function test_area_dari_ruang_lingkup(): void
+    {
+        $lingkup = "Kantor:\n- Ruang K3\n1. Ruang Rapat\n  Area Penambangan (PIT) :\n• Pit Contoh Utara\n- ruang k3\n\n";
+        $this->assertSame(
+            ['Kantor', 'Ruang K3', 'Ruang Rapat', 'Area Penambangan (PIT)', 'Pit Contoh Utara'],
+            SmkpSusunan::lokasiLingkup($lingkup)
+        );
+        $this->assertSame([], SmkpSusunan::lokasiLingkup(null));
+        $this->assertNotEmpty(SmkpSusunan::saranArea(''));
+        $this->assertSame(['Kantor'], SmkpSusunan::saranArea('Kantor:'));
+
+        // Area multi-baris digabung dengan titik koma.
+        $rows = SmkpSusunan::bersih([['tanggal' => '2026-03-02', 'area' => "Kantor\n  Ruang K3", 'kegiatan' => 'Wawancara']]);
+        $this->assertSame('Kantor; Ruang K3', $rows[0]['area']);
+    }
 }
