@@ -24,9 +24,10 @@ const props = defineProps<{
     kategori: Record<string, number>;
     rtl: number;
     laporan: boolean;
+    respon: { teks: string; siap: boolean };
   };
   /** Penanda tangan dari server (App\Support\SmkpTtd), dalam sebutan singkat. */
-  penanda: { beritaAcara: string[]; rencana: string[]; auditi: string; diketahui: string[] };
+  penanda: { beritaAcara: string[]; rencana: string[]; auditi: string; diketahui: string[]; respon: string };
   bisaSunting: boolean;
 }>();
 
@@ -86,10 +87,13 @@ const KELOMPOK = computed<Array<{ judul: string; ket: string; berkas: Berkas[] }
         isi: `/smkp/${id}/kesesuaian-ofi#rekomendasi`, cetak: cetak('rekomendasi'), ttd: 'Auditor' },
       hadir('penutupan', 'Daftar Hadir Rapat Penutupan'),
     ] },
-    { judul: 'Pelaporan', ket: 'Tindak lanjut ketidaksesuaian dan Laporan Audit.', berkas: [
+    { judul: 'Pelaporan', ket: 'Tindak lanjut ketidaksesuaian, Respon Manajemen, dan Laporan Audit.', berkas: [
       { judul: 'Rencana Tindak Lanjut Ketidaksesuaian', ket: 'Akar permasalahan, tindakan koreksi, penanggung jawab, dan batas waktu tiap ketidaksesuaian.',
         status: `${r.rtl}/${r.ketidaksesuaian} terisi`, lengkap: r.ketidaksesuaian > 0 && r.rtl === r.ketidaksesuaian,
         isi: `/smkp/${id}/temuan`, cetak: cetak('tindak-lanjut'), ttd: 'Auditor' },
+      { judul: 'Respon Manajemen', ket: 'Tanggapan dan komitmen manajemen auditi atas hasil audit, dalam format surat berkop perusahaan.',
+        status: r.respon.teks, lengkap: r.respon.siap,
+        isi: `/smkp/${id}/respon`, cetak: `/smkp/${id}/respon/cetak`, word: `/smkp/${id}/respon/cetak?unduh=word`, ttd: p.respon },
       { judul: 'Laporan Audit', ket: 'Laporan internal audit penerapan SMKP Minerba sesuai Kepdirjen 185.',
         status: r.laporan ? 'Tanggal laporan terisi' : 'Tanggal laporan belum diisi', lengkap: r.laporan,
         isi: `/smkp/${id}/laporan/isian`, cetak: `/smkp/${id}/laporan`, word: `/smkp/${id}/laporan?unduh=word`,

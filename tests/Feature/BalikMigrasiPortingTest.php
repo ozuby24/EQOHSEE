@@ -125,6 +125,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_21_100001_rkl_rpl',
         // Update 84: titik penaatan air limbah, baku mutu per titik, pelampauan, laporan triwulan, papan penirisan.
         '2026_12_22_100001_air_limbah',
+        // Update 90: Respon Manajemen audit SMKP (kolom smkp_audits.respon).
+        '2026_12_23_100001_smkp_respon_manajemen',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void

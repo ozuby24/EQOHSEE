@@ -8,7 +8,7 @@
  * saat pengguna mengunduh (impor dinamis) karena pustaka docx cukup besar.
  */
 import {
-    AlignmentType, BorderStyle, Document, Header, HeadingLevel, HeightRule, ImageRun, LevelFormat, LineRuleType, OverlapType, Packer,
+    AlignmentType, BorderStyle, Document, Footer, Header, HeadingLevel, HeightRule, ImageRun, LevelFormat, LineRuleType, OverlapType, Packer,
     PageNumber, Paragraph, RelativeVerticalPosition, ShadingType, Tab, Table, TableAnchorType, TableCell, TableLayoutType,
     TableRow, TabStopType, TextRun, VerticalAlignTable, WidthType,
     type ILevelsOptions, type IParagraphOptions, type ISectionOptions, type ParagraphChild,
@@ -20,7 +20,11 @@ import type { KopDok } from '../types';
  * Penanda tangan satu blok `ttd`: Fungsi · Nama · gambar tanda tangan (URL);
  * tata 'blok' juga mencetak tanggal penandatanganannya.
  */
-export interface PenandaWord { peran: string; nama: string; gambar: string | null; tanggal?: string }
+export interface PenandaWord {
+    peran: string; nama: string; gambar: string | null; tanggal?: string;
+    /** Tata 'surat': baris tempat & tanggal, salam penutup, nama perusahaan, jabatan. */
+    tempat?: string; salam?: string; perusahaan?: string; jabatan?: string;
+}
 
 export interface OpsiWord {
     namaBerkas: string;
@@ -38,6 +42,12 @@ export interface OpsiWord {
      * kecil, judul bab satu poin lebih besar.
      */
     huruf?: 20 | 22 | 24;
+    /**
+     * Tata surat berkop perusahaan (Respon Manajemen): kepala halaman berisi
+     * logo saja, kaki halaman nama & alamat perusahaan, marjin 3 cm kiri-kanan,
+     * spasi 1,5. Baris pertama `kaki` dicetak 8 pt, berikutnya 7 pt.
+     */
+    surat?: { kaki: Array<{ t: string; tebal?: boolean; warna?: string }> };
 }
 
 /* Ukuran dalam twip (1/20 pt; 1 px lembar cetak = 15 twip). */
@@ -48,6 +58,10 @@ const KEPALA = 567; // kop 10 mm dari tepi atas
 const ATAS_ISI = 2560;
 const LEBAR_ISI = A4.lebar - 2 * TEPI;
 const INDEN = [0, 390, 660]; // = pl-[26px], pl-[44px] lembar cetak
+/* Tata surat: marjin 3 cm kiri-kanan, isi mulai di bawah logo, kaki halaman memuat alamat perusahaan. */
+const TEPI_SURAT = 1701;
+const ATAS_SURAT = 2268;
+const BAWAH_SURAT = 1701;
 const JARAK_TABEL = 200;
 
 const NAVY = '0B2D4D';
@@ -169,12 +183,16 @@ class Penyusun {
     private jarak = 0;
     private daftar = 0;
 
-    constructor(private ttd: Record<string, PenandaWord[]>, private gambar: Map<string, Gambar>) {}
+    constructor(private ttd: Record<string, PenandaWord[]>, private gambar: Map<string, Gambar>, private surat = false) {}
 
     private p(o: IParagraphOptions) {
         const atas = Math.max(this.jarak, o.spacing?.before ?? 0);
         this.jarak = 0;
-        this.isi.push(new Paragraph(atas ? { ...o, spacing: { ...o.spacing, before: atas } } : o));
+        let spacing = o.spacing;
+        if (atas) spacing = { ...spacing, before: atas };
+        // Tata surat berspasi 1,5 baris.
+        if (this.surat && spacing?.line === undefined) spacing = { ...spacing, line: 360, lineRule: LineRuleType.AUTO };
+        this.isi.push(new Paragraph(spacing === o.spacing ? o : { ...o, spacing }));
     }
 
     private tabel(t: Table) {
@@ -188,14 +206,17 @@ class Penyusun {
         switch (b.k) {
             case 'judul': return this.judul(b);
             case 'teks': return this.p({
-                alignment: AlignmentType.JUSTIFIED, indent: { left: INDEN[b.inden ?? 2] }, keepNext: b.lekat || undefined, children: runs(b.isi),
+                alignment: AlignmentType.JUSTIFIED, indent: { left: INDEN[b.inden ?? 2] }, keepNext: b.lekat || undefined,
+                children: runs(b.isi, b.kecil ? { ukuran: 18 } : {}),
             });
             case 'daftar': return this.daftarBlok(b);
             case 'rincian': return this.rincian(b);
             case 'tabel': return this.tabelBlok(b);
             case 'ttd': return b.tata === 'blok'
                 ? this.tandaTanganBlok(this.ttd[b.id ?? ''] ?? [], !!b.garis)
-                : this.tandaTangan(this.ttd[b.id ?? ''] ?? []);
+                : b.tata === 'surat'
+                    ? this.tandaTanganSurat(this.ttd[b.id ?? ''] ?? [])
+                    : this.tandaTangan(this.ttd[b.id ?? ''] ?? []);
         }
     }
 
@@ -232,7 +253,11 @@ class Penyusun {
             this.p({
                 numbering: { reference: acuan, level: x.anak ? 1 : 0, instance: contoh }, alignment: AlignmentType.JUSTIFIED,
                 indent: x.anak ? { left: awal + w + 400, hanging: 400 } : { left: awal + w, hanging: w },
-                spacing: { after: akhir ? 120 : 40 }, keepNext: b.lekat || (utuh && !akhir) || undefined, children: runs(x.isi),
+                // Daftar kecil (tembusan surat) rapat; nomornya ikut 9 pt lewat format tanda paragraf.
+                spacing: b.kecil ? { after: akhir ? 120 : 0, line: 300, lineRule: LineRuleType.AUTO } : { after: akhir ? 120 : 40 },
+                keepNext: b.lekat || (utuh && !akhir) || undefined,
+                run: b.kecil ? { size: 18 } : undefined,
+                children: runs(x.isi, b.kecil ? { ukuran: 18 } : {}),
             });
         });
     }
@@ -298,6 +323,31 @@ class Penyusun {
             rows: baris, width: { size: LEBAR_ISI, type: WidthType.DXA }, columnWidths: kolom, layout: TableLayoutType.FIXED,
             borders: garis(GARIS), margins: { top: 60, bottom: 60, left: 90, right: 90 },
         }));
+    }
+
+    /**
+     * Tanda tangan surat (Respon Manajemen): tempat & tanggal, salam, nama
+     * perusahaan tebal, gambar tanda tangan (atau ruang tanda tangan basah),
+     * nama bergaris bawah, jabatan tebal; satu kesatuan yang tidak dipisah
+     * antarhalaman.
+     */
+    private tandaTanganSurat(pihak: PenandaWord[]) {
+        pihak.forEach((x) => {
+            const g = x.gambar ? this.gambar.get(x.gambar) : undefined;
+            const baris: Array<{ anak: ParagraphChild[]; setelah: number; sebelum?: number }> = [];
+            if (x.tempat?.trim()) baris.push({ anak: [new TextRun(x.tempat)], setelah: 120 });
+            baris.push({ anak: [new TextRun(x.salam ?? 'Hormat kami,')], setelah: 0 });
+            if (x.perusahaan) baris.push({ anak: [new TextRun({ text: x.perusahaan, bold: true })], setelah: 0 });
+            baris.push(g
+                ? { anak: [gambarRun(g, 190, 80, false, `Tanda tangan ${x.nama || x.peran}`)], setelah: 0 }
+                : { anak: [], setelah: 0, sebelum: 1100 });
+            baris.push({ anak: [new TextRun({ text: x.nama || '……………………………', bold: true, underline: {} })], setelah: 0 });
+            baris.push({ anak: [new TextRun({ text: x.jabatan ?? x.peran, bold: true })], setelah: 360 });
+            baris.forEach((b, i) => this.p({
+                keepNext: i < baris.length - 1 || undefined, keepLines: true,
+                spacing: { after: b.setelah, ...(b.sebelum ? { before: b.sebelum } : {}) }, children: b.anak,
+            }));
+        });
     }
 
     /**
@@ -435,6 +485,19 @@ const tingkatDaftar = (teks: string, format: (typeof LevelFormat)[keyof typeof L
     { level: 1, format: LevelFormat.LOWER_LETTER, text: '%2.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 800, hanging: 400 } } } },
 ];
 
+/** Kepala halaman tata surat: logo perusahaan rata kiri. */
+const kepalaSurat = (logo: Gambar | null) => new Header({
+    children: [new Paragraph({ spacing: { after: 0 }, children: logo ? [gambarRun(logo, 230, 62, true, 'Logo')] : [] })],
+});
+
+/** Kaki halaman tata surat: nama perusahaan lalu alamat. */
+const kakiSurat = (kaki: NonNullable<OpsiWord['surat']>['kaki']) => new Footer({
+    children: (kaki.length ? kaki : [{ t: '' }]).map((b, i) => new Paragraph({
+        spacing: { after: 0, line: 240, lineRule: LineRuleType.AUTO },
+        children: [new TextRun({ text: b.t, bold: b.tebal || undefined, color: b.warna, size: i === 0 ? 16 : 14 })],
+    })),
+});
+
 export async function unduhWord(o: OpsiWord): Promise<void> {
     const url = [o.dok.logo, ...Object.values(o.ttd).flat().map((x) => x.gambar)].filter((x): x is string => !!x);
     const gambar = new Map<string, Gambar>();
@@ -446,7 +509,7 @@ export async function unduhWord(o: OpsiWord): Promise<void> {
 
     // Arial 11 pt bawaan, Laporan Audit 12 pt — seperti dokumen Word DBEST.
     const huruf = o.huruf ?? 22;
-    const penyusun = new Penyusun(o.ttd, gambar);
+    const penyusun = new Penyusun(o.ttd, gambar, !!o.surat);
     o.blok.forEach((b) => penyusun.tambah(b));
 
     const halaman = {
@@ -454,12 +517,21 @@ export async function unduhWord(o: OpsiWord): Promise<void> {
         margin: { top: TEPI, right: TEPI, bottom: TEPI, left: TEPI, header: KEPALA, footer: KEPALA },
     };
     const bagian: ISectionOptions[] = [];
-    if (o.sampul) bagian.push({ properties: { page: halaman }, children: halamanJudul(o.sampul, logo) });
-    bagian.push({
-        properties: { page: { ...halaman, margin: { ...halaman.margin, top: ATAS_ISI }, pageNumbers: { start: 1 } } },
-        headers: { default: kop(o.dok, logo, !!o.sampul) },
-        children: penyusun.isi,
-    });
+    if (o.surat) {
+        bagian.push({
+            properties: { page: { ...halaman, margin: { ...halaman.margin, top: ATAS_SURAT, right: TEPI_SURAT, bottom: BAWAH_SURAT, left: TEPI_SURAT } } },
+            headers: { default: kepalaSurat(logo) },
+            footers: { default: kakiSurat(o.surat.kaki) },
+            children: penyusun.isi,
+        });
+    } else {
+        if (o.sampul) bagian.push({ properties: { page: halaman }, children: halamanJudul(o.sampul, logo) });
+        bagian.push({
+            properties: { page: { ...halaman, margin: { ...halaman.margin, top: ATAS_ISI }, pageNumbers: { start: 1 } } },
+            headers: { default: kop(o.dok, logo, !!o.sampul) },
+            children: penyusun.isi,
+        });
+    }
 
     const dokumen = new Document({
         creator: 'EQOHSEE',

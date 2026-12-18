@@ -30,12 +30,13 @@ final class SmkpAutosimpan
         'tahap1'   => ['permulaan', 'kinerja', 'kecukupan'],
         'rencana'  => ['rencana', 'risiko'],
         'laporan'  => ['laporan'],
+        'respon'   => ['respon'],
         'formulir' => ['kesesuaian', 'rekomendasi'],
         'nilai'    => ['hasil'],
     ];
 
     public const LABEL = [
-        'tahap1' => 'Tahap I', 'rencana' => 'Rencana Audit', 'laporan' => 'Isian Laporan Audit',
+        'tahap1' => 'Tahap I', 'rencana' => 'Rencana Audit', 'laporan' => 'Isian Laporan Audit', 'respon' => 'Respon Manajemen',
         'formulir' => 'Formulir kesesuaian & rekomendasi', 'nilai' => 'Penilaian',
     ];
 

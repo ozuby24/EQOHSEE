@@ -1,3 +1,19 @@
+# Update 90: Audit SMKP, Respon Manajemen format surat
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi 2026_12_23_100001_smkp_respon_manajemen
+php artisan route:cache        # hanya bila server memakai cache rute (rute baru smkp.respon)
+```
+Migrasi menambah kolom JSON `smkp_audits.respon` yang boleh kosong. Data audit lama tidak diubah. Tanpa setelan `.env`. Pasang sesudah Update 89.
+
+- **Respon Manajemen** ada di Formulir, kelompok Pelaporan, di antara RTL dan Laporan Audit, dengan tombol Isi, Cetak, dan Word.
+- **Isian**: paragraf pembuka, kalimat pengantar, butir respon bernomor (paling banyak 15), paragraf penutup, penanda tangan, tempat dan tanggal surat, serta tembusan. Teks bawaan disusun dari data audit: tanggal pelaksanaan, nilai capaian Penilaian, dan elemen dengan temuan terbanyak. Hanya bagian yang diubah yang disimpan, sehingga bagian lain tetap mengikuti data audit. Simpan otomatis sama seperti halaman SMKP lain.
+- **Saran butir dari data audit**: evaluasi keefektifan SMKP sesuai SE KaIT 2025 (FR dan SR dibanding rata-rata nasional, kejadian berbahaya, PAK, dan KAPTK dari Tahap I) dan tindak lanjut temuan. Satu klik menambahkannya sebagai butir.
+- **Penanda tangan hanya auditi, tanpa auditor**: PJO untuk audit perusahaan jasa (IUJP), KTT atau PTL untuk IUP sesuai aturan Update 89. Nama diambil dari pengesahan Rencana Audit atau profil perusahaan dan bisa diganti di isian. Gambar tanda tangan diunggah di halaman cetak dan sama dengan gambar di formulir lain.
+- **Cetak dan Word** berbentuk surat berkop perusahaan: logo perusahaan di kepala, nama dan alamat perusahaan di kaki, spasi 1,5, butir bernomor, blok "Hormat kami", dan tembusan 9 pt. Tempat dan tanggal yang kosong dicetak bertitik untuk diisi tangan. Logo diambil dari logo perusahaan; tanpa logo, nama perusahaan yang dicetak.
+- Belum ikut dari DBEST #24: pengingat berulang, kontak pengingat per perusahaan, dan perapian logo pada kop.
+
 # Update 89: Audit SMKP, penanda tangan dan format pengesahan mengikuti DBEST, Formulir menjadi pusat berkas
 
 ```bash

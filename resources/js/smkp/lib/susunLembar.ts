@@ -27,10 +27,14 @@ function ukurSetelahHuruf(ukurEl: { value: HTMLElement | null }, susun: () => Pr
     onBeforeUnmount(() => document.fonts?.removeEventListener?.('loadingdone', ulang));
 }
 
-// Judul, kalimat pengantar bertanda lekat, dan tanda tangan tidak dipisah dari blok sesudahnya.
-const lekat = (b: BlokCetak | undefined) => !!b && (b.k === 'judul' || b.k === 'ttd' || ((b.k === 'teks' || b.k === 'daftar') && !!b.lekat));
+/** Blok yang diukur: BlokCetak, atau blok halaman sendiri (surat Respon Manajemen) dengan `k` & `lekat`. */
+type BlokUkur = { k: BlokCetak['k'] | (string & {}); lekat?: boolean };
 
-export function useSusunLembar(blok: ComputedRef<BlokCetak[]>) {
+// Judul, kalimat pengantar bertanda lekat, dan tanda tangan tidak dipisah dari blok sesudahnya.
+const lekat = (b: BlokUkur | undefined) => !!b && (b.k === 'judul' || b.k === 'ttd' || ((b.k === 'teks' || b.k === 'daftar') && !!b.lekat));
+
+/** `bawah`: ruang bawah lembar dalam mm (bawaan 16; surat Respon Manajemen menyisakan ruang kaki alamat). */
+export function useSusunLembar(blok: ComputedRef<readonly BlokUkur[]>, opsi: { bawah?: number } = {}) {
     const ukurEl = shallowRef<HTMLElement | null>(null);
     const lembar = ref<PotonganBlok[][] | null>(null);
 
@@ -42,8 +46,8 @@ export function useSusunLembar(blok: ComputedRef<BlokCetak[]>) {
         if (!akar || !hal || !awal) return;
         const kotak = hal.getBoundingClientRect();
         const mm = kotak.width / 210;
-        // Tinggi A4 − bantalan bawah 16 mm − kop & bantalan atas; disisakan sedikit untuk pembulatan cetak.
-        const ruang = 297 * mm - 16 * mm - (awal.getBoundingClientRect().top - kotak.top) - 6;
+        // Tinggi A4 − bantalan bawah (16 mm) − kop & bantalan atas; disisakan sedikit untuk pembulatan cetak.
+        const ruang = 297 * mm - (opsi.bawah ?? 16) * mm - (awal.getBoundingClientRect().top - kotak.top) - 6;
         const ukuran: UkuranBlok[] = Array.from(akar.querySelectorAll<HTMLElement>('[data-blok]')).map((el, i) => {
             const tinggi = el.getBoundingClientRect().height;
             const tbl = el.querySelector<HTMLElement>('table[data-pecah]');

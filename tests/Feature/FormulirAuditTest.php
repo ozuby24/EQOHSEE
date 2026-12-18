@@ -54,13 +54,15 @@ class FormulirAuditTest extends TestCase
                 ->where('ringkas.kategori.kritikal', 1)
                 ->where('ringkas.hadir', ['pembukaan' => 1, 'penutupan' => 0])
                 ->where('ringkas.laporan', false)
-                ->where('penanda', ['beritaAcara' => ['Lead Auditor', 'KTT'], 'rencana' => ['Lead Auditor', 'KTT'], 'auditi' => 'KTT', 'diketahui' => ['KTT']]));
+                ->where('penanda', ['beritaAcara' => ['Lead Auditor', 'KTT'], 'rencana' => ['Lead Auditor', 'KTT'], 'auditi' => 'KTT', 'diketahui' => ['KTT'], 'respon' => 'KTT'])
+                // Respon Manajemen: KTT belum bernama, jadi surat belum lengkap.
+                ->where('ringkas.respon', ['teks' => 'Nama penanda tangan belum diisi', 'siap' => false]));
 
         // Perusahaan jasa: PJO menandatangani formulir kerja; KTT tetap di Rencana, BA, dan Laporan.
         $j = $this->audit($this->pjp);
         $this->actingAs($this->auditor($this->pjp))->get("/smkp/{$j->id}/formulir")
             ->assertInertia(fn (Inertia $p) => $p
-                ->where('penanda', ['beritaAcara' => ['Lead Auditor', 'PJO', 'KTT'], 'rencana' => ['Lead Auditor', 'PJO', 'KTT'], 'auditi' => 'PJO', 'diketahui' => ['PJO', 'KTT']]));
+                ->where('penanda', ['beritaAcara' => ['Lead Auditor', 'PJO', 'KTT'], 'rencana' => ['Lead Auditor', 'PJO', 'KTT'], 'auditi' => 'PJO', 'diketahui' => ['PJO', 'KTT'], 'respon' => 'PJO']));
 
         // Uraian Kesesuaian & OFI di halaman sendiri.
         $this->actingAs($this->auditor($this->induk))->get("/smkp/{$a->id}/kesesuaian-ofi")

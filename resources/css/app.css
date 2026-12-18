@@ -1064,12 +1064,25 @@ input,select,textarea{ outline:none; }
 .smkp-cetak .smkp-ukur .smkp-lembar.smkp-lembar-lanskap{ width:297mm !important; min-height:210mm; }
 .smkp-cetak .centang{ display:inline-grid; place-items:center; width:13px; height:13px; border:1px solid #475569; font-size:10px; line-height:1; font-weight:700; }
 
+/* Surat berkop perusahaan (Respon Manajemen): logo di kepala, nama & alamat
+   perusahaan di kaki setiap lembar, marjin 30 mm kiri-kanan, 11 pt spasi 1,7.
+   Ruang bawah 34 mm menampung kaki alamat (useSusunLembar `bawah: 34`). */
+.smkp-cetak .smkp-lembar.smkp-surat{ position:relative; padding:11mm 30mm 34mm; font-size:11pt; line-height:1.7; color:#111827; }
+.smkp-cetak .smkp-ukur .smkp-lembar.smkp-surat{ padding:11mm 30mm 34mm !important; }
+.smkp-cetak .smkp-surat .surat-kepala{ height:17mm; margin:0 0 14mm -12mm; }
+.smkp-cetak .smkp-surat .surat-kaki{ position:absolute; left:18mm; right:18mm; bottom:10mm; font-size:7.5pt; line-height:1.35; }
+
 /* Kontrol isian di panel tanda tangan tetap terang pada mode gelap:
    lembar cetak selalu kertas putih. */
 :root[data-tema="gelap"] .smkp-cetak :is(input, select, textarea){ background:#fff; border-color:#cbd5e1; color:#1e293b; }
 
 @media screen and (max-width: 860px){
   .smkp-cetak .smkp-lembar{ width:100%; min-height:auto; padding:18px; }
+  .smkp-cetak .smkp-lembar.smkp-surat{ padding:18px 18px 92px; }
+  .smkp-cetak .smkp-surat .surat-kepala{ margin:0 0 18px; }
+  .smkp-cetak .smkp-surat .surat-kaki{ left:18px; right:18px; bottom:14px; }
+  /* Kolom sempit: rata kiri agar tidak ada celah lebar antarkata; cetakan tetap rata kanan-kiri. */
+  .smkp-cetak .smkp-surat .text-justify{ text-align:left; }
 }
 
 @media print{

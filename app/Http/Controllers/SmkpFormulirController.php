@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, SmkpAudit, SmkpFinding};
 use App\Rules\LampiranBukti;
-use App\Support\{BerkasUnggah, KopDokumen, Smkp, SmkpAutosimpan, SmkpKesesuaian, SmkpTtd, Waktu};
+use App\Support\{BerkasUnggah, KopDokumen, Smkp, SmkpAutosimpan, SmkpKesesuaian, SmkpRespon, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB, Storage};
 use Illuminate\Support\Str;
@@ -56,6 +56,7 @@ class SmkpFormulirController extends SmkpController
         $nilai = $smkp->rekap();
         $kecukupan = $smkp->rekapKecukupan();
         $hadir = $smkp->attendees()->selectRaw('rapat, count(*) as n')->groupBy('rapat')->pluck('n', 'rapat');
+        $respon = SmkpRespon::penandaTangan($smkp);
 
         return Inertia::render('Smkp/Formulir', [
             'audit'   => $this->ringkasAudit($smkp),
@@ -70,6 +71,7 @@ class SmkpFormulirController extends SmkpController
                 'kategori'        => collect(SmkpFinding::KATEGORI)->map(fn ($l, $k) => $temuan->where('jenis', $k)->count())->all(),
                 'rtl'             => $temuan->filter(fn ($t) => trim((string) $t->tindakan) !== '')->count(),
                 'laporan'         => trim((string) (((array) ($smkp->laporan ?? []))['tanggal'] ?? '')) !== '',
+                'respon'          => array_combine(['teks', 'siap'], SmkpRespon::status($smkp)),
             ],
             // Penanda tangan tiap berkas, dalam sebutan singkat: auditi formulir
             // kerja PJO (perusahaan jasa) atau KTT/PTL; KTT tetap mengesahkan
@@ -79,6 +81,8 @@ class SmkpFormulirController extends SmkpController
                 'rencana'     => self::singkat(SmkpTtd::pihakRencana($smkp)),
                 'auditi'      => self::singkat([SmkpTtd::pihakAuditi($smkp, SmkpTtd::labelKtt($smkp))])[0],
                 'diketahui'   => self::singkat(SmkpTtd::pihakDiketahui($smkp)),
+                // Respon Manajemen hanya ditandatangani auditi: PJO (IUJP), KTT atau PTL (IUP).
+                'respon'      => self::singkat([['kunci' => $respon['kunci'], 'peran' => $respon['jabatan']]])[0],
             ],
             'bisaSunting' => $request->user()->bisaAudit(),
         ]);

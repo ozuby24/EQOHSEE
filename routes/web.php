@@ -2689,6 +2689,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('{smkp}/laporan/isian',         [SmkpController::class, 'laporanIsian'])->name('laporan.isian');
         Route::get('{smkp}/formulir',              [SmkpFormulirController::class, 'halaman'])->name('formulir');
         Route::get('{smkp}/kesesuaian-ofi',        [SmkpFormulirController::class, 'kesesuaianOfi'])->name('kesesuaian-ofi');
+        // Respon Manajemen (port DBEST #24): disunting tim audit dan auditi perusahaan itu (izin di pengendali).
+        Route::get('{smkp}/respon',                [\App\Http\Controllers\SmkpResponController::class, 'halaman'])->name('respon');
+        Route::post('{smkp}/respon',               [\App\Http\Controllers\SmkpResponController::class, 'simpan'])->name('respon.simpan');
+        Route::get('{smkp}/respon/cetak',          [\App\Http\Controllers\SmkpResponController::class, 'cetak'])->name('respon.cetak');
         Route::get('{smkp}/formulir/{jenis}/cetak', [SmkpFormulirController::class, 'cetak'])
             ->whereIn('jenis', array_keys(SmkpFormulirController::CETAK))->name('formulir.cetak');
         Route::get('{smkp}/formulir/ttd/{pihak}',  [SmkpFormulirController::class, 'lihatTtd'])

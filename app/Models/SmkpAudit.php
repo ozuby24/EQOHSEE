@@ -25,7 +25,7 @@ class SmkpAudit extends Model
         'tanggal_mulai', 'tanggal_selesai', 'ketua_auditor',
         'hasil', 'auditor', 'profil', 'user_id',
         'permulaan', 'rencana', 'kecukupan', 'kinerja', 'risiko',
-        'kesesuaian', 'rekomendasi', 'laporan',
+        'kesesuaian', 'rekomendasi', 'laporan', 'respon',
         'lingkup', 'perusahaan_luar', 'jenis_luar',
     ];
 
@@ -57,6 +57,7 @@ class SmkpAudit extends Model
             'kesesuaian'      => 'array',
             'rekomendasi'     => 'array',
             'laporan'         => 'array',
+            'respon'          => 'array',
             'ttd_formulir'    => 'array',
             'mandays_tetap'   => 'array',
             'tahap'           => 'integer',
