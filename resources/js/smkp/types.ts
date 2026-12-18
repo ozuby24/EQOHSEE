@@ -44,6 +44,13 @@ export type PihakTtd = 'ketua' | 'ktt' | 'pjo' | 'auditor2' | 'auditor3' | 'audi
 export interface TtdForm {
     ketua: string;
     ktt: string;
+    /** Penanggung Jawab Operasional (perusahaan jasa pertambangan). */
+    pjo?: string;
+    /**
+     * Penanda tangan auditi formulir kerja (Kesesuaian, Ketidaksesuaian &
+     * Tindak Lanjut): KTT pemegang IUP, PJO perusahaan jasa pertambangan.
+     */
+    auditi?: { peran: string; kunci: PihakTtd; nama: string };
     /** bagian → pihak → tanggal penandatanganan */
     tanggal: Record<string, Partial<Record<PihakTtd, { nilai: string; teks: string }>>>;
     gambar: Record<PihakTtd, string | null>;

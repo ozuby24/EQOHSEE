@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { computed, onMounted, ref } from 'vue';
+import { Head, router } from '@inertiajs/vue3';
 import CetakLayout from '../../../Components/Smkp/CetakLayout.vue';
 import Lembar from '../../../Components/Smkp/Lembar.vue';
 import FormTtd from '../../../Components/Smkp/FormTtd.vue';
@@ -155,9 +155,9 @@ const dari = computed(() => halDasar.value + lembarDasar.value.length);
  * baris: metode bernomor dan sampelnya ditulis berbaris di dalam selnya.
  */
 const CATATAN = [
-  'Untuk audit perusahaan jasa pertambangan, Rencana Audit ditandatangani oleh Lead Auditor, PJO dan KTT/PTL.',
-  'Untuk audit perusahaan pertambangan, Rencana Audit ditandatangani oleh Lead Auditor dan KTT.',
-  'Untuk audit perusahaan pengolahan dan/atau pemurnian, Rencana Audit ditandatangani oleh Lead Auditor dan PTL.',
+  'Untuk audit perusahaan jasa pertambangan, Rencana Audit ditandatangani oleh Lead Auditor, PJO dan KTT/PTL',
+  'Untuk audit perusahaan pertambangan, Rencana Audit ditandatangani oleh Lead Auditor dan KTT',
+  'Untuk audit perusahaan pengolahan dan/atau pemurnian, Rencana Audit ditandatangani oleh Lead Auditor dan PTL',
 ];
 
 function sampelTeks(rs: BarisMS[]): string {
@@ -228,8 +228,8 @@ const blokWord = computed<Blok[]>(() => {
     }
   }
 
-  b.push({ k: 'judul', tingkat: 0, isi: ['Pengesahan Rencana Audit'] });
-  b.push({ k: 'ttd' });
+  b.push({ k: 'teks', inden: 0, lekat: true, isi: [B('Pengesahan Rencana Audit')] });
+  b.push({ k: 'ttd', tata: 'blok', garis: true });
   b.push({ k: 'teks', isi: [B('Catatan:')], lekat: true });
   b.push({ k: 'daftar', gaya: '•', butir: CATATAN.map((x) => ({ isi: [x] })) });
   return b;
@@ -246,7 +246,9 @@ async function unduhWord() {
       judul: 'Rencana Audit Internal SMKP Minerba',
       dok: props.dok,
       blok: blokWord.value,
-      ttd: { '': props.pihak.map((x) => ({ peran: x.peran, nama: x.nama, gambar: props.ttd.gambar[x.kunci] ?? null })) },
+      ttd: { '': props.pihak.map((x) => ({
+        peran: x.peran, nama: x.nama, gambar: props.ttd.gambar[x.kunci] ?? null, tanggal: props.ttd.tanggal.rencana?.[x.kunci]?.teks,
+      })) },
     });
   } catch (e) {
     console.error(e);
@@ -255,6 +257,16 @@ async function unduhWord() {
     menyusunWord.value = false;
   }
 }
+
+// Tautan "Word" dari halaman Formulir membuka halaman ini dengan ?unduh=word
+// untuk langsung mengunduh, sama seperti Berita Acara dan Laporan Audit.
+onMounted(() => {
+  const alamat = new URL(window.location.href);
+  if (alamat.searchParams.get('unduh') !== 'word') return;
+  alamat.searchParams.delete('unduh');
+  router.replace({ url: alamat.pathname + alamat.search + alamat.hash, preserveState: true, preserveScroll: true });
+  void unduhWord();
+});
 </script>
 
 <template>
@@ -388,14 +400,12 @@ async function unduhWord() {
 
     <!-- Lembar terakhir: pengesahan -->
     <Lembar :dok="dok" :halaman="dari" :dari="dari">
-      <p class="form-judul">Pengesahan Rencana Audit</p>
-      <FormTtd :pihak="pihak" :ttd="ttd" bagian="rencana" />
+      <p class="font-bold text-[11.5px] text-slate-900">Pengesahan Rencana Audit</p>
+      <FormTtd blok garis-peran :pihak="pihak" :ttd="ttd" bagian="rencana" />
       <div class="mt-5 text-[10.5px] text-slate-700">
         <p class="font-bold">Catatan:</p>
         <ul class="list-disc pl-4">
-          <li :class="jasa ? 'font-semibold text-slate-900' : ''">Untuk audit perusahaan jasa pertambangan, Rencana Audit ditandatangani oleh Lead Auditor, PJO dan KTT/PTL.</li>
-          <li :class="!jasa ? 'font-semibold text-slate-900' : ''">Untuk audit perusahaan pertambangan, Rencana Audit ditandatangani oleh Lead Auditor dan KTT.</li>
-          <li>Untuk audit perusahaan pengolahan dan/atau pemurnian, Rencana Audit ditandatangani oleh Lead Auditor dan PTL.</li>
+          <li v-for="c in CATATAN" :key="c">{{ c }}</li>
         </ul>
       </div>
     </Lembar>

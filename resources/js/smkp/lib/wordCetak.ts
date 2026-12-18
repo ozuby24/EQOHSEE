@@ -16,8 +16,11 @@ import {
 import type { BlokCetak, Isi } from './blokCetak';
 import type { KopDok } from '../types';
 
-/** Penanda tangan satu blok `ttd`: Fungsi · Nama · gambar tanda tangan (URL). */
-export interface PenandaWord { peran: string; nama: string; gambar: string | null }
+/**
+ * Penanda tangan satu blok `ttd`: Fungsi · Nama · gambar tanda tangan (URL);
+ * tata 'blok' juga mencetak tanggal penandatanganannya.
+ */
+export interface PenandaWord { peran: string; nama: string; gambar: string | null; tanggal?: string }
 
 export interface OpsiWord {
     namaBerkas: string;
@@ -190,7 +193,9 @@ class Penyusun {
             case 'daftar': return this.daftarBlok(b);
             case 'rincian': return this.rincian(b);
             case 'tabel': return this.tabelBlok(b);
-            case 'ttd': return this.tandaTangan(this.ttd[b.id ?? ''] ?? []);
+            case 'ttd': return b.tata === 'blok'
+                ? this.tandaTanganBlok(this.ttd[b.id ?? ''] ?? [], !!b.garis)
+                : this.tandaTangan(this.ttd[b.id ?? ''] ?? []);
         }
     }
 
@@ -294,13 +299,56 @@ class Penyusun {
             borders: garis(GARIS), margins: { top: 60, bottom: 60, left: 90, right: 90 },
         }));
     }
+
+    /**
+     * Berita Acara Tahap I & Pengesahan Rencana Audit (FormTtd `blok`): tiap
+     * pihak satu baris sebutan selebar tabel, lalu (Nama) · (Tanda Tangan) ·
+     * (Tanggal) dengan isian di atas labelnya; semua rata kiri.
+     */
+    private tandaTanganBlok(pihak: PenandaWord[], garisPeran: boolean) {
+        const kolom = [0.4, 0.3, 0.3].map((x) => Math.round(x * LEBAR_ISI));
+        const label = (t: string) => new Paragraph({ style: 'IsiTabel', children: [new TextRun({ text: t, size: 16, color: ABU })] });
+        const isian = (anak: ParagraphChild[], lebar: number, t: string) => new TableCell({
+            width: { size: lebar, type: WidthType.DXA }, verticalAlign: VerticalAlignTable.BOTTOM,
+            children: [new Paragraph({ style: 'IsiTabel', children: anak }), label(t)],
+        });
+        const baris: TableRow[] = [];
+        pihak.forEach((x, i) => {
+            const g = x.gambar ? this.gambar.get(x.gambar) : undefined;
+            baris.push(new TableRow({
+                cantSplit: true, keepNext: true,
+                children: [new TableCell({
+                    width: { size: LEBAR_ISI, type: WidthType.DXA }, columnSpan: 3,
+                    children: [new Paragraph({ style: 'IsiTabel', children: [new TextRun({ text: x.peran, underline: garisPeran ? {} : undefined })] })],
+                })],
+            }));
+            baris.push(new TableRow({
+                cantSplit: true, keepNext: i < pihak.length - 1 || undefined, height: { value: 1200, rule: HeightRule.ATLEAST },
+                children: [
+                    isian([new TextRun(x.nama || '……………………………')], kolom[0], '(Nama)'),
+                    isian(g ? [gambarRun(g, 190, 56, false, `Tanda tangan ${x.nama || x.peran}`)] : [], kolom[1], '(Tanda Tangan)'),
+                    isian(x.tanggal ? [new TextRun(x.tanggal)] : [], kolom[2], '(Tanggal)'),
+                ],
+            }));
+        });
+        this.tabel(new Table({
+            rows: baris, width: { size: LEBAR_ISI, type: WidthType.DXA }, columnWidths: kolom, layout: TableLayoutType.FIXED,
+            borders: garis(GARIS), margins: { top: 60, bottom: 60, left: 90, right: 90 },
+        }));
+    }
 }
 
-/** Kop dokumen terkendali (Components/Lembar) sebagai kepala halaman setiap halaman isi. */
-function kop(dok: KopDok, logo: Gambar | null) {
-    const kolom = [0.17, 0.5, 0.33].map((x) => Math.round(x * LEBAR_ISI));
-    const label = 1380;
-    const nilai = 1520;
+/** Kop dokumen terkendali (Components/Lembar) sebagai kepala halaman setiap halaman isi.
+ *  `sampul`: halaman judul ada di bagian tersendiri, jadi "dari" menghitung halaman bagian isi
+ *  saja (SECTIONPAGES). Tanpa sampul dipakai NUMPAGES, yang juga terbaca di LibreOffice dan WPS. */
+function kop(dok: KopDok, logo: Gambar | null, sampul = false) {
+    const kolom = [0.16, 0.48, 0.36].map((x) => Math.round(x * LEBAR_ISI));
+    // Arial 8 pt: label terpanjang "Tgl Persetujuan" ±1.120 twip. Ruang nilai ±1.870 twip
+    // memuat "FRM/ABC/OHSE/001" dan "30 September 2026" dalam satu baris.
+    const label = 1230;
+    const nilai = 1360;
+    // Nomor yang lebih panjang lagi dipatahkan sesudah garis miring, tetap sejajar kolom nilai.
+    const nomor = dok.nomor.replace(/\//g, '/\u200B');
     const info = (judul: string, isi: TextRun) => new Paragraph({
         style: 'Kop', indent: { left: nilai, hanging: nilai },
         tabStops: [{ type: TabStopType.LEFT, position: label }, { type: TabStopType.LEFT, position: nilai }],
@@ -328,11 +376,11 @@ function kop(dok: KopDok, logo: Gambar | null) {
     const sel3 = new TableCell({
         width: { size: kolom[2], type: WidthType.DXA }, verticalAlign: VerticalAlignTable.CENTER,
         children: [
-            info('No. Dokumen', tebal(dok.nomor)),
+            info('No. Dokumen', tebal(nomor)),
             info('Tgl Penerbitan', tebal(dok.terbit ?? '—')),
             info('Tgl Persetujuan', tebal(dok.setuju ?? '—')),
             info('No. Revisi', tebal(dok.revisi)),
-            info('Halaman', new TextRun({ children: [PageNumber.CURRENT, ' dari ', PageNumber.TOTAL_PAGES_IN_SECTION], bold: true, color: NAVY })),
+            info('Halaman', new TextRun({ children: [PageNumber.CURRENT, ' dari ', sampul ? PageNumber.TOTAL_PAGES_IN_SECTION : PageNumber.TOTAL_PAGES], bold: true, color: NAVY })),
         ],
     });
     return new Header({
@@ -410,7 +458,7 @@ export async function unduhWord(o: OpsiWord): Promise<void> {
     if (o.sampul) bagian.push({ properties: { page: halaman }, children: halamanJudul(o.sampul, logo) });
     bagian.push({
         properties: { page: { ...halaman, margin: { ...halaman.margin, top: ATAS_ISI }, pageNumbers: { start: 1 } } },
-        headers: { default: kop(o.dok, logo) },
+        headers: { default: kop(o.dok, logo, !!o.sampul) },
         children: penyusun.isi,
     });
 

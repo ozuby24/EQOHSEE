@@ -20,6 +20,7 @@ const tab = [
   { kunci: 'nilai', label: 'Penilaian', url: (id: number) => `/smkp/${id}/elemen/I` },
   { kunci: 'bukti', label: 'Bukti Audit', url: (id: number) => `/smkp/${id}/bukti` },
   { kunci: 'temuan', label: 'Temuan & CAR', url: (id: number) => `/smkp/${id}/temuan` },
+  { kunci: 'kesesuaian', label: 'Kesesuaian & OFI', url: (id: number) => `/smkp/${id}/kesesuaian-ofi` },
   { kunci: 'formulir', label: 'Formulir', url: (id: number) => `/smkp/${id}/formulir` },
   { kunci: 'laporan', label: 'Laporan', url: (id: number) => `/smkp/${id}/laporan/isian` },
   { kunci: 'evaluasi', label: 'Evaluasi', url: (id: number) => `/smkp/${id}/evaluasi` },

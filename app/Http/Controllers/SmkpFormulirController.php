@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, SmkpAudit, SmkpFinding};
 use App\Rules\LampiranBukti;
-use App\Support\{BerkasUnggah, KopDokumen, Smkp, SmkpAutosimpan, SmkpKesesuaian, Waktu};
+use App\Support\{BerkasUnggah, KopDokumen, Smkp, SmkpAutosimpan, SmkpKesesuaian, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB, Storage};
 use Illuminate\Support\Str;
@@ -42,15 +42,69 @@ class SmkpFormulirController extends SmkpController
      */
     private const BAGIAN = '/^(?:kesesuaian|rekomendasi|penilaian|rekapitulasi|tindak-lanjut|rencana|berita-acara|laporan|ketidaksesuaian\.\d{1,10}\.(?:temuan|perbaikan|verifikasi))$/';
 
+    /**
+     * Pusat berkas audit (port DBEST #56): seluruh berkas resmi urut alur
+     * audit (Tahap I, Tahap II, pelaporan), masing-masing dengan tautan
+     * isian, cetak, Word bila tersedia, dan penanda tangannya. Uraian
+     * kesesuaian & OFI disunting di halaman sendiri (kesesuaianOfi()).
+     */
     public function halaman(Request $request, SmkpAudit $smkp)
     {
         $smkp->load('company');
         $temuan = $smkp->findings()->get();
-        $rekap  = $smkp->rekapRencana();
+        $rencana = $smkp->rekapRencana();
+        $nilai = $smkp->rekap();
+        $kecukupan = $smkp->rekapKecukupan();
+        $hadir = $smkp->attendees()->selectRaw('rapat, count(*) as n')->groupBy('rapat')->pluck('n', 'rapat');
+
+        return Inertia::render('Smkp/Formulir', [
+            'audit'   => $this->ringkasAudit($smkp),
+            'ringkas' => [
+                'kecukupan'       => ['siap' => $kecukupan['siap'], 'belum' => $kecukupan['belum']],
+                'rencana'         => ['terisi' => $rencana['jumlah'], 'total' => $rencana['total']],
+                'hadir'           => ['pembukaan' => (int) ($hadir['pembukaan'] ?? 0), 'penutupan' => (int) ($hadir['penutupan'] ?? 0)],
+                'penilaian'       => ['terisi' => $nilai['dinilai'], 'total' => $nilai['berlaku']],
+                'kesesuaian'      => count(SmkpKesesuaian::daftar($smkp)),
+                'rekomendasi'     => count(SmkpKesesuaian::ofi($smkp)),
+                'ketidaksesuaian' => $temuan->count(),
+                'kategori'        => collect(SmkpFinding::KATEGORI)->map(fn ($l, $k) => $temuan->where('jenis', $k)->count())->all(),
+                'rtl'             => $temuan->filter(fn ($t) => trim((string) $t->tindakan) !== '')->count(),
+                'laporan'         => trim((string) (((array) ($smkp->laporan ?? []))['tanggal'] ?? '')) !== '',
+            ],
+            // Penanda tangan tiap berkas, dalam sebutan singkat: auditi formulir
+            // kerja PJO (perusahaan jasa) atau KTT/PTL; KTT tetap mengesahkan
+            // Rencana Audit, Berita Acara Tahap I, dan Laporan Audit.
+            'penanda' => [
+                'beritaAcara' => self::singkat(SmkpTtd::pihakBeritaAcara($smkp)),
+                'rencana'     => self::singkat(SmkpTtd::pihakRencana($smkp)),
+                'auditi'      => self::singkat([SmkpTtd::pihakAuditi($smkp, SmkpTtd::labelKtt($smkp))])[0],
+                'diketahui'   => self::singkat(SmkpTtd::pihakDiketahui($smkp)),
+            ],
+            'bisaSunting' => $request->user()->bisaAudit(),
+        ]);
+    }
+
+    /** Sebutan singkat penanda tangan untuk daftar berkas: PJO, KTT, PTL; selain itu sebutannya. */
+    private static function singkat(array $pihak): array
+    {
+        return array_map(fn (array $p) => match ($p['kunci']) {
+            'pjo'   => 'PJO',
+            'ktt'   => $p['peran'] === SmkpTtd::PTL ? 'PTL' : 'KTT',
+            default => (string) $p['peran'],
+        }, $pihak);
+    }
+
+    /**
+     * Uraian Kesesuaian (otomatis dari penilaian + tambahan) dan Rekomendasi
+     * & OFI, terpisah dari pusat berkas. Disimpan lewat simpan().
+     */
+    public function kesesuaianOfi(Request $request, SmkpAudit $smkp)
+    {
+        $smkp->load('company');
         // Formulir Kesesuaian otomatis dari penilaian (port DBEST #23).
         $otomatis = SmkpKesesuaian::otomatis($smkp);
 
-        return Inertia::render('Smkp/Formulir', [
+        return Inertia::render('Smkp/KesesuaianOfi', [
             'versiSimpan' => SmkpAutosimpan::versi($smkp, 'formulir'),
             'audit'       => $this->ringkasAudit($smkp),
             'otomatis'    => $otomatis,
@@ -59,14 +113,9 @@ class SmkpFormulirController extends SmkpController
             'namaPerusahaan' => SmkpKesesuaian::namaPerusahaan($smkp),
             'kriteria'    => $this->daftarSubElemen(),
             'ringkas'     => [
-                'rencana'         => ['terisi' => $rekap['jumlah'], 'total' => $rekap['total']],
-                'penilaian'       => ['terisi' => $smkp->rekap()['dinilai'], 'total' => $smkp->rekap()['berlaku']],
                 'kesesuaian'      => count(SmkpKesesuaian::daftar($smkp)),
                 'kesesuaianNilai' => count($otomatis),
                 'rekomendasi'     => count(SmkpKesesuaian::ofi($smkp)),
-                'ketidaksesuaian' => $temuan->count(),
-                'kategori'        => collect(SmkpFinding::KATEGORI)->map(fn ($l, $k) => $temuan->where('jenis', $k)->count())->all(),
-                'rtl'             => $temuan->filter(fn ($t) => trim((string) $t->tindakan) !== '')->count(),
             ],
             'bisaSunting' => $request->user()->bisaAudit(),
         ]);
@@ -183,7 +232,9 @@ class SmkpFormulirController extends SmkpController
         $dasar = [
             'audit'   => $this->ringkasAudit($smkp),
             'dok'     => KopDokumen::cetak(self::CETAK[$jenis], $smkp->company),
-            'ttd'     => ['ketua' => $ttd['ketua'], 'ktt' => $ttd['ktt']] + $this->isianTtd($request, $smkp),
+            // Penanda tangan auditi formulir kerja: KTT pemegang IUP, PJO perusahaan jasa.
+            'ttd'     => ['ketua' => $ttd['ketua'], 'ktt' => $ttd['ktt'], 'pjo' => $ttd['pjo'], 'auditi' => SmkpTtd::pihakAuditi($smkp)]
+                + $this->isianTtd($request, $smkp),
             'kembali' => route('smkp.formulir', $smkp),
         ];
 
@@ -233,7 +284,7 @@ class SmkpFormulirController extends SmkpController
     {
         return DB::transaction(function () use ($smkp, $ubah) {
             $a = SmkpAudit::query()->whereKey($smkp->id)->lockForUpdate()->firstOrFail();
-            $t = (array) ($a->ttd_formulir ?? []);
+            $t = SmkpTtd::rapikanAuditi((array) ($a->ttd_formulir ?? []), $a);
             $hasil = $ubah($t);
             $a->ttd_formulir = $t ?: null;
             $a->save();
@@ -254,7 +305,7 @@ class SmkpFormulirController extends SmkpController
         // Auditi hanya mengisi tanggal tanda tangannya sendiri pada bagian perbaikan.
         $u = $request->user();
         abort_unless($u->bisaAudit() || (preg_match(self::BAGIAN_MANUAL, $d['bagian'], $m)
-            && self::PIHAK_MANUAL[$m[2]] === $d['pihak'] && self::bolehBubuh($u, $d['pihak'])), 403);
+            && SmkpTtd::pihakManual($smkp, $m[2]) === $d['pihak'] && self::bolehBubuh($u, $d['pihak'])), 403);
 
         $this->ubahTtd($smkp, function (array &$t) use ($d) {
             if ($d['tanggal'] ?? null) {
@@ -281,7 +332,7 @@ class SmkpFormulirController extends SmkpController
             'berkas.extensions' => 'Tanda tangan harus gambar PNG, JPG, atau WEBP.',
             'berkas.uploaded'   => 'Gambar gagal terunggah — coba lagi.',
         ]);
-        abort_unless(self::bolehGambar($request->user(), $d['pihak']), 403);
+        abort_unless(self::bolehGambar($request->user(), $smkp, $d['pihak']), 403);
 
         $f = $request->file('berkas');
         $jalur = $f->storeAs(SmkpAudit::folderTtd($smkp->id), $d['pihak'].'-'.Str::random(24).'.'.strtolower($f->getClientOriginalExtension()), 'local');
@@ -302,7 +353,7 @@ class SmkpFormulirController extends SmkpController
 
     public function hapusTtd(Request $request, SmkpAudit $smkp, string $pihak)
     {
-        abort_unless(self::bolehGambar($request->user(), $pihak), 403);
+        abort_unless(self::bolehGambar($request->user(), $smkp, $pihak), 403);
 
         $lama = $this->ubahTtd($smkp, function (array &$t) use ($pihak) {
             $lama = $t['gambar'][$pihak] ?? null;
@@ -330,7 +381,7 @@ class SmkpFormulirController extends SmkpController
             'ttd'    => ['required', 'boolean'],
         ]);
         preg_match(self::BAGIAN_MANUAL, $d['bagian'], $m);
-        $pihak = self::PIHAK_MANUAL[$m[2]];
+        $pihak = SmkpTtd::pihakManual($smkp, $m[2]);
         abort_unless(self::bolehBubuh($request->user(), $pihak), 403);
         $temuan = $smkp->findings()->with('tindakLanjut:id,finding_id')->whereKey((int) $m[1])->firstOrFail();
 

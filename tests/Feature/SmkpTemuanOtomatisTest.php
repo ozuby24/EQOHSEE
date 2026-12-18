@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\{SmkpAudit, SmkpFinding};
-use App\Support\{Smkp, SmkpPlor, SmkpTahap, SmkpTemuanOtomatis};
+use App\Support\{Smkp, SmkpPlor, SmkpTahap, SmkpTemuanOtomatis, SmkpTtd};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Inertia;
 use Tests\Concerns\DataGrup;
@@ -248,21 +248,21 @@ class SmkpTemuanOtomatisTest extends TestCase
 
         $a = $this->buat();
         $a->setRelation('company', $this->induk);
-        $this->assertSame(SmkpTahap::KTT, SmkpTahap::labelKtt($a));
+        $this->assertSame(SmkpTtd::KTT, SmkpTtd::labelKtt($a));
         $a->permulaan = ['izin' => 'IUP Operasi Produksi khusus untuk Pengolahan dan/atau Pemurnian'];
-        $this->assertSame(SmkpTahap::PTL, SmkpTahap::labelKtt($a));
-        $this->assertSame(SmkpTahap::PTL, SmkpTahap::pengesah('induk', $a)['ktt']['peran']);
+        $this->assertSame(SmkpTtd::PTL, SmkpTtd::labelKtt($a));
+        $this->assertSame(SmkpTtd::PTL, SmkpTtd::peranPengesah('ktt', 'KTT/PTL', SmkpTtd::labelKtt($a)));
         // IUP OP biasa juga mencakup pengolahan — tanpa kata "khusus" tetap KTT.
         $a->permulaan = ['izin' => 'IUP Operasi Produksi (penambangan, pengolahan dan pemurnian)'];
-        $this->assertSame(SmkpTahap::KTT, SmkpTahap::labelKtt($a));
+        $this->assertSame(SmkpTtd::KTT, SmkpTtd::labelKtt($a));
         // Audit mitra (IUJP) selalu KTT pemegang izin.
         $a->setRelation('company', $this->pjp);
         $a->permulaan = ['izin' => 'IUP Operasi Produksi khusus Pengolahan'];
-        $this->assertSame(SmkpTahap::KTT, SmkpTahap::labelKtt($a));
+        $this->assertSame(SmkpTtd::KTT, SmkpTtd::labelKtt($a));
 
         // Jabatan bawaan lama tercetak dengan sebutan baru; isian sendiri apa adanya.
-        $this->assertSame('Lead Auditor', SmkpTahap::jabatan('Ketua Tim Audit', 'Lead Auditor'));
-        $this->assertSame('Lead Auditor', SmkpTahap::jabatan('', 'Lead Auditor'));
-        $this->assertSame('Manajer HSE', SmkpTahap::jabatan('Manajer HSE', 'Lead Auditor'));
+        $this->assertSame('Lead Auditor', SmkpTtd::peranPengesah('ketua', 'Ketua Tim Audit'));
+        $this->assertSame('Lead Auditor', SmkpTtd::peranPengesah('ketua', ''));
+        $this->assertSame('Manajer HSE', SmkpTtd::peranPengesah('ketua', 'Manajer HSE'));
     }
 }

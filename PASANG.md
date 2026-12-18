@@ -1,19 +1,36 @@
-# Update 89: Audit SMKP mengikuti DBEST — temuan otomatis, deskripsi PLOR, Lead Auditor (tahap 1 dari 3)
+# Update 90: Audit SMKP mengikuti DBEST — temuan otomatis, deskripsi PLOR, temuan tahun lalu (tahap 1 dari 3)
 
 ```bash
 # Di VPS, dari /var/www/EQOHSEE
 bash deploy/deploy.sh          # menjalankan migrasi 2026_12_23_100001_smkp_temuan_otomatis
 ```
-Migrasi menambah kolom `smkp_findings.sidik_otomatis`. Temuan yang sudah ada tidak diubah dan dianggap temuan manual. Pasang sesudah Update 88.
+Migrasi menambah kolom `smkp_findings.sidik_otomatis`. Temuan yang sudah ada tidak diubah dan dianggap temuan manual. Pasang sesudah Update 89.
 
 - **Temuan otomatis**: butir atau sub-elemen yang nilainya jatuh ke Minor/Mayor langsung menjadi temuan saat penilaian disimpan, tanpa tombol Angkat. Temuan otomatis yang belum disunting mengikuti nilai: pindah kategori bila nilai berubah, dilepas bila butirnya kini sesuai. Temuan yang sudah disunting auditor, dicatat manual, atau sudah punya tindak lanjut tidak pernah dihapus.
 - **Nomor baku** `(kode perusahaan)-MYR/MNR-01-(tahun)`: Mayor lalu Minor, urut elemen. Nomor disusun ulang setiap temuan bertambah, terhapus, atau pindah kategori, termasuk temuan audit berjalan yang nomornya dulu diketik manual. Audit berstatus Selesai tidak diubah, dan di sana nomor masih dapat diketik.
 - **Deskripsi PLOR**: "P, berdasarkan hasil O di L. Hal ini tidak sesuai dengan R.", bukti dan area dari Rencana Audit (Metode & Sampel, Susunan Acara). Mayor sub-elemen berincian: "Pengelolaan … belum memadai dengan ketentuan sebagai berikut:" lalu butir bernomor. Keterangan bawaan Formulir Kesesuaian: "… Hal ini sesuai dengan R."
 - **Catatan auditor** di Penilaian: rekomendasi PLOR terisi saat nilai dipilih bila catatan masih kosong; tulisan auditor tidak ditimpa. Batas catatan 3.000 karakter.
 - **Temuan tahun lalu**: temuan audit perusahaan yang sama pada tahun sebelumnya tampil sebagai pengingat di Penilaian (per butir/sub-elemen) dan Temuan. Tidak mengubah nilai maupun temuan.
-- **Sebutan**: Ketua Tim menjadi **Lead Auditor**. Pengesah: Lead Auditor, PJO (Penanggung Jawab Operasional, audit jasa pertambangan), lalu KTT, atau **PTL** (Penanggung Jawab Teknik dan Lingkungan) bila izinnya IUP Operasi Produksi khusus pengolahan dan/atau pemurnian. Jabatan bawaan lama yang tersimpan dicetak dengan sebutan baru.
 - **Kop dokumen** SMKP: baris Divisi dihapus, tinggal Departemen.
-- Menyusul: tahap 2 (bukti per dokumen Rencana Audit, tautan Google Drive, bukti bersama, pratinjau) dan tahap 3 (PIC & surel pengingat, format Laporan 2025, Kesesuaian & OFI, pusat unduhan Formulir, Respon Manajemen).
+- Sebutan dan urutan penanda tangan (Lead Auditor, PJO, KTT/PTL) memakai aturan Update 89.
+- Menyusul: tahap 2 (bukti per dokumen Rencana Audit, tautan Google Drive, bukti bersama, pratinjau) dan tahap 3 (PIC & surel pengingat, format Laporan 2025, gambar laporan dan berkas sah).
+# Update 89: Audit SMKP, penanda tangan dan format pengesahan mengikuti DBEST, Formulir menjadi pusat berkas
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi; build ulang aset
+php artisan route:cache        # hanya bila server memakai cache rute (ada rute baru smkp.kesesuaian-ofi)
+```
+Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 88.
+
+- **Sebutan penanda tangan.** Ketua Tim Audit kini Lead Auditor. PJO cukup "Penanggung Jawab Operasional". Pejabat auditi hanya satu sebutan: Kepala Teknik Tambang, atau Penanggung Jawab Teknik dan Lingkungan bila Jenis perizinan di Tahap I (atau jenis izin perusahaan bila Tahap I kosong) berisi "IUP Operasi Produksi khusus Pengolahan dan/atau Pemurnian". Kata "khusus" harus ada: IUP OP biasa tetap KTT. Audit perusahaan jasa (IUJP) selalu KTT. Jabatan lama yang tersimpan (Ketua Tim Audit, KTT/PTL, sebutan panjang) ikut menyesuaikan, sedangkan jabatan lain yang diketik sendiri dicetak apa adanya.
+- **Audit IUJP.** Formulir Kesesuaian dan Formulir Ketidaksesuaian & Tindak Lanjut ditandatangani auditor dan PJO. KTT tetap menandatangani Rencana Audit, Berita Acara Tahap I, dan Laporan Audit. Tanggal dan bubuhan lama atas nama KTT di kedua formulir itu terbaca sebagai PJO tanpa perlu diubah. Akun auditi perusahaan jasa tidak dapat lagi mengganti gambar tanda tangan KTT; admin dan auditor tetap bisa. Nama KTT yang kosong diambil dari perusahaan induk.
+- **Laporan Audit.** "Diketahui Oleh" berisi PJO lalu KTT untuk IUJP, dan KTT (atau PTL) saja untuk IUP.
+- **Berita Acara Tahap I dan Pengesahan Rencana Audit** memakai tata blok: peran di barisnya sendiri, lalu kolom (Nama), (Tanda Tangan), (Tanggal), urut Lead Auditor, PJO, KTT. Berlaku di cetak dan Word. Di Rencana Audit, sebutan peran bergaris bawah dan blok diberi judul "Pengesahan Rencana Audit".
+- **Formulir menjadi pusat berkas.** Semua berkas audit tampil di satu daftar urut alur (Tahap I, Tahap II, Pelaporan) dengan tombol Isi, Cetak, dan Word (bila ada), status isian, dan siapa yang menandatangani.
+- **Kesesuaian & OFI** pindah ke halaman sendiri: tab baru di kepala audit, rute `smkp.kesesuaian-ofi`. Isian dan simpan otomatisnya tidak berubah.
+- **Kop dokumen Word SMKP.** Kolom info diperlebar sehingga No. Dokumen dan tanggal muat satu baris dan sejajar. Nomor yang lebih panjang dipatah sesudah garis miring, bukan di tengah angka. "Halaman x dari y" pada dokumen tanpa sampul memakai jumlah halaman dokumen, yang juga terbaca di LibreOffice dan WPS. Dokumen bersampul (Laporan Audit) tetap menghitung halaman isi saja; jumlah itu tampil di Microsoft Word.
+- Rekap per PIC dengan email pengingat (DBEST) belum ikut. Fitur itu butuh PIC dan email pengingat per temuan, yang belum ada di EQOHSEE.
 
 # Update 88: Perisai Akun — karantina akun tidak dikenal dan analisa asalnya (khusus superadmin)
 
