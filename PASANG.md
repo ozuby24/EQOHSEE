@@ -1,3 +1,15 @@
+# Update 97: Audit SMKP, cetak Formulir Ketidaksesuaian tanpa lembar setengah kosong
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi (hanya aset tampilan)
+```
+Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 96.
+
+- **Teks panjang mengalir** (DBEST #48): Area / Lokasi, Bukti, Deskripsi, Investigasi Akar Permasalahan, Tindakan Perbaikan, Bukti perbaikan, dan Verifikasi yang tidak muat di sisa lembar kini mengisi sisa lembar itu lalu berlanjut ke lembar berikutnya dengan judul "(lanjutan)". Sebelumnya seksi itu pindah utuh, sehingga judul dan tabel uraian bisa tertinggal di lembar yang hampir kosong, dan teks yang lebih tinggi dari selembar meluber melewati batas bawah.
+- **Aturan potong**: potongan pertama sedikitnya 24 kata dan lanjutan sedikitnya 12 kata; daftar berbaris (dokumen dan rekaman dari Rencana Audit, butir a), b)) dipotong di akhir baris terdekat. Teks yang tetap tidak muat di lembar kosong dipotong per kata.
+- **Tabel uraian** dicetak sebagai beberapa bagian berlebar kolom sama (Uraian dan Kategori, Area / Lokasi, Bukti dengan Referensi, Deskripsi) sehingga tampilannya tetap satu tabel. Referensi, nama penanggung jawab, dan status ditutup ikut potongan terakhir.
+
 # Update 96: Audit SMKP, deskripsi pola Laporan Audit dan nomor temuan selalu urut
 
 ```bash

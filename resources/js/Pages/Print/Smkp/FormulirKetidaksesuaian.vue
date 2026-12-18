@@ -3,8 +3,10 @@
  * Formulir Ketidaksesuaian dan Tindak Lanjut Ketidaksesuaian Audit — per
  * temuan: lembar uraian (auditor) lalu lembar tindak lanjut (auditi) &
  * ulasan tim auditor. Seksinya diukur dan dialirkan ke lembar (lib/susunLembar
- * useSeksiLembar): akar masalah atau tindakan yang panjang berlanjut ke lembar
- * berikutnya, tidak meluber melewati batas bawah.
+ * useSeksiLembar): seksi teks (lokasi, bukti, deskripsi, akar masalah,
+ * tindakan, bukti perbaikan, verifikasi) yang tidak muat mengisi sisa lembar
+ * lalu berlanjut ke lembar berikutnya, tanpa meluber dan tanpa lembar
+ * setengah kosong.
  */
 import { computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
@@ -24,8 +26,17 @@ const props = defineProps<{ audit: RingkasAudit; dok: KopDok; ttd: TtdForm; kemb
 const daftar = computed<Array<TemuanKts | null>>(() => (props.temuan.length ? props.temuan : [null]));
 
 // Dua grup per temuan — masing-masing mulai di lembar baru seperti formulir resmi.
-const LEMBAR_TEMUAN: GrupSeksi = { seksi: ['judul', 'uraian', 'batas', 'ttdTemuan'], lekat: ['judul'] };
-const LEMBAR_TINDAK_LANJUT: GrupSeksi = { seksi: ['tlJudul', 'akar', 'tindakan', 'bukti', 'tanggal', 'ttdAuditi', 'ulasan', 'verifikasi', 'ttdAuditor'], lekat: ['tlJudul', 'tanggal', 'ulasan'] };
+// Seksi teks bertanda `alir` yang tidak muat di sisa lembar mengisi sisa lembar lalu berlanjut (port DBEST #48).
+const LEMBAR_TEMUAN: GrupSeksi = {
+  seksi: ['judul', 'uraian', 'lokasiOb', 'buktiOb', 'deskripsi', 'batas', 'ttdTemuan'],
+  lekat: ['judul', 'uraian', 'lokasiOb'],
+  alir: ['lokasiOb', 'buktiOb', 'deskripsi'],
+};
+const LEMBAR_TINDAK_LANJUT: GrupSeksi = {
+  seksi: ['tlJudul', 'akar', 'tindakan', 'bukti', 'tanggal', 'ttdAuditi', 'ulasan', 'verifikasi', 'ttdAuditor'],
+  lekat: ['tlJudul', 'tanggal', 'ulasan'],
+  alir: ['akar', 'tindakan', 'bukti', 'verifikasi'],
+};
 const grup = computed<GrupSeksi[]>(() => daftar.value.flatMap(() => [LEMBAR_TEMUAN, LEMBAR_TINDAK_LANJUT]));
 const { ukurEl, halaman } = useSeksiLembar(grup);
 
@@ -63,7 +74,9 @@ const dokUntuk = (t: TemuanKts | null): KopDok => ({
         <p v-if="lanjutan(n)" class="mb-2 text-[10.5px] italic text-slate-500">
           {{ h.grup % 2 ? 'Tindak Lanjut Audit' : 'Uraian Ketidaksesuaian' }}<template v-if="temuanDari(h.grup)"> — {{ temuanDari(h.grup)?.nomor }}</template> (lanjutan)
         </p>
-        <SeksiKetidaksesuaian v-for="s in h.seksi" :key="s" :seksi="s" :t="temuanDari(h.grup)" :audit="audit" :ttd="ttd" />
+        <!-- Seksi sambungan tabel uraian di puncak lembar memerlukan garis atasnya sendiri; kolom Kategori ditutup di seksi terakhir lembar. -->
+        <SeksiKetidaksesuaian v-for="(p, j) in h.seksi" :key="j" :class="{ 'awal-lembar': j === 0, 'akhir-lembar': j === h.seksi.length - 1 }"
+                              :seksi="p.s" :potongan="p.potongan" :t="temuanDari(h.grup)" :audit="audit" :ttd="ttd" />
       </Lembar>
     </template>
   </CetakLayout>

@@ -1055,6 +1055,12 @@ input,select,textarea{ outline:none; }
    — lebar kolom tetap seperti yang diperkirakan pembagi lembar (smkp/lib/halaman.ts). */
 .smkp-cetak .tabel-form td{ overflow-wrap:anywhere; }
 .smkp-cetak .tabel-form th{ background:#f1f5f9; font-weight:700; text-align:center; vertical-align:middle; }
+/* Tabel uraian Formulir Ketidaksesuaian dibagi beberapa seksi yang dapat berlanjut ke lembar berikutnya (port DBEST #48). */
+.smkp-cetak .tabel-uraian{ table-layout:fixed; }
+.smkp-cetak .tabel-sambung > tbody > tr:first-child > td{ border-top:0; }
+.smkp-cetak .tabel-form td.kat-terbuka{ border-bottom:0; }
+.smkp-cetak .akhir-lembar .tabel-form td.kat-terbuka{ border-bottom:1px solid #64748b; }
+.smkp-cetak .awal-lembar .tabel-sambung > tbody > tr:first-child > td{ border-top:1px solid #64748b; }
 .smkp-cetak .tabel-form .label-sel{ width:30%; color:#334155; }
 .smkp-cetak .kotak-isi{ border:1px solid #64748b; padding:4px 8px; min-height:26px; white-space:pre-line; }
 /* Wadah ukur berkas yang dibagi per lembar dari tinggi isinya: selalu

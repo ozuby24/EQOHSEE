@@ -132,3 +132,106 @@ export function bagiBlok(ukuran: UkuranBlok[], ruang: number): PotonganBlok[][] 
 
     return hasil.filter((h) => h.length);
 }
+
+/*
+ * Aliran seksi teks (port DBEST #48): seksi satu sel teks yang tidak muat di
+ * sisa lembar dipotong per kata mengikuti tinggi terukur — sisa lembar diisi
+ * sampai batas bawah, lanjutannya di lembar berikutnya. Potongan pertama
+ * sedikitnya AWAL_KATA kata dan potongan berikutnya sedikitnya AKHIR_KATA kata;
+ * teks yang lebih pendek diperlakukan utuh. Seksi lekat sebelum seksi teks
+ * cukup ditemani awal teksnya, sehingga judul dan tabel uraian tidak lagi
+ * pindah ke lembar sendiri yang hampir kosong.
+ */
+export const AWAL_KATA = 24;
+export const AKHIR_KATA = 12;
+
+export interface SeksiAlir {
+    /** Tinggi seksi utuh, termasuk jarak bawahnya. */
+    tinggi: number;
+    /** Harus selembar dengan awal seksi sesudahnya. */
+    lekat?: boolean;
+    /** Isi sel teks seksi yang boleh dialirkan; undefined = seksi utuh. */
+    teks?: string;
+}
+
+/** Seksi ke-`i` pada satu lembar; `teks` hanya ada bila seksi dipotong. */
+export interface PotonganSeksi { i: number; teks?: string; lanjut?: boolean; akhir?: boolean }
+
+/** Tinggi potongan seksi ke-`i` berisi `teks`: `lanjut` = judul "(lanjutan)", `akhir` = membawa ekor & tinggi minimum sel. */
+export type UkurPotongan = (i: number, teks: string, lanjut: boolean, akhir: boolean) => number;
+
+const token = (teks: string) => teks.split(/(\s+)/);
+const jumlahKata = (teks: string) => Math.ceil(token(teks).length / 2);
+
+export function alirSeksi(u: SeksiAlir[], ruang: number, ukur: UkurPotongan): PotonganSeksi[][] {
+    const alir = u.map((x) => x.teks !== undefined && (jumlahKata(x.teks) >= AWAL_KATA + AKHIR_KATA || x.tinggi > ruang));
+    const tinggiAwal = new Map<number, number>();
+
+    // Tinggi minimum awal seksi ke-j: seksi lekat menyeret seksi sesudahnya; seksi teks yang dialirkan cukup AWAL_KATA kata pertamanya.
+    const awal = (j: number): number => {
+        const x = u[j];
+        if (!x) return 0;
+        if (alir[j]) {
+            if (!tinggiAwal.has(j)) tinggiAwal.set(j, ukur(j, token(x.teks ?? '').slice(0, 2 * AWAL_KATA - 1).join(''), false, false));
+            return tinggiAwal.get(j) ?? 0;
+        }
+        return x.tinggi + (x.lekat ? awal(j + 1) : 0);
+    };
+
+    /**
+     * Potongan terpanjang (per kata) yang muat dalam `sisa` px dan menyisakan AKHIR_KATA kata; null bila kurang
+     * dari AWAL_KATA kata. `longgar` (lembar masih kosong, teks tetap tak muat): cukup sepatah kata per potongan.
+     */
+    const potong = (i: number, teks: string, lanjut: boolean, sisa: number, longgar: boolean) => {
+        const minAwal = longgar ? 1 : AWAL_KATA;
+        const minAkhir = longgar ? 1 : AKHIR_KATA;
+        const tk = token(teks);
+        const isi = (n: number) => tk.slice(0, 2 * n - 1).join('');
+        let lo = 0;
+        let hi = Math.ceil(tk.length / 2) - minAkhir;
+        while (lo < hi) {
+            const mid = Math.ceil((lo + hi) / 2);
+            if (ukur(i, isi(mid), lanjut, false) <= sisa) lo = mid; else hi = mid - 1;
+        }
+        if (lo < minAwal) return null;
+        // Daftar berbaris (dokumen bernomor, butir a), b)): potong di akhir baris terdekat, bukan di tengah butir.
+        for (let j = lo; j >= Math.max(minAwal, lo - 40); j--) {
+            if (/\n/.test(tk[2 * j - 1] ?? '')) { lo = j; break; }
+        }
+        return { teks: isi(lo), sisa: tk.slice(2 * lo).join('') };
+    };
+
+    const hasil: PotonganSeksi[][] = [[]];
+    let pakai = 0;
+    const kini = () => hasil[hasil.length - 1];
+    const baru = () => { if (kini().length) { hasil.push([]); pakai = 0; } };
+
+    u.forEach((x, i) => {
+        if (!alir[i]) {
+            if (pakai + awal(i) > ruang) baru();
+            kini().push({ i });
+            pakai += x.tinggi;
+            return;
+        }
+        // Seksi teks: isi sisa lembar sampai batas bawah, lanjutannya di lembar berikutnya.
+        let teks = x.teks ?? '';
+        let lanjut = false;
+        for (let aman = 0; aman < 200; aman++) {
+            const tu = lanjut ? ukur(i, teks, true, true) : x.tinggi;
+            const utuh: PotonganSeksi = lanjut ? { i, teks, lanjut: true, akhir: true } : { i };
+            if (pakai + tu <= ruang) { kini().push(utuh); pakai += tu; return; }
+            const p = potong(i, teks, lanjut, ruang - pakai, false) ?? (kini().length ? null : potong(i, teks, lanjut, ruang, true));
+            if (!p) {
+                if (!kini().length) { kini().push(utuh); pakai += tu; return; }
+                baru();
+                continue;
+            }
+            kini().push({ i, teks: p.teks, lanjut, akhir: false });
+            baru();
+            teks = p.sisa;
+            lanjut = true;
+        }
+    });
+
+    return hasil.filter((h) => h.length);
+}

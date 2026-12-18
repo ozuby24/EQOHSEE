@@ -5,7 +5,7 @@
  * Acara Tahap I dan Laporan Audit.
  */
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type ComputedRef } from 'vue';
-import { bagiBlok, bagiLembar, type PotonganBlok, type UkuranBlok } from './halaman';
+import { alirSeksi, bagiBlok, bagiLembar, type PotonganBlok, type SeksiAlir, type UkuranBlok } from './halaman';
 import type { BlokCetak } from './blokCetak';
 
 /**
@@ -110,12 +110,41 @@ export function useBarisLembar<T>(baris: ComputedRef<T[]>, lanskap = false) {
  * lembar baru, seksinya ditempatkan berurutan menurut tinggi terukur
  * (`data-seksi="grup:seksi"` di wadah ukur, bertanda `data-awal` di puncak
  * isi lembar), dan seksi bertanda lekat tidak dipisah dari seksi sesudahnya.
+ * Seksi teks bertanda `alir` yang tidak muat di sisa lembar mengisi sisa
+ * lembar itu lalu berlanjut, tidak pindah utuh dan meninggalkan lembar
+ * setengah kosong.
+ *
+ * `alir`: seksi satu sel teks ([data-teks]) yang dialirkan ke lembar berikutnya bila tidak muat (lib/halaman alirSeksi). */
+export interface GrupSeksi { seksi: string[]; lekat?: string[]; alir?: string[] }
+
+/** Potongan seksi teks yang dialirkan: isi selnya, judul "(lanjutan)", dan apakah membawa ekor (potongan terakhir). */
+export interface Potongan { teks: string; lanjut: boolean; akhir: boolean }
+export interface SeksiLembar { s: string; potongan?: Potongan }
+
+/**
+ * Salinan seksi terukur berisi `teks` (bukan DOM milik Vue, sehingga aman
+ * diubah): judul [data-judul] diberi "(lanjutan)", sel [data-potong] tanpa
+ * tinggi minimum kecuali potongan terakhir, ekor [data-ekor] hanya di
+ * potongan terakhir. SeksiKetidaksesuaian menampilkan potongan dengan aturan
+ * yang sama.
  */
-export interface GrupSeksi { seksi: string[]; lekat?: string[] }
+function salinPotongan(el: HTMLElement, teks: string, lanjut: boolean, akhir: boolean): HTMLElement {
+    const c = el.cloneNode(true) as HTMLElement;
+    const isi = c.querySelector('[data-teks]');
+    if (isi) isi.textContent = teks;
+    if (lanjut) {
+        const judul = c.querySelector('[data-judul]');
+        if (judul) judul.textContent = `${judul.textContent ?? ''} (lanjutan)`;
+    }
+    const sel = c.querySelector<HTMLElement>('[data-potong]');
+    if (sel && (lanjut || !akhir)) sel.style.height = 'auto';
+    if (!akhir) c.querySelectorAll('[data-ekor]').forEach((e) => e.remove());
+    return c;
+}
 
 export function useSeksiLembar(grup: ComputedRef<GrupSeksi[]>) {
     const ukurEl = shallowRef<HTMLElement | null>(null);
-    const halaman = shallowRef<Array<{ grup: number; seksi: string[] }> | null>(null);
+    const halaman = shallowRef<Array<{ grup: number; seksi: SeksiLembar[] }> | null>(null);
 
     async function susun() {
         await nextTick();
@@ -128,13 +157,32 @@ export function useSeksiLembar(grup: ComputedRef<GrupSeksi[]>) {
         // Lembar lanjutan suatu grup diberi keterangan "(lanjutan)" (`data-lanjutan`); ruangnya disisihkan di semua lembar.
         const lanjutan = akar.querySelector<HTMLElement>('[data-lanjutan]')?.getBoundingClientRect().height ?? 0;
         const ruang = 297 * mm - 16 * mm - (awal.getBoundingClientRect().top - kotak.top) - lanjutan - 6;
-        const tinggi = new Map<string, number>();
-        akar.querySelectorAll<HTMLElement>('[data-seksi]').forEach((el) => tinggi.set(el.dataset.seksi ?? '', el.getBoundingClientRect().height));
+        const elemen = new Map<string, HTMLElement>();
+        akar.querySelectorAll<HTMLElement>('[data-seksi]').forEach((el) => elemen.set(el.dataset.seksi ?? '', el));
 
-        const hasil: Array<{ grup: number; seksi: string[] }> = [];
+        const hasil: Array<{ grup: number; seksi: SeksiLembar[] }> = [];
         grup.value.forEach((g, gi) => {
-            const ukuran = g.seksi.map((s) => ({ tinggi: tinggi.get(`${gi}:${s}`) ?? 0, lekat: !!g.lekat?.includes(s) }));
-            for (const h of bagiBlok(ukuran, ruang)) hasil.push({ grup: gi, seksi: h.map((c) => g.seksi[c.i]) });
+            const el = g.seksi.map((s) => elemen.get(`${gi}:${s}`));
+            const ukuran: SeksiAlir[] = g.seksi.map((s, i) => ({
+                tinggi: el[i]?.getBoundingClientRect().height ?? 0,
+                lekat: !!g.lekat?.includes(s),
+                teks: g.alir?.includes(s) ? el[i]?.querySelector('[data-teks]')?.textContent ?? undefined : undefined,
+            }));
+            const ukur = (i: number, teks: string, lanjut: boolean, akhir: boolean) => {
+                const x = el[i];
+                if (!x?.parentElement) return 0;
+                const c = salinPotongan(x, teks, lanjut, akhir);
+                x.parentElement.appendChild(c);
+                const t = c.getBoundingClientRect().height;
+                c.remove();
+                return t;
+            };
+            for (const h of alirSeksi(ukuran, ruang, ukur)) {
+                hasil.push({
+                    grup: gi,
+                    seksi: h.map((p) => ({ s: g.seksi[p.i], potongan: p.teks !== undefined ? { teks: p.teks, lanjut: !!p.lanjut, akhir: !!p.akhir } : undefined })),
+                });
+            }
         });
         halaman.value = hasil;
     }
