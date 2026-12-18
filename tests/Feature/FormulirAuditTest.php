@@ -346,7 +346,7 @@ class FormulirAuditTest extends TestCase
         $this->actingAs($auditor)->post("/smkp/{$a->id}/formulir/ttd", ['pihak' => 'ketua', 'berkas' => UploadedFile::fake()->image('k.png', 300, 100)])->assertRedirect();
 
         $this->actingAs($auditor)->get("/smkp/{$a->id}/rencana/cetak")->assertOk()->assertInertia(fn (Inertia $p) => $p
-            ->where('pihak', fn ($t) => collect($t)->pluck('kunci')->all() === ['ktt', 'pjo', 'ketua'])
+            ->where('pihak', fn ($t) => collect($t)->pluck('kunci')->all() === ['ketua', 'pjo', 'ktt'])
             ->where('ttd.gambar.pjo', fn ($g) => str_contains($g, "/formulir/ttd/pjo?v="))
             ->where('ttd.gambar.ketua', fn ($g) => str_contains($g, "/formulir/ttd/ketua?v="))
             ->where('ttd.gambar.ktt', null)->where('ttd.bisaGambar.ktt', true));
