@@ -33,11 +33,11 @@ class AsistenController extends Controller
             'kode'  => ['required', 'string', 'max:20'],
             'v'     => ['nullable', 'max:5'],
             'ket'   => ['nullable', 'string', 'max:2000'],
-            'bukti' => ['nullable', 'string', 'max:500'],
+            'bukti' => ['nullable', 'string', 'max:3000'],
         ], [
             'kode.required' => 'Kode butir kriteria wajib diisi.',
             'ket.max'       => 'Catatan auditor paling banyak 2.000 karakter.',
-            'bukti.max'     => 'Bukti objektif paling banyak 500 karakter.',
+            'bukti.max'     => 'Bukti objektif paling banyak 3.000 karakter.',
         ]);
 
         $letak = self::letakButir($d['kode']);

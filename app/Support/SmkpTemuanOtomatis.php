@@ -76,12 +76,16 @@ final class SmkpTemuanOtomatis
             && hash_equals($sidik, self::sidik($t));
     }
 
-    /** Isian bawaan temuan dari baris Smkp::temuan. */
+    /**
+     * Isian bawaan temuan dari baris Smkp::temuan. Akar masalah dibiarkan
+     * kosong: catatan auditor hanya catatan penilaian dan tidak dipakai
+     * merumuskan temuan dan CAR (port DBEST #42).
+     */
     private static function isiBawaan(array $u): array
     {
         return [
             'uraian'       => (string) $u['uraian'],
-            'akar_masalah' => trim((string) ($u['ket'] ?? '')) ?: null,
+            'akar_masalah' => null,
         ];
     }
 

@@ -1,3 +1,15 @@
+# Update 95: Audit SMKP, bukti objektif dari Rencana Audit
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 94.
+
+- **Bukti objektif terisi dari Rencana Audit** (DBEST #38): setiap butir penilaian menampilkan dokumen dan rekaman yang diminta kotak Sampel Rencana Audit, misalnya "Dokumen dan rekaman: SOP A; Daftar hadir (Dept. HSE)". Jumlah sampel, wawancara, observasi, kode bukti lama, dan PIC tidak ikut. Sub-sub elemen tanpa isian sendiri memakai isian sub-elemennya. Selama tidak disunting, bukti mengikuti Rencana Audit; kosongkan kotaknya untuk kembali ke isian Rencana Audit. Kotak bukti kini berbaris banyak, paling banyak 3.000 karakter.
+- **Formulir Ketidaksesuaian** (DBEST #40): temuan yang kotak Buktinya kosong mencetak dokumen dan rekaman dari Rencana Audit. Temuan Mayor berkode sub-elemen memakai gabungan rincian di bawahnya.
+- **Akar masalah** (DBEST #42): temuan yang dibuat dari nilai tidak lagi mengisi Akar masalah dengan catatan auditor; akar masalah diisi auditi saat tindak lanjut.
+
 # Update 94: Audit SMKP, temuan Minor dan Mayor langsung dari nilai
 
 ```bash
@@ -6,8 +18,8 @@ bash deploy/deploy.sh          # menjalankan migrasi 2026_12_25_100001_smkp_temu
 ```
 Migrasi menambah kolom `smkp_findings.sidik_otomatis` yang boleh kosong. Temuan lama tidak diubah dan migrasi tidak membuat temuan; ketidaksesuaian lama yang belum diangkat tetap di daftar usulan sampai nilainya disimpan ulang atau diangkat. Tanpa setelan `.env`. Pasang sesudah Update 93.
 
-- **Temuan dari nilai** (DBEST #37): saat penilaian elemen disimpan, butir yang nilainya Minor (50 sampai kurang dari 100%) atau Mayor (kurang dari 50%) langsung menjadi temuan bernomor, sehingga masuk Formulir Ketidaksesuaian, Rekapitulasi, RTL, dan Laporan Audit tanpa menekan Angkat. Catatan auditor pada butir menjadi isian akar masalah awal. Pesan simpan menyebut jumlah temuan yang dibuat, diperbarui, atau dihapus.
-- **Mengikuti nilai selama belum disunting**: temuan yang dibuat dari nilai diberi lencana "Dari nilai". Selama belum disimpan lewat formulir temuan, belum Closed, dan belum ada kiriman tindak lanjut, uraian, akar masalah, dan kategorinya ikut berubah bila nilainya diubah, dan temuan dihapus bila butirnya kini sesuai. Nomor dalam satu kategori yang seluruhnya masih otomatis disusun ulang urut kriteria; kategori yang memuat temuan suntingan tidak dinomori ulang (pakai tombol Susun ulang nomor).
+- **Temuan dari nilai** (DBEST #37): saat penilaian elemen disimpan, butir yang nilainya Minor (50 sampai kurang dari 100%) atau Mayor (kurang dari 50%) langsung menjadi temuan bernomor, sehingga masuk Formulir Ketidaksesuaian, Rekapitulasi, RTL, dan Laporan Audit tanpa menekan Angkat. Pesan simpan menyebut jumlah temuan yang dibuat, diperbarui, atau dihapus.
+- **Mengikuti nilai selama belum disunting**: temuan yang dibuat dari nilai diberi lencana "Dari nilai". Selama belum disimpan lewat formulir temuan, belum Closed, dan belum ada kiriman tindak lanjut, uraian dan kategorinya ikut berubah bila nilainya diubah, dan temuan dihapus bila butirnya kini sesuai. Nomor dalam satu kategori yang seluruhnya masih otomatis disusun ulang urut kriteria; kategori yang memuat temuan suntingan tidak dinomori ulang (pakai tombol Susun ulang nomor).
 - **Tinjau: nilai berubah**: temuan dari nilai yang sudah disunting atau ditindaklanjuti tidak diubah. Bila nilainya kini sesuai, temuan itu diberi lencana kuning untuk ditinjau auditor. Temuan Kritikal, observasi, dan temuan yang dicatat manual tidak pernah diubah.
 - **Hapus temuan**: temuan yang dihapus tidak dibuat lagi selama nilai butirnya tidak diubah; butirnya tetap tercantum di usulan temuan dan bisa diangkat dengan Angkat semua. Pesan hapus menyebut bila butirnya masih bernilai di bawah 100%.
 

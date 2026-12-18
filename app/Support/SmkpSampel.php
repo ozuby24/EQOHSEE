@@ -185,4 +185,132 @@ class SmkpSampel
 
         return implode("\n", $baris);
     }
+
+    /* ============ bukti objektif penilaian dari Rencana Audit (port DBEST #38) ============ */
+
+    /** Panjang isian bukti objektif per butir penilaian. */
+    public const MAKS_BUKTI = 3000;
+
+    /**
+     * Bukti objektif bawaan setiap butir penilaian: dokumen dan rekaman yang
+     * diminta Rencana Audit (kotak Sampel pada metode yang memuat tinjauan
+     * dokumen atau rekaman). Sub-sub elemen tanpa isian sendiri memakai isian
+     * sub-elemennya.
+     *
+     * @return array<string,string> kode butir => teks
+     */
+    public static function buktiObjektif(mixed $rencana): array
+    {
+        $out = [];
+        foreach (self::daftarBuktiButir($rencana) as $kode => $daftar) {
+            $t = self::formatBukti($daftar);
+            if ($t !== '') $out[$kode] = $t;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Bukti temuan (Formulir Ketidaksesuaian) dari Rencana Audit untuk satu
+     * kode kriteria; temuan Mayor berkode sub-elemen berincian memakai
+     * gabungan dokumen dan rekaman seluruh rinciannya (port DBEST #40).
+     */
+    public static function buktiTemuan(mixed $rencana, string $kode): string
+    {
+        $gabung = [];
+        foreach (self::daftarBuktiButir($rencana) as $k => $daftar) {
+            if ($k !== $kode && !str_starts_with($k, $kode.'.')) continue;
+            foreach ($daftar as $n => $r) $gabung[$n] = array_values(array_unique([...($gabung[$n] ?? []), ...$r]));
+        }
+
+        return self::formatBukti($gabung);
+    }
+
+    /** @return array<string, array<string, list<string>>> kode butir => [nama => rincian] */
+    private static function daftarBuktiButir(mixed $rencana): array
+    {
+        $ms = (array) (((array) $rencana)['metode_sampel'] ?? []);
+        if (!$ms) return [];
+
+        $out = [];
+        foreach (Smkp::elemen() as $e) {
+            foreach ($e['sub'] as $s) {
+                foreach (Smkp::butirSub($s) as $b) {
+                    $baris = $ms[$b['kode']] ?? $ms[$s['kode']] ?? null;
+                    if (!$baris) continue;
+                    $d = self::daftarBukti((array) $baris);
+                    if ($d) $out[$b['kode']] = $d;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** @param array<string, list<string>> $daftar */
+    private static function formatBukti(array $daftar): string
+    {
+        if (!$daftar) return '';
+        $baris = [];
+        foreach ($daftar as $n => $r) $baris[] = $r ? $n.' ('.implode(', ', $r).')' : $n;
+
+        return 'Dokumen dan rekaman: '.implode('; ', $baris);
+    }
+
+    /**
+     * Isian metode-sampel satu kriteria menjadi satu baris bukti objektif,
+     * tanpa jumlah sampel, wawancara, observasi, kode bukti lama (I.1-D01),
+     * dan PIC:  "Dokumen dan rekaman: SOP Komunikasi KP; Daftar Hadir ...".
+     * Rincian berawalan "-" di bawah sebuah dokumen ikut dalam kurung.
+     */
+    public static function teksBuktiObjektif(array $baris): string
+    {
+        return self::formatBukti(self::daftarBukti($baris));
+    }
+
+    /** @return array<string, list<string>> nama dokumen/rekaman => rincian */
+    private static function daftarBukti(array $baris): array
+    {
+        $metode = mb_strtolower(trim((string) ($baris['metode'] ?? '')));
+        if ($metode !== '' && !preg_match('/dokumen|rekaman/u', $metode)) return [];
+
+        $nama = [];
+        $akhir = null;
+        $lewati = false;
+        foreach (preg_split('/\r\n|\r|\n/', (string) ($baris['sampel'] ?? '')) as $l) {
+            $l = trim((string) preg_replace('/[ \t\x{00A0}]+/u', ' ', $l));
+            if ($l === '') continue;
+            $rinci = (bool) preg_match('/^[-\x{2022}*]\s*/u', $l);
+            $isi = trim((string) preg_replace('/^[-\x{2022}*]\s*/u', '', $l));
+
+            if (preg_match('/^jumlah\s+sampel\b/iu', $isi)) { $lewati = false; $akhir = null; continue; }
+            if (preg_match('/^(wawancara|observasi|inspeksi|pengamatan)\b/iu', $isi)) { $lewati = true; $akhir = null; continue; }
+            if ($lewati && ($rinci || preg_match('/^\d+\s*(orang|unit|lokasi|area)\b/iu', $isi))) continue;
+            $lewati = false;
+
+            if ($rinci && $akhir !== null) {
+                $r = self::namaBukti($isi);
+                if ($r !== '' && !in_array($r, $nama[$akhir], true)) $nama[$akhir][] = $r;
+                continue;
+            }
+            foreach (preg_split('/\s*;\s*/u', $isi) as $x) {
+                $x = self::namaBukti($x);
+                if ($x === '') continue;
+                $nama[$x] ??= [];
+                $akhir = $x;
+            }
+        }
+
+        return $nama;
+    }
+
+    /** Nama dokumen/rekaman: tanpa kode bukti lama (I.1-D01), PIC, dan tanda baca penutup. */
+    private static function namaBukti(string $teks): string
+    {
+        $t = trim((string) preg_replace('/\s+/u', ' ', $teks));
+        $t = (string) preg_replace('/^[IVX]+\.\d{1,2}(?:\.\d{1,2})?\s*-\s*[DR]\s*\d{1,3}\s+/u', '', $t);
+        $t = (string) preg_replace('/\s*\(\s*PIC\s*:(?:[^()]|\([^()]*\))*\)\s*$/iu', '', $t);
+
+        return trim($t, " \t:;,.");
+    }
 }

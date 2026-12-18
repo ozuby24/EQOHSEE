@@ -18,7 +18,7 @@ import type { BatasBerkas, BerkasBukti as Berkas, DokumenDiminta, RingkasAudit, 
  * sebelum deskripsi tingkatnya dikoreksi Daftar Koreksi (koreksi = nomornya); `setara` = nilainya pada skala sekarang.
  */
 interface Ulang { v: number; maks: number; maks_lama: number | null; koreksi: number | null; setara: number }
-interface Butir { kode: string; nama: string; maks: number; v: string; ket: string; bukti: string; ulang: Ulang | null; rubrik: Rubrik | null; berkas: Berkas[] }
+interface Butir { kode: string; nama: string; maks: number; v: string; ket: string; bukti: string; buktiRencana: string; ulang: Ulang | null; rubrik: Rubrik | null; berkas: Berkas[] }
 /** Status penilaian satu sisi terkait (elemen, sub elemen, atau butir). */
 interface StatusKait { kode: string; nama: string; jenis: string | null; label: string; warna: string; url: string }
 /** Keterkaitan antar elemen (port DBEST #23); `periksa` = sisi terkait yang hasilnya tidak sejalan. */
@@ -50,7 +50,7 @@ const props = defineProps<{
 // `ulang` = auditor telah memilih nilai baru untuk butir yang perlu dinilai ulang.
 function isianAwal() {
   const k: Record<string, { v: string; ket: string; bukti: string; ulang: boolean }> = {};
-  for (const s of props.sub) for (const b of s.butir) k[b.kode] = { v: b.v, ket: b.ket, bukti: b.bukti, ulang: false };
+  for (const s of props.sub) for (const b of s.butir) k[b.kode] = { v: b.v, ket: b.ket, bukti: b.bukti || b.buktiRencana, ulang: false };
   return k;
 }
 
@@ -500,10 +500,14 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
                 </div>
 
                 <!-- Bukti objektif & catatan auditor -->
-                <div v-if="bisaSunting" class="grid sm:grid-cols-2 gap-3">
+                <div v-if="bisaSunting" class="space-y-3">
                   <div>
-                    <label :for="`bo-${b.kode}`" class="block text-[11.5px] font-semibold text-slate-500 mb-1">Bukti objektif / dokumen rujukan</label>
-                    <input :id="`bo-${b.kode}`" v-model="form.k[b.kode].bukti" class="input" maxlength="500" placeholder="mis. SOP-K3-012 rev. 2; 3 sampel izin kerja">
+                    <label :for="`bo-${b.kode}`" class="flex flex-wrap items-baseline gap-x-2 text-[11.5px] font-semibold text-slate-500 mb-1">
+                      Bukti objektif / dokumen rujukan
+                      <span v-if="b.buktiRencana && form.k[b.kode].bukti.trim() === b.buktiRencana" class="font-normal text-brand-700">otomatis dari Rencana Audit</span>
+                      <span v-else-if="b.buktiRencana && !form.k[b.kode].bukti.trim()" class="font-normal text-slate-400">kosongkan untuk memakai isian Rencana Audit</span>
+                    </label>
+                    <textarea :id="`bo-${b.kode}`" v-model="form.k[b.kode].bukti" class="input min-h-[64px]" rows="2" maxlength="3000" placeholder="mis. SOP-K3-012 rev. 2; 3 sampel izin kerja" />
                   </div>
                   <div>
                     <label :for="`ca-${b.kode}`" class="block text-[11.5px] font-semibold text-slate-500 mb-1">Catatan auditor</label>

@@ -50,13 +50,12 @@ class SmkpTemuanOtomatisTest extends TestCase
         $this->nilai($a, ['I.1' => 0, 'I.2' => 2, 'I.3' => 99]);
         $this->assertSame(['I.1' => 'mayor IU-MYR-01-2026', 'I.2' => 'minor IU-MNR-01-2026'], $this->temuan($a));
         $i1 = SmkpFinding::where('audit_id', $a->id)->where('kode_kriteria', 'I.1')->firstOrFail();
-        $this->assertSame('Catatan 0', $i1->akar_masalah);
+        $this->assertNull($i1->akar_masalah, 'Catatan auditor tidak menjadi akar masalah.');
         $this->assertNotEmpty($i1->sidik_otomatis);
 
         // Mayor menjadi Minor: kategori dan nomor ikut berpindah; butir yang kini sesuai dihapus.
         $this->nilai($a, ['I.1' => 2, 'I.2' => 99]);
         $this->assertSame(['I.1' => 'minor IU-MNR-01-2026'], $this->temuan($a));
-        $this->assertSame('Catatan 2', $i1->fresh()->akar_masalah);
 
         // Seri yang seluruhnya otomatis dinomori urut kriteria.
         $this->nilai($a, ['I.4' => 2, 'I.2' => 2]);

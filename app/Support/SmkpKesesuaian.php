@@ -139,9 +139,13 @@ class SmkpKesesuaian
         $manual = [];
         foreach (self::tambahan($simpan) as $t) $manual[self::kodeBaris($t)] = true;
 
+        // Bukti objektif yang tidak diisi auditor = dokumen & rekaman yang diminta Rencana Audit.
+        $buktiRencana = SmkpSampel::buktiObjektif($a->rencana ?? []);
+
         $out = [];
         foreach (self::butir($hasil) as $b) {
             $o = $ubah[$b['kode']] ?? [];
+            $bukti = trim((string) ($hasil[$b['kode']]['bukti'] ?? ''));
             $bawaan = self::bawaan($b, $pt, $jasa);
             $ket = trim((string) ($o['keterangan'] ?? ''));
             $out[] = self::letak($b) + [
@@ -155,7 +159,7 @@ class SmkpKesesuaian
                 'ofi'         => !empty($o['ofi']),
                 'justifikasi' => trim((string) ($o['justifikasi'] ?? '')),
                 'catatan'     => trim((string) ($hasil[$b['kode']]['ket'] ?? '')),
-                'bukti'       => trim((string) ($hasil[$b['kode']]['bukti'] ?? '')),
+                'bukti'       => $bukti !== '' ? $bukti : ($buktiRencana[$b['kode']] ?? ''),
                 'manual'      => isset($manual[$b['kode']]),
             ];
         }

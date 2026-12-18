@@ -966,6 +966,8 @@ class SmkpController extends Controller
         $diminta = BuktiAuditController::diminta($smkp);
         $kodeElemen = array_column(array_merge(...array_map(fn ($s) => Smkp::butirSub($s), $ref['sub'])), 'kode');
         $berkas = BuktiAuditController::perButir($smkp, $request->user(), $kodeElemen);
+        // Bukti objektif bawaan: dokumen & rekaman yang diminta Rencana Audit (port DBEST #38).
+        $buktiRencana = SmkpSampel::buktiObjektif($smkp->rencana ?? []);
         // Keterkaitan antar elemen (port DBEST #23) dibaca terhadap rekap seluruh audit.
         $rekapPenuh = Smkp::rekap($hasil);
         $sub = [];
@@ -987,6 +989,7 @@ class SmkpController extends Controller
                     'v'      => $v === null ? '' : ($v === Smkp::NA ? Smkp::NA : (string) (int) $v),
                     'ket'    => (string) ($hasil[$b['kode']]['ket'] ?? ''),
                     'bukti'  => (string) ($hasil[$b['kode']]['bukti'] ?? ''),
+                    'buktiRencana' => $buktiRencana[$b['kode']] ?? '',
                     // Dinilai pada skala lama / di atas maksimum Kepdirjen: perlu dinilai ulang.
                     'ulang'  => $ulang[$b['kode']] ?? null,
                     'rubrik' => Smkp::rubrik($b['kode']),
@@ -1041,7 +1044,7 @@ class SmkpController extends Controller
         $request->validate([
             'k'         => ['array'],
             'k.*.ket'   => ['nullable', 'string', 'max:2000'],
-            'k.*.bukti' => ['nullable', 'string', 'max:500'],
+            'k.*.bukti' => ['nullable', 'string', 'max:'.SmkpSampel::MAKS_BUKTI],
         ]);
 
         $masuk = (array) $request->input('k', []);
@@ -1053,6 +1056,9 @@ class SmkpController extends Controller
         $otomatis = DB::transaction(function () use ($smkp, $ref, $masuk) {
             $segar = SmkpAudit::withoutGlobalScopes()->whereKey($smkp->id)->lockForUpdate()->firstOrFail();
             $hasil = $lama = (array) ($segar->hasil ?? []);
+            // Bukti objektif yang sama dengan bawaan Rencana Audit tidak disimpan:
+            // tetap mengikuti dokumen & rekaman yang diminta Rencana Audit.
+            $buktiRencana = SmkpSampel::buktiObjektif($segar->rencana ?? []);
 
             foreach ($ref['sub'] as $sub) {
                 foreach (Smkp::butirSub($sub) as $b) {
@@ -1067,9 +1073,10 @@ class SmkpController extends Controller
                         continue;
                     }
 
+                    $bukti = mb_substr(trim(str_replace(["\r\n", "\r"], "\n", (string) ($baris['bukti'] ?? ''))), 0, SmkpSampel::MAKS_BUKTI);
                     $isi = [
                         'ket'   => mb_substr(trim((string) ($baris['ket'] ?? '')), 0, 2000),
-                        'bukti' => mb_substr(trim((string) ($baris['bukti'] ?? '')), 0, 500),
+                        'bukti' => $bukti === ($buktiRencana[$kode] ?? null) ? '' : $bukti,
                     ];
 
                     // Nilai yang perlu dinilai ulang (skala lama / di atas maksimum /

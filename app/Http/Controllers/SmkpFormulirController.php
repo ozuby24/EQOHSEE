@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, SmkpAudit, SmkpFinding};
 use App\Rules\LampiranBukti;
-use App\Support\{BerkasUnggah, KopDokumen, Smkp, SmkpAutosimpan, SmkpBerkasSah, SmkpKesesuaian, SmkpRespon, SmkpTtd, Waktu};
+use App\Support\{BerkasUnggah, KopDokumen, Smkp, SmkpAutosimpan, SmkpBerkasSah, SmkpKesesuaian, SmkpRespon, SmkpSampel, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB, Storage};
 use Illuminate\Support\Str;
@@ -521,7 +521,8 @@ class SmkpFormulirController extends SmkpController
                     'lokasi'      => (string) $t->lokasi,
                     'divisi'      => (string) $t->divisi,
                     'departemen'  => (string) $t->departemen,
-                    'bukti'       => (string) $t->bukti,
+                    // Bukti kosong: dokumen dan rekaman yang diminta Rencana Audit.
+                    'bukti'       => trim((string) $t->bukti) !== '' ? (string) $t->bukti : SmkpSampel::buktiTemuan($smkp->rencana ?? [], (string) $t->kode_kriteria),
                     'deskripsi'   => (string) $t->deskripsi,
                     // Formulir Ketidaksesuaian: dipakai bila Deskripsi belum disimpan.
                     'deskripsiOtomatis' => Smkp::deskripsiTemuan((string) $t->kode_kriteria, $t->uraian, $t->bukti, $t->lokasi),

@@ -281,7 +281,7 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
                   <label class="label" :for="`dep-${t.id}`">Departemen (kop cetak)</label>
                   <input :id="`dep-${t.id}`" v-model="isian[t.id].departemen" class="input" placeholder="Kosongkan untuk memakai departemen perusahaan">
                 </div>
-                <div class="sm:col-span-6"><label class="label" :for="`bk-${t.id}`">Bukti <span class="font-normal text-slate-400">(objective evidence)</span></label><textarea :id="`bk-${t.id}`" v-model="isian[t.id].bukti" rows="2" class="input" placeholder="Dokumen, rekaman, hasil wawancara, atau pengamatan yang menjadi dasar temuan" /></div>
+                <div class="sm:col-span-6"><label class="label" :for="`bk-${t.id}`">Bukti <span class="font-normal text-slate-400">(objective evidence)</span></label><textarea :id="`bk-${t.id}`" v-model="isian[t.id].bukti" rows="2" class="input" placeholder="Dokumen, rekaman, hasil wawancara, atau pengamatan yang menjadi dasar temuan" /><p v-if="!isian[t.id].bukti?.trim()" class="mt-1 text-[12px] text-slate-500">Bila kosong, Formulir Ketidaksesuaian mencetak dokumen dan rekaman dari Rencana Audit.</p></div>
                 <div class="sm:col-span-4">
                   <div class="flex items-baseline justify-between gap-2">
                     <label class="label" :for="`ds-${t.id}`">Deskripsi <span class="font-normal text-slate-400">{{ dsOtomatis[t.id] ? '(otomatis dari uraian, bukti, lokasi & referensi)' : '(diubah manual)' }}</span></label>
