@@ -2688,6 +2688,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('{smkp}/laporan',               [SmkpController::class, 'laporan'])->name('laporan');
         Route::get('{smkp}/laporan/isian',         [SmkpController::class, 'laporanIsian'])->name('laporan.isian');
         Route::get('{smkp}/formulir',              [SmkpFormulirController::class, 'halaman'])->name('formulir');
+        Route::get('{smkp}/kesesuaian-ofi',        [SmkpFormulirController::class, 'kesesuaianOfi'])->name('kesesuaian-ofi');
         Route::get('{smkp}/formulir/{jenis}/cetak', [SmkpFormulirController::class, 'cetak'])
             ->whereIn('jenis', array_keys(SmkpFormulirController::CETAK))->name('formulir.cetak');
         Route::get('{smkp}/formulir/ttd/{pihak}',  [SmkpFormulirController::class, 'lihatTtd'])

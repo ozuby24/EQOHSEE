@@ -38,7 +38,7 @@ const halaman = computed(() => {
           <tr><td class="label-sel">Keterangan</td><td class="h-16 whitespace-pre-line text-justify">{{ b?.isi ?? '' }}</td></tr>
         </tbody>
       </table>
-      <FormTtd v-if="i === halaman.length - 1" :pihak="[{ peran: 'Nama Auditor', kunci: 'ketua', nama: ttd.ketua }, { peran: 'Nama Auditi', kunci: 'ktt', nama: ttd.ktt }]" :ttd="ttd" bagian="kesesuaian" />
+      <FormTtd v-if="i === halaman.length - 1" :pihak="[{ peran: 'Nama Auditor', kunci: 'ketua', nama: ttd.ketua }, { peran: 'Nama Auditi', kunci: ttd.auditi?.kunci ?? 'ktt', nama: ttd.auditi?.nama ?? ttd.ktt }]" :ttd="ttd" bagian="kesesuaian" />
     </Lembar>
   </CetakLayout>
 </template>

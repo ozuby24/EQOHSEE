@@ -467,7 +467,7 @@ function simpan() {
                   <tbody>
                     <tr v-for="(b, i) in form.tugas" :key="i" class="border-t border-slate-100">
                       <td class="py-1.5 pl-3 pr-2"><input v-model="b.nama" class="input-kecil" :aria-label="`Nama auditor ${i + 1}`"></td>
-                      <td class="py-1.5 px-2"><input v-model="b.peran" class="input-kecil" placeholder="Ketua Tim Audit" :aria-label="`Peran auditor ${i + 1}`"></td>
+                      <td class="py-1.5 px-2"><input v-model="b.peran" class="input-kecil" placeholder="Lead Auditor" :aria-label="`Peran auditor ${i + 1}`"></td>
                       <td class="py-1.5 px-2"><input v-model="b.registrasi" class="input-kecil tabular-nums" placeholder="000/AUD-SMKP/37.04/DBT/2025" :aria-label="`Nomor registrasi auditor ${i + 1}`"></td>
                       <td class="py-1.5 px-2"><input v-model="b.lingkup" class="input-kecil" placeholder="Elemen I–IV" :aria-label="`Lingkup auditor ${i + 1}`"></td>
                       <td class="py-1.5 pr-2 text-center"><button type="button" class="p-1.5 rounded-md text-slate-300 hover:text-rose-600 hover:bg-rose-50" aria-label="Hapus auditor" @click="buang(form.tugas, i)"><Ikon nama="tutup" class="w-4 h-4" /></button></td>

@@ -50,7 +50,8 @@ const props = defineProps<{
   kategori: Record<string, string>;
   hitung: Record<string, number>;
   tim: Array<{ fungsi: string; nama: string; registrasi: string; tandaTangan: boolean; kunci: PihakTtd | null }>;
-  pihakPjo: Array<{ peran: string; kunci: PihakTtd; nama: string }>;
+  /** "Diketahui Oleh": perusahaan jasa PJO lalu KTT pemegang IUP; pemegang IUP KTT (atau PTL). */
+  pihakDiketahui: Array<{ peran: string; kunci: PihakTtd; nama: string }>;
   jasa: boolean;
   ttd: TtdForm;
   dok: KopDok;
@@ -256,7 +257,7 @@ const blok = computed<Blok[]>(() => {
     teks([`Tim Internal Auditor ${p}`], 0, true),
     { k: 'ttd', id: 'tim' },
   );
-  if (props.pihakPjo.length) isi.push(teks(['Mengetahui,'], 0, true), { k: 'ttd', id: 'pjo' });
+  if (props.pihakDiketahui.length) isi.push(teks(['Diketahui Oleh,'], 0, true), { k: 'ttd', id: 'diketahui' });
   isi.push(
     teks([B('Distribusi Laporan')], 0, true),
     { k: 'daftar', gaya: '1.', inden: 0, butir: (x.distribusi ? x.distribusi.split('\n').map((t) => t.trim()).filter(Boolean) : props.distribusi).map((t) => ({ isi: [t] })) },
@@ -294,7 +295,7 @@ async function unduhWord() {
       },
       ttd: {
         tim: pihakTim.value.map((x) => ({ peran: x.peran, nama: x.nama, gambar: x.kunci ? props.ttd.gambar[x.kunci] : null })),
-        pjo: props.pihakPjo.map((x) => ({ peran: x.peran, nama: x.nama, gambar: props.ttd.gambar[x.kunci] })),
+        diketahui: props.pihakDiketahui.map((x) => ({ peran: x.peran, nama: x.nama, gambar: props.ttd.gambar[x.kunci] })),
       },
     });
   } catch (e) {
@@ -333,7 +334,7 @@ onMounted(() => {
         <BlokCetak v-for="(b, i) in blok" :key="i" :blok="b" data-blok>
           <template v-if="b.k === 'ttd'">
             <FormTtd v-if="b.id === 'tim'" daftar :pihak="pihakTim" :ttd="ttd" />
-            <FormTtd v-else daftar :pihak="pihakPjo" :ttd="ttd" />
+            <FormTtd v-else daftar :pihak="pihakDiketahui" :ttd="ttd" />
           </template>
         </BlokCetak>
       </Lembar>
@@ -364,7 +365,7 @@ onMounted(() => {
         <BlokCetak v-for="c in isi" :key="`${c.i}-${c.dari ?? 0}`" :blok="blok[c.i]" :dari="c.dari" :sampai="c.sampai">
           <template v-if="blok[c.i].k === 'ttd'">
             <FormTtd v-if="(blok[c.i] as { id?: string }).id === 'tim'" daftar :pihak="pihakTim" :ttd="ttd" />
-            <FormTtd v-else daftar :pihak="pihakPjo" :ttd="ttd" />
+            <FormTtd v-else daftar :pihak="pihakDiketahui" :ttd="ttd" />
           </template>
         </BlokCetak>
       </Lembar>

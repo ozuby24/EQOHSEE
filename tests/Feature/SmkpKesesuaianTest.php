@@ -161,7 +161,7 @@ class SmkpKesesuaianTest extends TestCase
         ]]);
         $u = $this->auditor($this->induk);
 
-        $this->actingAs($u)->get("/smkp/{$a->id}/formulir")->assertInertia(fn (Inertia $p) => $p->component('Smkp/Formulir')
+        $this->actingAs($u)->get("/smkp/{$a->id}/kesesuaian-ofi")->assertInertia(fn (Inertia $p) => $p->component('Smkp/KesesuaianOfi')
             ->has('otomatis', 3)
             ->where('otomatis.0.kode', 'I.1')->where('otomatis.0.ofi', true)
             ->where('ringkas.kesesuaian', 3)->where('ringkas.kesesuaianNilai', 3)->where('ringkas.rekomendasi', 1)

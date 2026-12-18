@@ -222,7 +222,7 @@ class SmkpAudit extends Model
             'jadwal'    => $this->langkah($ren(['tanggal', 'susunan']), 'Tanggal pelaksanaan dan susunan kegiatan'),
             'tim'       => $this->langkah($ren(['tugas']), count($this->tim()).' auditor dengan lingkupnya'),
             'sampel'    => $this->langkah($ren(['metode']), count((array) ($this->risiko['present'] ?? [])).' risiko periode berjalan tercatat'),
-            'sah'       => $this->langkah($ren(['pengesahan']), 'Pengesahan KTT dan Ketua Tim'),
+            'sah'       => $this->langkah($ren(['pengesahan']), 'Pengesahan Lead Auditor dan KTT'),
             'rencana-cetak' => $this->langkah($rr['lengkap'], $rr['jumlah'].' dari '.$rr['total'].' komponen wajib'),
 
             'pembukaan' => $this->langkah($hadirBuka > 0, $hadirBuka.' peserta tercatat'),

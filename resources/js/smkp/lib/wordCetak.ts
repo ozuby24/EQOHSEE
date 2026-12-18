@@ -16,8 +16,11 @@ import {
 import type { BlokCetak, Isi } from './blokCetak';
 import type { KopDok } from '../types';
 
-/** Penanda tangan satu blok `ttd`: Fungsi · Nama · gambar tanda tangan (URL). */
-export interface PenandaWord { peran: string; nama: string; gambar: string | null }
+/**
+ * Penanda tangan satu blok `ttd`: Fungsi · Nama · gambar tanda tangan (URL);
+ * tata 'blok' juga mencetak tanggal penandatanganannya.
+ */
+export interface PenandaWord { peran: string; nama: string; gambar: string | null; tanggal?: string }
 
 export interface OpsiWord {
     namaBerkas: string;
@@ -190,7 +193,9 @@ class Penyusun {
             case 'daftar': return this.daftarBlok(b);
             case 'rincian': return this.rincian(b);
             case 'tabel': return this.tabelBlok(b);
-            case 'ttd': return this.tandaTangan(this.ttd[b.id ?? ''] ?? []);
+            case 'ttd': return b.tata === 'blok'
+                ? this.tandaTanganBlok(this.ttd[b.id ?? ''] ?? [], !!b.garis)
+                : this.tandaTangan(this.ttd[b.id ?? ''] ?? []);
         }
     }
 
@@ -286,6 +291,43 @@ class Penyusun {
                     selIsi([x.peran], { lebar: kolom[1], tengahV: true }),
                     selIsi([x.nama], { lebar: kolom[2], tebal: true, tengahV: true }),
                     sel(g ? [gambarRun(g, 200, 48, false, `Tanda tangan ${x.nama || x.peran}`)] : [], { lebar: kolom[3], rata: AlignmentType.CENTER, tengahV: true }),
+                ],
+            }));
+        });
+        this.tabel(new Table({
+            rows: baris, width: { size: LEBAR_ISI, type: WidthType.DXA }, columnWidths: kolom, layout: TableLayoutType.FIXED,
+            borders: garis(GARIS), margins: { top: 60, bottom: 60, left: 90, right: 90 },
+        }));
+    }
+
+    /**
+     * Berita Acara Tahap I & Pengesahan Rencana Audit (FormTtd `blok`): tiap
+     * pihak satu baris sebutan selebar tabel, lalu (Nama) · (Tanda Tangan) ·
+     * (Tanggal) dengan isian di atas labelnya; semua rata kiri.
+     */
+    private tandaTanganBlok(pihak: PenandaWord[], garisPeran: boolean) {
+        const kolom = [0.4, 0.3, 0.3].map((x) => Math.round(x * LEBAR_ISI));
+        const label = (t: string) => new Paragraph({ style: 'IsiTabel', children: [new TextRun({ text: t, size: 16, color: ABU })] });
+        const isian = (anak: ParagraphChild[], lebar: number, t: string) => new TableCell({
+            width: { size: lebar, type: WidthType.DXA }, verticalAlign: VerticalAlignTable.BOTTOM,
+            children: [new Paragraph({ style: 'IsiTabel', children: anak }), label(t)],
+        });
+        const baris: TableRow[] = [];
+        pihak.forEach((x, i) => {
+            const g = x.gambar ? this.gambar.get(x.gambar) : undefined;
+            baris.push(new TableRow({
+                cantSplit: true, keepNext: true,
+                children: [new TableCell({
+                    width: { size: LEBAR_ISI, type: WidthType.DXA }, columnSpan: 3,
+                    children: [new Paragraph({ style: 'IsiTabel', children: [new TextRun({ text: x.peran, underline: garisPeran ? {} : undefined })] })],
+                })],
+            }));
+            baris.push(new TableRow({
+                cantSplit: true, keepNext: i < pihak.length - 1 || undefined, height: { value: 1200, rule: HeightRule.ATLEAST },
+                children: [
+                    isian([new TextRun(x.nama || '……………………………')], kolom[0], '(Nama)'),
+                    isian(g ? [gambarRun(g, 190, 56, false, `Tanda tangan ${x.nama || x.peran}`)] : [], kolom[1], '(Tanda Tangan)'),
+                    isian(x.tanggal ? [new TextRun(x.tanggal)] : [], kolom[2], '(Tanggal)'),
                 ],
             }));
         });
