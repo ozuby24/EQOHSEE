@@ -18,7 +18,8 @@ import type { BatasBerkas, BerkasBukti as Berkas, DokumenDiminta, RingkasAudit, 
  * sebelum deskripsi tingkatnya dikoreksi Daftar Koreksi (koreksi = nomornya); `setara` = nilainya pada skala sekarang.
  */
 interface Ulang { v: number; maks: number; maks_lama: number | null; koreksi: number | null; setara: number }
-interface Butir { kode: string; nama: string; maks: number; v: string; ket: string; bukti: string; ulang: Ulang | null; rubrik: Rubrik | null; berkas: Berkas[] }
+/** plor: rekomendasi catatan auditor berpola PLOR per nilai 0..maks (hanya untuk penilai). */
+interface Butir { kode: string; nama: string; maks: number; v: string; ket: string; bukti: string; ulang: Ulang | null; rubrik: Rubrik | null; berkas: Berkas[]; plor: string[] | null }
 /** Status penilaian satu sisi terkait (elemen, sub elemen, atau butir). */
 interface StatusKait { kode: string; nama: string; jenis: string | null; label: string; warna: string; url: string }
 /** Keterkaitan antar elemen (port DBEST #23); `periksa` = sisi terkait yang hasilnya tidak sejalan. */
@@ -31,6 +32,8 @@ interface Sub {
   keterkaitan?: Kait[];
 }
 interface Kategori { kode: string; label: string; min: number; warna: string; ket?: string }
+/** Temuan audit tahun sebelumnya berkode sama — hanya pengingat (port DBEST). */
+interface ButirLalu { nomor: string; kode: string; jenis: string; label: string; status: string; deskripsi: string }
 
 const props = defineProps<{
   audit: RingkasAudit;
@@ -45,6 +48,7 @@ const props = defineProps<{
   /** Sub-elemen yang dibuka lebih dulu (tautan dari halaman Bukti Audit). */
   pilihSub: string | null;
   bukti: { bisaUnggah: boolean; batas: BatasBerkas; adaRencana: boolean };
+  temuanLalu: { tahun: number | null; kode: Record<string, ButirLalu[]> };
 }>();
 
 // `ulang` = auditor telah memilih nilai baru untuk butir yang perlu dinilai ulang.
@@ -121,13 +125,38 @@ function hitungBukti(daftar: Butir[]) {
 const buktiPer = computed(() => Object.fromEntries(props.sub.map((s) => [s.kode, hitungBukti(s.butir)])));
 const buktiElemen = computed(() => hitungBukti(props.sub.flatMap((s) => s.butir)));
 
+/* Catatan auditor: rekomendasi PLOR (Problem, Location, Objective evidence,
+   Reference) dari parameter nilai terpilih & Rencana Audit (port DBEST).
+   Diisikan saat nilai dipilih bila catatan masih kosong atau masih rekomendasi;
+   tulisan auditor tidak pernah ditimpa. */
+const rataTeks = (x: string | null | undefined) => String(x ?? '').replace(/\r\n?/g, '\n').trim();
+function plorUntuk(b: Butir, v: string): string {
+  if (!b.plor || v === '' || v === props.na) return '';
+  return rataTeks(b.plor[Number(v)]);
+}
+function catatanOtomatis(b: Butir): boolean {
+  const isi = rataTeks(form.k[b.kode].ket);
+  return isi === '' || (b.plor ?? []).some((p) => rataTeks(p) === isi);
+}
+function isiPlor(b: Butir, paksa = false) {
+  if (!props.bisaSunting || (!paksa && !catatanOtomatis(b))) return;
+  const t = plorUntuk(b, form.k[b.kode].v);
+  if (paksa && t === '') return;
+  form.k[b.kode].ket = t;
+}
+const catatanSaran = (b: Butir) => {
+  const t = plorUntuk(b, form.k[b.kode].v);
+  return t !== '' && rataTeks(form.k[b.kode].ket) === t;
+};
+
 function setel(b: Butir, v: string) {
   if (!props.bisaSunting) return;
   const isi = form.k[b.kode];
   // Butir yang perlu dinilai ulang: pilihan pertama selalu menetapkan nilai
   // (juga bila angkanya sama dengan nilai lama), bukan mengosongkannya.
-  if (perluUlang(b)) { isi.v = v; isi.ulang = true; return; }
+  if (perluUlang(b)) { isi.v = v; isi.ulang = true; isiPlor(b); return; }
   isi.v = isi.v === v ? '' : v;
+  isiPlor(b);
 }
 
 /* Berpindah sub-elemen: bila kepala sub-elemen tidak terlihat (mis. dari
@@ -386,6 +415,14 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
               <span class="text-[12.5px] font-semibold text-navy-900 tabular-nums">{{ angkaRingkas(rekapPer[subAktif.kode].nilai) }}/{{ rekapPer[subAktif.kode].maks }}</span>
             </div>
 
+            <!-- Temuan sub-elemen ini pada audit tahun sebelumnya (mis. Mayor gabungan) -->
+            <div v-if="props.temuanLalu.kode[subAktif.kode]?.length" class="mt-4 space-y-2">
+              <div v-for="x in props.temuanLalu.kode[subAktif.kode] ?? []" :key="`lalu-${x.nomor}`" class="rounded-xl border border-violet-100 bg-violet-50/70 px-3 py-2.5">
+                <p class="flex flex-wrap items-center gap-x-1.5 text-[12px] font-semibold text-violet-900"><Ikon nama="riwayat" class="w-3.5 h-3.5 shrink-0" /> Temuan audit {{ props.temuanLalu.tahun }} · {{ x.nomor }} · {{ x.label }} · {{ x.status }} <span class="font-normal text-violet-800/70">— pengingat, tidak mengubah nilai</span></p>
+                <p class="mt-1 text-[12.5px] leading-relaxed text-violet-950/80 whitespace-pre-line">{{ x.deskripsi }}</p>
+              </div>
+            </div>
+
             <!-- Acuan dokumen dari Rencana Audit -->
             <div v-if="subAktif.diminta" class="mt-4 rounded-xl border border-teal-100 bg-teal-50/50 px-4 py-3">
               <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-800">
@@ -468,6 +505,11 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
                   <span v-else>Nilai tersimpan <b class="tabular-nums">{{ angkaRingkas(b.ulang!.v) }}</b> melebihi nilai maksimal butir ini (<b class="tabular-nums">{{ b.maks }}</b>); sementara dihitung {{ b.maks }}. Pilih nilai sesuai kriteria lalu simpan.</span>
                 </p>
 
+                <div v-for="x in props.temuanLalu.kode[b.kode] ?? []" :key="`lalu-${x.nomor}`" class="rounded-xl border border-violet-100 bg-violet-50/70 px-3 py-2.5">
+                  <p class="flex flex-wrap items-center gap-x-1.5 text-[12px] font-semibold text-violet-900"><Ikon nama="riwayat" class="w-3.5 h-3.5 shrink-0" /> Temuan audit {{ props.temuanLalu.tahun }} · {{ x.nomor }} · {{ x.label }} · {{ x.status }} <span class="font-normal text-violet-800/70">— pengingat, tidak mengubah nilai</span></p>
+                  <p class="mt-1 text-[12.5px] leading-relaxed text-violet-950/80 whitespace-pre-line">{{ x.deskripsi }}</p>
+                </div>
+
                 <!-- Nilai -->
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <div class="inline-flex flex-wrap gap-1.5" role="group" :aria-label="`Nilai butir ${b.kode}`">
@@ -505,9 +547,13 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
                     <label :for="`bo-${b.kode}`" class="block text-[11.5px] font-semibold text-slate-500 mb-1">Bukti objektif / dokumen rujukan</label>
                     <input :id="`bo-${b.kode}`" v-model="form.k[b.kode].bukti" class="input" maxlength="500" placeholder="mis. SOP-K3-012 rev. 2; 3 sampel izin kerja">
                   </div>
-                  <div>
-                    <label :for="`ca-${b.kode}`" class="block text-[11.5px] font-semibold text-slate-500 mb-1">Catatan auditor</label>
-                    <input :id="`ca-${b.kode}`" v-model="form.k[b.kode].ket" class="input" maxlength="2000" placeholder="Hasil pemeriksaan, wawancara, observasi">
+                  <div class="sm:col-span-2">
+                    <div class="flex flex-wrap items-center justify-between gap-x-2 mb-1">
+                      <label :for="`ca-${b.kode}`" class="block text-[11.5px] font-semibold text-slate-500">Catatan auditor</label>
+                      <span v-if="catatanSaran(b)" class="text-[11px] text-teal-700" title="Problem (parameter nilai), Location (area Rencana Audit), Objective evidence (bukti Rencana Audit), Reference (sub-elemen). Sunting sesuai temuan lapangan.">Rekomendasi PLOR — sunting bila perlu</span>
+                      <button v-else-if="plorUntuk(b, form.k[b.kode].v)" type="button" class="text-[11px] font-semibold text-brand-700 hover:underline" @click="isiPlor(b, true)">Isi rekomendasi PLOR</button>
+                    </div>
+                    <textarea :id="`ca-${b.kode}`" v-model="form.k[b.kode].ket" class="input min-h-[2.5rem]" :rows="form.k[b.kode].ket.length > 90 ? 4 : 1" maxlength="3000" placeholder="Hasil pemeriksaan, wawancara, observasi" />
                   </div>
                 </div>
                 <dl v-else-if="form.k[b.kode].bukti || form.k[b.kode].ket" class="grid sm:grid-cols-2 gap-3 rounded-lg bg-slate-50 border border-slate-100 px-3.5 py-2.5 text-[12.5px]">

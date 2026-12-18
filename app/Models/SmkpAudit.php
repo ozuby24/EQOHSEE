@@ -149,6 +149,27 @@ class SmkpAudit extends Model
         return mb_strtoupper($kode) ?: null;
     }
 
+    /**
+     * Audit perusahaan yang sama pada tahun terdekat sebelumnya (port DBEST
+     * Audit::sebelumnya) — sumber pengingat temuan tahun lalu (SmkpTemuanLalu).
+     * Audit grup (tanpa baris perusahaan) dicocokkan dengan nama perusahaan luarnya.
+     */
+    public function sebelumnya(): ?self
+    {
+        $tahun = (int) $this->tahun;
+        if ($tahun <= 0) return null;
+        if ($this->grup()) {
+            $q = static::withoutGlobalScopes()->where('lingkup', self::LINGKUP_GRUP)
+                ->where('perusahaan_luar', (string) $this->perusahaan_luar);
+        } else {
+            if (!$this->company_id) return null;
+            $q = static::query()->tanpaGrup()->where('company_id', $this->company_id);
+        }
+
+        return $q->where('id', '<>', (int) $this->id)->where('tahun', '<', $tahun)
+            ->orderByDesc('tahun')->orderByDesc('id')->first();
+    }
+
     /** Nomor ketidaksesuaian ke-$urutan untuk kategori itu (lihat Smkp::nomorTemuan). */
     public function nomorTemuanBaru(string $jenis, int $urutan): string
     {

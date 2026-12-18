@@ -139,10 +139,13 @@ class SmkpKesesuaian
         $manual = [];
         foreach (self::tambahan($simpan) as $t) $manual[self::kodeBaris($t)] = true;
 
+        // Keterangan bawaan berpola PLOR (port DBEST): parameter nilai penuh, bukti &
+        // area Rencana Audit, lalu acuan sub-elemen.
+        $plorKs = SmkpPlor::konteks($a);
         $out = [];
         foreach (self::butir($hasil) as $b) {
             $o = $ubah[$b['kode']] ?? [];
-            $bawaan = self::bawaan($b, $pt, $jasa);
+            $bawaan = SmkpPlor::kesesuaian($plorKs, $b);
             $ket = trim((string) ($o['keterangan'] ?? ''));
             $out[] = self::letak($b) + [
                 'kode'        => $b['kode'],

@@ -79,7 +79,7 @@ const err = computed(() => form.errors as Record<string, string>);
           <input v-model="form.judul" class="input" maxlength="200" :placeholder="`Audit Internal SMKP ${form.tahun}`"></label>
         <label class="block"><span class="label block">Status</span>
           <select v-model="form.status" class="input"><option v-for="(l, k) in status" :key="k" :value="k">{{ l }}</option></select></label>
-        <label class="block"><span class="label block">Ketua tim audit</span>
+        <label class="block"><span class="label block">Lead Auditor</span>
           <input v-model="form.ketua_auditor" class="input" maxlength="150"></label>
         <label class="block"><span class="label block">Tanggal mulai</span><input v-model="form.tanggal_mulai" type="date" class="input"></label>
         <label class="block"><span class="label block">Tanggal selesai</span><input v-model="form.tanggal_selesai" type="date" class="input">
@@ -99,7 +99,7 @@ const err = computed(() => form.errors as Record<string, string>);
           <tbody>
             <tr v-for="b in baris" :key="b.id">
               <td><Link :href="`/smkp/${b.id}`" class="font-semibold text-navy-900 hover:text-brand-600">{{ b.perusahaan }}</Link>
-                <span class="block text-[12px] text-slate-500">{{ b.labelJenis }}{{ b.ketua ? ` · Ketua tim ${b.ketua}` : '' }}</span></td>
+                <span class="block text-[12px] text-slate-500">{{ b.labelJenis }}{{ b.ketua ? ` · Lead Auditor ${b.ketua}` : '' }}</span></td>
               <td class="tabular-nums">{{ b.tahun }}</td>
               <td class="text-[12.5px] text-slate-600">{{ b.tahap.split('—')[0].trim() }}</td>
               <td class="text-[12.5px]">{{ b.labelStatus }}</td>

@@ -309,7 +309,7 @@ onBeforeUnmount(() => Object.values(grafik).forEach((g) => g?.destroy()));
                 <tr class="cursor-pointer" @click="buka = buka === p.id ? null : p.id">
                   <td>
                     <span class="block font-semibold text-navy-900">{{ p.nama }}</span>
-                    <span class="block text-[11.5px] text-slate-500">{{ p.jenis }}{{ p.lead ? ` · Ketua tim ${p.lead}` : '' }}</span>
+                    <span class="block text-[11.5px] text-slate-500">{{ p.jenis }}{{ p.lead ? ` · Lead Auditor ${p.lead}` : '' }}</span>
                   </td>
                   <td class="text-[12.5px] text-slate-600 whitespace-nowrap">{{ p.babak }}</td>
                   <td class="whitespace-nowrap">

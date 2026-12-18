@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, SmkpAttendee, SmkpAudit, SmkpBukti, SmkpFinding, SmkpTindakLanjut, User};
-use App\Support\{KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
+use App\Support\{SmkpPlor, SmkpTemuanLalu, SmkpTemuanOtomatis, KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Storage};
@@ -929,6 +929,8 @@ class SmkpController extends Controller
         $berkas = BuktiAuditController::perButir($smkp, $request->user(), $kodeElemen);
         // Keterkaitan antar elemen (port DBEST #23) dibaca terhadap rekap seluruh audit.
         $rekapPenuh = Smkp::rekap($hasil);
+        // Rekomendasi catatan auditor berpola PLOR per nilai (port DBEST) — hanya untuk penilai.
+        $plorKs = $request->user()->bisaAudit() ? SmkpPlor::konteks($smkp) : null;
         $sub = [];
         foreach ($ref['sub'] as $s) {
             $r = Smkp::rekapSub($s, $hasil);
@@ -952,6 +954,7 @@ class SmkpController extends Controller
                     'ulang'  => $ulang[$b['kode']] ?? null,
                     'rubrik' => Smkp::rubrik($b['kode']),
                     'berkas' => $berkas[$b['kode']] ?? [],
+                    'plor'   => $plorKs ? SmkpPlor::semuaNilai($plorKs, $b) : null,
                 ];
             }
             $sub[] = [
@@ -965,6 +968,11 @@ class SmkpController extends Controller
         }
 
         $rekap = Smkp::rekapElemen($ref, $hasil);
+
+        // Pengingat temuan audit tahun sebelumnya (port DBEST) — hanya kode di elemen ini.
+        $lalu = SmkpTemuanLalu::peta($smkp);
+        $awalan = $ref['kode'] . '.';
+        $laluKode = array_filter($lalu['kode'], fn ($k) => str_starts_with((string) $k, $awalan), ARRAY_FILTER_USE_KEY);
 
         return Inertia::render('Smkp/Nilai', [
             // Versi isi untuk simpan otomatis (port DBEST) — lihat App\Support\SmkpAutosimpan.
@@ -984,6 +992,7 @@ class SmkpController extends Controller
             'bisaSunting' => $request->user()->bisaAudit(),
             // Sub-elemen yang dibuka lebih dulu (tautan dari halaman Bukti Audit).
             'pilihSub'    => in_array($request->query('sub'), array_column($ref['sub'], 'kode'), true) ? $request->query('sub') : null,
+            'temuanLalu'  => ['tahun' => $lalu['tahun'], 'kode' => $laluKode ?: (object) []],
             'bukti'       => [
                 'bisaUnggah' => BuktiAuditController::bisaUnggah($request->user(), $smkp),
                 'batas'      => BuktiAuditController::batas(),
@@ -1001,7 +1010,7 @@ class SmkpController extends Controller
 
         $request->validate([
             'k'         => ['array'],
-            'k.*.ket'   => ['nullable', 'string', 'max:2000'],
+            'k.*.ket'   => ['nullable', 'string', 'max:'.SmkpPlor::MAKS_CATATAN],
             'k.*.bukti' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -1011,8 +1020,8 @@ class SmkpController extends Controller
         // (atau butir lain) yang baru disimpan rekan tidak tertimpa salinan
         // yang dimuat permintaan ini di awal. Bentrok dengan penulis lain
         // diulang otomatis.
-        DB::transaction(function () use ($smkp, $ref, $masuk) {
-            $segar = SmkpAudit::withoutGlobalScopes()->whereKey($smkp->id)->lockForUpdate()->firstOrFail();
+        $oto = DB::transaction(function () use ($smkp, $ref, $masuk) {
+            $segar = SmkpAudit::withoutGlobalScopes()->with('company')->whereKey($smkp->id)->lockForUpdate()->firstOrFail();
             $hasil = $lama = (array) ($segar->hasil ?? []);
 
             foreach ($ref['sub'] as $sub) {
@@ -1063,24 +1072,46 @@ class SmkpController extends Controller
             if ($segar->status === 'draft') $segar->status = 'berjalan';
             $segar->save();
 
+            // Butir bernilai Minor/Mayor langsung menjadi temuan ketidaksesuaian
+            // (port DBEST): masuk Formulir Ketidaksesuaian, Rekap, RTL & Laporan.
+            // Temuan otomatis yang belum disunting mengikuti nilai; kategori temuan
+            // lain yang masih terbuka diselaraskan; lalu seluruh nomor mengikuti
+            // urutan baku (Mayor lalu Minor, urut elemen/sub-elemen).
+            $oto = SmkpTemuanOtomatis::sinkron($segar, $ref['kode']);
             $this->selaraskanJenisTemuan($segar, $ref);
+            SmkpTemuanOtomatis::nomorUrut($segar);
+
+            return $oto;
         }, 3);
 
         if ($j = SmkpAutosimpan::selesai($request, $smkp, 'nilai', $elemen)) return $j;
         ActivityLog::write('Nilai elemen SMKP', $smkp->namaTampil().' · elemen '.$ref['kode'], 'smkp');
 
+        $ringkas = array_filter([
+            $oto['baru'] ? count($oto['baru']).' ketidaksesuaian otomatis masuk ke tab Temuan' : null,
+            $oto['pindah'] ? $oto['pindah'].' temuan otomatis berpindah kategori mengikuti nilai' : null,
+            $oto['hapus'] ? $oto['hapus'].' temuan otomatis dilepas karena butirnya kini sesuai' : null,
+        ]);
+
         return redirect()->route('smkp.nilai', [$smkp, $elemen])
-            ->with('ok', 'Penilaian elemen '.$ref['kode'].' tersimpan.');
+            ->with('ok', 'Penilaian elemen '.$ref['kode'].' tersimpan.'.($ringkas ? ' '.ucfirst(implode('; ', $ringkas)).'.' : ''));
     }
 
     /* ---------- Temuan / CAR ---------- */
     public function temuan(Request $request, SmkpAudit $smkp)
     {
         $smkp->load('company');
+        $daftar = $smkp->findings()->with('tindakLanjut.pengirim:id,name')->get()->sort([SmkpFinding::class, 'banding'])->values();
+        $hasil = (array) ($smkp->hasil ?? []);
+        // Kalimat PLOR: lokasi (area Rencana Audit) dan bukti bawaan (metodenya) per kriteria.
+        $ks = SmkpPlor::konteks($smkp);
+        $tinjau = SmkpTemuanOtomatis::perluDitinjau($smkp, $daftar);
+        $usul = SmkpTemuanOtomatis::belumDiangkat($smkp, $daftar);
+        $nomorUsul = SmkpTemuanOtomatis::nomorBaku($smkp, $daftar, $usul)['usul'];
 
         return Inertia::render('Smkp/Temuan', [
             'audit'  => $this->ringkasAudit($smkp),
-            'temuan' => $smkp->findings()->with('tindakLanjut.pengirim:id,name')->get()->sort([SmkpFinding::class, 'banding'])->values()->map(fn (SmkpFinding $t, int $i) => [
+            'temuan' => $daftar->map(fn (SmkpFinding $t, int $i) => [
                 'id'               => $t->id,
                 'nomor'            => (string) $t->nomor,
                 'nomorTampil'      => $t->nomorTampil($i + 1),
@@ -1092,8 +1123,15 @@ class SmkpController extends Controller
                 'departemen'       => (string) $t->departemen,
                 'bukti'            => (string) $t->bukti,
                 'deskripsi'        => (string) $t->deskripsi,
-                'deskripsiOtomatis'=> Smkp::deskripsiTemuan((string) $t->kode_kriteria, $t->uraian, $t->bukti, $t->lokasi),
+                'deskripsiOtomatis'=> $t->deskripsiOtomatis(SmkpPlor::frasaLokasi($ks, (string) $t->kode_kriteria), SmkpPlor::frasaMetode($ks, (string) $t->kode_kriteria)),
+                'lokasiRencana'    => SmkpPlor::frasaLokasi($ks, (string) $t->kode_kriteria),
+                'buktiBawaan'      => SmkpPlor::frasaMetode($ks, (string) $t->kode_kriteria),
+                'rinci'            => Smkp::punyaRincian((string) $t->kode_kriteria),
+                'otomatis'         => trim((string) $t->sidik_otomatis) !== '',
+                'tinjau'           => isset($tinjau[$t->id]),
+                'catatanAuditor'   => Smkp::catatanAuditor((string) $t->kode_kriteria, $hasil),
                 'acuan'            => Smkp::acuanTemuan((string) $t->kode_kriteria),
+                'acuanReferensi'   => Smkp::acuanReferensi((string) $t->kode_kriteria),
                 'namaKriteria'     => Smkp::namaKriteria()[trim((string) $t->kode_kriteria)] ?? '',
                 'akar_masalah'     => (string) $t->akar_masalah,
                 'tindakan'         => (string) $t->tindakan,
@@ -1122,7 +1160,11 @@ class SmkpController extends Controller
                 ])->values()->all(),
             ])->values(),
             'kategoriPilihan' => SmkpFinding::KATEGORI,
-            'usulan'      => $this->usulanTemuan($smkp),
+            // Ketidaksesuaian yang belum diangkat memegang nomor urutannya.
+            'usulan'      => array_map(fn ($u) => $u + ['nomor' => $nomorUsul[(string) $u['kode']] ?? null], $usul),
+            'nomorOtomatis' => (string) $smkp->status !== 'selesai',
+            // Pengingat: temuan audit tahun sebelumnya (perusahaan sama).
+            'temuanLalu'  => SmkpTemuanLalu::peta($smkp),
             'statusPilihan' => SmkpFinding::STATUS,
             'bisaSunting' => $request->user()->bisaAudit(),
             'bisaTindakLanjut' => $request->user()->can('tindak-lanjut'),
@@ -1147,31 +1189,12 @@ class SmkpController extends Controller
     {
         // Satu transaksi dengan isi terbaru: klik ganda atau dua auditor yang
         // mengangkat bersamaan tidak menggandakan CAR maupun nomornya. Nomor
-        // berjalan per kategori (AIC-MYR-01-2025 …, AIC-MNR-01-2025 …) mengikuti
-        // urutan usulan: Mayor lalu Minor, urut sub-elemen/sub-sub-elemen.
+        // mengikuti urutan baku (SmkpTemuanOtomatis::nomorBaku): Mayor lalu
+        // Minor, urut sub-elemen/sub-sub-elemen.
         $n = DB::transaction(function () use ($smkp) {
             $segar = SmkpAudit::withoutGlobalScopes()->with('company')->whereKey($smkp->id)->lockForUpdate()->firstOrFail();
-            $ada = $segar->findings()->pluck('nomor');
-            $terpakai = $ada->filter()->mapWithKeys(fn ($x) => [mb_strtolower(trim($x)) => true])->all();
-            $urut = [];
-            $n = 0;
-            foreach ($this->usulanTemuan($segar) as $t) {
-                $j = $t['jenis'];
-                $urut[$j] ??= (int) $ada->map(fn ($x) => Smkp::urutanNomor((string) $x, $j))->max();
-                do { $nomor = $segar->nomorTemuanBaru($j, ++$urut[$j]); } while (isset($terpakai[mb_strtolower($nomor)]));
-                $terpakai[mb_strtolower($nomor)] = true;
 
-                $segar->findings()->create([
-                    'nomor'         => $nomor,
-                    'kode_kriteria' => $t['kode'],
-                    'jenis'         => $j,
-                    'uraian'        => $t['uraian'],
-                    'akar_masalah'  => $t['ket'] ?: null,
-                    'status'        => 'Open',
-                ]);
-                $n++;
-            }
-            return $n;
+            return count(SmkpTemuanOtomatis::angkat($segar, $this->usulanTemuan($segar)));
         }, 3);
 
         if ($n) ActivityLog::write('Angkat temuan SMKP', $n.' temuan · '.$smkp->namaTampil(), 'smkp');
@@ -1188,15 +1211,9 @@ class SmkpController extends Controller
     {
         $n = DB::transaction(function () use ($smkp) {
             $segar = SmkpAudit::withoutGlobalScopes()->with('company')->whereKey($smkp->id)->lockForUpdate()->firstOrFail();
-            $daftar = $segar->findings()->get()->sort([SmkpFinding::class, 'banding'])->values();
-            // Dua tahap agar indeks unik (audit, nomor) tidak bentrok saat nomor bertukar.
-            foreach ($daftar as $f) $f->forceFill(['nomor' => "~{$f->id}"])->save();
-            $urut = [];
-            foreach ($daftar as $f) {
-                $urut[$f->jenis] = ($urut[$f->jenis] ?? 0) + 1;
-                $f->forceFill(['nomor' => $segar->nomorTemuanBaru((string) $f->jenis, $urut[$f->jenis])])->save();
-            }
-            return $daftar->count();
+            SmkpTemuanOtomatis::nomorUrut($segar, true);
+
+            return $segar->findings()->count();
         }, 3);
 
         if ($n) ActivityLog::write('Nomor ulang temuan SMKP', $n.' temuan · '.$smkp->namaTampil(), 'smkp');
@@ -1272,8 +1289,16 @@ class SmkpController extends Controller
         // tercetak merujuk nomor itu.
         $d['nomor'] = trim((string) ($d['nomor'] ?? '')) ?: $temuan->nomor;
 
+        // Audit belum selesai: nomor mengikuti urutan baku, tidak diketik (port DBEST).
+        $nomorOtomatis = (string) $smkp->status !== 'selesai';
+        if ($nomorOtomatis) $d['nomor'] = $temuan->nomor;
+
         $statusLama = $temuan->status;
-        $temuan->update($d);
+        $jenisLama = $temuan->jenis;
+        $temuan->fill($d);
+        SmkpTemuanOtomatis::tandaiDisunting($temuan);   // keputusan auditor: tidak lagi mengikuti nilai
+        $temuan->save();
+        if ($nomorOtomatis && $jenisLama !== $temuan->jenis) SmkpTemuanOtomatis::nomorUrut($smkp);
 
         ActivityLog::write('Ubah temuan SMKP', trim($temuan->nomor.' '.$temuan->kode_kriteria)
             .($statusLama !== $temuan->status ? " · {$statusLama} → {$temuan->status}" : '').' · '.$smkp->namaTampil(), 'smkp');
@@ -1286,6 +1311,7 @@ class SmkpController extends Controller
         abort_if($temuan->audit_id !== $smkp->id, 404);
         $temuan->delete();
         Storage::disk('local')->deleteDirectory(SmkpTindakLanjut::folder($smkp->id, $temuan->id));
+        SmkpTemuanOtomatis::nomorUrut($smkp);   // nomor sesudahnya merapat
         ActivityLog::write('Hapus temuan SMKP', trim($temuan->nomor.' '.$temuan->kode_kriteria).' · '.$smkp->namaTampil(), 'smkp');
 
         return back()->with('ok', 'Temuan dihapus.');
@@ -1525,7 +1551,7 @@ class SmkpController extends Controller
 
     /**
      * Bukti komitmen integritas auditor bawaan: sertifikat teregistrasi
-     * tiap anggota tim — "Nomor Register: … (Ketua Tim Audit), … (Auditor)".
+     * tiap anggota tim — "Nomor Register: … (Lead Auditor), … (Auditor)".
      */
     protected function buktiIntegritasBawaan(SmkpAudit $a): string
     {
@@ -1593,7 +1619,7 @@ class SmkpController extends Controller
 
     /**
      * Tim auditor untuk Laporan Audit: fungsi, nama, nomor registrasi, dan
-     * kunci tanda tangan digital — ketua tim memakai 'ketua', anggota lain
+     * kunci tanda tangan digital — Lead Auditor memakai 'ketua', anggota lain
      * 'auditor2' dst. sesuai urutan tabel tim pada Rencana Audit. Pemandu,
      * pengamat, dan tenaga ahli tercantum tetapi tidak menandatangani.
      */
@@ -1700,7 +1726,7 @@ class SmkpController extends Controller
     public const PIHAK_AUDITOR = ['auditor2', 'auditor3', 'auditor4', 'auditor5', 'auditor6', 'auditor7', 'auditor8'];
 
     /**
-     * Penanda tangan formulir: ketua tim auditor, KTT (auditi), PJO
+     * Penanda tangan formulir: Lead Auditor, KTT (auditi), PJO
      * (Penanggung Jawab Operasional — perusahaan jasa pertambangan, lihat
      * SmkpTahap::pengesah()), dan anggota tim audit lainnya.
      */
