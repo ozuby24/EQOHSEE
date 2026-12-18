@@ -30,7 +30,7 @@ const props = defineProps<{
   audit: RingkasAudit;
   isian: Isian;
   bawaan: { penerapan: string; distribusi: string };
-  otomatis: { periode: string; alamatSite: string; jumlahPekerja: string; tim: number; praktik: number; temuan: number; dinilai: number; berlaku: number };
+  otomatis: { periode: string; alamatSite: string; jumlahPekerja: string; areaLingkup: string[]; tim: number; praktik: number; temuan: number; dinilai: number; berlaku: number };
   versiSimpan: string;
   bisaSunting: boolean;
 }>();
@@ -53,6 +53,15 @@ const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', '
 function isiBulan() {
   const ada = form.produksi.filter((r) => r.periode.trim() || r.jumlah.trim());
   form.produksi = BULAN.map((b) => ada.find((r) => r.periode.trim().toLowerCase() === b.toLowerCase()) ?? { periode: b, jumlah: '' });
+}
+const adaArea = computed(() => form.area.some((a) => a.trim() !== ''));
+/* Tambahkan lokasi Ruang Lingkup yang belum tercantum, tanpa membuang isian yang sudah ada. */
+function isiDariLingkup() {
+  const ada = form.area.map((a) => a.trim()).filter((a) => a !== '');
+  const kecil = new Set(ada.map((a) => a.toLowerCase()));
+  const baru = props.otomatis.areaLingkup.filter((a) => !kecil.has(a.toLowerCase()));
+  form.area = [...ada, ...baru].slice(0, 40);
+  if (!form.area.length) form.area.push('');
 }
 const totalPekerja = computed(() => form.pekerja.reduce((n, r) => n + (Number(r.jumlah.replace(/\D/g, '')) || 0), 0));
 
@@ -193,7 +202,11 @@ const kepala = 'text-left text-[10.5px] font-semibold uppercase tracking-[0.08em
               <button type="button" :class="hapus" :aria-label="`Hapus area ${i + 1}`" @click="form.area.splice(i, 1)"><Ikon nama="tutup" class="w-4 h-4" /></button>
             </div>
           </div>
-          <button v-if="form.area.length < 40" type="button" class="mt-2 btn-garis btn-kecil" @click="form.area.push('')"><Ikon nama="tambah" class="w-4 h-4" /> Area</button>
+          <p v-if="otomatis.areaLingkup.length && !adaArea" class="mt-3 text-[12px] text-slate-500">Bila dibiarkan kosong, laporan memakai lokasi dari Ruang Lingkup Rencana Audit: {{ otomatis.areaLingkup.join('; ') }}.</p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button v-if="form.area.length < 40" type="button" class="btn-garis btn-kecil" @click="form.area.push('')"><Ikon nama="tambah" class="w-4 h-4" /> Area</button>
+            <button v-if="otomatis.areaLingkup.length" type="button" class="btn-garis btn-kecil" @click="isiDariLingkup">Isi dari Ruang Lingkup</button>
+          </div>
         </section>
 
         <!-- Penutup -->

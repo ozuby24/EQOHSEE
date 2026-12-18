@@ -103,6 +103,23 @@ class SmkpSusunanTest extends TestCase
         $this->assertSame('Kantor; Ruang K3', $rows[0]['area']);
     }
 
+    public function test_lingkup_laporan_dari_ruang_lingkup_bila_kosong(): void
+    {
+        $this->siapkanGrup();
+        $a = $this->audit();
+        $a->forceFill(['rencana' => ['ruang_lingkup' => "Kantor:\n- Ruang K3\n- Pit Contoh"]])->save();
+        $this->actingAs($this->auditor($this->induk));
+
+        $this->get("/smkp/{$a->id}/laporan")->assertInertia(fn (Inertia $p) => $p
+            ->where('isian.area', ['Kantor', 'Ruang K3', 'Pit Contoh']));
+        $this->get("/smkp/{$a->id}/laporan/isian")->assertInertia(fn (Inertia $p) => $p
+            ->where('otomatis.areaLingkup', ['Kantor', 'Ruang K3', 'Pit Contoh'])->where('isian.area', []));
+
+        // Isian sendiri tetap dipakai.
+        $a->forceFill(['laporan' => ['area' => ['Area Uji']]])->save();
+        $this->get("/smkp/{$a->id}/laporan")->assertInertia(fn (Inertia $p) => $p->where('isian.area', ['Area Uji']));
+    }
+
     public function test_daftar_hadir_departemen_dan_info_rapat_dari_susunan(): void
     {
         $this->siapkanGrup();

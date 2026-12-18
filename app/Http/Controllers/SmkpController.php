@@ -1352,6 +1352,7 @@ class SmkpController extends Controller
                 'periode'    => trim((string) ($smkp->permulaan['periode'] ?? '')),
                 'alamatSite' => trim((string) ($smkp->permulaan['alamat_site'] ?? '')) ?: $this->alamatSiteBawaan($smkp),
                 'jumlahPekerja' => (string) ($smkp->permulaan['jumlah_pekerja'] ?? ''),
+                'areaLingkup' => array_slice($this->areaLingkup($smkp), 0, 40),
                 'tim'        => count($this->timLaporan($smkp)),
                 'praktik'    => count(SmkpKesesuaian::daftar($smkp)),
                 'temuan'     => $smkp->findings()->count(),
@@ -1398,6 +1399,12 @@ class SmkpController extends Controller
         return redirect()->route('smkp.laporan.isian', $smkp)->with('ok', 'Isian Laporan Audit tersimpan.');
     }
 
+    /** Lokasi dari Ruang Lingkup Rencana Audit, satu per baris (lihat SmkpSusunan::lokasiLingkup). */
+    private function areaLingkup(SmkpAudit $smkp): array
+    {
+        return SmkpSusunan::lokasiLingkup((string) (((array) ($smkp->rencana ?? []))['ruang_lingkup'] ?? ''));
+    }
+
     /** Laporan Audit siap cetak — sistematika Kepdirjen 185.K/37.04/DJB/2019. */
     public function laporan(Request $request, SmkpAudit $smkp)
     {
@@ -1415,9 +1422,13 @@ class SmkpController extends Controller
             $elemen[] = ['kode' => $e['kode'], 'nama' => $e['nama'], 'maks' => $r['maks'], 'nilai' => $r['nilai'], 'skor' => $r['skor']];
         }
 
+        $isian = $this->isiLaporan((array) ($smkp->laporan ?? []));
+        // Lingkup Audit (bagian 3) kosong: pakai lokasi dari Ruang Lingkup Rencana Audit (port DBEST #34).
+        if (! $isian['area']) $isian['area'] = array_slice($this->areaLingkup($smkp), 0, 40);
+
         return Inertia::render('Print/Smkp/LaporanAudit', [
             'audit'     => $audit,
-            'isian'     => $this->isiLaporan((array) ($smkp->laporan ?? [])),
+            'isian'     => $isian,
             // Periode yang dinilai (Tahap I), bukan tanggal pelaksanaan audit.
             'periode'   => trim((string) ($p['periode'] ?? '')) ?: $audit['periode'],
             'alamatSite'=> trim((string) ($p['alamat_site'] ?? '')) ?: $this->alamatSiteBawaan($smkp),
