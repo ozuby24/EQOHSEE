@@ -108,8 +108,8 @@ final class SmkpTahap
                      'ket'=>'Siapa mengaudit elemen apa, lengkap dengan nomor registrasi auditor DBT.'],
                     ['kunci'=>'sampel',   'judul'=>'Metode, Sampel & Top Risks',      'jenis'=>'kerja','rute'=>'smkp.rencana',
                      'ket'=>'Cara pembuktian dan dasar pengambilan sampel, mengacu risiko tertinggi periode berjalan dan rencana kegiatan berikutnya.'],
-                    ['kunci'=>'sah',      'judul'=>'Pengesahan KTT & Ketua Tim',      'jenis'=>'kerja','rute'=>'smkp.rencana',
-                     'ket'=>'Tanda tangan Kepala Teknik Tambang, Penanggung Jawab Operasional bila auditi perusahaan jasa, dan Ketua Tim Audit.'],
+                    ['kunci'=>'sah',      'judul'=>'Pengesahan Lead Auditor & KTT',      'jenis'=>'kerja','rute'=>'smkp.rencana',
+                     'ket'=>'Tanda tangan Lead Auditor, Penanggung Jawab Operasional bila auditi perusahaan jasa, dan Kepala Teknik Tambang.'],
                     ['kunci'=>'rencana-cetak','judul'=>'Laporan Rencana Audit',       'jenis'=>'cetak','rute'=>'smkp.rencana.cetak',
                      'ket'=>'Sembilan komponen wajib dalam satu berkas bernomor, siap dibagikan ke auditi.'],
                 ],
@@ -509,7 +509,7 @@ final class SmkpTahap
             ],
             'pengesahan' => [
                 'judul' => 'Pengesahan Rencana Audit',
-                'ket'   => 'Kepala Teknik Tambang, Penanggung Jawab Operasional (bila auditi perusahaan jasa), dan Ketua Tim Audit.',
+                'ket'   => 'Lead Auditor, Penanggung Jawab Operasional (bila auditi perusahaan jasa), dan Kepala Teknik Tambang.',
             ],
         ];
     }
@@ -561,17 +561,18 @@ final class SmkpTahap
         ]);
     }
 
-    /** Pihak yang mengesahkan Rencana Audit. */
     /**
-     * Pihak yang mengesahkan Rencana Audit. Auditi perusahaan jasa
-     * pertambangan (PJP) wajib menyertakan Penanggung Jawab Operasionalnya.
+     * Pihak yang mengesahkan Rencana Audit, urut formulir: Lead Auditor,
+     * Penanggung Jawab Operasional (wajib bagi auditi perusahaan jasa
+     * pertambangan), lalu Kepala Teknik Tambang. Sebutan KTT atau PTL
+     * menurut IUP auditi ditetapkan SmkpTtd::labelKtt().
      */
     public static function pengesah(?string $kategori = null): array
     {
         return [
-            'ktt'   => ['peran' => 'Kepala Teknik Tambang', 'wajib' => true],
-            'pjo'   => ['peran' => 'Penanggung Jawab Operasional', 'wajib' => $kategori === 'pjp'],
-            'ketua' => ['peran' => 'Ketua Tim Audit', 'wajib' => true],
+            'ketua' => ['peran' => SmkpTtd::LEAD, 'wajib' => true],
+            'pjo'   => ['peran' => SmkpTtd::PJO, 'wajib' => $kategori === 'pjp'],
+            'ktt'   => ['peran' => SmkpTtd::KTT, 'wajib' => true],
         ];
     }
 

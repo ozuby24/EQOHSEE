@@ -20,8 +20,13 @@ export type BlokCetak =
   | { k: 'rincian'; baris: Array<[string, Isi]>; tanpaTitik?: boolean }
   /** Baris bersel tunggal dicetak sebagai judul kelompok selebar tabel. */
   | { k: 'tabel'; kolom: Kolom[]; baris: Isi[][]; kepala: boolean }
-  /** Tempat tanda tangan; isinya diberikan halaman lewat slot, dibedakan `id`. */
-  | { k: 'ttd'; id?: string };
+  /**
+   * Tempat tanda tangan; isinya diberikan halaman lewat slot, dibedakan `id`.
+   * `tata` untuk Word: 'daftar' (No · Fungsi · Nama · Tanda Tangan, bawaan)
+   * atau 'blok' (sebutan pihak, lalu (Nama) · (Tanda Tangan) · (Tanggal));
+   * `garis` = sebutan pihak bergaris bawah.
+   */
+  | { k: 'ttd'; id?: string; tata?: 'daftar' | 'blok'; garis?: boolean };
 
 /** Istilah asing pada teks baku formulir resmi yang dicetak miring. */
 const ASING = /(Absence Severity Rate|Morbidity Frequency Rate|Frequency Rate|Severity Rate|absence severity rate|morbidity frequency rate|frequency rate|severity rate|Mandays|Near Miss|Property Damage|Trend|Risk of Present|Risk of Future|Key Leading Indicator|Physical Availability|Mechanical Availability|Sampling|critical point|lesson learned)/;

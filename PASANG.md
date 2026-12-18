@@ -1,3 +1,21 @@
+# Update 89: Audit SMKP, penanda tangan dan format pengesahan mengikuti DBEST, Formulir menjadi pusat berkas
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi; build ulang aset
+php artisan route:cache        # hanya bila server memakai cache rute (ada rute baru smkp.kesesuaian-ofi)
+```
+Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 88.
+
+- **Sebutan penanda tangan.** Ketua Tim Audit kini Lead Auditor. PJO cukup "Penanggung Jawab Operasional". Pejabat auditi hanya satu sebutan: Kepala Teknik Tambang, atau Penanggung Jawab Teknik dan Lingkungan bila Jenis perizinan di Tahap I (atau jenis izin perusahaan bila Tahap I kosong) berisi "IUP Operasi Produksi khusus Pengolahan dan/atau Pemurnian". Kata "khusus" harus ada: IUP OP biasa tetap KTT. Audit perusahaan jasa (IUJP) selalu KTT. Jabatan lama yang tersimpan (Ketua Tim Audit, KTT/PTL, sebutan panjang) ikut menyesuaikan, sedangkan jabatan lain yang diketik sendiri dicetak apa adanya.
+- **Audit IUJP.** Formulir Kesesuaian dan Formulir Ketidaksesuaian & Tindak Lanjut ditandatangani auditor dan PJO. KTT tetap menandatangani Rencana Audit, Berita Acara Tahap I, dan Laporan Audit. Tanggal dan bubuhan lama atas nama KTT di kedua formulir itu terbaca sebagai PJO tanpa perlu diubah. Akun auditi perusahaan jasa tidak dapat lagi mengganti gambar tanda tangan KTT; admin dan auditor tetap bisa. Nama KTT yang kosong diambil dari perusahaan induk.
+- **Laporan Audit.** "Diketahui Oleh" berisi PJO lalu KTT untuk IUJP, dan KTT (atau PTL) saja untuk IUP.
+- **Berita Acara Tahap I dan Pengesahan Rencana Audit** memakai tata blok: peran di barisnya sendiri, lalu kolom (Nama), (Tanda Tangan), (Tanggal), urut Lead Auditor, PJO, KTT. Berlaku di cetak dan Word. Di Rencana Audit, sebutan peran bergaris bawah dan blok diberi judul "Pengesahan Rencana Audit".
+- **Formulir menjadi pusat berkas.** Semua berkas audit tampil di satu daftar urut alur (Tahap I, Tahap II, Pelaporan) dengan tombol Isi, Cetak, dan Word (bila ada), status isian, dan siapa yang menandatangani.
+- **Kesesuaian & OFI** pindah ke halaman sendiri: tab baru di kepala audit, rute `smkp.kesesuaian-ofi`. Isian dan simpan otomatisnya tidak berubah.
+- **Kop dokumen Word SMKP.** Kolom info diperlebar sehingga No. Dokumen dan tanggal muat satu baris dan sejajar. Nomor yang lebih panjang dipatah sesudah garis miring, bukan di tengah angka. "Halaman x dari y" pada dokumen tanpa sampul memakai jumlah halaman dokumen, yang juga terbaca di LibreOffice dan WPS. Dokumen bersampul (Laporan Audit) tetap menghitung halaman isi saja; jumlah itu tampil di Microsoft Word.
+- Rekap per PIC dengan email pengingat (DBEST) belum ikut. Fitur itu butuh PIC dan email pengingat per temuan, yang belum ada di EQOHSEE.
+
 # Update 88: Perisai Akun — karantina akun tidak dikenal dan analisa asalnya (khusus superadmin)
 
 ```bash

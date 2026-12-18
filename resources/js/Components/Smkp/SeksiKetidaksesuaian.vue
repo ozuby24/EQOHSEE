@@ -58,7 +58,7 @@ const urlTemuan = (t: TemuanKts) => `/smkp/${props.audit.id}/temuan?buka=${t.id}
       <div class="kotak-isi">{{ t?.batas || ' ' }}</div>
     </template>
 
-    <FormTtd v-else-if="seksi === 'ttdTemuan'" :pihak="[{ peran: 'Nama Auditor', kunci: 'ketua', nama: ttd.ketua }, { peran: 'Nama Auditi', kunci: 'ktt', nama: ttd.ktt }]" :ttd="ttd"
+    <FormTtd v-else-if="seksi === 'ttdTemuan'" :pihak="[{ peran: 'Nama Auditor', kunci: 'ketua', nama: ttd.ketua }, { peran: 'Nama Auditi', kunci: ttd.auditi?.kunci ?? 'ktt', nama: ttd.auditi?.nama ?? ttd.ktt }]" :ttd="ttd"
              :bagian="t ? `ketidaksesuaian.${t.id}.temuan` : undefined" />
 
     <!-- Lembar tindak lanjut (auditi) & ulasan tim auditor -->
@@ -89,7 +89,7 @@ const urlTemuan = (t: TemuanKts) => `/smkp/${props.audit.id}/temuan?buka=${t.id}
       <tr><td class="w-[22%]">Tanggal Perbaikan</td><td>{{ t?.tanggalPerbaikan }}</td></tr>
     </tbody></table>
 
-    <FormTtd v-else-if="seksi === 'ttdAuditi'" :pihak="[{ peran: 'Nama Auditi', kunci: 'ktt', nama: ttd.ktt }]" :ttd="ttd" manual :syarat="t?.syaratTtd.perbaikan"
+    <FormTtd v-else-if="seksi === 'ttdAuditi'" :pihak="[{ peran: 'Nama Auditi', kunci: ttd.auditi?.kunci ?? 'ktt', nama: ttd.auditi?.nama ?? ttd.ktt }]" :ttd="ttd" manual :syarat="t?.syaratTtd.perbaikan"
              :tautan="t ? urlTemuan(t) : undefined" :bagian="t ? `ketidaksesuaian.${t.id}.perbaikan` : undefined" />
 
     <template v-else-if="seksi === 'ulasan'">

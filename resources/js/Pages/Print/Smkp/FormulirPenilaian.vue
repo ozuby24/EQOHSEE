@@ -142,7 +142,7 @@ const RUMUS = [
           </ol>
           <p class="mt-1 text-slate-600">N/A = kriteria tidak berlaku bagi perusahaan; tidak dinilai dan tidak dihitung dalam Total Nilai Elemen Maksimal. Nilai maksimal kriteria mengikuti Daftar Koreksi dan Klarifikasi Lampiran II Kepdirjen 185.K/37.04/DJB/2019.</p>
         </div>
-        <FormTtd :pihak="[{ peran: 'Ketua Tim Audit', kunci: 'ketua', nama: ttd.ketua }]" :ttd="ttd" bagian="penilaian" />
+        <FormTtd :pihak="[{ peran: 'Lead Auditor', kunci: 'ketua', nama: ttd.ketua }]" :ttd="ttd" bagian="penilaian" />
       </template>
     </Lembar>
   </CetakLayout>

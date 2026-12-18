@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, SmkpAttendee, SmkpAudit, SmkpBukti, SmkpFinding, SmkpTindakLanjut, User};
-use App\Support\{KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpSampel, SmkpSusunan, SmkpTahap, Waktu};
+use App\Support\{KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Storage};
@@ -589,12 +589,17 @@ class SmkpController extends Controller
         $r  = (array) ($smkp->rencana ?? []);
         $rk = (array) ($smkp->risiko ?? []);
 
+        // Sebutan pengesah: KTT atau PTL mengikuti IUP auditi; jabatan bawaan
+        // lama ("Ketua Tim Audit", "... dari Auditi") tampil dengan sebutan resmi.
+        $labelKtt = SmkpTtd::labelKtt($smkp);
+        $pengesah = SmkpTahap::pengesah($smkp->company?->kategori);
+        $pengesah['ktt']['peran'] = $labelKtt;
         $pengesahan = [];
-        foreach (SmkpTahap::pengesah($smkp->company?->kategori) as $k => $def) {
+        foreach ($pengesah as $k => $def) {
             $o = (array) ($r['pengesahan'][$k] ?? []);
             $pengesahan[$k] = [
                 'nama'    => (string) ($o['nama'] ?? ''),
-                'jabatan' => (string) (($o['jabatan'] ?? '') ?: $def['peran']),
+                'jabatan' => SmkpTtd::peranPengesah($k, (string) ($o['jabatan'] ?? ''), $labelKtt),
                 'tanggal' => (string) ($o['tanggal'] ?? ''),
             ];
         }
@@ -631,7 +636,7 @@ class SmkpController extends Controller
             'saranSusunan' => ['metode' => SmkpSusunan::SARAN_METODE, 'fungsi' => SmkpSusunan::SARAN_FUNGSI, 'area' => SmkpSusunan::SARAN_AREA],
             'jenisAudit'  => SmkpTahap::JENIS_AUDIT,
             'kriteriaDaftar' => $this->daftarSubElemen(),
-            'pengesah'    => SmkpTahap::pengesah($smkp->company?->kategori),
+            'pengesah'    => $pengesah,
             'kegiatan'    => SmkpTahap::kegiatanLapangan(),
             'rekap'       => $smkp->rekapRencana(),
             'mandays'     => $smkp->mandays(),
@@ -772,13 +777,9 @@ class SmkpController extends Controller
 
         // Nama/jabatan diisi saat menyusun Rencana Audit; tanda tangan &
         // tanggalnya sendiri memakai mekanisme digital yang sama dengan
-        // formulir lain (diisi langsung di halaman cetak ini).
-        $pihak = [];
-        foreach (SmkpTahap::pengesah($smkp->company?->kategori) as $k => $def) {
-            $o = (array) ($r['pengesahan'][$k] ?? []);
-            if (!$def['wajib'] && trim((string) ($o['nama'] ?? '')) === '') continue;
-            $pihak[] = ['peran' => (($o['jabatan'] ?? '') ?: $def['peran']), 'kunci' => $k, 'nama' => (string) ($o['nama'] ?? '')];
-        }
+        // formulir lain (diisi langsung di halaman cetak ini). Urutan
+        // pengesahan mengikuti formulir: Lead Auditor, PJO, KTT/PTL.
+        $pihak = SmkpTtd::pihakRencana($smkp);
 
         // Isi sel susunan kegiatan tersusun di server (metode, area, fungsi, elemen bernomor).
         $r['susunan'] = array_map(fn ($b) => (array) $b + ['isi' => SmkpSusunan::isi((array) $b)], array_values((array) ($r['susunan'] ?? [])));
@@ -1376,8 +1377,6 @@ class SmkpController extends Controller
             $elemen[] = ['kode' => $e['kode'], 'nama' => $e['nama'], 'maks' => $r['maks'], 'nilai' => $r['nilai'], 'skor' => $r['skor']];
         }
 
-        $pjo = trim((string) ($smkp->rencana['pengesahan']['pjo']['nama'] ?? '')) ?: (string) $smkp->company?->pjo;
-
         return Inertia::render('Print/Smkp/LaporanAudit', [
             'audit'     => $audit,
             'isian'     => $this->isiLaporan((array) ($smkp->laporan ?? [])),
@@ -1402,8 +1401,9 @@ class SmkpController extends Controller
             // keduanya bisa berbeda setelah auditor menetapkan kategori.
             'hitung'    => collect(array_keys(SmkpFinding::KATEGORI))->mapWithKeys(fn ($k) => [$k => $temuan->where('jenis', $k)->count()])->all(),
             'tim'       => $this->timLaporan($smkp),
-            // Perusahaan jasa pertambangan: laporan turut ditandatangani PJO.
-            'pihakPjo'  => $jasa ? [['peran' => 'Penanggung Jawab Operasional', 'kunci' => 'pjo', 'nama' => $pjo]] : [],
+            // "Diketahui Oleh": perusahaan jasa PJO lalu KTT pemegang IUP;
+            // pemegang IUP cukup KTT (atau PTL).
+            'pihakDiketahui' => SmkpTtd::pihakDiketahui($smkp),
             'jasa'      => $jasa,
             'ttd'       => $this->isianTtd($request, $smkp),
             'dok'       => KopDokumen::cetak('laporan-audit', $smkp->company),
@@ -1471,30 +1471,16 @@ class SmkpController extends Controller
         ], Smkp::elemen());
     }
 
-    /** Nama penanda tangan berkas: ketua tim dan KTT. */
+    /** Nama penanda tangan berkas: Lead Auditor, KTT, dan PJO (SmkpTtd::nama()). */
     protected function penandaTangan(SmkpAudit $a): array
     {
-        return [
-            'ketua' => $a->ketua_auditor ?: ($a->rencana['pengesahan']['ketua']['nama'] ?? ''),
-            'ktt'   => ($a->rencana['pengesahan']['ktt']['nama'] ?? '') ?: ($a->company?->ktt ?? ''),
-        ];
+        return SmkpTtd::nama($a);
     }
 
-    /**
-     * Penanda tangan Berita Acara Tahap I sesuai urutan formulir resmi: Ketua
-     * Tim Audit, PJO (khusus audit perusahaan jasa pertambangan), lalu KTT.
-     */
+    /** Penanda tangan Berita Acara Tahap I: Lead Auditor, PJO, lalu KTT atau PTL. */
     protected function pihakBeritaAcara(SmkpAudit $a): array
     {
-        $n = $this->penandaTangan($a);
-        $pjo = trim((string) ($a->rencana['pengesahan']['pjo']['nama'] ?? ''));
-        $jasa = $a->company?->kategori === 'pjp';
-
-        return array_values(array_filter([
-            ['peran' => 'Ketua Tim Audit', 'kunci' => 'ketua', 'nama' => $n['ketua']],
-            $jasa || $pjo !== '' ? ['peran' => 'Penanggung Jawab Operasional dari Auditi', 'ket' => 'khusus untuk audit perusahaan jasa pertambangan', 'kunci' => 'pjo', 'nama' => $pjo ?: (string) $a->company?->pjo] : null,
-            ['peran' => 'Kepala Teknik Tambang', 'kunci' => 'ktt', 'nama' => $n['ktt']],
-        ]));
+        return SmkpTtd::pihakBeritaAcara($a);
     }
 
     /**
@@ -1723,11 +1709,11 @@ class SmkpController extends Controller
     /**
      * Bagian tindak lanjut Formulir Ketidaksesuaian: tanda tangannya tidak
      * tampil otomatis, tetapi dibubuhkan sendiri oleh pihaknya setelah
-     * syaratnya terpenuhi — perbaikan oleh auditi setelah tindak lanjut
-     * disampaikan, verifikasi oleh auditor setelah buktinya diverifikasi.
+     * syaratnya terpenuhi — perbaikan oleh auditi (KTT pemegang IUP, PJO
+     * perusahaan jasa) setelah tindak lanjut disampaikan, verifikasi oleh
+     * Lead Auditor setelah buktinya diverifikasi (SmkpTtd::pihakManual()).
      */
     protected const BAGIAN_MANUAL = '/^ketidaksesuaian\.(\d{1,10})\.(perbaikan|verifikasi)$/';
-    protected const PIHAK_MANUAL = ['perbaikan' => 'ktt', 'verifikasi' => 'ketua'];
 
     /**
      * Isian tanda tangan untuk halaman cetak: tanggal per bagian & pihak,
@@ -1736,7 +1722,7 @@ class SmkpController extends Controller
      */
     protected function isianTtd(Request $request, SmkpAudit $smkp): array
     {
-        $t = (array) ($smkp->ttd_formulir ?? []);
+        $t = SmkpTtd::rapikanAuditi((array) ($smkp->ttd_formulir ?? []), $smkp);
 
         $tanggal = [];
         foreach ((array) ($t['tanggal'] ?? []) as $bagian => $per) {
@@ -1757,7 +1743,7 @@ class SmkpController extends Controller
         $bubuh = [];
         foreach ((array) ($t['bubuh'] ?? []) as $bagian => $per) {
             if (!preg_match(self::BAGIAN_MANUAL, (string) $bagian, $m)) continue;
-            $pihak = self::PIHAK_MANUAL[$m[2]];
+            $pihak = SmkpTtd::pihakManual($smkp, $m[2]);
             if (!empty(((array) $per)[$pihak])) $bubuh[$bagian] = [$pihak => true];
         }
 
@@ -1768,7 +1754,7 @@ class SmkpController extends Controller
             'gambar'      => $gambar,
             'bubuh'       => (object) $bubuh,
             'bisaSunting' => $u->bisaAudit(),
-            'bisaGambar'  => array_combine(self::PIHAK, array_map(fn ($p) => self::bolehGambar($u, $p), self::PIHAK)),
+            'bisaGambar'  => array_combine(self::PIHAK, array_map(fn ($p) => self::bolehGambar($u, $smkp, $p), self::PIHAK)),
             'bisaBubuh'   => array_combine(self::PIHAK, array_map(fn ($p) => self::bolehBubuh($u, $p), self::PIHAK)),
             'url'         => route('smkp.formulir', $smkp, false),
         ];
@@ -1780,10 +1766,14 @@ class SmkpController extends Controller
         return $pihak === 'ketua' || in_array($pihak, self::PIHAK_AUDITOR, true);
     }
 
-    /** Gambar tanda tangan: auditor mengelola semuanya, auditi hanya tanda tangannya sendiri (KTT/PJO). */
-    protected static function bolehGambar(User $u, string $pihak): bool
+    /**
+     * Gambar tanda tangan: auditor mengelola semuanya, auditi hanya tanda
+     * tangannya sendiri (KTT/PJO). Pada audit IUJP, KTT pemegang IUP hanya
+     * diunggah auditor (SmkpTtd::kttTerkunciBagiAuditi()).
+     */
+    protected static function bolehGambar(User $u, SmkpAudit $a, string $pihak): bool
     {
-        return $u->bisaAudit() || (!self::pihakAuditor($pihak) && $u->isAuditi());
+        return $u->bisaAudit() || (!self::pihakAuditor($pihak) && !SmkpTtd::kttTerkunciBagiAuditi($a, $pihak) && $u->isAuditi());
     }
 
     /** Tanda tangan bagian tindak lanjut hanya dibubuhkan pihak itu sendiri. */

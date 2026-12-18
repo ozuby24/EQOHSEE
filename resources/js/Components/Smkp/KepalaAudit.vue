@@ -20,6 +20,7 @@ const tab = [
   { kunci: 'nilai', label: 'Penilaian', url: (id: number) => `/smkp/${id}/elemen/I` },
   { kunci: 'bukti', label: 'Bukti Audit', url: (id: number) => `/smkp/${id}/bukti` },
   { kunci: 'temuan', label: 'Temuan & CAR', url: (id: number) => `/smkp/${id}/temuan` },
+  { kunci: 'kesesuaian', label: 'Kesesuaian & OFI', url: (id: number) => `/smkp/${id}/kesesuaian-ofi` },
   { kunci: 'formulir', label: 'Formulir', url: (id: number) => `/smkp/${id}/formulir` },
   { kunci: 'laporan', label: 'Laporan', url: (id: number) => `/smkp/${id}/laporan/isian` },
   { kunci: 'evaluasi', label: 'Evaluasi', url: (id: number) => `/smkp/${id}/evaluasi` },
@@ -49,7 +50,7 @@ const STATUS: Record<string, string> = {
             <span class="lencana" :class="STATUS[audit.status] ?? STATUS.draft">{{ audit.labelStatus }}</span>
           </div>
           <p class="mt-1 text-[13px] text-slate-500">
-            {{ audit.perusahaan.nama }} · {{ audit.periode }}<template v-if="audit.ketua"> · Ketua tim {{ audit.ketua }}</template>
+            {{ audit.perusahaan.nama }} · {{ audit.periode }}<template v-if="audit.ketua"> · Lead Auditor {{ audit.ketua }}</template>
           </p>
           <p class="mt-1 text-[12px] font-semibold text-brand-600">{{ audit.labelTahap }}</p>
         </div>

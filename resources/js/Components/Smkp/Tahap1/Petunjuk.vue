@@ -66,7 +66,7 @@ const ISI: Record<string, { pembuka: string; butir: string[]; kaki: string }> = 
   },
   g: {
     pembuka: 'Tanggal Berita Acara ditandatangani.',
-    butir: ['Tanda tangan Ketua Tim, PJO/KTT dibubuhkan di halaman cetak Berita Acara (tombol Berita Acara di atas).'],
+    butir: ['Tanda tangan Lead Auditor, PJO (perusahaan jasa), dan KTT dibubuhkan di halaman cetak Berita Acara (tombol Berita Acara di atas).'],
     kaki: 'Setelah itu lanjut ke Rencana Audit.',
   },
 };

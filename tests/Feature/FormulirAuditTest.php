@@ -39,21 +39,42 @@ class FormulirAuditTest extends TestCase
         return [$b['kode'] => ['v' => intdiv((int) $b['maks'], 2) ?: 1]];
     }
 
-    public function test_halaman_formulir_menampilkan_tujuh_formulir_dan_status(): void
+    public function test_halaman_formulir_menjadi_pusat_berkas_dan_kesesuaian_ofi_terpisah(): void
     {
         $a = $this->audit();
         $a->findings()->create(['kode_kriteria' => 'I.1', 'jenis' => 'kritikal', 'uraian' => 'Kebijakan belum ditetapkan', 'status' => 'Open']);
+        $a->attendees()->create(['rapat' => 'pembukaan', 'nama' => 'Peserta Uji', 'jabatan' => 'Pengawas']);
 
+        // Pusat berkas: status tiap berkas dan penanda tangannya; penyunting uraian tidak lagi di sini.
         $this->actingAs($this->auditor($this->induk))->get("/smkp/{$a->id}/formulir")
             ->assertOk()
             ->assertInertia(fn (Inertia $p) => $p->component('Smkp/Formulir')
-                ->has('kriteria', 7)
+                ->missing('kriteria')->missing('otomatis')
                 ->where('ringkas.ketidaksesuaian', 1)
-                ->where('ringkas.kategori.kritikal', 1));
+                ->where('ringkas.kategori.kritikal', 1)
+                ->where('ringkas.hadir', ['pembukaan' => 1, 'penutupan' => 0])
+                ->where('ringkas.laporan', false)
+                ->where('penanda', ['beritaAcara' => ['Lead Auditor', 'KTT'], 'rencana' => ['Lead Auditor', 'KTT'], 'auditi' => 'KTT', 'diketahui' => ['KTT']]));
+
+        // Perusahaan jasa: PJO menandatangani formulir kerja; KTT tetap di Rencana, BA, dan Laporan.
+        $j = $this->audit($this->pjp);
+        $this->actingAs($this->auditor($this->pjp))->get("/smkp/{$j->id}/formulir")
+            ->assertInertia(fn (Inertia $p) => $p
+                ->where('penanda', ['beritaAcara' => ['Lead Auditor', 'PJO', 'KTT'], 'rencana' => ['Lead Auditor', 'PJO', 'KTT'], 'auditi' => 'PJO', 'diketahui' => ['PJO', 'KTT']]));
+
+        // Uraian Kesesuaian & OFI di halaman sendiri.
+        $this->actingAs($this->auditor($this->induk))->get("/smkp/{$a->id}/kesesuaian-ofi")
+            ->assertOk()
+            ->assertInertia(fn (Inertia $p) => $p->component('Smkp/KesesuaianOfi')
+                ->has('kriteria', 7)->has('otomatis')->has('versiSimpan')
+                ->where('ringkas', ['kesesuaian' => 0, 'kesesuaianNilai' => 0, 'rekomendasi' => 0]));
+        $this->actingAs($this->auditi($this->induk))->get("/smkp/{$a->id}/kesesuaian-ofi")
+            ->assertOk()->assertInertia(fn (Inertia $p) => $p->where('bisaSunting', false));
 
         // Audit perusahaan di luar jangkauan tidak terlihat.
         $lain = $this->audit($this->sister);
         $this->actingAs($this->auditor($this->induk))->get("/smkp/{$lain->id}/formulir")->assertNotFound();
+        $this->actingAs($this->auditor($this->induk))->get("/smkp/{$lain->id}/kesesuaian-ofi")->assertNotFound();
     }
 
     public function test_simpan_kesesuaian_dan_rekomendasi_membuang_baris_tidak_sah(): void
@@ -335,7 +356,9 @@ class FormulirAuditTest extends TestCase
         $this->actingAs($auditor)->post("/smkp/{$a->id}/formulir/ttd", ['pihak' => 'ketua', 'berkas' => UploadedFile::fake()->image('k.png', 300, 100)])->assertRedirect();
 
         $this->actingAs($auditor)->get("/smkp/{$a->id}/rencana/cetak")->assertOk()->assertInertia(fn (Inertia $p) => $p
-            ->where('pihak', fn ($t) => collect($t)->pluck('kunci')->all() === ['ktt', 'pjo', 'ketua'])
+            // Urut formulir: Lead Auditor, PJO, lalu KTT.
+            ->where('pihak', fn ($t) => collect($t)->pluck('kunci')->all() === ['ketua', 'pjo', 'ktt'])
+            ->where('pihak', fn ($t) => collect($t)->pluck('peran')->all() === ['Lead Auditor', 'Penanggung Jawab Operasional', 'Kepala Teknik Tambang'])
             ->where('ttd.gambar.pjo', fn ($g) => str_contains($g, "/formulir/ttd/pjo?v="))
             ->where('ttd.gambar.ketua', fn ($g) => str_contains($g, "/formulir/ttd/ketua?v="))
             ->where('ttd.gambar.ktt', null)->where('ttd.bisaGambar.ktt', true));
@@ -345,6 +368,104 @@ class FormulirAuditTest extends TestCase
                 ->where('ttd.bisaGambar', fn ($b) => collect($b)->filter()->keys()->all() === ['ktt', 'pjo']));
         }
         $this->actingAs($auditor)->get("/smkp/{$a->id}/formulir/ttd/pjo")->assertOk();
+    }
+
+    public function test_audit_iujp_formulir_kerja_ditandatangani_pjo_dan_ktt_tetap_di_rencana_ba_laporan(): void
+    {
+        Storage::fake('local');
+        $this->induk->update(['ktt' => 'KTT Induk Uji']);
+        $this->pjp->update(['pjo' => 'PJO Jasa Uji']);
+        $a = $this->audit($this->pjp);
+        $t = $a->findings()->create(['kode_kriteria' => 'I.4', 'jenis' => 'minor', 'uraian' => 'Uji', 'status' => 'Open']);
+        $perbaikan = "ketidaksesuaian.{$t->id}.perbaikan";
+        // Isian lama: tanggal auditi formulir kerja tercatat atas nama KTT.
+        $a->forceFill(['ttd_formulir' => ['tanggal' => ['kesesuaian' => ['ktt' => '2026-10-20'], 'rencana' => ['ktt' => '2026-10-01']]]])->save();
+        $auditor = $this->auditor($this->pjp);
+        $auditi = $this->auditi($this->pjp);
+        $url = "/smkp/{$a->id}/formulir";
+
+        // Formulir Kesesuaian & Ketidaksesuaian: auditi = PJO; KTT kosong memakai KTT pemegang IUP induk.
+        foreach (['kesesuaian', 'ketidaksesuaian'] as $jenis) {
+            $this->actingAs($auditor)->get("{$url}/{$jenis}/cetak")->assertOk()->assertInertia(fn (Inertia $p) => $p
+                ->where('ttd.auditi', ['peran' => 'Nama Auditi', 'kunci' => 'pjo', 'nama' => 'PJO Jasa Uji'])
+                ->where('ttd.ktt', 'KTT Induk Uji'));
+        }
+        // Tanggal lama KTT pada formulir kerja terbaca sebagai PJO; Rencana tetap KTT.
+        $this->actingAs($auditor)->get("{$url}/kesesuaian/cetak")->assertInertia(fn (Inertia $p) => $p
+            ->where('ttd.tanggal.kesesuaian.pjo.nilai', '2026-10-20')->missing('ttd.tanggal.kesesuaian.ktt')
+            ->where('ttd.tanggal.rencana.ktt.nilai', '2026-10-01'));
+
+        // Akun auditi perusahaan jasa: PJO boleh, KTT pemegang IUP tidak.
+        $this->actingAs($auditi)->post("{$url}/ttd", ['pihak' => 'ktt', 'berkas' => UploadedFile::fake()->image('k.png', 300, 100)])->assertForbidden();
+        $this->actingAs($auditi)->post("{$url}/ttd", ['pihak' => 'pjo', 'berkas' => UploadedFile::fake()->image('p.png', 300, 100)])->assertRedirect();
+        $this->actingAs($auditor)->post("{$url}/ttd", ['pihak' => 'ktt', 'berkas' => UploadedFile::fake()->image('k.png', 300, 100)])->assertRedirect();
+        $this->actingAs($auditi)->delete("{$url}/ttd/ktt")->assertForbidden();
+        $this->actingAs($auditi)->get("{$url}/ketidaksesuaian/cetak")->assertInertia(fn (Inertia $p) => $p
+            ->where('ttd.bisaGambar', fn ($b) => collect($b)->filter()->keys()->all() === ['pjo']));
+
+        // Tanda tangan perbaikan KTS dibubuhkan PJO.
+        $t->tindakLanjut()->create(['user_id' => $auditi->id, 'tindakan' => 'Perbaikan prosedur']);
+        $this->actingAs($auditi)->post("{$url}/tanggal", ['bagian' => $perbaikan, 'pihak' => 'ktt', 'tanggal' => '2026-10-21'])->assertForbidden();
+        $this->actingAs($auditi)->post("{$url}/ttd/bubuh", ['bagian' => $perbaikan, 'ttd' => true])->assertSessionHasNoErrors();
+        $isi = $a->fresh()->ttd_formulir;
+        $this->assertTrue($isi['bubuh'][$perbaikan]['pjo']);
+        $this->assertArrayNotHasKey('ktt', $isi['bubuh'][$perbaikan]);
+        // Ubahan pertama ikut merapikan isian lama ke PJO; KTT Rencana tidak tersentuh.
+        $this->assertSame(['pjo' => '2026-10-20'], $isi['tanggal']['kesesuaian']);
+        $this->assertSame(['ktt' => '2026-10-01'], $isi['tanggal']['rencana']);
+
+        // KTT tetap menandatangani Rencana Audit, Berita Acara Tahap I, dan Laporan Audit (sesudah PJO).
+        $this->actingAs($auditor)->get("/smkp/{$a->id}/rencana/cetak")->assertInertia(fn (Inertia $p) => $p
+            ->where('pihak', fn ($ph) => collect($ph)->pluck('kunci')->all() === ['ketua', 'pjo', 'ktt']
+                && collect($ph)->pluck('nama')->all() === ['Ketua Uji', 'PJO Jasa Uji', 'KTT Induk Uji']));
+        $this->actingAs($auditor)->get("/smkp/{$a->id}/berita-acara")->assertInertia(fn (Inertia $p) => $p
+            ->where('pihak', fn ($ph) => collect($ph)->pluck('kunci')->all() === ['ketua', 'pjo', 'ktt']));
+        $this->actingAs($auditor)->get("/smkp/{$a->id}/laporan")->assertInertia(fn (Inertia $p) => $p
+            ->where('pihakDiketahui', [
+                ['peran' => 'Penanggung Jawab Operasional', 'kunci' => 'pjo', 'nama' => 'PJO Jasa Uji'],
+                ['peran' => 'Kepala Teknik Tambang', 'kunci' => 'ktt', 'nama' => 'KTT Induk Uji'],
+            ]));
+    }
+
+    public function test_sebutan_ktt_atau_ptl_mengikuti_iup_dan_jabatan_lama_dirapikan(): void
+    {
+        $a = $this->audit();
+        $a->update(['rencana' => ['pengesahan' => [
+            'ketua' => ['nama' => 'Ketua Uji', 'jabatan' => 'Ketua Tim Audit'],
+            'ktt'   => ['nama' => 'Pejabat Uji', 'jabatan' => 'KTT / PTL'],
+            'pjo'   => ['nama' => 'PJO Uji', 'jabatan' => 'Penanggung Jawab Operasional dari Auditi'],
+        ]]]);
+        $u = $this->auditor($this->induk);
+
+        // IUP OP biasa: Kepala Teknik Tambang.
+        $this->actingAs($u)->post("/smkp/{$a->id}/tahap-1", ['permulaan' => ['izin' => 'IUP Operasi Produksi']])->assertSessionHasNoErrors();
+        $this->actingAs($u)->get("/smkp/{$a->id}/rencana/cetak")->assertInertia(fn (Inertia $p) => $p
+            ->where('pihak', fn ($ph) => collect($ph)->pluck('peran')->all() === ['Lead Auditor', 'Penanggung Jawab Operasional', 'Kepala Teknik Tambang']));
+
+        // IUP OP khusus pengolahan dan/atau pemurnian: Penanggung Jawab Teknik dan Lingkungan.
+        $this->actingAs($u)->post("/smkp/{$a->id}/tahap-1", ['permulaan' => ['izin' => 'IUP Operasi Produksi khusus Pengolahan dan/atau Pemurnian']])->assertSessionHasNoErrors();
+        $ptl = 'Penanggung Jawab Teknik dan Lingkungan';
+        $this->actingAs($u)->get("/smkp/{$a->id}/rencana/cetak")->assertInertia(fn (Inertia $p) => $p
+            ->where('pihak.2', ['peran' => $ptl, 'kunci' => 'ktt', 'nama' => 'Pejabat Uji']));
+        $this->actingAs($u)->get("/smkp/{$a->id}/berita-acara")->assertInertia(fn (Inertia $p) => $p
+            ->where('pihak', fn ($ph) => collect($ph)->pluck('peran')->all() === ['Lead Auditor', 'Penanggung Jawab Operasional', $ptl]));
+        $this->actingAs($u)->get("/smkp/{$a->id}/laporan")->assertInertia(fn (Inertia $p) => $p
+            ->where('pihakDiketahui', [['peran' => $ptl, 'kunci' => 'ktt', 'nama' => 'Pejabat Uji']]));
+        // Form Rencana: jabatan bawaan lama tampil dengan sebutan resmi.
+        $this->actingAs($u)->get("/smkp/{$a->id}/rencana")->assertInertia(fn (Inertia $p) => $p
+            ->where('pengesah.ktt.peran', $ptl)
+            ->where('isian.pengesahan.ketua.jabatan', 'Lead Auditor')
+            ->where('isian.pengesahan.pjo.jabatan', 'Penanggung Jawab Operasional')
+            ->where('isian.pengesahan.ktt.jabatan', $ptl));
+
+        // Jabatan yang diketik sendiri dicetak apa adanya; perusahaan jasa selalu KTT.
+        $a->update(['rencana' => ['pengesahan' => ['ketua' => ['nama' => 'Ketua Uji', 'jabatan' => 'Koordinator Audit']]]]);
+        $this->actingAs($u)->get("/smkp/{$a->id}/rencana/cetak")->assertInertia(fn (Inertia $p) => $p
+            ->where('pihak.0.peran', 'Koordinator Audit'));
+        $j = $this->audit($this->pjp);
+        $j->update(['permulaan' => ['izin' => 'IUP Operasi Produksi khusus Pengolahan dan/atau Pemurnian']]);
+        $this->actingAs($this->auditor($this->pjp))->get("/smkp/{$j->id}/berita-acara")->assertInertia(fn (Inertia $p) => $p
+            ->where('pihak.2.peran', 'Kepala Teknik Tambang'));
     }
 
     public function test_tahap1_menetapkan_jenis_perizinan_dan_alamat_untuk_lampiran(): void
@@ -412,13 +533,15 @@ class FormulirAuditTest extends TestCase
             ->where('alamatSite', 'Site Tambang Sebuku')->where('nomorForm.rapat', 'SILO/HSE/Saf./08/03/Form/08')
             ->where('nomorForm.rencana', 'JU-HSE-IV.059')->where('nomorForm.kesesuaian', 'FRM/IU/OHSE/022')
             ->where('kelayakan.kerjasama', 'Kerjasama dari Auditi')
-            // Perusahaan pertambangan: Ketua Tim Audit dan KTT saja.
-            ->where('pihak', fn ($ph) => collect($ph)->pluck('kunci')->all() === ['ketua', 'ktt']));
+            // Perusahaan pertambangan: Lead Auditor dan KTT saja.
+            ->where('pihak', fn ($ph) => collect($ph)->pluck('kunci')->all() === ['ketua', 'ktt'])
+            ->where('pihak', fn ($ph) => collect($ph)->pluck('peran')->all() === ['Lead Auditor', 'Kepala Teknik Tambang']));
 
-        // Perusahaan jasa pertambangan: PJO di antara Ketua Tim Audit dan KTT.
+        // Perusahaan jasa pertambangan: PJO di antara Lead Auditor dan KTT.
         $j = $this->audit($this->pjp);
         $this->actingAs($this->auditor($this->pjp))->get("/smkp/{$j->id}/berita-acara")->assertOk()->assertInertia(fn (Inertia $pg) => $pg
             ->where('pihak', fn ($ph) => collect($ph)->pluck('kunci')->all() === ['ketua', 'pjo', 'ktt'])
+            ->where('pihak', fn ($ph) => collect($ph)->pluck('peran')->all() === ['Lead Auditor', 'Penanggung Jawab Operasional', 'Kepala Teknik Tambang'])
             ->where('periode', fn ($v) => $v !== ''));
 
         // Nilai pilihan di luar daftar ditolak; data trend paling banyak 20 baris.
@@ -490,12 +613,14 @@ class FormulirAuditTest extends TestCase
             ->where('praktik.0.kriteria', fn ($k) => str_starts_with($k, 'Sub Sub Elemen III.2.1 – '))
             // Penanda tangan: ketua & anggota (slot auditor2, auditor3); pemandu tercantum tanpa tanda tangan.
             ->where('tim', fn ($t) => collect($t)->pluck('kunci')->all() === ['ketua', 'auditor2', null, 'auditor3'])
-            ->where('pihakPjo', [])->where('hitung', ['kritikal' => 0, 'mayor' => 0, 'minor' => 0]));
+            // Diketahui Oleh: pemegang IUP cukup KTT.
+            ->where('pihakDiketahui', fn ($d) => collect($d)->pluck('kunci')->all() === ['ktt'])
+            ->where('hitung', ['kritikal' => 0, 'mayor' => 0, 'minor' => 0]));
 
-        // Perusahaan jasa: PJO turut menandatangani laporan.
+        // Perusahaan jasa: PJO lalu KTT pemegang IUP pada "Diketahui Oleh".
         $j = $this->audit($this->pjp);
         $this->actingAs($this->auditor($this->pjp))->get("/smkp/{$j->id}/laporan")->assertOk()->assertInertia(fn (Inertia $p) => $p
-            ->where('jasa', true)->where('pihakPjo.0.kunci', 'pjo'));
+            ->where('jasa', true)->where('pihakDiketahui', fn ($d) => collect($d)->pluck('kunci')->all() === ['pjo', 'ktt']));
 
         // Auditi tidak dapat mengubah isian laporan maupun tanda tangan anggota tim audit.
         $auditi = $this->auditi($this->induk);

@@ -32,6 +32,7 @@ class HalamanSmkpTest extends TestCase
             "/smkp/{$a->id}/rencana" => 'Smkp/Rencana', "/smkp/{$a->id}/rapat" => 'Smkp/Rapat',
             "/smkp/{$a->id}/elemen/IV" => 'Smkp/Nilai', "/smkp/{$a->id}/bukti" => 'Smkp/Bukti',
             "/smkp/{$a->id}/temuan" => 'Smkp/Temuan', "/smkp/{$a->id}/formulir" => 'Smkp/Formulir',
+            "/smkp/{$a->id}/kesesuaian-ofi" => 'Smkp/KesesuaianOfi',
             "/smkp/{$a->id}/laporan/isian" => 'Smkp/Laporan',
 
             "/smkp/{$a->id}/berita-acara" => 'Print/Smkp/BeritaAcara',
