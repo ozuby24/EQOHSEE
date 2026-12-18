@@ -55,7 +55,7 @@ use App\Http\Controllers\SertifikatLingkunganController;
 use App\Http\Controllers\KepatuhanController;
 use App\Http\Controllers\PerangkatSayaController;
 use App\Http\Controllers\TurController;
-use App\Http\Controllers\{BuktiAuditController, RencanaImporController, SmkpDasborController, SmkpFormulirController, TindakLanjutController};
+use App\Http\Controllers\{BuktiAuditController, RencanaImporController, SmkpDasborController, SmkpFormulirController, SmkpPakaiUlangController, TindakLanjutController};
 use App\Http\Controllers\RtpLingkunganController;
 use Illuminate\Support\Facades\Route;
 
@@ -2733,6 +2733,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{smkp}/tahap-1',            [SmkpController::class, 'simpanTahap1'])->name('tahap1.simpan');
             Route::post('{smkp}/rencana',            [SmkpController::class, 'simpanRencana'])->name('rencana.simpan');
             Route::post('{smkp}/laporan',            [SmkpController::class, 'simpanLaporan'])->name('laporan.simpan');
+            // Pakai audit lain sebagai acuan Tahap I (port DBEST #27).
+            Route::get('{smkp}/tahap-1/sumber',          [SmkpPakaiUlangController::class, 'sumber'])->name('tahap1.sumber');
+            Route::get('{smkp}/tahap-1/sumber/{sumber}', [SmkpPakaiUlangController::class, 'salin'])->name('tahap1.salin');
             // Pakai ulang Rencana Audit: salin dari audit lain, templat & impor CSV/XLSX.
             Route::get('{smkp}/rencana/sumber',          [RencanaImporController::class, 'sumber'])->name('rencana.sumber');
             Route::get('{smkp}/rencana/sumber/{sumber}', [RencanaImporController::class, 'salin'])->name('rencana.salin');

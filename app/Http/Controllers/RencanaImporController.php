@@ -57,7 +57,11 @@ class RencanaImporController extends SmkpController
             ->map(fn (SmkpAudit $a) => $this->ringkasSumber($a, $smkp))
             ->values();
 
-        return response()->json(['sumber' => $daftar, 'total' => count($this->kodeSah())]);
+        // Bawaan dialog: audit perusahaan yang sama dengan tahun terdekat sebelum
+        // audit ini, agar audit tahun berikutnya tidak terpilih lebih dulu.
+        $saran = $daftar->first(fn ($s) => $s['samaPerusahaan'] && $s['tahun'] < (int) $smkp->tahun)['id'] ?? null;
+
+        return response()->json(['sumber' => $daftar, 'total' => count($this->kodeSah()), 'saran' => $saran]);
     }
 
     /* ---------- Isi Rencana Audit lain yang dipakai ulang ---------- */

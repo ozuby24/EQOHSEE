@@ -6,6 +6,8 @@ import Ikon from '../Ikon.vue';
  * Bingkai dialog Rencana Audit: kepala, isi bergulir, dan kaki tetap.
  * Selama `sibuk` (unggah/membaca berkas) dialog tidak dapat ditutup dengan
  * Escape atau klik latar agar permintaan tidak terputus tanpa sengaja.
+ * Dialog dipindah ke <body>, jadi kelas smkp-ui dipasang di sini agar gaya
+ * formulir SMKP (input, label, lencana) tetap berlaku.
  */
 const props = withDefaults(defineProps<{ buka: boolean; judul: string; sub?: string; ikon?: string; lebar?: string; sibuk?: boolean }>(), {
   ikon: 'salin', lebar: 'max-w-3xl', sibuk: false,
@@ -28,7 +30,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', tombol); document.
 <template>
   <Teleport to="body">
     <Transition enter-active-class="transition duration-150" enter-from-class="opacity-0" leave-active-class="transition duration-100" leave-to-class="opacity-0">
-      <div v-if="buka" class="fixed inset-0 z-[75] flex items-end sm:items-center justify-center sm:p-4 bg-navy-950/55 backdrop-blur-sm" @click.self="tutup">
+      <div v-if="buka" class="smkp-ui fixed inset-0 z-[75] flex items-end sm:items-center justify-center sm:p-4 bg-navy-950/55 backdrop-blur-sm" @click.self="tutup">
         <div ref="kotak" tabindex="-1" role="dialog" aria-modal="true" :aria-label="judul"
              class="w-full flex flex-col max-h-[92svh] sm:max-h-[88vh] bg-white rounded-t-2xl sm:rounded-kartu shadow-angkat outline-none animate-muncul" :class="lebar">
           <header class="flex items-start gap-3 px-5 py-4 border-b border-slate-200">

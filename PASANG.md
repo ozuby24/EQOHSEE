@@ -1,3 +1,18 @@
+# Update 91: Audit SMKP, pakai audit lain sebagai acuan Tahap I
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi; build ulang aset
+php artisan route:cache        # hanya bila server memakai cache rute (rute baru smkp.tahap1.sumber dan smkp.tahap1.salin)
+```
+Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 90.
+
+- **Tombol Pakai audit lain** di kepala Tahap I membuka dialog yang sama gayanya dengan Pakai ulang Rencana Audit: pilih audit sumber, bagian yang disalin (A kontak awal dan data perusahaan, C kelayakan audit, D hari kerja audit, F persiapan audit lapangan), lalu isi yang masih kosong saja atau timpa semua. Bawaannya audit tahun terdekat sebelumnya dari perusahaan yang sama. Hasilnya tersimpan lewat simpan otomatis.
+- **Yang tidak ikut**: tanggal kontak, nomor dan tanggal surat, SK auditor, data kinerja (B), kecukupan dokumentasi (E), tanggal dan hasil penentuan kelayakan, masukan pemangku kepentingan, dan tanggal Berita Acara. Angka unjuk kerja peralatan dan status key leading indicator dikosongkan; hanya namanya yang ikut. Tahun pada periode audit digeser sesuai selisih tahun. Data audit internal tahun lalu (nilai dan penyelesaian temuan) diisi dari audit sumber bila sumbernya tepat setahun sebelumnya.
+- **Audit baru dari audit terakhir**: di formulir Audit SMKP Baru muncul pilihan "Mulai dari audit (tahun) perusahaan ini" bila perusahaan itu punya audit sebelumnya dengan Tahap I berisi. Pilihan ini menyalin bagian A, C, D, dan F, lalu membuka Tahap I audit baru. Tercatat di log aktivitas sebagai "Salin isian audit SMKP".
+- **Pakai ulang Rencana Audit** kini memilih audit tahun sebelumnya dari perusahaan yang sama sebagai bawaan, bukan audit tahun berikutnya yang kebetulan ada di urutan teratas.
+- Dialog SMKP (Pakai ulang Rencana Audit, Impor, dan Pakai audit lain) kini memakai gaya formulir SMKP walau dipindah ke luar halaman.
+
 # Update 90: Audit SMKP, Respon Manajemen format surat
 
 ```bash

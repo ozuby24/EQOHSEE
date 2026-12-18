@@ -191,6 +191,21 @@ class RencanaImporTest extends TestCase
             ->assertJsonPath('sumber.0.judul', 'Audit SMKP 2025');
     }
 
+    public function test_saran_sumber_tahun_sebelumnya_bukan_tahun_berikutnya(): void
+    {
+        $this->buatAudit($this->induk, 2027, ['tujuan' => 'Audit tahun depan']);
+        $lalu = $this->buatAudit($this->induk, 2025, ['tujuan' => 'Audit tahun lalu']);
+        $this->buatAudit($this->pjp, 2025, ['tujuan' => 'Perusahaan lain']);
+
+        $res = $this->actingAs($this->auditor($this->induk))->getJson($this->url('/sumber'))->assertOk();
+        // Urutan daftar tetap (tahun terbaru dulu), tetapi bawaannya audit 2025 perusahaan sama.
+        $this->assertSame(2027, $res->json('sumber.0.tahun'));
+        $res->assertJsonPath('saran', $lalu->id);
+
+        $kosong = $this->buatAudit($this->sister, 2026);
+        $this->actingAs($this->superadmin())->getJson($this->url('/sumber', $kosong))->assertOk()->assertJsonPath('saran', null);
+    }
+
     public function test_salin_hanya_bagian_yang_layak_dipakai_ulang(): void
     {
         $sumber = $this->buatAudit($this->induk, 2025, [

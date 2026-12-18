@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, SmkpAttendee, SmkpAudit, SmkpBukti, SmkpFinding, SmkpTindakLanjut, User};
-use App\Support\{KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
+use App\Support\{KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpPakaiUlang, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Storage};
@@ -101,6 +101,14 @@ class SmkpController extends Controller
             ],
             'perusahaan'    => $daftar->map->pilihan()->values(),
             'statusPilihan' => $this->statusPilihan(null),
+            // Tahun audit per perusahaan yang Tahap I-nya berisi: pilihan
+            // "mulai dari audit terakhir" (port DBEST #27).
+            'tahunAudit'    => (object) SmkpAudit::query()
+                ->whereIn('company_id', $daftar->pluck('id'))->whereNotNull('permulaan')
+                ->get(['id', 'company_id', 'tahun', 'permulaan'])
+                ->filter(fn (SmkpAudit $a) => SmkpPakaiUlang::adaIsi($a))
+                ->groupBy('company_id')
+                ->map(fn ($g) => $g->pluck('tahun')->map(fn ($t) => (int) $t)->unique()->sortDesc()->values()),
         ]);
     }
 
@@ -114,7 +122,27 @@ class SmkpController extends Controller
         $audit = SmkpAudit::create($d);
         ActivityLog::write('Buat audit SMKP', $audit->namaTampil().' · '.$audit->company?->name, 'smkp');
 
+        $lalu = $request->boolean('pakai_audit_lalu') ? SmkpPakaiUlang::terakhir($audit) : null;
+        if ($lalu) {
+            $audit->update(['permulaan' => SmkpPakaiUlang::terapkan(
+                (array) ($audit->permulaan ?? []),
+                SmkpPakaiUlang::isiTahap1($lalu, (int) $audit->tahun),
+                array_keys(SmkpPakaiUlang::BAGIAN),
+            )]);
+            ActivityLog::write('Salin isian audit SMKP', 'Tahap I '.$audit->namaTampil().' dari '.$this->namaSumber($lalu), 'smkp');
+
+            return redirect()->route('smkp.tahap1', $audit)->with('ok', 'Periode audit dibuat dengan isian Tahap I dari '.$this->namaSumber($lalu).'. Periksa dan sesuaikan isiannya.');
+        }
+
         return redirect()->route('smkp.show', $audit)->with('ok', 'Periode audit dibuat. Mulai dari Tahap I — Permulaan Audit.');
+    }
+
+    /** "Audit Internal SMKP 2025", atau "Audit Minerba (2025)" bila judulnya tidak memuat tahun. */
+    private function namaSumber(SmkpAudit $a): string
+    {
+        $nama = $a->namaTampil();
+
+        return str_contains($nama, (string) $a->tahun) ? $nama : $nama.' ('.$a->tahun.')';
     }
 
     public function edit(Request $request, SmkpAudit $smkp)
@@ -1545,13 +1573,7 @@ class SmkpController extends Controller
         $lalu = SmkpAudit::where('company_id', $a->company_id)->where('tahun', (int) $a->tahun - 1)->first();
         if (!$lalu) return null;
 
-        $r = $lalu->rekap();
-        $temuan = $lalu->findings()->get(['jenis', 'status']);
-        $isi = ['nilai' => $r['dinilai'] > 0 ? number_format((float) $r['skor'], 2, ',', '.').' ('.($r['tingkat']['label'] ?? '').')' : ''];
-        foreach (array_keys(SmkpFinding::KATEGORI) as $k) {
-            $t = $temuan->where('jenis', $k);
-            $isi[$k] = $t->isEmpty() ? 'Tidak ada ketidaksesuaian' : $t->where('status', 'Closed')->count().' dari '.$t->count().' ketidaksesuaian selesai (Closed)';
-        }
+        $isi = SmkpPakaiUlang::hasilAudit($lalu);
 
         return ['tahun' => (int) $lalu->tahun, 'isi' => $isi];
     }

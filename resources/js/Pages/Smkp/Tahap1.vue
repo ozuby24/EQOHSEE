@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import KepalaAudit from '../../Components/Smkp/KepalaAudit.vue';
 import Ikon from '../../Components/Smkp/Ikon.vue';
@@ -9,6 +9,7 @@ import { angka } from '../../smkp/lib/format';
 import { banding, saranFaktor, type RataNasional } from '../../smkp/lib/kinerja';
 import Petunjuk from '../../Components/Smkp/Tahap1/Petunjuk.vue';
 import KalkulatorRate from '../../Components/Smkp/Tahap1/KalkulatorRate.vue';
+import DialogPakaiUlang, { type IsiTahap1, type KodeBagian, type SumberTahap1 } from '../../Components/Smkp/Tahap1/DialogPakaiUlang.vue';
 import type { RingkasAudit } from '../../smkp/types';
 
 interface Permulaan {
@@ -90,6 +91,46 @@ function isiAuditLalu() {
     if (v && !form.persiapan.audit_lalu[k]?.trim()) form.persiapan.audit_lalu[k] = v;
   }
 }
+/* ───────── Pakai audit lain sebagai acuan (port DBEST #27) ───────── */
+const bukaSalin = ref(false);
+const hasilSalin = ref<{ judul: string; tahun: number; jumlah: number } | null>(null);
+const KUNCI_PERSIAPAN = ['tren', 'peralatan', 'kli', 'audit_lalu'];
+const kosong = (v: unknown): boolean => {
+  if (v === null || v === undefined || v === false) return true;
+  if (typeof v === 'string') return !v.trim();
+  if (Array.isArray(v)) return v.every(kosong);
+  if (typeof v === 'object') return Object.values(v as Record<string, unknown>).every(kosong);
+  return false;
+};
+function terapkanSalin(h: { sumber: SumberTahap1; isi: IsiTahap1; bagian: KodeBagian[]; timpa: boolean }) {
+  let n = 0;
+  const p = form.permulaan as unknown as Record<string, unknown>;
+  const x = form.persiapan as unknown as Record<string, unknown>;
+  for (const kode of h.bagian) {
+    for (const [k, v] of Object.entries(h.isi[kode] ?? {})) {
+      if (KUNCI_PERSIAPAN.includes(k)) {
+        if (k === 'tren') {
+          for (const [t, baris] of Object.entries(v as Record<string, string[]>)) {
+            if (h.timpa || kosong(form.persiapan.tren[t])) { form.persiapan.tren[t] = [...baris]; n++; }
+          }
+        } else if (h.timpa || kosong(x[k])) {
+          x[k] = JSON.parse(JSON.stringify(v));
+          n++;
+        }
+      } else if (v && typeof v === 'object') {
+        const sasaran = (p[k] ?? {}) as Record<string, unknown>;
+        for (const [kk, vv] of Object.entries(v as Record<string, unknown>)) {
+          if (h.timpa || kosong(sasaran[kk])) { sasaran[kk] = vv; n++; }
+        }
+        p[k] = sasaran;
+      } else if (h.timpa || kosong(p[k])) {
+        p[k] = v;
+        n++;
+      }
+    }
+  }
+  hasilSalin.value = { judul: h.sumber.judul, tahun: h.sumber.tahun, jumlah: n };
+}
 const IZIN = ['IUP Eksplorasi', 'IUP Operasi Produksi', 'IUPK Operasi Produksi', 'IUP Operasi Produksi khusus Pengolahan dan/atau Pemurnian', 'IPR', 'IUJP'];
 
 /* Hitungan hari kerja ditampilkan seketika; server menghitung ulang saat menyimpan. */
@@ -158,9 +199,20 @@ function pakaiRate(v: Record<'fr' | 'sr' | 'asr' | 'mfr', string>) {
     <Head title="Tahap I — Permulaan Audit" />
     <KepalaAudit :audit="audit" aktif="tahap1" :bisa-sunting="bisaSunting">
       <template #aksi>
+        <button v-if="bisaSunting" type="button" class="btn-garis btn-kecil py-2" @click="bukaSalin = true"><Ikon nama="salin" class="w-4 h-4" /> Pakai audit lain</button>
         <Link :href="`/smkp/${audit.id}/berita-acara`" class="btn-garis btn-kecil py-2"><Ikon nama="file-check" class="w-4 h-4" /> Berita Acara</Link>
       </template>
     </KepalaAudit>
+
+    <div v-if="hasilSalin" class="mb-5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-[13px] text-teal-900 flex items-start gap-2.5" role="status">
+      <Ikon nama="centang" class="w-4 h-4 shrink-0 mt-0.5" />
+      <p class="flex-1">
+        <template v-if="hasilSalin.jumlah">{{ hasilSalin.jumlah }} isian disalin dari {{ hasilSalin.judul }} ({{ hasilSalin.tahun }}). Periksa dan sesuaikan dengan audit ini; perubahan tersimpan otomatis.</template>
+        <template v-else>Tidak ada isian yang disalin dari {{ hasilSalin.judul }}, karena isian audit ini sudah terisi. Pilih Timpa semua bila ingin menggantinya.</template>
+      </p>
+      <button type="button" class="p-1 rounded-md text-teal-700 hover:bg-teal-100" aria-label="Tutup pemberitahuan" @click="hasilSalin = null"><Ikon nama="tutup" class="w-4 h-4" /></button>
+    </div>
+    <DialogPakaiUlang v-if="bisaSunting" v-model:buka="bukaSalin" :audit-id="audit.id" :tahun="audit.tahun" @terapkan="terapkanSalin" />
 
     <form class="grid xl:grid-cols-[1fr_300px] gap-5 items-start" @submit.prevent="simpan">
       <fieldset :disabled="!bisaSunting" class="space-y-5 min-w-0">

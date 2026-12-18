@@ -33,10 +33,11 @@ async function muatDaftar() {
   memuatDaftar.value = true;
   galatDaftar.value = null;
   try {
-    const r = await ambilJson<{ sumber: SumberRencana[]; total: number }>(`/smkp/${props.auditId}/rencana/sumber`);
+    const r = await ambilJson<{ sumber: SumberRencana[]; total: number; saran?: number | null }>(`/smkp/${props.auditId}/rencana/sumber`);
     daftar.value = r.sumber;
     total.value = r.total;
-    if (pilih.value === null && r.sumber[0]) pilih.value = r.sumber[0].id;
+    // Bawaan: audit tahun sebelumnya dari perusahaan yang sama (saran server), baru yang teratas.
+    if (pilih.value === null) pilih.value = r.saran ?? r.sumber[0]?.id ?? null;
   } catch (e) {
     galatDaftar.value = pesanGalat(e);
   } finally {
