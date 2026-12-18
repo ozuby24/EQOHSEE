@@ -119,9 +119,16 @@ class BuktiAuditController extends SmkpController
         // Berkas dari auditor/administrator langsung terverifikasi olehnya sendiri.
         $verifikator = $u->bisaAudit();
         $tersimpan = [];
+        $kembar = 0;
+        $sidikAda = $this->sidikButir($smkp, $d['kode']);
         try {
             foreach ($request->file('berkas', []) as $f) {
                 /** @var UploadedFile $f */
+                // Unggahan ulang (nama dan isi sama persis dengan bukti butir ini yang belum ditolak) tidak disimpan lagi (port DBEST #51).
+                $ext0 = strtolower($f->getClientOriginalExtension());
+                $sidik = $this->sidikUnggahan($f, BerkasUnggah::namaAman($f->getClientOriginalName(), $ext0, 'bukti'));
+                if ($sidik !== null && isset($sidikAda[$sidik])) { $kembar++; continue; }
+                if ($sidik !== null) $sidikAda[$sidik] = true;
                 $ext = strtolower($f->getClientOriginalExtension());
                 $path = $f->storeAs(SmkpBukti::folder($smkp->id), Str::random(40).'.'.$ext, 'local');
                 if ($path === false) throw new \RuntimeException('Berkas gagal disimpan.');
@@ -148,9 +155,40 @@ class BuktiAuditController extends SmkpController
             throw $e;
         }
 
+        $catatanKembar = $kembar ? ' '.$kembar.' berkas sama persis (nama dan isi) dengan bukti yang sudah ada, jadi tidak disimpan lagi.' : '';
+        if (!$tersimpan) {
+            return back()->with('ok', 'Berkas yang sama persis sudah ada di butir '.$d['kode'].'; tidak ada yang disimpan lagi.');
+        }
+
         ActivityLog::write('Unggah bukti audit', $d['kode'].' · '.count($tersimpan).' berkas · '.$smkp->namaTampil(), 'smkp');
 
-        return back()->with('ok', count($tersimpan).' berkas bukti '.$d['kode'].' terunggah'.($verifikator ? '.' : ' — menunggu verifikasi auditor.'));
+        return back()->with('ok', count($tersimpan).' berkas bukti '.$d['kode'].' terunggah'.($verifikator ? '.' : ' — menunggu verifikasi auditor.').$catatanKembar);
+    }
+
+    /**
+     * Sidik (nama dan SHA-1 isi) bukti butir ini yang belum ditolak. Dihitung saat
+     * unggah, bukan disimpan di kolom: jumlah berkas per butir kecil, dan
+     * berkas lama ikut terbandingkan tanpa migrasi pengisian.
+     *
+     * @return array<string, true>
+     */
+    private function sidikButir(SmkpAudit $smkp, string $kode): array
+    {
+        $disk = Storage::disk('local');
+        $ada = [];
+        foreach (SmkpBukti::where('audit_id', $smkp->id)->where('kode', $kode)->where('status', '!=', SmkpBukti::DITOLAK)->get(['path', 'nama']) as $b) {
+            if (!$b->path || !$disk->exists($b->path)) continue;
+            $h = @sha1_file($disk->path($b->path));
+            if ($h) $ada[$h.'|'.$b->nama] = true;
+        }
+        return $ada;
+    }
+
+    private function sidikUnggahan(UploadedFile $f, string $nama): ?string
+    {
+        $jalur = $f->getRealPath();
+        $h = $jalur ? @sha1_file($jalur) : false;
+        return $h ? $h.'|'.$nama : null;
     }
 
     /* ---------- Verifikasi oleh auditor / administrator ---------- */

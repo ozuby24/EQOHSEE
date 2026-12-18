@@ -153,8 +153,8 @@ class BuktiAuditTest extends TestCase
 
     public function test_unggahan_auditor_dan_administrator_langsung_diterima(): void
     {
-        foreach ([$this->auditor($this->induk), $this->admin()] as $u) {
-            $this->unggah($u, [$this->pdf()], 'II.2.3')->assertSessionHasNoErrors()
+        foreach ([$this->auditor($this->induk), $this->admin()] as $i => $u) {
+            $this->unggah($u, [$this->pdf("sop-{$i}.pdf")], 'II.2.3')->assertSessionHasNoErrors()
                 ->assertSessionHas('ok', '1 berkas bukti II.2.3 terunggah.');
             $b = SmkpBukti::latest('id')->first();
             $this->assertSame([SmkpBukti::DITERIMA, $u->id, $u->id], [$b->status, $b->user_id, $b->diverifikasi_oleh]);
@@ -225,6 +225,28 @@ class BuktiAuditTest extends TestCase
         // Unggahan kemarin tidak lagi dihitung.
         SmkpBukti::where('user_id', $u->id)->update(['created_at' => now()->subDays(2)]);
         $this->unggah($u, [$this->pdf()])->assertSessionHasNoErrors();
+    }
+
+    public function test_unggahan_ulang_berkas_yang_sama_persis_tidak_disimpan_lagi(): void
+    {
+        $u = $this->auditi($this->induk);
+        $this->unggah($u, [$this->pdf()])->assertSessionHasNoErrors();
+        $this->assertSame(1, SmkpBukti::count());
+
+        // Nama dan isi sama: tidak disimpan lagi, berkas lain dalam unggahan yang sama tetap masuk.
+        $this->unggah($u, [$this->pdf(), $this->png()])->assertSessionHasNoErrors()
+            ->assertSessionHas('ok', '1 berkas bukti II.2.1 terunggah — menunggu verifikasi auditor. 1 berkas sama persis (nama dan isi) dengan bukti yang sudah ada, jadi tidak disimpan lagi.');
+        $this->assertSame(2, SmkpBukti::count());
+        $this->unggah($u, [$this->pdf()])->assertSessionHas('ok', 'Berkas yang sama persis sudah ada di butir II.2.1; tidak ada yang disimpan lagi.');
+        $this->assertSame(2, SmkpBukti::count());
+        $this->assertCount(2, Storage::disk('local')->allFiles());
+
+        // Butir lain, nama lain, atau bukti yang ditolak: tetap disimpan.
+        $this->unggah($u, [$this->pdf()], 'II.2.2')->assertSessionHasNoErrors();
+        $this->unggah($u, [$this->pdf('sop-revisi.pdf')])->assertSessionHasNoErrors();
+        SmkpBukti::where('kode', 'II.2.1')->where('nama', 'sop.pdf')->update(['status' => SmkpBukti::DITOLAK]);
+        $this->unggah($u, [$this->pdf()])->assertSessionHasNoErrors();
+        $this->assertSame(5, SmkpBukti::count());
     }
 
     public function test_audit_selesai_menolak_auditi_tetapi_tidak_auditor(): void

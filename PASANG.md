@@ -1,3 +1,15 @@
+# Update 102: Audit SMKP, penilaian ringkas dan unggahan ulang berkas yang sama
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 101.
+
+- **Penilaian ringkas** (DBEST #51): di penilaian elemen, panel "Dokumen & sampel diminta · Rencana Audit" bawaannya terlipat dengan ringkasan jumlah rincian dan metode. Pilihan membuka atau melipat diingat di peramban itu.
+- **Bukti berkas per butir dapat diringkas**: bagi auditor, daftar berkas tiap butir mulai terlipat dengan tombol Tampilkan/Ringkas; jumlah dan status berkas tetap terlihat di kepalanya. Auditi tetap melihat daftar terbuka.
+- **Unggahan ulang tidak disimpan lagi** (DBEST #51): berkas yang nama dan isinya sama persis dengan bukti butir yang sama (yang belum ditolak) tidak disimpan kedua kali, dan pesan unggah menyebut jumlah yang dilewati. Berkas lama ikut terbandingkan tanpa migrasi. Bila bukti lama ditolak, berkas yang sama boleh diunggah lagi.
+
 # Update 101: Audit SMKP, ukuran huruf Laporan 2025 dan temuan tahun lalu
 
 ```bash

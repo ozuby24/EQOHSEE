@@ -37,7 +37,10 @@ const props = defineProps<{
   alamatUnggah?: string;
   tambahan?: Record<string, string>;
   tanpaStatus?: boolean;
+  /** Daftar berkas mulai terlipat (penilaian ringkas, port DBEST #51). */
+  ringkas?: boolean;
 }>();
+const terlipat = ref(!!props.ringkas);
 const dasar = computed(() => props.alamat ?? `/smkp/${props.auditId}/bukti`);
 
 // Batas unggah server (post_max_size) 12 MB per pengiriman.
@@ -238,7 +241,7 @@ async function hapus(b: BerkasBukti) {
            :aria-label="`Bukti berkas butir ${kode}`"
            @dragenter.prevent="masukSeret" @dragover.prevent @dragleave="keluarSeret" @drop.prevent="lepas">
     <!-- Kepala -->
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5" :class="berkas.length || buka ? 'border-b border-slate-100' : ''">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5" :class="(berkas.length && !(ringkas && terlipat)) || buka ? 'border-b border-slate-100' : ''">
       <p class="flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">
         <Ikon nama="folder" class="w-4 h-4 text-slate-400" /> Bukti berkas
         <span v-if="berkas.length" class="tabular-nums normal-case tracking-normal text-slate-400 font-medium">· {{ berkas.length }}</span>
@@ -250,6 +253,9 @@ async function hapus(b: BerkasBukti) {
       </div>
       <p v-if="!berkas.length && !buka" class="text-[12px] text-slate-400">Belum ada berkas.</p>
       <div class="ml-auto flex flex-wrap items-center gap-1.5">
+        <button v-if="ringkas && berkas.length" type="button" class="btn-garis btn-kecil" :aria-expanded="!terlipat" @click="terlipat = !terlipat">
+          <Ikon nama="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="terlipat ? '' : 'rotate-180'" /> {{ terlipat ? 'Tampilkan' : 'Ringkas' }}
+        </button>
         <slot name="aksi" />
         <button v-if="bisaUnggah" type="button" class="btn-garis btn-kecil" :aria-expanded="buka" @click="bukaUnggah">
           <Ikon :nama="buka ? 'tutup' : 'unggah'" class="w-3.5 h-3.5" /> {{ buka ? 'Tutup' : 'Unggah bukti' }}
@@ -258,7 +264,7 @@ async function hapus(b: BerkasBukti) {
     </div>
 
     <!-- Daftar berkas -->
-    <ul v-if="berkas.length" class="divide-y divide-slate-100">
+    <ul v-if="berkas.length && !(ringkas && terlipat)" class="divide-y divide-slate-100">
       <!-- Unduh/hapus melayang di pojok agar isi berkas memakai lebar penuh di ponsel -->
       <li v-for="b in berkas" :key="b.id" class="relative flex items-start gap-3 px-3.5 py-3" :class="sibuk === b.id ? 'opacity-60' : ''">
         <a v-if="b.gambar" :href="`${b.url}?lihat=1`" target="_blank" rel="noopener" class="shrink-0" :title="`Lihat ${b.nama}`">

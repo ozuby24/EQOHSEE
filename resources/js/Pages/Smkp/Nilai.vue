@@ -76,6 +76,20 @@ const pilih = ref(subAwal());
 watch(() => props.elemen.kode, () => { pilih.value = subAwal(); });
 
 const subAktif = computed(() => props.sub.find((s) => s.kode === pilih.value) ?? props.sub[0]);
+/* Penilaian ringkas (port DBEST #51): panel Rencana Audit bawaannya terlipat;
+   pilihan membuka atau melipat diingat di peramban ini. */
+const KUNCI_RENCANA = 'smkp-nilai-rencana-terbuka';
+const rencanaTerbuka = ref(typeof localStorage !== 'undefined' && localStorage.getItem(KUNCI_RENCANA) === '1');
+function simpanRencana(e: Event) {
+  rencanaTerbuka.value = (e.target as HTMLDetailsElement).open;
+  try { localStorage.setItem(KUNCI_RENCANA, rencanaTerbuka.value ? '1' : '0'); } catch { /* penyimpanan peramban ditolak */ }
+}
+const barisIsi = (t: string | null | undefined) => (t ?? '').split('\n').map((x) => x.trim()).filter(Boolean).length;
+function ringkasRencana(d: DokumenDiminta): string {
+  const r = barisIsi(d.sampel), m = barisIsi(d.metode);
+  return [r ? `${r} rincian` : '', m ? `${m} metode` : ''].filter(Boolean).join(' · ');
+}
+
 const laluSub = computed(() => {
   const k = subAktif.value?.kode;
   return k ? props.temuanLalu.semua.filter((x) => x.kode === k || x.kode.startsWith(`${k}.`)) : [];
@@ -398,10 +412,12 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
             </div>
 
             <!-- Acuan dokumen dari Rencana Audit -->
-            <div v-if="subAktif.diminta" class="mt-4 rounded-xl border border-teal-100 bg-teal-50/50 px-4 py-3">
-              <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-800">
+            <details v-if="subAktif.diminta" class="group mt-4 rounded-xl border border-teal-100 bg-teal-50/50 px-4 py-3" :open="rencanaTerbuka" @toggle="simpanRencana">
+              <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-800">
                 <Ikon nama="clipboard-list" class="w-3.5 h-3.5" /> Dokumen &amp; sampel diminta · Rencana Audit
-              </p>
+                <span class="font-medium normal-case tracking-normal text-slate-500">{{ ringkasRencana(subAktif.diminta) }}</span>
+                <Ikon nama="chevron-down" class="ml-auto w-3.5 h-3.5 transition-transform group-open:rotate-180" />
+              </summary>
               <dl class="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] text-[13px] leading-relaxed">
                 <div>
                   <dt class="text-[11.5px] text-slate-500">Metode audit</dt>
@@ -412,7 +428,7 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
                   <dd class="font-medium text-navy-900 whitespace-pre-line">{{ subAktif.diminta.sampel || '—' }}</dd>
                 </div>
               </dl>
-            </div>
+            </details>
             <p v-else class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-dashed border-slate-200 px-4 py-2.5 text-[12.5px] text-slate-500">
               <Ikon nama="clipboard-list" class="w-4 h-4 text-slate-400" /> Belum ditetapkan di Rencana Audit.
               <Link v-if="bisaSunting" :href="`/smkp/${audit.id}/rencana`" class="tautan">Tetapkan dokumen &amp; sampel</Link>
@@ -532,7 +548,7 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
 
                 <!-- Bukti berkas (unggah auditi, verifikasi auditor) -->
                 <BerkasBukti :audit-id="audit.id" :kode="b.kode" :berkas="b.berkas" :bisa-unggah="bukti.bisaUnggah"
-                             :bisa-verifikasi="bisaSunting" :batas="bukti.batas">
+                             :bisa-verifikasi="bisaSunting" :batas="bukti.batas" :ringkas="bisaSunting">
                   <!-- Telaah berkas oleh asisten AI: saran nilai & catatan diterapkan ke isian butir -->
                   <template v-if="bisaSunting && b.berkas.length" #aksi>
                     <AsistenBukti :audit-id="audit.id" :butir="{ kode: b.kode, nama: b.nama, maks: b.maks }" :isian="isianAsisten(b)"
