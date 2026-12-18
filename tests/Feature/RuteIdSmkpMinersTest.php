@@ -20,8 +20,8 @@ class RuteIdSmkpMinersTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Parameter yang memang teks, bukan ID. */
-    private const TEKS = ['bagian', 'dok', 'elemen', 'jenis', 'pihak', 'rapat'];
+    /** Parameter yang memang teks, bukan ID (kunci: heksadesimal 16 karakter gambar laporan). */
+    private const TEKS = ['bagian', 'dok', 'elemen', 'jenis', 'kunci', 'pihak', 'rapat'];
 
     /** Pola yang tidak pernah melampaui bigint. */
     private const AMAN = [Rute::ID, '[0-9]{1,9}', '[0-9]{1,2}'];

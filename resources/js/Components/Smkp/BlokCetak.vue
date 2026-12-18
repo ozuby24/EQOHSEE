@@ -5,7 +5,7 @@
  * pembagian lembar tepat. Tabel dapat dicetak sebagian (`dari`..`sampai`).
  */
 import { computed, h, type FunctionalComponent } from 'vue';
-import type { BlokCetak, Isi } from '../../smkp/lib/blokCetak';
+import { GAMBAR_TINGGI_MM, type BlokCetak, type Isi } from '../../smkp/lib/blokCetak';
 
 const props = defineProps<{ blok: BlokCetak; dari?: number; sampai?: number }>();
 
@@ -18,7 +18,7 @@ const inden = computed(() => {
   const b = props.blok;
   if (b.k === 'judul') return b.tingkat === 2 ? INDEN[1] : b.tingkat === 3 ? INDEN[2] : '';
   if (b.k === 'teks' || b.k === 'daftar') return INDEN[b.inden ?? 2];
-  return b.k === 'ttd' ? '' : INDEN[2];
+  return b.k === 'ttd' || b.k === 'gambar' ? '' : INDEN[2];
 });
 const baris = computed(() => (props.blok.k === 'tabel' ? props.blok.baris.slice(props.dari ?? 0, props.sampai ?? props.blok.baris.length) : []));
 // Potongan tabel yang berlanjut ke lembar berikutnya tidak membawa jarak bawah.
@@ -27,6 +27,13 @@ const jarak = computed(() => {
   if (b.k === 'tabel') return (props.sampai ?? b.baris.length) < b.baris.length ? '' : 'pb-4';
   if (b.k === 'judul') return ['pb-6', 'pt-2 pb-2.5', 'pb-2', 'pb-1.5'][b.tingkat];
   return 'pb-2.5';
+});
+/* Lebar gambar tetap dari ukuran asli: selebar isi, kecuali tingginya melewati batas. */
+const gayaGambar = computed(() => {
+  const b = props.blok;
+  if (b.k !== 'gambar') return {};
+  const r = b.lebar / Math.max(1, b.tinggi);
+  return { width: `min(100%, ${(GAMBAR_TINGGI_MM * r).toFixed(2)}mm)`, aspectRatio: `${b.lebar} / ${b.tinggi}` };
 });
 const tanda = (gaya: string, i: number, awalan = '') => (gaya === '•' ? '•' : gaya === '1)' ? `${i + 1})` : `${awalan}${i + 1}.`);
 </script>
@@ -72,6 +79,11 @@ const tanda = (gaya: string, i: number, awalan = '') => (gaya === '•' ? '•' 
         </tr>
       </tbody>
     </table>
+
+    <figure v-else-if="blok.k === 'gambar'" class="text-slate-800">
+      <figcaption class="pb-2 text-center font-bold">Gambar {{ blok.nomor }}.<template v-if="blok.judul"> {{ blok.judul }}</template></figcaption>
+      <img :src="blok.src" :alt="blok.judul || `Gambar ${blok.nomor}`" class="mx-auto block h-auto object-contain" :style="gayaGambar" loading="eager" decoding="async">
+    </figure>
 
     <slot v-else />
   </div>

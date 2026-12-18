@@ -1,3 +1,16 @@
+# Update 93: Audit SMKP, gambar di Laporan Audit
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi baru
+php artisan route:cache        # hanya bila server memakai cache rute (rute baru smkp.laporan.gambar*)
+```
+Tanpa migrasi dan tanpa setelan `.env`. Butuh ekstensi PHP `gd` (sudah dipakai fitur lain) dan sebaiknya `exif` untuk memutar foto ponsel; tanpa keduanya gambar tetap tersimpan apa adanya. Pasang sesudah Update 92.
+
+- **Gambar Laporan** (DBEST #55): di halaman Isian Laporan ada bagian baru untuk mengunggah bisnis proses, struktur organisasi, struktur KKP, atau peta area (JPG atau PNG, paling besar 10 MB, paling banyak 12 gambar). Tiap gambar punya judul, kalimat pengantar, dan letak (2.1, 2.2, 3, atau 4), bisa diubah, digeser urutannya, dan dihapus. Tombol contoh mengisi judul dan pengantar dengan nama perusahaan.
+- **Cetak dan Word**: gambar dicetak sesudah isi bagian yang dipilih sebagai kalimat pengantar, "Gambar n. Judul", lalu gambar selebar isi dengan perbandingan sisi asli (tinggi paling besar 17,5 cm). Nomor gambar urut kemunculannya di laporan.
+- **Berkas**: foto diputar sesuai orientasi kamera, diperkecil bila sisi terpanjangnya lebih dari 2.400 px, dan disimpan ulang tanpa metadata (lokasi GPS ikut terbuang). Berkas ada di `storage/app/smkp-gambar/{id audit}` dan ikut terhapus bila audit dihapus.
+
 # Update 92: Audit SMKP, berkas sah bertanda tangan dan departemen di Daftar Hadir
 
 ```bash

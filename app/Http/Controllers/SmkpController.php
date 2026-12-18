@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, SmkpAttendee, SmkpAudit, SmkpBukti, SmkpFinding, SmkpTindakLanjut, User};
-use App\Support\{KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpPakaiUlang, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
+use App\Support\{KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpGambarLaporan, SmkpPakaiUlang, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Storage};
@@ -181,6 +181,7 @@ class SmkpController extends Controller
         Storage::disk('local')->deleteDirectory(SmkpBukti::folder($smkp->id));
         Storage::disk('local')->deleteDirectory(SmkpAudit::folderTtd($smkp->id));
         Storage::disk('local')->deleteDirectory(\App\Support\SmkpBerkasSah::folder($smkp->id));
+        Storage::disk('local')->deleteDirectory(\App\Support\SmkpGambarLaporan::folder($smkp->id));
         ActivityLog::write('Hapus audit SMKP', $nama, 'smkp');
 
         return redirect()->route('smkp.index')->with('ok', 'Periode audit dihapus.');
@@ -1359,6 +1360,15 @@ class SmkpController extends Controller
                 'dinilai'    => $rekap['dinilai'],
                 'berlaku'    => $rekap['berlaku'],
             ],
+            // Gambar laporan (struktur organisasi, KKP, bisnis proses): port DBEST #55.
+            'gambar' => [
+                'daftar' => SmkpGambarLaporan::ringkas($smkp),
+                'letak'  => SmkpGambarLaporan::LETAK,
+                'bawaan' => SmkpGambarLaporan::LETAK_BAWAAN,
+                'contoh' => SmkpGambarLaporan::contoh($audit['perusahaan']['nama']),
+                'maks'   => SmkpGambarLaporan::MAKS,
+                'maksMb' => (int) (SmkpGambarLaporan::MAKS_KB / 1024),
+            ],
             'bisaSunting' => $request->user()->bisaAudit(),
         ]);
     }
@@ -1429,6 +1439,7 @@ class SmkpController extends Controller
         return Inertia::render('Print/Smkp/LaporanAudit', [
             'audit'     => $audit,
             'isian'     => $isian,
+            'gambar'    => SmkpGambarLaporan::untukLaporan($smkp),
             // Periode yang dinilai (Tahap I), bukan tanggal pelaksanaan audit.
             'periode'   => trim((string) ($p['periode'] ?? '')) ?: $audit['periode'],
             'alamatSite'=> trim((string) ($p['alamat_site'] ?? '')) ?: $this->alamatSiteBawaan($smkp),

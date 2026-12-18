@@ -27,7 +27,16 @@ export type BlokCetak =
    * atau 'surat' (tempat & tanggal, salam, perusahaan, tanda tangan, nama,
    * jabatan; Respon Manajemen); `garis` = sebutan pihak bergaris bawah.
    */
-  | { k: 'ttd'; id?: string; tata?: 'daftar' | 'blok' | 'surat'; garis?: boolean };
+  | { k: 'ttd'; id?: string; tata?: 'daftar' | 'blok' | 'surat'; garis?: boolean }
+  /**
+   * Gambar laporan: "Gambar n. Judul" lalu gambar selebar isi dengan
+   * perbandingan sisi asli (tinggi paling besar GAMBAR_TINGGI_MM). Ukuran
+   * asli dikirim server supaya tinggi blok tetap walau gambar belum termuat.
+   */
+  | { k: 'gambar'; src: string; lebar: number; tinggi: number; nomor: number; judul: string };
+
+/** Tinggi paling besar gambar laporan di lembar cetak dan Word. */
+export const GAMBAR_TINGGI_MM = 175;
 
 /** Istilah asing pada teks baku formulir resmi yang dicetak miring. */
 const ASING = /(Absence Severity Rate|Morbidity Frequency Rate|Frequency Rate|Severity Rate|absence severity rate|morbidity frequency rate|frequency rate|severity rate|Mandays|Near Miss|Property Damage|Trend|Risk of Present|Risk of Future|Key Leading Indicator|Physical Availability|Mechanical Availability|Sampling|critical point|lesson learned)/;

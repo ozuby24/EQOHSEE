@@ -54,6 +54,8 @@ const props = defineProps<{
   /** "Diketahui Oleh": perusahaan jasa PJO lalu KTT pemegang IUP; pemegang IUP KTT (atau PTL). */
   pihakDiketahui: Array<{ peran: string; kunci: PihakTtd; nama: string }>;
   jasa: boolean;
+  /** Gambar laporan per letak (port DBEST #55): domisili, kegiatan, lingkup, pelaksanaan. */
+  gambar: Record<string, Array<{ src: string; lebar: number; tinggi: number; judul: string; pengantar: string }>>;
   ttd: TtdForm;
   dok: KopDok;
   kembali: string;
@@ -105,6 +107,14 @@ const blok = computed<Blok[]>(() => {
   const p = pt.value;
   const totalPekerja = x.pekerja.reduce((n, r) => n + (Number(r.jumlah.replace(/\D/g, '')) || 0), 0);
   const isi: Blok[] = [];
+  // Gambar dinomori urut kemunculannya di laporan; kalimat pengantar lekat dengan gambarnya.
+  let nomorGambar = 0;
+  const gambarDi = (letak: string, inden: 1 | 2) => {
+    for (const g of props.gambar?.[letak] ?? []) {
+      if (g.pengantar) isi.push(teks([g.pengantar], inden, true));
+      isi.push({ k: 'gambar', src: g.src, lebar: g.lebar, tinggi: g.tinggi, judul: g.judul, nomor: ++nomorGambar });
+    }
+  };
 
   /* ===== 1 ===== */
   isi.push(
@@ -132,8 +142,9 @@ const blok = computed<Blok[]>(() => {
       ...(x.wiup ? [['WIUP', [x.wiup]] as [string, Isi]] : []),
       ...(props.audit.perusahaan.komoditas ? [['Jenis Komoditas', [props.audit.perusahaan.komoditas]] as [string, Isi]] : []),
     ] },
-    judul(2, '2.2.', 'Kegiatan Pertambangan'),
   );
+  gambarDi('domisili', 2);
+  isi.push(judul(2, '2.2.', 'Kegiatan Pertambangan'));
   if (x.kegiatan) isi.push(...x.kegiatan.split(/\n{2,}/).map((t) => teks([t.trim()], 2)));
   if (x.produksi.length) {
     isi.push(
@@ -158,6 +169,7 @@ const blok = computed<Blok[]>(() => {
         x.peralatan.map((r) => [[r.jenis], [r.tipe], [r.produktivitas], [r.jumlah]])),
     );
   }
+  gambarDi('kegiatan', 2);
   isi.push(
     judul(2, '2.3.', 'Gambaran Umum Penerapan SMKP Minerba'),
     ...(x.penerapan || props.pengantar).split(/\n+/).filter((t) => t.trim()).map((t) => teks([t.trim()], 2)),
@@ -185,6 +197,8 @@ const blok = computed<Blok[]>(() => {
     { k: 'daftar', gaya: '1.', awalan: '3.', inden: 1, butir: (x.area.length ? x.area : [KOSONG, KOSONG, KOSONG]).map((a) => ({ isi: [a] })) },
   );
 
+  gambarDi('lingkup', 1);
+
   /* ===== 4 ===== */
   const tim = props.tim.length ? props.tim : [{ fungsi: 'Lead Auditor', nama: '', registrasi: '' }, { fungsi: 'Auditor', nama: '', registrasi: '' }];
   isi.push(
@@ -192,6 +206,8 @@ const blok = computed<Blok[]>(() => {
     teks([`Audit SMKP Minerba dilakukan oleh internal auditor ${p} yang dilaksanakan ${pelaksanaanKalimat.value}, dengan tim auditor yang terdiri atas:`], 1, true),
     tabel([kol('28%', 'Fungsi'), kol('37%', 'Nama'), kol('35%', 'Nomor Registrasi')], tim.map((t) => [[t.fungsi], [t.nama], [t.registrasi]])),
   );
+
+  gambarDi('pelaksanaan', 1);
 
   /* ===== 5 ===== */
   isi.push(

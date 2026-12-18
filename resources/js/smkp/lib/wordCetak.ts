@@ -13,7 +13,7 @@ import {
     TableRow, TabStopType, TextRun, VerticalAlignTable, WidthType,
     type ILevelsOptions, type IParagraphOptions, type ISectionOptions, type ParagraphChild,
 } from 'docx';
-import type { BlokCetak, Isi } from './blokCetak';
+import { B, GAMBAR_TINGGI_MM, type BlokCetak, type Isi } from './blokCetak';
 import type { KopDok } from '../types';
 import { kanvasLogo } from './logoRapi';
 import { adaBarisKop } from './kop';
@@ -79,7 +79,7 @@ interface Gambar { data: Uint8Array; lebar: number; tinggi: number }
  * (IP vs domain, www), jalur yang sama di asal halaman ini dicoba lebih dulu
  * karena permintaan lintas asal ditolak peramban.
  */
-async function muatGambar(url: string, rapi = false): Promise<Gambar | null> {
+async function muatGambar(url: string, rapi = false, maks = 1200): Promise<Gambar | null> {
     let calon: string[];
     try {
         const u = new URL(url, window.location.href);
@@ -88,7 +88,7 @@ async function muatGambar(url: string, rapi = false): Promise<Gambar | null> {
         return null;
     }
     for (const alamat of calon) {
-        const g = await bacaGambar(alamat, 1200, rapi);
+        const g = await bacaGambar(alamat, maks, rapi);
         if (g) return g;
     }
     return null;
@@ -219,12 +219,29 @@ class Penyusun {
             case 'daftar': return this.daftarBlok(b);
             case 'rincian': return this.rincian(b);
             case 'tabel': return this.tabelBlok(b);
+            case 'gambar': return this.gambarBlok(b);
             case 'ttd': return b.tata === 'blok'
                 ? this.tandaTanganBlok(this.ttd[b.id ?? ''] ?? [], !!b.garis)
                 : b.tata === 'surat'
                     ? this.tandaTanganSurat(this.ttd[b.id ?? ''] ?? [])
                     : this.tandaTangan(this.ttd[b.id ?? ''] ?? []);
         }
+    }
+
+    /** "Gambar n. Judul" lalu gambar selebar isi, tinggi paling besar GAMBAR_TINGGI_MM. */
+    private gambarBlok(b: Extract<BlokCetak, { k: 'gambar' }>) {
+        this.p({
+            alignment: AlignmentType.CENTER, keepNext: true, spacing: { after: 120 },
+            children: runs([B(`Gambar ${b.nomor}.${b.judul ? ` ${b.judul}` : ''}`)]),
+        });
+        const g = this.gambar.get(b.src);
+        // Lebar isi dalam twip → piksel 96 dpi (15 twip = 1 px); tinggi mm → piksel.
+        this.p({
+            alignment: AlignmentType.CENTER,
+            children: g
+                ? [gambarRun(g, Math.floor(LEBAR_ISI / 15), Math.floor((GAMBAR_TINGGI_MM / 25.4) * 96), true, b.judul || `Gambar ${b.nomor}`)]
+                : runs([{ t: '(gambar tidak dapat dimuat)', i: true }], { warna: ABU }),
+        });
     }
 
     private judul(b: Extract<BlokCetak, { k: 'judul' }>) {
@@ -513,6 +530,11 @@ export async function unduhWord(o: OpsiWord): Promise<void> {
         o.dok.logo ? muatGambar(o.dok.logo, true) : Promise.resolve(null),
         ...[...new Set(url)].map(async (u) => {
             const g = await muatGambar(u);
+            if (g) gambar.set(u, g);
+        }),
+        // Gambar laporan dimuat lebih tajam: bagan bertulisan kecil dicetak selebar isi.
+        ...[...new Set(o.blok.flatMap((b) => (b.k === 'gambar' ? [b.src] : [])))].map(async (u) => {
+            const g = await muatGambar(u, false, 2400);
             if (g) gambar.set(u, g);
         }),
     ]);

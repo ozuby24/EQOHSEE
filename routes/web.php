@@ -2699,6 +2699,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('pihak', SmkpFormulirController::PIHAK)->name('formulir.ttd');
         Route::get('{smkp}/formulir/sah/{dok}',    [SmkpFormulirController::class, 'lihatSah'])
             ->whereIn('dok', array_keys(\App\Support\SmkpBerkasSah::DOKUMEN))->name('formulir.sah');
+        Route::get('{smkp}/laporan/gambar/{kunci}', [\App\Http\Controllers\SmkpGambarLaporanController::class, 'lihat'])
+            ->where('kunci', '[a-f0-9]{16}')->name('laporan.gambar');
         // Tanda tangan formulir: auditor & auditi (untuk tanda tangannya sendiri) — izin per pihak di pengendali.
         Route::post('{smkp}/formulir/tanggal',     [SmkpFormulirController::class, 'simpanTanggal'])
             ->middleware('throttle:60,1,ttd-isian')->name('formulir.tanggal');
@@ -2761,6 +2763,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 ->whereIn('dok', array_keys(\App\Support\SmkpBerkasSah::DOKUMEN))->middleware('throttle:20,1,berkas-sah')->name('formulir.sah.unggah');
             Route::delete('{smkp}/formulir/sah/{dok}', [SmkpFormulirController::class, 'hapusSah'])
                 ->whereIn('dok', array_keys(\App\Support\SmkpBerkasSah::DOKUMEN))->name('formulir.sah.hapus');
+            // Gambar Laporan Audit: struktur organisasi, KKP, bisnis proses (port DBEST #55).
+            Route::post('{smkp}/laporan/gambar',          [\App\Http\Controllers\SmkpGambarLaporanController::class, 'unggah'])
+                ->middleware('throttle:20,1,gambar-laporan')->name('laporan.gambar.unggah');
+            Route::put('{smkp}/laporan/gambar/{kunci}',   [\App\Http\Controllers\SmkpGambarLaporanController::class, 'ubah'])
+                ->where('kunci', '[a-f0-9]{16}')->name('laporan.gambar.ubah');
+            Route::post('{smkp}/laporan/gambar/{kunci}/geser', [\App\Http\Controllers\SmkpGambarLaporanController::class, 'geser'])
+                ->where('kunci', '[a-f0-9]{16}')->name('laporan.gambar.geser');
+            Route::delete('{smkp}/laporan/gambar/{kunci}', [\App\Http\Controllers\SmkpGambarLaporanController::class, 'hapus'])
+                ->where('kunci', '[a-f0-9]{16}')->name('laporan.gambar.hapus');
         });
 
         Route::delete('{smkp}', [SmkpController::class, 'destroy'])->middleware(\App\Http\Middleware\HapusMilikWorkspace::class)->name('destroy');

@@ -5,8 +5,8 @@
  * gambaran penerapan per elemen, praktik terbaik, temuan, dan tingkat
  * pencapaian — tersusun otomatis di halaman cetak.
  */
-import { computed, watch } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, reactive, ref, watch } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import KepalaAudit from '../../Components/Smkp/KepalaAudit.vue';
 import Ikon from '../../Components/Smkp/Ikon.vue';
 import StatusSimpan from '../../Components/Smkp/StatusSimpan.vue';
@@ -26,12 +26,21 @@ interface Isian {
   area: string[]; distribusi: string; tempat: string; tanggal: string;
 }
 
+interface GambarIsian {
+  kunci: string; nama: string; ukuran: number; lebar: number; tinggi: number;
+  judul: string; pengantar: string; letak: string; waktu: string; oleh: string; src: string;
+}
+
 const props = defineProps<{
   audit: RingkasAudit;
   isian: Isian;
   bawaan: { penerapan: string; distribusi: string };
   otomatis: { periode: string; alamatSite: string; jumlahPekerja: string; areaLingkup: string[]; tim: number; praktik: number; temuan: number; dinilai: number; berlaku: number };
   versiSimpan: string;
+  gambar: {
+    daftar: GambarIsian[]; letak: Record<string, string>; bawaan: string;
+    contoh: Array<{ kunci: string; judul: string; pengantar: string }>; maks: number; maksMb: number;
+  };
   bisaSunting: boolean;
 }>();
 
@@ -79,6 +88,62 @@ async function bukaHasil(e: MouseEvent) {
     pesan: 'Ada perubahan isian laporan yang belum disimpan dan tidak akan ikut ke dokumen. Tetap lanjutkan tanpa menyimpan?',
     labelAksi: 'Tetap lanjutkan',
   })) window.location.href = tujuan;
+}
+
+/* ---------- Gambar laporan (port DBEST #55) ---------- */
+const urlGambar = `/smkp/${props.audit.id}/laporan/gambar`;
+const segarGambar = { preserveScroll: true, preserveState: true, only: ['gambar', 'kilat'] };
+/** Urutan cetak: per letak, lalu urutan unggahan; nomor gambar mengikuti urutan ini. */
+const gambarUrut = computed(() => Object.keys(props.gambar.letak).flatMap((l) => props.gambar.daftar.filter((g) => g.letak === l)));
+const kb = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+
+const inputGambar = ref<HTMLInputElement | null>(null);
+const unggahan = reactive({ berkas: null as File | null, judul: '', pengantar: '', letak: props.gambar.bawaan, galat: '', proses: false });
+function pilihGambar(e: Event) {
+  unggahan.berkas = (e.target as HTMLInputElement).files?.[0] ?? null;
+  unggahan.galat = '';
+}
+function pakaiContoh(c: { judul: string; pengantar: string }) {
+  unggahan.judul = c.judul;
+  unggahan.pengantar = c.pengantar;
+}
+function unggahGambar() {
+  if (!unggahan.berkas || unggahan.proses) return;
+  unggahan.proses = true;
+  router.post(urlGambar, { berkas: unggahan.berkas, judul: unggahan.judul, pengantar: unggahan.pengantar, letak: unggahan.letak }, {
+    ...segarGambar, forceFormData: true,
+    onSuccess: () => {
+      Object.assign(unggahan, { berkas: null, judul: '', pengantar: '', galat: '' });
+      if (inputGambar.value) inputGambar.value.value = '';
+    },
+    onError: (e) => { unggahan.galat = e.berkas ?? Object.values(e)[0] ?? 'Gambar belum tersimpan.'; },
+    onFinish: () => { unggahan.proses = false; },
+  });
+}
+
+const sunting = reactive<Record<string, { judul: string; pengantar: string; letak: string; galat: string }>>({});
+function mulaiSunting(g: GambarIsian) {
+  sunting[g.kunci] = { judul: g.judul, pengantar: g.pengantar, letak: g.letak, galat: '' };
+}
+function simpanGambar(kunci: string) {
+  const d = sunting[kunci];
+  if (!d) return;
+  router.put(`${urlGambar}/${kunci}`, { judul: d.judul, pengantar: d.pengantar, letak: d.letak }, {
+    ...segarGambar,
+    onSuccess: () => { delete sunting[kunci]; },
+    onError: (e) => { d.galat = Object.values(e)[0] ?? 'Keterangan gambar belum tersimpan.'; },
+  });
+}
+function geserGambar(kunci: string, arah: 'naik' | 'turun') {
+  router.post(`${urlGambar}/${kunci}/geser`, { arah }, segarGambar);
+}
+async function hapusGambar(g: GambarIsian, nomor: number) {
+  if (!await tanya({
+    judul: 'Hapus gambar?',
+    pesan: `Gambar ${nomor}${g.judul ? ` (${g.judul})` : ''} akan dihapus dari Laporan Audit. Nomor gambar sesudahnya ikut bergeser.`,
+    labelAksi: 'Hapus',
+  })) return;
+  router.delete(`${urlGambar}/${g.kunci}`, segarGambar);
 }
 
 const bagian = 'kartu p-5 sm:p-6';
@@ -207,6 +272,74 @@ const kepala = 'text-left text-[10.5px] font-semibold uppercase tracking-[0.08em
             <button v-if="form.area.length < 40" type="button" class="btn-garis btn-kecil" @click="form.area.push('')"><Ikon nama="tambah" class="w-4 h-4" /> Area</button>
             <button v-if="otomatis.areaLingkup.length" type="button" class="btn-garis btn-kecil" @click="isiDariLingkup">Isi dari Ruang Lingkup</button>
           </div>
+        </section>
+
+        <!-- Gambar laporan -->
+        <section id="l-gambar" :class="bagian">
+          <h2 class="kartu-judul">Gambar Laporan</h2>
+          <p class="kartu-sub">Bisnis proses, struktur organisasi, struktur KKP, atau peta area. Dicetak sebagai kalimat pengantar,
+            "Gambar n. Judul", lalu gambar selebar isi di bagian laporan yang dipilih. Foto diputar sesuai kamera dan data lokasinya dibuang.</p>
+
+          <ol v-if="gambarUrut.length" class="mt-4 space-y-3">
+            <li v-for="(g, i) in gambarUrut" :key="g.kunci" class="flex flex-col gap-3 rounded-lg border border-slate-200 p-3 sm:flex-row">
+              <a :href="g.src" target="_blank" rel="noopener" class="block shrink-0 sm:w-40">
+                <img :src="g.src" :alt="g.judul || `Gambar ${i + 1}`" class="h-28 w-full rounded border border-slate-100 bg-slate-50 object-contain" loading="lazy">
+              </a>
+              <div v-if="sunting[g.kunci]" class="min-w-0 flex-1 space-y-2">
+                <div class="grid gap-2 sm:grid-cols-[1fr_220px]">
+                  <input v-model="sunting[g.kunci].judul" class="input-kecil" maxlength="200" placeholder="Judul gambar" :aria-label="`Judul gambar ${i + 1}`" @keydown.enter.prevent>
+                  <select v-model="sunting[g.kunci].letak" class="input-kecil" :aria-label="`Letak gambar ${i + 1}`">
+                    <option v-for="(label, k) in gambar.letak" :key="k" :value="k">{{ label }}</option>
+                  </select>
+                </div>
+                <textarea v-model="sunting[g.kunci].pengantar" rows="2" class="input-kecil" maxlength="600" placeholder="Kalimat pengantar (boleh kosong)" :aria-label="`Pengantar gambar ${i + 1}`" />
+                <p v-if="sunting[g.kunci].galat" class="galat">{{ sunting[g.kunci].galat }}</p>
+                <div class="flex gap-2">
+                  <button type="button" class="btn-utama btn-kecil" @click="simpanGambar(g.kunci)">Simpan</button>
+                  <button type="button" class="btn-garis btn-kecil" @click="delete sunting[g.kunci]">Batal</button>
+                </div>
+              </div>
+              <div v-else class="min-w-0 flex-1">
+                <p class="text-[13px] font-semibold text-navy-900">Gambar {{ i + 1 }}.<template v-if="g.judul"> {{ g.judul }}</template><span v-else class="font-normal text-amber-700"> (belum berjudul)</span></p>
+                <p v-if="g.pengantar" class="mt-1 text-[12.5px] text-slate-600">{{ g.pengantar }}</p>
+                <p class="mt-1 text-[11.5px] text-slate-400">{{ gambar.letak[g.letak] }} · {{ g.lebar }} × {{ g.tinggi }} px · {{ kb(g.ukuran) }} · {{ g.oleh }}, {{ g.waktu }}</p>
+                <div v-if="bisaSunting" class="mt-2 flex flex-wrap gap-1.5">
+                  <button type="button" class="btn-garis btn-kecil" @click="mulaiSunting(g)">Ubah</button>
+                  <button type="button" class="btn-garis btn-kecil" :aria-label="`Naikkan gambar ${i + 1}`" @click="geserGambar(g.kunci, 'naik')">Naik</button>
+                  <button type="button" class="btn-garis btn-kecil" :aria-label="`Turunkan gambar ${i + 1}`" @click="geserGambar(g.kunci, 'turun')">Turun</button>
+                  <button type="button" class="btn-garis btn-kecil text-rose-700" @click="hapusGambar(g, i + 1)">Hapus</button>
+                </div>
+              </div>
+            </li>
+          </ol>
+          <p v-else class="mt-4 text-[12.5px] text-slate-500">Belum ada gambar.</p>
+
+          <div v-if="bisaSunting && gambar.daftar.length < gambar.maks" class="mt-5 rounded-lg bg-slate-50 p-4 space-y-3">
+            <p class="text-[13px] font-semibold text-navy-900">Tambah gambar</p>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="text-[12px] text-slate-500 self-center">Contoh:</span>
+              <button v-for="c in gambar.contoh" :key="c.kunci" type="button" class="btn-garis btn-kecil" @click="pakaiContoh(c)">{{ c.judul }}</button>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-[1fr_220px]">
+              <div><label class="label" for="g-judul">Judul</label><input id="g-judul" v-model="unggahan.judul" class="input" maxlength="200" @keydown.enter.prevent></div>
+              <div>
+                <label class="label" for="g-letak">Letak di laporan</label>
+                <select id="g-letak" v-model="unggahan.letak" class="input">
+                  <option v-for="(label, k) in gambar.letak" :key="k" :value="k">{{ label }}</option>
+                </select>
+              </div>
+            </div>
+            <div><label class="label" for="g-pengantar">Kalimat pengantar</label><textarea id="g-pengantar" v-model="unggahan.pengantar" rows="2" class="input" maxlength="600" /></div>
+            <div class="flex flex-wrap items-center gap-3">
+              <input id="g-berkas" ref="inputGambar" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="text-[12.5px]" @change="pilihGambar">
+              <button type="button" class="btn-utama btn-kecil" :disabled="!unggahan.berkas || unggahan.proses" @click="unggahGambar">
+                <Ikon nama="unggah" class="w-4 h-4" /> {{ unggahan.proses ? 'Mengunggah…' : 'Unggah gambar' }}
+              </button>
+            </div>
+            <p class="bantu">JPG atau PNG, paling besar {{ gambar.maksMb }} MB, paling banyak {{ gambar.maks }} gambar. Bagan lebih tajam bila lebarnya minimal 1.200 px.</p>
+            <p v-if="unggahan.galat" class="galat">{{ unggahan.galat }}</p>
+          </div>
+          <p v-else-if="bisaSunting" class="mt-4 text-[12px] text-slate-500">Sudah {{ gambar.maks }} gambar. Hapus gambar yang tidak dipakai untuk menambah yang baru.</p>
         </section>
 
         <!-- Penutup -->
