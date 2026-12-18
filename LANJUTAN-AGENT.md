@@ -236,12 +236,17 @@ Commit squash di DBEST `main` yang belum dibawa, urut kerja:
 
 | PR DBEST | Isi | Commit |
 |---|---|---|
-| #24 sisa | pengingat berulang L1..Ln, kontak pengingat per perusahaan, logo kop dirapikan | 21c209d |
+| #24 sisa | pengingat berulang L1..Ln dan kontak pengingat per perusahaan (bawa bersama #53/#54, versi akhir DBEST); impor akun massal Aturan Akses Audit | 21c209d |
 | #27, #28, #29, #31, #36 | Tahap I dan Rencana lebih mudah diisi, tampilan lembar audit, gradasi, dokumen/rekaman bernomor, kop tanpa Divisi | 3a3ccda, 42849dd, c36c2fb, 2fec03d, c7ac8e1 |
 | #34, #55 | Laporan dan lampiran format KaIT 2025, Berkas Sah, ukuran huruf 2025 | e651613, 4603b69 |
 | #37 sampai #44, #47, #48, #50 sampai #52 | temuan Minor/Mayor otomatis, bukti objektif, Google Drive, PLOR, deskripsi temuan, urutan nomor, penilaian ringkas | 749dc8c … e17daa5 |
 | #46, #49 | hanya bagian umum; abaikan nama departemen PT CAM | e53204a, 57133e6 |
 | #53, #54, lalu rekap PIC dari #56 | PIC dan email pengingat per temuan, pengaturan notifikasi | d9a6f29, 69081a5 |
+
+Impor akun massal (DBEST `app/Services/Sistem/ImporAkses.php`) perlu disesuaikan ke aturan akun EQOHSEE
+(`Admin/UserController`): sandi minimal 8, auditi wajib `company_id` dan tunduk `User::MAKS_AUDITI`,
+auditor butuh `audit_role` auditor, dan tiap akun baru dicatat `ActivityLog` agar tidak ditandai Perisai Akun.
+Logo kop dirapikan dan posisi gulir sudah ada (`smkp/lib/logoRapi.ts`, `preserveScroll`).
 
 Jangan pernah membawa #30, #32, #33 (data PT CAM). #35 sudah ada; #25, #26, #45 bukan SMKP.
 Lihat isi satu PR dengan `git -C /home/user/DBEST show --stat <commit>`.

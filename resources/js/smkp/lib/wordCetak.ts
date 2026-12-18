@@ -15,6 +15,7 @@ import {
 } from 'docx';
 import type { BlokCetak, Isi } from './blokCetak';
 import type { KopDok } from '../types';
+import { kanvasLogo } from './logoRapi';
 
 /**
  * Penanda tangan satu blok `ttd`: Fungsi · Nama · gambar tanda tangan (URL);
@@ -77,7 +78,7 @@ interface Gambar { data: Uint8Array; lebar: number; tinggi: number }
  * (IP vs domain, www), jalur yang sama di asal halaman ini dicoba lebih dulu
  * karena permintaan lintas asal ditolak peramban.
  */
-async function muatGambar(url: string): Promise<Gambar | null> {
+async function muatGambar(url: string, rapi = false): Promise<Gambar | null> {
     let calon: string[];
     try {
         const u = new URL(url, window.location.href);
@@ -86,14 +87,17 @@ async function muatGambar(url: string): Promise<Gambar | null> {
         return null;
     }
     for (const alamat of calon) {
-        const g = await bacaGambar(alamat);
+        const g = await bacaGambar(alamat, 1200, rapi);
         if (g) return g;
     }
     return null;
 }
 
-/** PNG/JPG/WebP/SVG → PNG lewat kanvas (docx hanya menerima PNG/JPG/GIF/BMP), sisi terpanjang ≤ `maks` px. */
-async function bacaGambar(url: string, maks = 1200): Promise<Gambar | null> {
+/**
+ * PNG/JPG/WebP/SVG → PNG lewat kanvas (docx hanya menerima PNG/JPG/GIF/BMP), sisi terpanjang ≤ `maks` px.
+ * `rapi`: logo dipangkas dari tepi kosong seperti di lembar cetak.
+ */
+async function bacaGambar(url: string, maks = 1200, rapi = false): Promise<Gambar | null> {
     try {
         const res = await fetch(url, { credentials: 'same-origin' });
         if (!res.ok) return null;
@@ -103,11 +107,13 @@ async function bacaGambar(url: string, maks = 1200): Promise<Gambar | null> {
             img.src = src;
             await img.decode();
             if (!img.naturalWidth || !img.naturalHeight) return null;
-            const s = Math.min(1, maks / Math.max(img.naturalWidth, img.naturalHeight));
-            const kanvas = document.createElement('canvas');
-            kanvas.width = Math.max(1, Math.round(img.naturalWidth * s));
-            kanvas.height = Math.max(1, Math.round(img.naturalHeight * s));
-            kanvas.getContext('2d')?.drawImage(img, 0, 0, kanvas.width, kanvas.height);
+            const kanvas = rapi ? kanvasLogo(img, maks) : document.createElement('canvas');
+            if (!rapi) {
+                const s = Math.min(1, maks / Math.max(img.naturalWidth, img.naturalHeight));
+                kanvas.width = Math.max(1, Math.round(img.naturalWidth * s));
+                kanvas.height = Math.max(1, Math.round(img.naturalHeight * s));
+                kanvas.getContext('2d')?.drawImage(img, 0, 0, kanvas.width, kanvas.height);
+            }
             const png = await new Promise<Blob | null>((ok) => kanvas.toBlob(ok, 'image/png'));
             return png ? { data: new Uint8Array(await png.arrayBuffer()), lebar: kanvas.width, tinggi: kanvas.height } : null;
         } finally {
@@ -499,13 +505,15 @@ const kakiSurat = (kaki: NonNullable<OpsiWord['surat']>['kaki']) => new Footer({
 });
 
 export async function unduhWord(o: OpsiWord): Promise<void> {
-    const url = [o.dok.logo, ...Object.values(o.ttd).flat().map((x) => x.gambar)].filter((x): x is string => !!x);
+    const url = Object.values(o.ttd).flat().map((x) => x.gambar).filter((x): x is string => !!x);
     const gambar = new Map<string, Gambar>();
-    await Promise.all([...new Set(url)].map(async (u) => {
-        const g = await muatGambar(u);
-        if (g) gambar.set(u, g);
-    }));
-    const logo = (o.dok.logo && gambar.get(o.dok.logo)) || null;
+    const [logo] = await Promise.all([
+        o.dok.logo ? muatGambar(o.dok.logo, true) : Promise.resolve(null),
+        ...[...new Set(url)].map(async (u) => {
+            const g = await muatGambar(u);
+            if (g) gambar.set(u, g);
+        }),
+    ]);
 
     // Arial 11 pt bawaan, Laporan Audit 12 pt — seperti dokumen Word DBEST.
     const huruf = o.huruf ?? 22;

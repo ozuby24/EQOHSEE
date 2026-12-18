@@ -5,9 +5,12 @@
  * menghitungnya sendiri saat mencetak.
  */
 import type { KopDok } from '../../smkp/types';
+import { useLogoRapi } from '../../smkp/lib/logoRapi';
 
 /** `polos`: tanpa kop — halaman judul laporan. */
-defineProps<{ dok: KopDok; halaman: number; dari: number; lanskap?: boolean; polos?: boolean }>();
+const props = defineProps<{ dok: KopDok; halaman: number; dari: number; lanskap?: boolean; polos?: boolean }>();
+/** Logo dipangkas dari tepi kosong agar tampil di tengah kolom kop. */
+const logo = useLogoRapi(() => (props.polos ? null : props.dok.logo));
 </script>
 
 <template>
@@ -16,7 +19,7 @@ defineProps<{ dok: KopDok; halaman: number; dari: number; lanskap?: boolean; pol
       <tbody>
         <tr>
           <td class="p-2 w-[17%] text-center align-middle">
-            <img v-if="dok.logo" :src="dok.logo" alt="" class="h-11 w-auto max-w-full object-contain mx-auto">
+            <img v-if="logo" :src="logo" alt="" class="h-11 w-auto max-w-full object-contain mx-auto">
             <span v-else class="font-bold text-[11px] text-navy-900 leading-tight">{{ dok.perusahaan }}</span>
           </td>
           <td class="p-2 text-center align-middle">

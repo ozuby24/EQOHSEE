@@ -14,6 +14,7 @@ import Ikon from '../../../Components/Smkp/Ikon.vue';
 import Dialog from '../../../Components/Dialog.vue';
 import { useDialog } from '../../../dialog';
 import { useSusunLembar } from '../../../smkp/lib/susunLembar';
+import { useLogoRapi } from '../../../smkp/lib/logoRapi';
 import type { BlokCetak as Blok } from '../../../smkp/lib/blokCetak';
 import type { KopDok, PihakTtd, RingkasAudit, TtdForm } from '../../../smkp/types';
 import BlankLayout from '../../../Layouts/BlankLayout.vue';
@@ -34,6 +35,9 @@ const props = defineProps<{
 }>();
 
 const { dialog, tanya, batal, lanjut } = useDialog();
+
+/** Logo kepala surat dipangkas dari tepi kosong agar rata kiri dengan teks. */
+const logoSurat = useLogoRapi(() => props.logo);
 
 // Surat tidak memakai kop dokumen terkendali (Lembar `polos`); Word hanya mengambil logonya.
 const dokSurat = computed<KopDok>(() => ({
@@ -203,7 +207,7 @@ const peringatan = computed(() => (props.kurang.length
     <template v-else>
       <Lembar v-for="(isiLembar, n) in halaman" :key="n" polos :dok="dokSurat" :halaman="n + 1" :dari="halaman.length" class="smkp-surat">
         <div class="surat-kepala">
-          <img v-if="logo" :src="logo" :alt="`Logo ${pihak.perusahaan}`" class="block h-[15mm] w-auto max-w-[70mm] object-contain object-left">
+          <img v-if="logoSurat" :src="logoSurat" :alt="`Logo ${pihak.perusahaan}`" class="block h-[15mm] w-auto max-w-[70mm] object-contain object-left">
           <p v-else class="pt-[5mm] text-[13pt] font-bold">{{ pihak.perusahaan }}</p>
         </div>
         <div v-for="x in isiLembar" :key="x.i" class="flow-root" :class="jarak(x.b)">

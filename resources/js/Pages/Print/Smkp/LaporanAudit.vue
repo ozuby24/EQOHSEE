@@ -19,6 +19,7 @@ import Ikon from '../../../Components/Smkp/Ikon.vue';
 import { angka, tanggalPanjang, terbilang } from '../../../smkp/lib/format';
 import { potongTeks } from '../../../smkp/lib/halaman';
 import { useSusunLembar } from '../../../smkp/lib/susunLembar';
+import { useLogoRapi } from '../../../smkp/lib/logoRapi';
 import { B, miring, type BlokCetak as Blok, type Isi, type Kolom } from '../../../smkp/lib/blokCetak';
 import type { KopDok, PihakTtd, RingkasAudit, TtdForm } from '../../../smkp/types';
 import BlankLayout from '../../../Layouts/BlankLayout.vue';
@@ -61,6 +62,8 @@ const props = defineProps<{
 const KOSONG = '……';
 const SMKP = 'Sistem Manajemen Keselamatan Pertambangan';
 const pt = computed(() => props.audit.perusahaan.nama);
+/** Logo sampul dipangkas dari tepi kosong agar tepat di tengah halaman judul. */
+const logoSampul = useLogoRapi(() => props.dok.logo);
 
 /* ---------- penyusun isi ---------- */
 const teks = (isi: Isi, inden: 0 | 1 | 2 = 1, lekat = false): Blok => ({ k: 'teks', isi, inden, lekat });
@@ -346,7 +349,7 @@ onMounted(() => {
         <h1 class="mt-14 text-[19px] font-bold uppercase leading-snug text-slate-900">
           Laporan <i>Internal Audit</i><br>Penerapan Sistem Manajemen<br>Keselamatan Pertambangan<br>Mineral dan Batubara
         </h1>
-        <img v-if="dok.logo" :src="dok.logo" alt="" class="mt-16 h-32 w-auto max-w-[60%] object-contain">
+        <img v-if="logoSampul" :src="logoSampul" alt="" class="mt-16 h-32 w-auto max-w-[60%] object-contain">
         <p class="mt-8 text-[15px] font-bold uppercase text-slate-900">{{ audit.perusahaan.nama }}</p>
         <table class="mt-auto mb-6 w-full text-left text-[12px] font-bold text-slate-900">
           <tbody>
