@@ -16,9 +16,10 @@ use Illuminate\Mail\Mailables\{Address, Content, Envelope};
 class PengingatTindakLanjut extends Mailable
 {
     /**
-     * @param list<array{nomor:string, kode:string, kategori:string, uraian:string, target:string, sisa:int, jadwal:string, status:string, audit:string, url:string}> $temuan
+     * @param list<array{nomor:string, kode:string, kategori:string, uraian:string, target:string, sisa:?int, jadwal:string, status:string, audit:string, url:string}> $temuan
+     * @param bool $manual dikirim auditor dari rekap penanggung jawab, bukan oleh jadwal
      */
-    public function __construct(public Company $perusahaan, public array $temuan) {}
+    public function __construct(public Company $perusahaan, public array $temuan, public bool $manual = false) {}
 
     public function envelope(): Envelope
     {
@@ -27,7 +28,9 @@ class PengingatTindakLanjut extends Mailable
 
         return new Envelope(
             from: new Address($dari['address'], $dari['name']),
-            subject: "Pengingat tindak lanjut: {$n} temuan audit SMKP {$this->perusahaan->name} mendekati batas waktu",
+            subject: $this->manual
+                ? "Pengingat tindak lanjut: {$n} temuan audit SMKP {$this->perusahaan->name} belum ditutup"
+                : "Pengingat tindak lanjut: {$n} temuan audit SMKP {$this->perusahaan->name} mendekati batas waktu",
         );
     }
 

@@ -20,8 +20,8 @@ const props = defineProps<HalamanPengingat>();
 const halaman = usePage<any>();
 const galat = computed<Record<string, string>>(() => halaman.props.errors ?? {});
 
-const atur = reactive({ aktif: props.pengingat.aktif, jadwal: [...props.pengingat.jadwal] });
-const berubah = computed(() => atur.aktif !== props.pengingat.aktif
+const atur = reactive({ aktif: props.pengingat.aktif, jadwal: [...props.pengingat.jadwal], mode: props.pengingat.mode });
+const berubah = computed(() => atur.aktif !== props.pengingat.aktif || atur.mode !== props.pengingat.mode
   || [...atur.jadwal].sort().join() !== [...props.pengingat.jadwal].sort().join());
 const urutJadwal = (j: string[]) => Object.keys(props.pengingat.pilihan).filter((k) => j.includes(k));
 const labelJadwal = (j: string[]) => urutJadwal(j).map((k) => props.pengingat.pilihan[k]).join(' & ');
@@ -42,7 +42,7 @@ async function simpan() {
   if (!ya) return;
 
   router.post(props.tautan.simpan,
-    { aktif: atur.aktif, jadwal: urutJadwal(atur.jadwal).join(',') },
+    { aktif: atur.aktif, jadwal: urutJadwal(atur.jadwal).join(','), mode: atur.mode },
     { preserveScroll: true });
 }
 
@@ -164,6 +164,21 @@ const tanpaAuditi = computed(() => new Set(props.mendatang.filter((m) => !m.pene
           Bila beberapa jadwal terlewat sekaligus (mis. temuan baru dengan target 3 minggu lagi), hanya satu email yang dikirim.
         </p>
       </div>
+
+      <fieldset class="mt-4">
+        <legend class="block text-[12px] font-semibold text-cam-ink mb-2">Email pengingat yang dipilih pada temuan</legend>
+        <div class="grid sm:grid-cols-2 gap-2">
+          <label v-for="(l, k) in pengingat.pilihanMode" :key="k"
+                 class="flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition"
+                 :class="atur.mode === k ? 'border-cam-lime bg-cam-lime-soft' : 'border-stone-200 hover:border-cam-lime/50'">
+            <input v-model="atur.mode" type="radio" name="mode-pengingat" :value="k" class="mt-0.5 accent-[color:var(--eq-aksen,#13806B)]">
+            <span class="text-[12px] font-semibold text-cam-ink">{{ l }}</span>
+          </label>
+        </div>
+        <p class="text-[11px] text-stone-500 mt-2 leading-relaxed">
+          Auditor dapat memilih email pengingat pada tiap temuan. Temuan tanpa email pilihan tetap dikirim ke akun auditi perusahaan.
+        </p>
+      </fieldset>
 
       <div class="flex flex-wrap items-center gap-2 pt-4 mt-4 border-t border-stone-100">
         <button type="button" :disabled="!berubah || (atur.aktif && !atur.jadwal.length)" @click="simpan"

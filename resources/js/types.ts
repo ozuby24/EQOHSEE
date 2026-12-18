@@ -2550,7 +2550,7 @@ export interface HalamanPerangkat {
 /** Admin → Pengingat Tindak Lanjut (audit SMKP, porting Aurorasys). */
 export interface HalamanPengingat {
   judul: string; subjudul: string;
-  pengingat: { aktif: boolean; jadwal: string[]; pilihan: Record<string, string>; jam: string };
+  pengingat: { aktif: boolean; jadwal: string[]; pilihan: Record<string, string>; jam: string; mode: string; pilihanMode: Record<string, string> };
   surel: { siap: boolean; mailer: string; dari: string };
   mendatang: Array<{
     tanggal: string; jadwal: string; temuan: string; perusahaan: string;

@@ -1,3 +1,16 @@
+# Update 98: Audit SMKP, rekap penanggung jawab dan email pengingat per temuan
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # migrate + build
+```
+Ada migrasi `2026_12_26_100001_smkp_pengingat_per_temuan` (dua kolom baru di `smkp_findings`). Tanpa setelan `.env`. Pasang sesudah Update 97.
+
+- **Email pengingat per temuan** (DBEST #53 dan #54): auditor dapat mengisi sampai 10 email pengingat pada tiap temuan, dengan saran dari akun audit perusahaan dan email yang sudah dipakai temuan lain. Temuan tanpa email pilihan tetap dikirim ke akun auditi perusahaan seperti sebelumnya.
+- **Ganti atau tambah**: di Admin, Pengingat Tindak Lanjut, admin memilih apakah email pilihan menggantikan akun auditi perusahaan (bawaan) atau ditambahkan ke akun auditi perusahaan.
+- **Sakelar per temuan**: kotak "Kirim email pengingat untuk temuan ini" dapat dimatikan; temuan itu tidak ikut pengingat otomatis maupun pengingat yang dikirim dari rekap.
+- **Rekap penanggung jawab** (dari DBEST #56): halaman Temuan menampilkan jumlah temuan terbuka, lewat target, target terdekat, dan penerima pengingat per penanggung jawab. Nama penanggung jawab menyaring daftar temuan. Auditor dapat menekan Kirim pengingat untuk mengirim seketika seluruh temuan terbuka seorang penanggung jawab; kiriman ini tercatat di log aktivitas dan tidak mengubah jadwal pengingat otomatis.
+
 # Update 97: Audit SMKP, cetak Formulir Ketidaksesuaian tanpa lembar setengah kosong
 
 ```bash

@@ -131,6 +131,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_24_100001_smkp_hadir_departemen',
         // Update 94: penanda temuan SMKP otomatis dari nilai.
         '2026_12_25_100001_smkp_temuan_otomatis',
+        // Update 98: penerima dan saklar email pengingat per temuan SMKP.
+        '2026_12_26_100001_smkp_pengingat_per_temuan',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void

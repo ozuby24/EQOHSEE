@@ -42,6 +42,9 @@ class PengingatController extends Controller
                 'jadwal'  => PengingatTindakLanjut::jadwal(),
                 'pilihan' => PengingatTindakLanjut::JADWAL,
                 'jam'     => str_replace(':', '.', PengingatTindakLanjut::JAM),
+                // Email pengingat yang dipilih auditor pada temuan (Update 98).
+                'mode'        => PengingatTindakLanjut::modePilihan(),
+                'pilihanMode' => PengingatTindakLanjut::PILIHAN,
             ],
 
             // Server email dari .env — dilaporkan, tidak diubah dari sini.
@@ -78,17 +81,21 @@ class PengingatController extends Controller
         $d = $request->validate([
             'aktif'  => ['required', 'boolean'],
             'jadwal' => ['nullable', 'string', 'max:40'],
+            'mode'   => ['sometimes', 'string', 'in:'.implode(',', array_keys(PengingatTindakLanjut::PILIHAN))],
         ]);
         $aktif = filter_var($d['aktif'], FILTER_VALIDATE_BOOL);
         $jadwal = array_values(array_intersect(array_keys(PengingatTindakLanjut::JADWAL), explode(',', (string) ($d['jadwal'] ?? ''))));
         if ($aktif && !$jadwal) throw ValidationException::withMessages(['jadwal' => 'Pilih paling sedikit satu jadwal pengingat.']);
 
+        $modeBaru = isset($d['mode']) && $d['mode'] !== PengingatTindakLanjut::modePilihan() ? $d['mode'] : null;
         Pengaturan::simpan([
             PengingatTindakLanjut::AKTIF        => $aktif ? '1' : '0',
             PengingatTindakLanjut::KUNCI_JADWAL => json_encode($jadwal),
+            PengingatTindakLanjut::KUNCI_PILIHAN => $d['mode'] ?? PengingatTindakLanjut::modePilihan(),
         ]);
         $label = implode(' & ', array_map(fn (string $k) => PengingatTindakLanjut::JADWAL[$k], $jadwal));
-        ActivityLog::write('Pengaturan pengingat', ($aktif ? 'nyala' : 'mati').($label !== '' ? " · {$label} sebelum batas waktu" : ''), 'pengingat');
+        ActivityLog::write('Pengaturan pengingat', ($aktif ? 'nyala' : 'mati').($label !== '' ? " · {$label} sebelum batas waktu" : '')
+            .($modeBaru ? ' · email temuan '.mb_strtolower(PengingatTindakLanjut::PILIHAN[$modeBaru]) : ''), 'pengingat');
 
         return back()->with('ok', $aktif ? "Pengingat aktif: {$label} sebelum batas waktu tindak lanjut." : 'Pengingat tindak lanjut dimatikan.');
     }

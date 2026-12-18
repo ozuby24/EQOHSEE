@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, SmkpAttendee, SmkpAudit, SmkpBukti, SmkpFinding, SmkpTindakLanjut, User};
 use App\Support\{KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpGambarLaporan, SmkpPakaiUlang, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTemuanOtomatis, SmkpTtd, Waktu};
+use App\Services\PengingatTindakLanjut;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\{DB, Storage};
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -1143,7 +1145,9 @@ class SmkpController extends Controller
     {
         $smkp->load('company');
         $daftar = $smkp->findings()->with('tindakLanjut.pengirim:id,name')->get()->sort([SmkpFinding::class, 'banding'])->values();
+        $daftar->each(fn (SmkpFinding $t) => $t->setRelation('audit', $smkp));
         $tinjau = SmkpTemuanOtomatis::perluDitinjau($smkp, $daftar);
+        $bisaSunting = $request->user()->bisaAudit();
         $tl = SmkpTemuanOtomatis::punyaTindakLanjut($daftar);
 
         return Inertia::render('Smkp/Temuan', [
@@ -1170,6 +1174,8 @@ class SmkpController extends Controller
                 'tindakan'         => (string) $t->tindakan,
                 'bukti_perbaikan'  => (string) $t->bukti_perbaikan,
                 'penanggung_jawab' => (string) $t->penanggung_jawab,
+                'penerima_pengingat' => $t->penerimaPengingat(),
+                'pengingat_aktif'  => $t->pengingatAktif(),
                 'target_selesai'   => $t->target_selesai?->format('Y-m-d') ?? '',
                 'tanggal_selesai'  => $t->tanggal_selesai?->format('Y-m-d') ?? '',
                 'status'           => $t->status,
@@ -1198,8 +1204,16 @@ class SmkpController extends Controller
             'nomorOtomatis' => $smkp->status !== 'selesai',
             'nomorBaku'   => SmkpTemuanOtomatis::nomorSudahBaku($smkp, $daftar),
             'statusPilihan' => SmkpFinding::STATUS,
-            'bisaSunting' => $request->user()->bisaAudit(),
+            'bisaSunting' => $bisaSunting,
             'bisaTindakLanjut' => $request->user()->can('tindak-lanjut'),
+            // Rekap per penanggung jawab dan email pengingat per temuan (port DBEST #53/#54).
+            'rekapPic'    => app(PengingatTindakLanjut::class)->rekapPic($daftar),
+            'pengingat'   => $bisaSunting ? [
+                'siap'   => PengingatTindakLanjut::suratSiap(),
+                'mode'   => PengingatTindakLanjut::modePilihan(),
+                'calon'  => $this->calonPenerimaPengingat($smkp, $daftar),
+                'maks'   => SmkpFinding::MAKS_PENERIMA,
+            ] : null,
             'buka'        => $request->integer('buka') ?: null,
             'batasBerkas' => ['jumlah' => TindakLanjutController::MAKS_BERKAS, 'kb' => TindakLanjutController::MAKS_KB, 'ekstensi' => TindakLanjutController::EKSTENSI],
         ]);
@@ -1302,12 +1316,17 @@ class SmkpController extends Controller
             'tindakan'            => ['nullable', 'string', 'max:3000'],
             'bukti_perbaikan'     => ['nullable', 'string', 'max:3000'],
             'penanggung_jawab'    => ['nullable', 'string', 'max:150'],
+            'penerima_pengingat'  => ['sometimes', 'nullable', 'array', 'max:'.SmkpFinding::MAKS_PENERIMA],
+            'penerima_pengingat.*'=> ['string', 'email:filter', 'max:190'],
+            'pengingat_aktif'     => ['sometimes', 'boolean'],
             'target_selesai'      => ['nullable', 'date'],
             'tanggal_selesai'     => $tutup,
             'status'              => ['required', Rule::in(SmkpFinding::STATUS)],
             'verifikasi'          => ['nullable', 'string', 'max:3000'],
         ], [
             'nomor.unique'                   => 'Nomor ini sudah dipakai temuan lain pada audit ini.',
+            'penerima_pengingat.max'         => 'Paling banyak '.SmkpFinding::MAKS_PENERIMA.' email pengingat per temuan.',
+            'penerima_pengingat.*.email'     => 'Email pengingat ":input" tidak sah.',
             'tanggal_selesai.before_or_equal'=> 'Tanggal selesai tidak boleh melewati hari ini.',
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh sebelum audit dimulai ('.$smkp->tanggal_mulai?->translatedFormat('d F Y').').',
         ]);
@@ -1320,6 +1339,11 @@ class SmkpController extends Controller
                 ?: Waktu::kini()->toDateString();
         } else {
             $d['tanggal_selesai'] = null;
+        }
+
+        if (array_key_exists('penerima_pengingat', $d)) {
+            $email = SmkpFinding::rapikanEmail($d['penerima_pengingat'] ?? []);
+            $d['penerima_pengingat'] = $email ?: null;
         }
 
         // Audit yang belum selesai: nomor otomatis (urut kategori lalu kriteria).
@@ -1339,6 +1363,62 @@ class SmkpController extends Controller
             .($statusLama !== $temuan->status ? " · {$statusLama} → {$temuan->status}" : '').' · '.$smkp->namaTampil(), 'smkp');
 
         return back()->with('ok', 'Tindakan perbaikan '.$temuan->kode_kriteria.' tersimpan.');
+    }
+
+    /**
+     * Kirim email pengingat seketika untuk seluruh temuan terbuka seorang
+     * penanggung jawab (rekap PIC di halaman Temuan, port DBEST #53).
+     */
+    public function kirimPengingatPic(Request $request, SmkpAudit $smkp, PengingatTindakLanjut $pengingat)
+    {
+        $d = $request->validate(['pic' => ['required', 'string', 'max:150']]);
+        if (!PengingatTindakLanjut::suratSiap()) {
+            return back()->with('galat', 'Server email belum diatur, jadi pengingat belum dapat dikirim.');
+        }
+
+        $smkp->load('company');
+        $daftar = $smkp->findings()->get()->each(fn (SmkpFinding $t) => $t->setRelation('audit', $smkp));
+        $h = $pengingat->kirimPic($daftar, PengingatTindakLanjut::kunciPic($d['pic']));
+
+        if (!$h['email']) {
+            $alasan = $h['gagal'] ? 'Email gagal dikirim: '.$h['gagal'][0]
+                : ($h['tanpaPenerima'] ? 'Belum ada penerima: pilih email pengingat pada temuannya atau buat akun auditi perusahaan.'
+                : ($h['mati'] ? 'Pengingat semua temuan terbuka penanggung jawab ini dimatikan.' : 'Tidak ada temuan terbuka untuk penanggung jawab ini.'));
+
+            return back()->with('galat', $alasan);
+        }
+
+        $nama = $d['pic'] === PengingatTindakLanjut::TANPA_PIC ? 'tanpa penanggung jawab' : $d['pic'];
+        ActivityLog::write('Kirim pengingat SMKP', "{$h['temuan']} temuan · {$nama} · ".implode(', ', $h['penerima']).' · '.$smkp->namaTampil(), 'pengingat');
+        $lewati = $h['mati'] + $h['tanpaPenerima'];
+
+        return back()->with('ok', "Pengingat {$h['temuan']} temuan terkirim ke ".implode(', ', $h['penerima']).'.'
+            .($lewati ? " {$lewati} temuan dilewati karena pengingatnya dimatikan atau belum ada penerima." : ''));
+    }
+
+    /**
+     * Email yang dapat dipilih sebagai penerima pengingat temuan: akun auditi
+     * perusahaan audit (dan IUP induknya) serta email yang sudah dipakai
+     * temuan lain pada audit ini.
+     *
+     * @param Collection<int, SmkpFinding> $daftar
+     * @return list<array{email:string, nama:string}>
+     */
+    private function calonPenerimaPengingat(SmkpAudit $smkp, Collection $daftar): array
+    {
+        $out = [];
+        $akun = User::whereIn('company_id', array_filter([$smkp->company_id, $smkp->company?->parent_id]))
+            ->where('is_admin', false)->where('active', true)->whereNotNull('audit_role')
+            ->orderBy('name')->limit(50)->get(['name', 'email']);
+        foreach ($akun as $u) {
+            $e = mb_strtolower(trim((string) $u->email));
+            if (filter_var($e, FILTER_VALIDATE_EMAIL) !== false) $out[$e] ??= ['email' => $e, 'nama' => (string) $u->name];
+        }
+        foreach ($daftar as $t) {
+            foreach ($t->penerimaPengingat() as $e) $out[$e] ??= ['email' => $e, 'nama' => ''];
+        }
+
+        return array_values($out);
     }
 
     public function hapusTemuan(SmkpAudit $smkp, SmkpFinding $temuan)

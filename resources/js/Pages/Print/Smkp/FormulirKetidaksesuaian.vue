@@ -75,7 +75,7 @@ const dokUntuk = (t: TemuanKts | null): KopDok => ({
           {{ h.grup % 2 ? 'Tindak Lanjut Audit' : 'Uraian Ketidaksesuaian' }}<template v-if="temuanDari(h.grup)"> — {{ temuanDari(h.grup)?.nomor }}</template> (lanjutan)
         </p>
         <!-- Seksi sambungan tabel uraian di puncak lembar memerlukan garis atasnya sendiri; kolom Kategori ditutup di seksi terakhir lembar. -->
-        <SeksiKetidaksesuaian v-for="(p, j) in h.seksi" :key="j" :class="{ 'awal-lembar': j === 0, 'akhir-lembar': j === h.seksi.length - 1 }"
+        <SeksiKetidaksesuaian v-for="(p, j) in h.seksi" :key="j" :class="{ 'seksi-awal': j === 0, 'seksi-akhir': j === h.seksi.length - 1 }"
                               :seksi="p.s" :potongan="p.potongan" :t="temuanDari(h.grup)" :audit="audit" :ttd="ttd" />
       </Lembar>
     </template>

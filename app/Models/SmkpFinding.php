@@ -21,7 +21,7 @@ class SmkpFinding extends Model
 
     protected $fillable = [
         'audit_id', 'nomor', 'kode_kriteria', 'jenis', 'uraian', 'lokasi', 'divisi', 'departemen', 'bukti', 'deskripsi',
-        'akar_masalah', 'tindakan', 'bukti_perbaikan', 'penanggung_jawab', 'target_selesai',
+        'akar_masalah', 'tindakan', 'bukti_perbaikan', 'penanggung_jawab', 'penerima_pengingat', 'pengingat_aktif', 'target_selesai',
         'tanggal_selesai', 'status', 'verifikasi', 'nomor_tindak_lanjut',
         // Tautan lintas modul EQOHSEE: dokumen terkendali sebagai bukti
         // (tidak ditampilkan antarmuka audit, dipertahankan agar tautan
@@ -34,7 +34,41 @@ class SmkpFinding extends Model
         return [
             'target_selesai'  => 'date:Y-m-d',
             'tanggal_selesai' => 'date:Y-m-d',
+            'penerima_pengingat' => 'array',
+            'pengingat_aktif' => 'boolean',
         ];
+    }
+
+    /** Email pengingat yang dapat dipilih per temuan. */
+    public const MAKS_PENERIMA = 10;
+
+    /**
+     * Email pengingat yang dipilih auditor untuk temuan ini, huruf kecil,
+     * sah, tanpa ganda (port DBEST #54). Kosong = mengikuti aturan pengingat.
+     *
+     * @return list<string>
+     */
+    public function penerimaPengingat(): array
+    {
+        return self::rapikanEmail($this->penerima_pengingat ?? []);
+    }
+
+    /** @param iterable<mixed> $daftar @return list<string> */
+    public static function rapikanEmail(iterable $daftar): array
+    {
+        $out = [];
+        foreach ($daftar as $e) {
+            $e = mb_strtolower(trim((string) $e));
+            if ($e !== '' && filter_var($e, FILTER_VALIDATE_EMAIL) !== false && !in_array($e, $out, true)) $out[] = $e;
+        }
+
+        return array_slice($out, 0, self::MAKS_PENERIMA);
+    }
+
+    /** Temuan ini dikirimi email pengingat (bawaan ya). */
+    public function pengingatAktif(): bool
+    {
+        return $this->pengingat_aktif !== false;
     }
 
     public function audit(): BelongsTo

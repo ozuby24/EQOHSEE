@@ -2753,6 +2753,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{smkp}/rapat',              [SmkpController::class, 'simpanHadir'])->name('rapat.simpan');
             Route::delete('{smkp}/rapat/{hadir}',    [SmkpController::class, 'hapusHadir'])->name('rapat.hapus');
             Route::post('{smkp}/temuan/angkat',      [SmkpController::class, 'angkatTemuan'])->name('temuan.angkat');
+            Route::post('{smkp}/temuan/pengingat-pic', [SmkpController::class, 'kirimPengingatPic'])->middleware('throttle:10,1')->name('temuan.pengingatPic');
             Route::post('{smkp}/temuan/nomor-ulang', [SmkpController::class, 'nomorUlangTemuan'])->name('temuan.nomorUlang');
             Route::put('{smkp}/temuan/{temuan}',     [SmkpController::class, 'simpanTemuan'])->name('temuan.simpan');
             Route::delete('{smkp}/temuan/{temuan}',  [SmkpController::class, 'hapusTemuan'])->name('temuan.hapus');
