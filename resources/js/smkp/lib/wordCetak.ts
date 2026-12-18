@@ -338,11 +338,17 @@ class Penyusun {
     }
 }
 
-/** Kop dokumen terkendali (Components/Lembar) sebagai kepala halaman setiap halaman isi. */
-function kop(dok: KopDok, logo: Gambar | null) {
-    const kolom = [0.17, 0.5, 0.33].map((x) => Math.round(x * LEBAR_ISI));
-    const label = 1380;
-    const nilai = 1520;
+/** Kop dokumen terkendali (Components/Lembar) sebagai kepala halaman setiap halaman isi.
+ *  `sampul`: halaman judul ada di bagian tersendiri, jadi "dari" menghitung halaman bagian isi
+ *  saja (SECTIONPAGES). Tanpa sampul dipakai NUMPAGES, yang juga terbaca di LibreOffice dan WPS. */
+function kop(dok: KopDok, logo: Gambar | null, sampul = false) {
+    const kolom = [0.16, 0.48, 0.36].map((x) => Math.round(x * LEBAR_ISI));
+    // Arial 8 pt: label terpanjang "Tgl Persetujuan" ±1.120 twip. Ruang nilai ±1.870 twip
+    // memuat "FRM/ABC/OHSE/001" dan "30 September 2026" dalam satu baris.
+    const label = 1230;
+    const nilai = 1360;
+    // Nomor yang lebih panjang lagi dipatahkan sesudah garis miring, tetap sejajar kolom nilai.
+    const nomor = dok.nomor.replace(/\//g, '/\u200B');
     const info = (judul: string, isi: TextRun) => new Paragraph({
         style: 'Kop', indent: { left: nilai, hanging: nilai },
         tabStops: [{ type: TabStopType.LEFT, position: label }, { type: TabStopType.LEFT, position: nilai }],
@@ -370,11 +376,11 @@ function kop(dok: KopDok, logo: Gambar | null) {
     const sel3 = new TableCell({
         width: { size: kolom[2], type: WidthType.DXA }, verticalAlign: VerticalAlignTable.CENTER,
         children: [
-            info('No. Dokumen', tebal(dok.nomor)),
+            info('No. Dokumen', tebal(nomor)),
             info('Tgl Penerbitan', tebal(dok.terbit ?? '—')),
             info('Tgl Persetujuan', tebal(dok.setuju ?? '—')),
             info('No. Revisi', tebal(dok.revisi)),
-            info('Halaman', new TextRun({ children: [PageNumber.CURRENT, ' dari ', PageNumber.TOTAL_PAGES_IN_SECTION], bold: true, color: NAVY })),
+            info('Halaman', new TextRun({ children: [PageNumber.CURRENT, ' dari ', sampul ? PageNumber.TOTAL_PAGES_IN_SECTION : PageNumber.TOTAL_PAGES], bold: true, color: NAVY })),
         ],
     });
     return new Header({
@@ -451,7 +457,7 @@ export async function unduhWord(o: OpsiWord): Promise<void> {
     if (o.sampul) bagian.push({ properties: { page: halaman }, children: halamanJudul(o.sampul, logo) });
     bagian.push({
         properties: { page: { ...halaman, margin: { ...halaman.margin, top: ATAS_ISI }, pageNumbers: { start: 1 } } },
-        headers: { default: kop(o.dok, logo) },
+        headers: { default: kop(o.dok, logo, !!o.sampul) },
         children: penyusun.isi,
     });
 

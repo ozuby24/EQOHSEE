@@ -123,7 +123,7 @@ const awalNomor = computed(() => KELOMPOK.value.reduce<number[]>((a, k, i) => [.
         </div>
         <ol class="divide-y divide-slate-100">
           <li v-for="(f, fi) in k.berkas" :key="f.judul"
-              class="grid grid-cols-[36px_1fr] md:grid-cols-[36px_1fr_190px_auto] items-center gap-x-4 gap-y-2 px-5 sm:px-6 py-4">
+              class="grid grid-cols-[36px_1fr] lg:grid-cols-[36px_1fr_190px_252px] items-center gap-x-4 gap-y-2 px-5 sm:px-6 py-4">
             <span class="grid place-items-center w-9 h-9 rounded-lg bg-navy-50 text-navy-800 text-[13px] font-bold tabular-nums">{{ awalNomor[ki] + fi + 1 }}</span>
             <div class="min-w-0">
               <p class="text-[14px] font-semibold text-navy-900">{{ f.judul }}</p>
@@ -132,10 +132,10 @@ const awalNomor = computed(() => KELOMPOK.value.reduce<number[]>((a, k, i) => [.
                 <Ikon nama="pensil" class="mt-0.5 w-3.5 h-3.5 shrink-0 text-slate-400" /><span>Tanda tangan: {{ f.ttd }}</span>
               </p>
             </div>
-            <span class="col-start-2 md:col-start-auto inline-flex items-center gap-1.5 text-[12.5px] font-medium" :class="f.lengkap ? 'text-hijau-700' : 'text-slate-500'">
+            <span class="col-start-2 lg:col-start-auto inline-flex items-center gap-1.5 text-[12.5px] font-medium" :class="f.lengkap ? 'text-hijau-700' : 'text-slate-500'">
               <Ikon :nama="f.lengkap ? 'centang-bulat' : 'jam'" class="w-4 h-4 shrink-0" />{{ f.status }}
             </span>
-            <div class="col-start-2 md:col-start-auto flex flex-wrap gap-2 md:justify-end">
+            <div class="col-start-2 lg:col-start-auto flex flex-wrap gap-2 lg:justify-end">
               <Link v-if="f.isi" :href="f.isi" class="btn-garis btn-kecil"><Ikon nama="pensil" class="w-4 h-4" /> Isi</Link>
               <a :href="f.cetak" target="_blank" rel="noopener" class="btn-garis btn-kecil"><Ikon nama="cetak" class="w-4 h-4" /> Cetak</a>
               <a v-if="f.word" :href="f.word" target="_blank" rel="noopener" class="btn-garis btn-kecil" :title="`Unduh ${f.judul} sebagai dokumen Word (.docx)`"><Ikon nama="unduh" class="w-4 h-4" /> Word</a>
