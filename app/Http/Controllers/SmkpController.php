@@ -1120,6 +1120,7 @@ class SmkpController extends Controller
 
             $otomatis = SmkpTemuanOtomatis::sinkron($segar, $ref['kode'], $berubah);
             $this->selaraskanJenisTemuan($segar, $ref);
+            SmkpTemuanOtomatis::susunNomor($segar);
 
             return $otomatis;
         }, 3);
@@ -1160,9 +1161,10 @@ class SmkpController extends Controller
                 'divisi'           => (string) $t->divisi,
                 'departemen'       => (string) $t->departemen,
                 'bukti'            => (string) $t->bukti,
-                'deskripsi'        => (string) $t->deskripsi,
+                'deskripsi'        => $t->deskripsiTersimpan(),
                 'deskripsiOtomatis'=> Smkp::deskripsiTemuan((string) $t->kode_kriteria, $t->uraian, $t->bukti, $t->lokasi),
-                'acuan'            => Smkp::acuanTemuan((string) $t->kode_kriteria),
+                'acuan'            => Smkp::acuanReferensi((string) $t->kode_kriteria),
+                'perButir'         => Smkp::punyaRincian((string) $t->kode_kriteria),
                 'namaKriteria'     => Smkp::namaKriteria()[trim((string) $t->kode_kriteria)] ?? '',
                 'akar_masalah'     => (string) $t->akar_masalah,
                 'tindakan'         => (string) $t->tindakan,
@@ -1192,6 +1194,9 @@ class SmkpController extends Controller
             ])->values(),
             'kategoriPilihan' => SmkpFinding::KATEGORI,
             'usulan'      => $this->usulanTemuan($smkp),
+            // Audit belum selesai: nomor disusun otomatis; Susun ulang nomor hanya bila belum baku.
+            'nomorOtomatis' => $smkp->status !== 'selesai',
+            'nomorBaku'   => SmkpTemuanOtomatis::nomorSudahBaku($smkp, $daftar),
             'statusPilihan' => SmkpFinding::STATUS,
             'bisaSunting' => $request->user()->bisaAudit(),
             'bisaTindakLanjut' => $request->user()->can('tindak-lanjut'),
@@ -1200,15 +1205,21 @@ class SmkpController extends Controller
         ]);
     }
 
-    /** Ketidaksesuaian dari formulir penilaian yang belum diangkat jadi CAR. */
+    /**
+     * Ketidaksesuaian dari formulir penilaian yang belum diangkat jadi CAR,
+     * masing-masing dengan nomor yang dipegangnya (lihat SmkpTemuanOtomatis::rencanaNomor).
+     */
     private function usulanTemuan(SmkpAudit $smkp): array
     {
         $sudah = $smkp->findings()->pluck('kode_kriteria')->all();
-
-        return array_values(array_filter(
+        $usul = array_values(array_filter(
             Smkp::temuan($smkp->hasil ?? []),
             fn ($t) => !in_array($t['kode'], $sudah, true)
         ));
+        if (!$usul) return [];
+        $nomor = SmkpTemuanOtomatis::rencanaNomor($smkp)['usul'];
+
+        return array_map(fn ($u) => $u + ['nomor' => $nomor[$u['kode']] ?? ''], $usul);
     }
 
     /** Angkat seluruh ketidaksesuaian yang belum jadi CAR sekaligus. */
@@ -1230,28 +1241,21 @@ class SmkpController extends Controller
     }
 
     /**
-     * Susun ulang nomor seluruh temuan audit: Mayor lalu Minor, masing-masing
-     * urut sub-elemen/sub-sub-elemen, dengan format (kode perusahaan)-MYR-01-2025.
-     * Nomor yang diketik manual ikut diganti.
+     * Susun ulang nomor seluruh temuan audit ke nomor baku: per kategori urut
+     * sub-elemen/sub-sub-elemen, format (kode perusahaan)-MYR-01-2025. Audit
+     * yang belum selesai selalu baku; tombol ini untuk audit yang sudah selesai.
      */
     public function nomorUlangTemuan(SmkpAudit $smkp)
     {
         $n = DB::transaction(function () use ($smkp) {
             $segar = SmkpAudit::withoutGlobalScopes()->with('company')->whereKey($smkp->id)->lockForUpdate()->firstOrFail();
-            $daftar = $segar->findings()->get()->sort([SmkpFinding::class, 'banding'])->values();
-            // Dua tahap agar indeks unik (audit, nomor) tidak bentrok saat nomor bertukar.
-            foreach ($daftar as $f) $f->forceFill(['nomor' => "~{$f->id}"])->save();
-            $urut = [];
-            foreach ($daftar as $f) {
-                $urut[$f->jenis] = ($urut[$f->jenis] ?? 0) + 1;
-                $f->forceFill(['nomor' => $segar->nomorTemuanBaru((string) $f->jenis, $urut[$f->jenis])])->save();
-            }
-            return $daftar->count();
+
+            return SmkpTemuanOtomatis::susunNomor($segar, true);
         }, 3);
 
         if ($n) ActivityLog::write('Nomor ulang temuan SMKP', $n.' temuan · '.$smkp->namaTampil(), 'smkp');
 
-        return back()->with('ok', $n ? "Nomor {$n} temuan disusun ulang." : 'Belum ada temuan.');
+        return back()->with('ok', $n ? "Nomor {$n} temuan disusun ulang." : 'Nomor temuan sudah urut.');
     }
 
     /**
@@ -1318,13 +1322,18 @@ class SmkpController extends Controller
             $d['tanggal_selesai'] = null;
         }
 
-        // Nomor yang sudah ditetapkan tidak dapat dikosongkan: formulir yang
-        // tercetak merujuk nomor itu.
-        $d['nomor'] = trim((string) ($d['nomor'] ?? '')) ?: $temuan->nomor;
+        // Audit yang belum selesai: nomor otomatis (urut kategori lalu kriteria).
+        // Audit selesai: nomor yang sudah ditetapkan tidak dapat dikosongkan,
+        // karena formulir yang tercetak merujuk nomor itu.
+        $d['nomor'] = $smkp->status !== 'selesai' ? $temuan->nomor : (trim((string) ($d['nomor'] ?? '')) ?: $temuan->nomor);
 
         $statusLama = $temuan->status;
-        SmkpTemuanOtomatis::tandaiDisunting($temuan);
-        $temuan->update($d);
+        DB::transaction(function () use ($smkp, $temuan, $d) {
+            SmkpTemuanOtomatis::tandaiDisunting($temuan);
+            $temuan->update($d);
+            if ($temuan->wasChanged('jenis')) SmkpTemuanOtomatis::susunNomor($smkp);
+        }, 3);
+        $temuan->refresh();
 
         ActivityLog::write('Ubah temuan SMKP', trim($temuan->nomor.' '.$temuan->kode_kriteria)
             .($statusLama !== $temuan->status ? " · {$statusLama} → {$temuan->status}" : '').' · '.$smkp->namaTampil(), 'smkp');
@@ -1335,7 +1344,10 @@ class SmkpController extends Controller
     public function hapusTemuan(SmkpAudit $smkp, SmkpFinding $temuan)
     {
         abort_if($temuan->audit_id !== $smkp->id, 404);
-        $temuan->delete();
+        DB::transaction(function () use ($smkp, $temuan) {
+            $temuan->delete();
+            SmkpTemuanOtomatis::susunNomor($smkp);
+        }, 3);
         Storage::disk('local')->deleteDirectory(SmkpTindakLanjut::folder($smkp->id, $temuan->id));
         ActivityLog::write('Hapus temuan SMKP', trim($temuan->nomor.' '.$temuan->kode_kriteria).' · '.$smkp->namaTampil(), 'smkp');
 
@@ -1470,7 +1482,7 @@ class SmkpController extends Controller
             'temuan'    => $temuan->map(fn (SmkpFinding $t, int $i) => [
                 'nomor' => $t->nomorTampil($i + 1), 'kode' => (string) $t->kode_kriteria, 'jenis' => $t->jenis, 'label' => $t->labelKategori(),
                 // Sama dengan Formulir Rekapitulasi Ketidaksesuaian: deskripsi lalu "Hal ini tidak sesuai dengan …".
-                'uraian' => Smkp::uraianTemuan((string) $t->kode_kriteria, $t->deskripsi, $t->uraian),
+                'uraian' => Smkp::uraianTemuan((string) $t->kode_kriteria, $t->deskripsiTersimpan(), $t->uraian),
             ]),
             'kategori'  => SmkpFinding::KATEGORI,
             // Dihitung dari temuan yang tercantum di laporan, bukan dari nilai —

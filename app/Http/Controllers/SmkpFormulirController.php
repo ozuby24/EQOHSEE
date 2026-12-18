@@ -514,7 +514,7 @@ class SmkpFormulirController extends SmkpController
                     'sub'         => $ref['sub'],
                     'subsub'      => $ref['subsub'],
                     // Deskripsi Ketidaksesuaian di rekapitulasi, ditutup "Hal ini tidak sesuai dengan …".
-                    'pernyataan'  => Smkp::uraianTemuan((string) $t->kode_kriteria, $t->deskripsi, $t->uraian),
+                    'pernyataan'  => Smkp::uraianTemuan((string) $t->kode_kriteria, $t->deskripsiTersimpan(), $t->uraian),
                     'kategori'    => $t->jenis,
                     'labelKategori' => $t->labelKategori(),
                     'uraian'      => $t->uraian,
@@ -523,7 +523,7 @@ class SmkpFormulirController extends SmkpController
                     'departemen'  => (string) $t->departemen,
                     // Bukti kosong: dokumen dan rekaman yang diminta Rencana Audit.
                     'bukti'       => trim((string) $t->bukti) !== '' ? (string) $t->bukti : SmkpSampel::buktiTemuan($smkp->rencana ?? [], (string) $t->kode_kriteria),
-                    'deskripsi'   => (string) $t->deskripsi,
+                    'deskripsi'   => $t->deskripsiTersimpan(),
                     // Formulir Ketidaksesuaian: dipakai bila Deskripsi belum disimpan.
                     'deskripsiOtomatis' => Smkp::deskripsiTemuan((string) $t->kode_kriteria, $t->uraian, $t->bukti, $t->lokasi),
                     'akar'        => (string) $t->akar_masalah,

@@ -1,3 +1,17 @@
+# Update 96: Audit SMKP, deskripsi pola Laporan Audit dan nomor temuan selalu urut
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 95.
+
+- **Deskripsi temuan** (DBEST #47 dan #51): Deskripsi Formulir Ketidaksesuaian mengikuti contoh Laporan Audit SMKP, misalnya "PT X belum menyosialisasikan kebijakan, berdasarkan hasil tinjauan dokumen di kantor. Hal ini tidak sesuai dengan Sub Elemen I.4 Komunikasi Kebijakan." Bukti berupa metode audit dibaca "berdasarkan hasil …"; uraian "Ditemukan PT X …" dibaca "PT X …".
+- **Uraian berbutir**: uraian dengan butir a), b), (1), 1. atau tanda pisah tetap satu butir per baris, ditutup "Hal ini tidak sesuai dengan …" di baris sendiri. Temuan Mayor sub-elemen berincian memberi dasar bukti di tiap butir.
+- **Deskripsi lama**: deskripsi tersimpan yang sama persis dengan rumus otomatis lama ("…, sehingga tidak sesuai dengan …") dibaca sebagai otomatis dan tercetak dengan rumus baru, tanpa mengubah data. Deskripsi yang diketik auditor tidak berubah.
+- **Nomor temuan selalu urut** (DBEST #50): selama audit belum selesai, nomor disusun per kategori (Kritikal, Mayor, Minor, Observasi) urut elemen, sub-elemen, dan sub-sub-elemen, termasuk temuan yang sudah disunting, setiap kali temuan bertambah, dihapus, atau berpindah kategori. Kotak nomor berlabel "nomor otomatis" dan tidak dapat diketik. Ketidaksesuaian yang belum diangkat memegang nomornya (tampil di kotak usulan), sehingga saat diangkat nomor lain tidak bergeser. Ini menggantikan aturan Update 94 yang hanya menyusun ulang kategori yang seluruhnya masih otomatis.
+- **Audit selesai** tidak diubah dan nomornya tetap dapat diketik. Tombol Susun ulang nomor hanya muncul bila nomornya belum urut. Audit berjalan yang nomornya belum urut menjadi urut saat temuan berikutnya berubah.
+
 # Update 95: Audit SMKP, bukti objektif dari Rencana Audit
 
 ```bash

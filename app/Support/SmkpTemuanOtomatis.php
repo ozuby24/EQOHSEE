@@ -112,21 +112,17 @@ final class SmkpTemuanOtomatis
         $semua = $audit->findings()->lockForUpdate()->get();
         $punyaTl = self::punyaTindakLanjut($semua);
         $ubah = $hapus = 0;
-        $seriBerubah = [];
         foreach ($semua as $t) {
             if (!$cocok($t->kode_kriteria) || !self::utuh($t, $punyaTl)) continue;
 
             $u = $usul[(string) $t->kode_kriteria] ?? null;
             if ($u === null) {
-                $seriBerubah[(string) $t->jenis] = true;
                 $t->delete();   // pengingat ikut terhapus (cascade)
                 $hapus++;
                 continue;
             }
             $t->fill(self::isiBawaan($u));
             if ((string) $t->jenis !== $u['jenis']) {
-                $seriBerubah[(string) $t->jenis] = true;
-                $seriBerubah[$u['jenis']] = true;
                 $t->jenis = $u['jenis'];
             }
             if ($t->isDirty()) {
@@ -142,8 +138,7 @@ final class SmkpTemuanOtomatis
             return false;
         });
         $baru = self::angkat($audit, array_values($angkat), false);
-        foreach ($baru as $j) $seriBerubah[$j] = true;
-        self::susunNomor($audit, array_keys($seriBerubah));
+        self::susunNomor($audit);
 
         return ['baru' => count($baru), 'ubah' => $ubah, 'hapus' => $hapus];
     }
@@ -184,36 +179,72 @@ final class SmkpTemuanOtomatis
             $sudah[$kode] = true;
             $baru[] = $j;
         }
-        if ($susun && $baru) self::susunNomor($audit, array_unique($baru));
+        if ($susun && $baru) self::susunNomor($audit);
 
         return $baru;
     }
 
     /**
-     * Nomor ulang kategori yang seluruh temuannya masih otomatis dan utuh,
-     * urut kriteria. Kategori yang memuat temuan suntingan/manual dibiarkan
-     * (nomornya mungkin sudah tercetak); auditor dapat memakai Susun ulang
-     * nomor. Audit yang sudah selesai tidak diubah.
+     * Nomor baku (port DBEST #50): per kategori (Kritikal, Mayor, Minor,
+     * Observasi) urut elemen, sub-elemen, sub-sub-elemen, termasuk temuan
+     * yang sudah disunting. Ketidaksesuaian yang belum diangkat memegang nomor
+     * urutannya, jadi saat diangkat nomor temuan lain tidak bergeser.
+     *
+     * @return array{temuan: array<int,string>, usul: array<string,string>}
+     *               id temuan => nomor, kode usulan => nomor
      */
-    public static function susunNomor(SmkpAudit $audit, array $jenis): void
+    public static function rencanaNomor(SmkpAudit $audit, ?Collection $temuan = null): array
     {
-        if (!$jenis || $audit->status === 'selesai') return;
         $audit->loadMissing('company');
-        $semua = $audit->findings()->get();
-        $punyaTl = self::punyaTindakLanjut($semua);
+        $temuan ??= $audit->findings()->get(['id', 'nomor', 'kode_kriteria', 'jenis']);
+        $sudah = $temuan->pluck('kode_kriteria')->map(fn ($k) => (string) $k)->flip()->all();
 
-        foreach (array_unique($jenis) as $j) {
-            $seri = $semua->where('jenis', $j)->sort([SmkpFinding::class, 'banding'])->values();
-            if ($seri->isEmpty() || $seri->contains(fn (SmkpFinding $t) => !self::utuh($t, $punyaTl))) continue;
-
-            $target = [];
-            foreach ($seri as $i => $t) $target[$t->id] = $audit->nomorTemuanBaru($j, $i + 1);
-            if ($seri->every(fn (SmkpFinding $t) => $t->nomor === $target[$t->id])) continue;
-
-            // Dua tahap agar indeks unik (audit, nomor) tidak bentrok saat nomor bertukar.
-            foreach ($seri as $t) $t->forceFill(['nomor' => "~{$t->id}"])->saveQuietly();
-            foreach ($seri as $t) $t->forceFill(['nomor' => $target[$t->id]])->saveQuietly();
+        $seri = [];
+        foreach ($temuan as $t) {
+            $seri[(string) $t->jenis][] = [Smkp::urutanKode((string) $t->kode_kriteria), 0, (int) $t->id, 't', $t->id];
         }
+        foreach (Smkp::temuan($audit->hasil ?? []) as $u) {
+            if (isset($sudah[(string) $u['kode']])) continue;
+            $seri[(string) $u['jenis']][] = [Smkp::urutanKode((string) $u['kode']), 1, 0, 'u', (string) $u['kode']];
+        }
+
+        $hasil = ['temuan' => [], 'usul' => []];
+        foreach ($seri as $j => $baris) {
+            usort($baris, fn ($x, $y) => array_slice($x, 0, 3) <=> array_slice($y, 0, 3));
+            foreach ($baris as $i => $b) {
+                $hasil[$b[3] === 't' ? 'temuan' : 'usul'][$b[4]] = $audit->nomorTemuanBaru((string) $j, $i + 1);
+            }
+        }
+
+        return $hasil;
+    }
+
+    /** Seluruh nomor temuan sudah sesuai rencanaNomor(). */
+    public static function nomorSudahBaku(SmkpAudit $audit, Collection $temuan): bool
+    {
+        $rencana = self::rencanaNomor($audit, $temuan)['temuan'];
+
+        return $temuan->every(fn (SmkpFinding $t) => (string) $t->nomor === ($rencana[$t->id] ?? ''));
+    }
+
+    /**
+     * Terapkan nomor baku. Audit yang sudah selesai tidak diubah kecuali
+     * $paksa (tombol Susun ulang nomor). Mengembalikan jumlah temuan yang
+     * nomornya berganti.
+     */
+    public static function susunNomor(SmkpAudit $audit, bool $paksa = false): int
+    {
+        if ($audit->status === 'selesai' && !$paksa) return 0;
+        $semua = $audit->findings()->get();
+        $rencana = self::rencanaNomor($audit, $semua)['temuan'];
+        $ganti = $semua->filter(fn (SmkpFinding $t) => (string) $t->nomor !== ($rencana[$t->id] ?? (string) $t->nomor))->values();
+        if ($ganti->isEmpty()) return 0;
+
+        // Dua tahap agar indeks unik (audit, nomor) tidak bentrok saat nomor bertukar.
+        foreach ($ganti as $t) $t->forceFill(['nomor' => "~{$t->id}"])->saveQuietly();
+        foreach ($ganti as $t) $t->forceFill(['nomor' => $rencana[$t->id]])->saveQuietly();
+
+        return $ganti->count();
     }
 
     /**

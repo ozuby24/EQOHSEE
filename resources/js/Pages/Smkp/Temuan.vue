@@ -17,22 +17,24 @@ interface Kiriman {
   lampiran: Array<{ nama: string; ukuran: number; gambar: boolean; url: string }>; bisaHapus: boolean;
 }
 interface Temuan {
-  id: number; otomatis: boolean; tinjau: boolean; nomor: string; nomorTampil: string; kode: string; jenis: string; uraian: string; lokasi: string; divisi: string; departemen: string; bukti: string; deskripsi: string; deskripsiOtomatis: string; acuan: string; namaKriteria: string;
+  id: number; otomatis: boolean; tinjau: boolean; nomor: string; nomorTampil: string; kode: string; jenis: string; uraian: string; lokasi: string; divisi: string; departemen: string; bukti: string; deskripsi: string; deskripsiOtomatis: string; acuan: string; perButir: boolean; namaKriteria: string;
   akar_masalah: string; tindakan: string; bukti_perbaikan: string; penanggung_jawab: string;
   target_selesai: string; tanggal_selesai: string; status: string; verifikasi: string; terlambat: boolean;
   kiriman: Kiriman[];
 }
-type Isian = Omit<Temuan, 'id' | 'otomatis' | 'tinjau' | 'kode' | 'terlambat' | 'nomorTampil' | 'kiriman' | 'deskripsiOtomatis' | 'acuan' | 'namaKriteria'> & { proses: boolean };
+type Isian = Omit<Temuan, 'id' | 'otomatis' | 'tinjau' | 'kode' | 'terlambat' | 'nomorTampil' | 'kiriman' | 'deskripsiOtomatis' | 'acuan' | 'perButir' | 'namaKriteria'> & { proses: boolean };
 
 const props = defineProps<{
   audit: RingkasAudit;
   temuan: Temuan[];
-  usulan: Array<{ kode: string; uraian: string; elemen: string; jenis: string; label: string; capaian: number; nilai: number; maks: number; ref: string | null }>;
+  usulan: Array<{ kode: string; nomor: string; uraian: string; elemen: string; jenis: string; label: string; capaian: number; nilai: number; maks: number; ref: string | null }>;
   statusPilihan: string[];
   kategoriPilihan: Record<string, string>;
   bisaSunting: boolean;
   bisaTindakLanjut: boolean;
   buka: number | null;
+  nomorOtomatis: boolean;
+  nomorBaku: boolean;
   batasBerkas: { jumlah: number; kb: number; ekstensi: string[] };
 }>();
 
@@ -45,8 +47,8 @@ const dsOtomatis = reactive<Record<number, boolean>>({});
 function muat(hanyaBaru = false) {
   for (const t of props.temuan) {
     if (hanyaBaru && isian[t.id]) continue; // isian yang belum disimpan tidak tertimpa
-    const { id, otomatis, tinjau, kode, terlambat, nomorTampil, kiriman, deskripsiOtomatis, acuan, namaKriteria, ...data } = t;
-    void id; void otomatis; void tinjau; void kode; void terlambat; void nomorTampil; void kiriman; void acuan; void namaKriteria;
+    const { id, otomatis, tinjau, kode, terlambat, nomorTampil, kiriman, deskripsiOtomatis, acuan, perButir, namaKriteria, ...data } = t;
+    void id; void otomatis; void tinjau; void kode; void terlambat; void nomorTampil; void kiriman; void acuan; void perButir; void namaKriteria;
     isian[t.id] = { ...data, proses: false };
     dsOtomatis[t.id] = !t.deskripsi.trim() || t.deskripsi.trim() === deskripsiOtomatis;
   }
@@ -54,24 +56,54 @@ function muat(hanyaBaru = false) {
 muat();
 
 /*
- * Deskripsi otomatis — harus sama persis dengan Smkp::deskripsiTemuan():
- * "Ditemukan bukti {uraian}, berdasarkan {bukti} di {lokasi}, sehingga tidak
- * sesuai dengan {referensi}." Bagian yang kosong dilewati.
+ * Deskripsi otomatis, harus sama persis dengan Smkp::deskripsiTemuan():
+ * "{uraian}, berdasarkan [hasil] {bukti} di {lokasi}. Hal ini tidak sesuai
+ * dengan {acuan}."; uraian berbutir tetap per baris. Bagian kosong dilewati.
  */
+const KATA_METODE = /^(?:tinjauan|peninjauan|wawancara|observasi|pengamatan|inspeksi|verifikasi|pemeriksaan|pengujian)(?![\p{L}\p{N}])/u;
+const POLA_BUTIR = /^(?:(?:dan\/atau|dan|atau|serta)\s+)?(?:\(?[a-z0-9]{1,2}\)|\d{1,2}\.|[-\u2022\u2013])\s+\S/iu;
 function potongan(x: string): string {
   x = x.replace(/[ \t\r\n]+/g, ' ').replace(/^ +/, '').replace(/[ .;,:]+$/, '');
   return /^\p{Lu}\p{Ll}+(?![\p{L}\p{N}])/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x;
 }
+function butirUraian(teks: string): string[] {
+  const baris = teks.trim().split(/\r\n|\r|\n/).map((l) => l.replace(/[ \t]+/g, ' ').trim()).filter((l) => l !== '');
+  if (baris.length < 2) return [];
+  return baris.slice(1).every((l) => POLA_BUTIR.test(l)) ? baris : [];
+}
+const tanpaDitemukan = (t: string) => t.replace(/^[Dd]itemukan\s+(?!(?:bukti|bahwa)(?![\p{L}\p{N}]))(?=\p{Lu})/u, '');
+const kapital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const adaDasar = (t: string) => /(?:^|[^\p{L}\p{N}])berdasarkan(?![\p{L}\p{N}])/iu.test(t);
+const rapikanAkhir = (t: string) => t.replace(/[ \t.;,:]+$/, '');
+const sambungDasar = (d: string) => (d.startsWith('di ') ? ` ${d}` : `, ${d}`);
 function deskripsiDari(t: Temuan, f: Isian): string {
   const ur = (f.uraian ?? '').trim();
-  const masalah = potongan(ur.toLowerCase() === t.namaKriteria.trim().toLowerCase() ? '' : ur);
+  const pernyataan = ur.toLowerCase() === t.namaKriteria.trim().toLowerCase() ? '' : ur;
   const bukti = potongan(f.bukti ?? '');
   const lokasi = potongan(f.lokasi ?? '');
-  let teks = masalah ? `Ditemukan bukti ${masalah}` : 'Ditemukan ketidaksesuaian';
-  if (bukti) teks += `, berdasarkan ${bukti}`;
-  if (lokasi) teks += ` di ${lokasi}`;
-  if (t.acuan) teks += `, sehingga tidak sesuai dengan ${t.acuan}`;
-  return `${teks}.`;
+  const tutup = t.acuan ? `Hal ini tidak sesuai dengan ${t.acuan}.` : '';
+  let dasar = bukti ? `berdasarkan ${KATA_METODE.test(bukti) ? 'hasil ' : ''}${bukti}` : '';
+  if (lokasi) dasar += (dasar ? ' di ' : 'di ') + lokasi;
+
+  const baris = butirUraian(pernyataan);
+  if (baris.length) {
+    const awal = kapital(tanpaDitemukan(rapikanAkhir(baris[0]))) + ':';
+    const isi = baris.slice(1);
+    const isiAkhir = isi.map((l, i) => {
+      l = rapikanAkhir(l);
+      const akhir = i === isi.length - 1;
+      if (dasar && (t.perButir ? !adaDasar(l) : akhir && !adaDasar(pernyataan))) l += sambungDasar(dasar);
+      return l + (akhir ? '.' : ';');
+    });
+    return `${awal}\n${isiAkhir.join('\n')}${tutup ? `\n${tutup}` : ''}`;
+  }
+
+  let teks = tanpaDitemukan(pernyataan.replace(/[ \t\r\n]+/g, ' ').trim().replace(/^[ \t.;,:]+|[ \t.;,:]+$/g, ''));
+  if (teks === '') teks = 'Ditemukan ketidaksesuaian';
+  else if (/^yang(?![\p{L}\p{N}])/u.test(teks)) teks = `Ditemukan bukti ${teks}`;
+  else teks = kapital(teks);
+  if (dasar && !adaDasar(teks)) teks += sambungDasar(dasar);
+  return `${teks}.${tutup ? ` ${tutup}` : ''}`;
 }
 watchEffect(() => {
   for (const t of props.temuan) {
@@ -174,7 +206,7 @@ const mengangkat = ref(false);
 const menomori = ref(false);
 async function nomorUlang() {
   if (menomori.value) return;
-  if (await tanya({ judul: 'Susun ulang nomor temuan?', pesan: 'Seluruh temuan diberi nomor baru: Mayor lalu Minor, masing-masing urut sub-elemen dan sub-sub-elemen dengan format (kode perusahaan)-(kategori)-(nomor)-(tahun), mis. AIC-MYR-01-2025 …, AIC-MNR-01-2025 …. Nomor yang diketik manual ikut diganti.', labelAksi: 'Susun ulang' })) {
+  if (await tanya({ judul: 'Susun ulang nomor temuan?', pesan: 'Seluruh temuan diberi nomor baru per kategori, urut sub-elemen dan sub-sub-elemen dengan format (kode perusahaan)-(kategori)-(nomor)-(tahun), mis. AIC-MYR-01-2025 …, AIC-MNR-01-2025 …. Nomor yang diketik manual ikut diganti.', labelAksi: 'Susun ulang' })) {
     router.post(`/smkp/${props.audit.id}/temuan/nomor-ulang`, {}, {
       preserveScroll: true,
       onStart: () => (menomori.value = true),
@@ -219,6 +251,7 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
       </div>
       <ul class="mt-4 grid md:grid-cols-2 gap-2">
         <li v-for="u in usulan.slice(0, 6)" :key="u.kode" class="flex items-center gap-2.5 rounded-xl bg-white/80 border border-amber-100 px-3 py-2 text-[12.5px]">
+          <span v-if="u.nomor" class="shrink-0 text-[11.5px] font-semibold text-slate-500 tabular-nums" title="Nomor yang dipegang ketidaksesuaian ini saat diangkat">{{ u.nomor }}</span>
           <span class="lencana" :class="JENIS[u.jenis]">{{ u.jenis }}</span>
           <b class="tabular-nums text-navy-900">{{ u.kode }}</b>
           <span class="truncate text-slate-600">{{ u.uraian }}</span>
@@ -234,7 +267,7 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
               :class="saring === s ? 'bg-navy-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'">
         {{ s || 'Semua' }} <span class="opacity-60 tabular-nums">({{ hitung[(s || 'semua') as keyof typeof hitung] }})</span>
       </button>
-      <button v-if="bisaSunting && temuan.length" type="button" class="ml-auto btn-garis btn-kecil" :disabled="menomori" @click="nomorUlang">
+      <button v-if="bisaSunting && temuan.length && !nomorBaku" type="button" class="ml-auto btn-garis btn-kecil" :disabled="menomori" @click="nomorUlang">
         <Ikon nama="muat" class="w-4 h-4" /> {{ menomori ? 'Menyusun…' : 'Susun ulang nomor' }}
       </button>
     </div>
@@ -264,7 +297,7 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
                 <p class="mt-1 text-[12px] text-slate-500 leading-snug">Diisi auditor saat audit lapangan.</p>
               </div>
               <div class="grid sm:grid-cols-6 gap-4">
-                <div class="sm:col-span-2"><label class="label" :for="`no-${t.id}`">Nomor ketidaksesuaian</label><input :id="`no-${t.id}`" v-model="isian[t.id].nomor" class="input tabular-nums" :placeholder="t.nomorTampil"></div>
+                <div class="sm:col-span-2"><label class="label" :for="`no-${t.id}`">Nomor ketidaksesuaian <span v-if="nomorOtomatis" class="font-normal text-slate-400">(nomor otomatis)</span></label><input :id="`no-${t.id}`" v-model="isian[t.id].nomor" class="input tabular-nums" :class="{ 'bg-slate-50 text-slate-600': nomorOtomatis }" :readonly="nomorOtomatis" :placeholder="t.nomorTampil" :title="nomorOtomatis ? 'Nomor disusun otomatis per kategori, urut elemen dan sub-elemen' : undefined"></div>
                 <div class="sm:col-span-4">
                   <span class="label">Kategori</span>
                   <div class="flex flex-wrap gap-2" role="radiogroup">

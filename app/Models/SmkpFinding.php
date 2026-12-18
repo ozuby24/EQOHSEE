@@ -73,6 +73,20 @@ class SmkpFinding extends Model
            <=> [...Smkp::kunciUrutTemuan((string) $b->jenis, (string) $b->kode_kriteria), $b->id];
     }
 
+    /**
+     * Deskripsi yang benar-benar disunting auditor; '' bila kosong atau sama
+     * persis dengan rumus otomatis lama (Smkp::deskripsiLama), sehingga
+     * formulir dan rekapitulasi memakai rumus deskripsi terbaru.
+     */
+    public function deskripsiTersimpan(): string
+    {
+        $d = trim((string) $this->deskripsi);
+        if ($d === '') return '';
+        $lama = Smkp::deskripsiLama((string) $this->kode_kriteria, $this->uraian, $this->bukti, $this->lokasi);
+
+        return $d === $lama ? '' : (string) $this->deskripsi;
+    }
+
     public function labelKategori(): string
     {
         return self::KATEGORI[$this->jenis] ?? ucfirst((string) $this->jenis);

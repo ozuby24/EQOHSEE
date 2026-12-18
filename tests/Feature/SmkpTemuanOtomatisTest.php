@@ -113,4 +113,38 @@ class SmkpTemuanOtomatisTest extends TestCase
         $this->actingAs($this->auditi($this->induk))->post("/smkp/{$a->id}/elemen/I", ['k' => ['I.1' => ['v' => 0]]])->assertForbidden();
         $this->assertSame([], $this->temuan($a));
     }
+
+    public function test_nomor_selalu_urut_kategori_lalu_kriteria_termasuk_suntingan(): void
+    {
+        $a = $this->buat();
+        $this->nilai($a, ['I.2' => 2, 'I.4' => 2]);
+        $i4 = SmkpFinding::where('audit_id', $a->id)->where('kode_kriteria', 'I.4')->firstOrFail();
+        // Nomor ketikan diabaikan selama audit belum selesai; temuan suntingan tetap ikut disusun.
+        $this->put("/smkp/{$a->id}/temuan/{$i4->id}", ['status' => 'Open', 'nomor' => 'KTS-99'])->assertSessionHasNoErrors();
+        $this->assertSame('IU-MNR-02-2026', $i4->fresh()->nomor);
+
+        // Butir di tengah urutan: suntingan ikut bergeser.
+        $this->nilai($a, ['I.3' => 2]);
+        $this->assertSame(['I.2' => 'minor IU-MNR-01-2026', 'I.4' => 'minor IU-MNR-03-2026', 'I.3' => 'minor IU-MNR-02-2026'], $this->temuan($a));
+
+        // Temuan yang dihapus masih di usulan dan memegang nomornya; nomor lain tidak bergeser.
+        $i3 = SmkpFinding::where('audit_id', $a->id)->where('kode_kriteria', 'I.3')->firstOrFail();
+        $this->delete("/smkp/{$a->id}/temuan/{$i3->id}")->assertSessionHasNoErrors();
+        $this->assertSame(['I.2' => 'minor IU-MNR-01-2026', 'I.4' => 'minor IU-MNR-03-2026'], $this->temuan($a));
+        $this->get("/smkp/{$a->id}/temuan")->assertInertia(fn (Inertia $p) => $p
+            ->where('usulan.0.kode', 'I.3')->where('usulan.0.nomor', 'IU-MNR-02-2026')
+            ->where('nomorOtomatis', true)->where('nomorBaku', true));
+
+        // Pindah kategori: kedua seri disusun ulang.
+        $this->put("/smkp/{$a->id}/temuan/{$i4->id}", ['status' => 'Open', 'jenis' => 'mayor'])->assertSessionHasNoErrors();
+        $this->assertSame(['I.2' => 'minor IU-MNR-01-2026', 'I.4' => 'mayor IU-MYR-01-2026'], $this->temuan($a));
+
+        // Audit selesai tidak diubah dan nomornya boleh diketik; Susun ulang nomor memakai nomor baku.
+        $a->forceFill(['status' => 'selesai'])->save();
+        $this->put("/smkp/{$a->id}/temuan/{$i4->id}", ['status' => 'Open', 'nomor' => 'KTS-99'])->assertSessionHasNoErrors();
+        $this->assertSame('KTS-99', $i4->fresh()->nomor);
+        $this->get("/smkp/{$a->id}/temuan")->assertInertia(fn (Inertia $p) => $p->where('nomorOtomatis', false)->where('nomorBaku', false));
+        $this->post("/smkp/{$a->id}/temuan/nomor-ulang")->assertSessionHasNoErrors();
+        $this->assertSame('IU-MYR-01-2026', $i4->fresh()->nomor);
+    }
 }
