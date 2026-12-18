@@ -8951,13 +8951,13 @@ final class DataContoh
     private function smkpMetodeSampel(int $pekerja): array
     {
         $dok = [
-            'I'   => 'Dokumen kebijakan K3 & KO; notulen sosialisasi',
-            'II'  => 'Register IBPR; program kerja K3; daftar peraturan',
-            'III' => 'SK penunjukan; matriks kompetensi; sertifikat',
-            'IV'  => 'SOP & IK; izin kerja; rekaman inspeksi',
-            'V'   => 'Program inspeksi; laporan investigasi; pemantauan lingkungan kerja',
-            'VI'  => 'Daftar induk dokumen; rekaman terkendali',
-            'VII' => 'Notulen tinjauan manajemen; status tindak lanjut',
+            'I'   => 'Kebijakan K3 & KO, notulen sosialisasi kebijakan',
+            'II'  => 'Register IBPR, program kerja K3, daftar peraturan perundangan',
+            'III' => 'SK penunjukan, matriks kompetensi, sertifikat kompetensi',
+            'IV'  => 'SOP & IK, izin kerja, rekaman inspeksi',
+            'V'   => 'Program inspeksi, laporan investigasi, hasil pemantauan lingkungan kerja',
+            'VI'  => 'Daftar induk dokumen, rekaman terkendali',
+            'VII' => 'Notulen tinjauan manajemen, status tindak lanjut',
         ];
         $cara = [
             ['slovin', $pekerja, 'manpower', 10],
@@ -8973,12 +8973,15 @@ final class DataContoh
             $lapangan = in_array($e['kode'], ['III', 'IV', 'V'], true);
             foreach ($e['sub'] as $s) {
                 [$c, $N, $objek, $p] = $cara[$i % count($cara)] + [3 => null];
-                $baris = [$dok[$e['kode']] ?? 'Dokumen dan rekaman terkait'];
+                // Kelompok sampel per metode dipisah ";": dokumen & rekaman yang diminta (slot unggah
+                // bukti per dokumen), lalu wawancara & jumlah sampel, lalu area observasi.
+                $baris = [];
                 if ($i % 3 === 0) $baris[] = "Wawancara 3 orang:\n1 orang KTT\n2 orang Pengawas Operasional";
                 $baris[] = SmkpSampel::barisJumlah($c, $N, $objek, $p);
                 $out[$s['kode']] = [
                     'metode' => $lapangan ? 'Tinjauan Dokumen dan Rekaman, Wawancara, Observasi' : 'Tinjauan Dokumen dan Rekaman, Wawancara',
-                    'sampel' => implode("\n", array_filter($baris)),
+                    'sampel' => ($dok[$e['kode']] ?? 'Dokumen dan rekaman terkait').";\n".implode("\n", array_filter($baris))
+                        .($lapangan ? ";\nKey Area: Pit Utara, Workshop" : ''),
                 ];
                 $i++;
             }

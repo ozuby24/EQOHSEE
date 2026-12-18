@@ -197,6 +197,41 @@ export interface BerkasBukti {
     diverifikasi: string | null;
     url: string;
     bisaHapus: boolean;
+    /** Dokumen/rekaman Rencana Audit yang dipenuhi berkas ini (kunci slot; kosong = berkas lain). */
+    dokumen?: string | null;
+    /** Bukti berupa tautan Google Drive (tanpa berkas tersimpan). */
+    drive?: boolean;
+    /** Pratinjau tanpa unduh: gambar, PDF, atau Google Drive (sematan). */
+    pratinjau?: PratinjauBukti | null;
+    /** "Pakai juga untuk": slot lain yang dipenuhi berkas ini. */
+    pakai?: Array<{ kode: string; dokumen: string }>;
+    bisaPakai?: boolean;
+    /** Dalam slot: asal = diunggah di slot ini; sama = dokumen bernama sama di butir lain; pakai = dipilih "Pakai juga untuk". */
+    asal?: 'asal' | 'sama' | 'pakai';
+    /** Butir lain yang menyimpan salinan berkas yang sama persis (ditampilkan sekali). */
+    salinan?: string[];
+}
+
+export interface PratinjauBukti {
+    jenis: 'gambar' | 'pdf' | 'drive';
+    url: string;
+}
+
+/** Satu dokumen/rekaman yang diminta Rencana Audit untuk satu butir (slot unggah bukti, audit IUP). */
+export interface SlotDokumen {
+    kunci: string;
+    /** 'Dokumen', 'Rekaman', atau 'Dokumen & Rekaman'. */
+    jenis: string;
+    nama: string;
+    pic: string[];
+    /** Butir lain yang meminta dokumen bernama sama (satu unggahan memenuhi semuanya). */
+    juga: string[];
+    status: 'kosong' | StatusBukti;
+    /** Pengguna ini boleh mengunggah ke slot ini sekarang. */
+    boleh: boolean;
+    isi: BerkasBukti[];
+    /** Saran "Pakai juga untuk": slot lain yang namanya mirip. */
+    saran: Array<{ kode: string; kunci: string; nama: string; jenis: string }>;
 }
 
 /** Batas unggah berkas bukti (jumlah per unggahan, ukuran per berkas, ekstensi). */

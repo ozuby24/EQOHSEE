@@ -2711,6 +2711,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('{smkp}/bukti/{bukti}',              [BuktiAuditController::class, 'hapus'])->middleware(\App\Http\Middleware\AksesAuditPerusahaan::class.':unggah')->name('bukti.hapus');
         Route::post('{smkp}/bukti/{bukti}/verifikasi',     [BuktiAuditController::class, 'verifikasi'])
             ->middleware(['can:audit', \App\Http\Middleware\AksesAuditPerusahaan::class.':audit'])->name('bukti.verifikasi');
+        Route::post('{smkp}/bukti/{bukti}/kaitkan',        [BuktiAuditController::class, 'kaitkan'])
+            ->middleware(['can:audit', \App\Http\Middleware\AksesAuditPerusahaan::class.':audit'])->name('bukti.kaitkan');
+        Route::post('{smkp}/bukti/{bukti}/pakai',          [BuktiAuditController::class, 'pakai'])
+            ->middleware(['throttle:60,1,bukti-audit-pakai', \App\Http\Middleware\AksesAuditPerusahaan::class.':unggah'])->name('bukti.pakai');
 
         // Tindak lanjut temuan: auditi mengirim isian & bukti; auditor memverifikasi.
         Route::get('{smkp}/temuan/{temuan}/tindak-lanjut/{kiriman}/berkas/{berkas}', [TindakLanjutController::class, 'unduh'])

@@ -46,9 +46,17 @@ class BuktiAuditTest extends TestCase
         ]);
     }
 
+    private int $nomorPdf = 0;
+
+    /** PDF kecil yang sah; isinya berbeda tiap panggilan agar tidak tersaring sebagai berkas sama persis. */
     private function pdf(string $nama = 'sop.pdf'): UploadedFile
     {
-        return UploadedFile::fake()->createWithContent($nama, self::PDF);
+        return UploadedFile::fake()->createWithContent($nama, $this->isiPdf(++$this->nomorPdf));
+    }
+
+    private function isiPdf(int $ke): string
+    {
+        return self::PDF."% {$ke}\n";
     }
 
     private function png(string $nama = 'foto.png'): UploadedFile
@@ -130,7 +138,7 @@ class BuktiAuditTest extends TestCase
             Storage::disk('local')->assertExists($x->path);
             $this->assertSame(Storage::disk('local')->size($x->path), $x->ukuran);
         }
-        $this->assertSame(self::PDF, Storage::disk('local')->get($b[0]->path));
+        $this->assertSame($this->isiPdf(1), Storage::disk('local')->get($b[0]->path));
         $this->assertDatabaseHas('activity_log', ['action' => 'Unggah bukti audit', 'user_id' => $u->id, 'module' => 'smkp']);
     }
 
@@ -168,7 +176,7 @@ class BuktiAuditTest extends TestCase
 
         $this->unggah($u, [$this->pdf()], 'IX.99.9')->assertSessionHasErrors(['kode' => 'Butir kriteria tidak dikenal.']);
         $this->unggah($u, [$this->pdf()], 'II.2')->assertSessionHasErrors('kode');   // kode sub-elemen, bukan butir
-        $this->unggah($u, [])->assertSessionHasErrors(['berkas' => 'Pilih berkas bukti yang akan diunggah.']);
+        $this->unggah($u, [])->assertSessionHasErrors(['berkas' => 'Pilih berkas bukti yang akan diunggah, atau tempel tautan Google Drive.']);
         $this->unggah($u, array_map(fn ($i) => $this->pdf("b{$i}.pdf"), range(1, 6)))
             ->assertSessionHasErrors(['berkas' => 'Paling banyak 5 berkas sekali unggah.']);
         $this->unggah($u, [$this->pdf()], 'II.2.1', null, ['keterangan' => str_repeat('x', 501)])->assertSessionHasErrors('keterangan');
@@ -416,13 +424,26 @@ class BuktiAuditTest extends TestCase
             return $r;
         };
 
-        // PDF selalu diunduh sebagai lampiran, juga bila diminta ?lihat=1.
-        foreach (['', '?lihat=1'] as $q) {
-            $r = $aman($this->actingAs($u)->get($this->url(null, "/{$pdf->id}/berkas{$q}")));
-            $this->assertStringStartsWith('attachment;', (string) $r->headers->get('Content-Disposition'));
-            $this->assertStringContainsString('Laporan Inspeksi.pdf', (string) $r->headers->get('Content-Disposition'));
-            $this->assertSame(self::PDF, $r->streamedContent());
-        }
+        // PDF diunduh sebagai lampiran bila tidak diminta tampil.
+        $r = $aman($this->actingAs($u)->get($this->url(null, "/{$pdf->id}/berkas")));
+        $this->assertStringStartsWith('attachment;', (string) $r->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('Laporan Inspeksi.pdf', (string) $r->headers->get('Content-Disposition'));
+        $this->assertSame($this->isiPdf(1), $r->streamedContent());
+
+        // ?lihat=1: PDF tampil langsung untuk pratinjau tanpa mengunduh. Penampil PDF peramban tidak
+        // berjalan di bawah sandbox/object-src 'none', jadi CSP-nya hanya membatasi pembingkaian.
+        $r = $this->actingAs($u)->get($this->url(null, "/{$pdf->id}/berkas?lihat=1"))->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Security-Policy', "frame-ancestors 'self'");
+        $this->assertSame('inline', (string) $r->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('no-store', (string) $r->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', (string) $r->headers->get('Cache-Control'));
+        $this->assertSame($this->isiPdf(1), file_get_contents($r->baseResponse->getFile()->getPathname()));
+
+        // Lampiran tindak lanjut tidak ikut: PDF di sana tetap diunduh walau diminta ?lihat=1.
+        $this->assertStringStartsWith('attachment;', (string) \App\Support\BerkasUnggah::kirim($pdf->path, 'a.pdf', 'application/pdf', true)
+            ->headers->get('Content-Disposition'));
 
         // Gambar tampil langsung hanya bila diminta; tanpa ?lihat tetap diunduh.
         $r = $aman($this->actingAs($u)->get($this->url(null, "/{$png->id}/berkas?lihat=1")));

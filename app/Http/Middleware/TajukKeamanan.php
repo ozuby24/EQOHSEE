@@ -177,6 +177,11 @@ class TajukKeamanan
            tidak pernah dapat menontonnya. */
         $bingkai = 'https://www.youtube-nocookie.com https://player.vimeo.com';
 
+        /* Pratinjau bukti audit SMKP tanpa mengunduh (port DBEST #43/#45):
+           PDF dari asal sendiri ('self') dan halaman pratinjau Google Drive /
+           Docs untuk bukti berupa tautan Drive. */
+        $bingkai = "'self' https://drive.google.com https://docs.google.com ".$bingkai;
+
         /* Cloudflare Turnstile — hanya ketika kuncinya benar-benar
            terpasang. Kelonggaran yang tidak dipakai tetap kelonggaran.
          *

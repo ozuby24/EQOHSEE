@@ -43,7 +43,7 @@ final class BatasUjiCoba
         'smkp.rapat', 'smkp.rapat.simpan', 'smkp.rapat.hapus',
         'smkp.nilai', 'smkp.nilai.simpan',
         'smkp.temuan', 'smkp.temuan.angkat', 'smkp.temuan.nomorUlang', 'smkp.temuan.simpan', 'smkp.temuan.hapus',
-        'smkp.bukti', 'smkp.bukti.unggah', 'smkp.bukti.hapus', 'smkp.bukti.unduh', 'smkp.bukti.verifikasi',
+        'smkp.bukti', 'smkp.bukti.unggah', 'smkp.bukti.hapus', 'smkp.bukti.unduh', 'smkp.bukti.verifikasi', 'smkp.bukti.kaitkan', 'smkp.bukti.pakai',
         'smkp.evaluasi', 'smkp.formulir', 'smkp.formulir.simpan', 'smkp.kesesuaian-ofi',
         'smkp.laporan', 'smkp.laporan.simpan', 'smkp.laporan.isian',
         'smkp.tindak-lanjut', 'smkp.tindak-lanjut.kirim', 'smkp.tindak-lanjut.hapus', 'smkp.tindak-lanjut.unduh',

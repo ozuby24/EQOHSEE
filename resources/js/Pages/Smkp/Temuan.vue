@@ -20,13 +20,15 @@ interface Temuan {
   id: number; nomor: string; nomorTampil: string; kode: string; jenis: string; uraian: string; lokasi: string; divisi: string; departemen: string; bukti: string; deskripsi: string; deskripsiOtomatis: string; acuan: string; namaKriteria: string;
   /* Kalimat PLOR (port DBEST, Update 89): lokasi & bukti bawaan dari Rencana Audit. */
   lokasiRencana: string; buktiBawaan: string; rinci: boolean; acuanReferensi: string;
+  /* Bukti & Area / Lokasi yang tercetak di Formulir Ketidaksesuaian (dari Rencana Audit). */
+  formulir: { bukti: string; lokasi: string; rencana: { bukti: boolean; lokasi: boolean } };
   otomatis: boolean; tinjau: boolean; catatanAuditor: Array<{ kode: string; isi: string }>;
   akar_masalah: string; tindakan: string; bukti_perbaikan: string; penanggung_jawab: string;
   target_selesai: string; tanggal_selesai: string; status: string; verifikasi: string; terlambat: boolean;
   kiriman: Kiriman[];
 }
 type Kunci = 'id' | 'kode' | 'terlambat' | 'nomorTampil' | 'kiriman' | 'deskripsiOtomatis' | 'acuan' | 'namaKriteria'
-  | 'lokasiRencana' | 'buktiBawaan' | 'rinci' | 'acuanReferensi' | 'otomatis' | 'tinjau' | 'catatanAuditor';
+  | 'lokasiRencana' | 'buktiBawaan' | 'rinci' | 'acuanReferensi' | 'otomatis' | 'tinjau' | 'catatanAuditor' | 'formulir';
 type Isian = Omit<Temuan, Kunci> & { proses: boolean };
 interface ButirLalu { nomor: string; kode: string; jenis: string; label: string; status: string; deskripsi: string }
 
@@ -56,9 +58,9 @@ function muat(hanyaBaru = false) {
   for (const t of props.temuan) {
     if (hanyaBaru && isian[t.id]) continue; // isian yang belum disimpan tidak tertimpa
     const { id, kode, terlambat, nomorTampil, kiriman, deskripsiOtomatis, acuan, namaKriteria,
-      lokasiRencana, buktiBawaan, rinci, acuanReferensi, otomatis, tinjau, catatanAuditor, ...data } = t;
+      lokasiRencana, buktiBawaan, rinci, acuanReferensi, otomatis, tinjau, catatanAuditor, formulir, ...data } = t;
     void id; void kode; void terlambat; void nomorTampil; void kiriman; void acuan; void namaKriteria;
-    void lokasiRencana; void buktiBawaan; void rinci; void acuanReferensi; void otomatis; void tinjau; void catatanAuditor;
+    void lokasiRencana; void buktiBawaan; void rinci; void acuanReferensi; void otomatis; void tinjau; void catatanAuditor; void formulir;
     isian[t.id] = { ...data, proses: false };
     dsOtomatis[t.id] = !t.deskripsi.trim() || t.deskripsi.trim() === deskripsiOtomatis;
   }
@@ -346,13 +348,21 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
                   </div>
                 </div>
                 <div class="sm:col-span-6"><label class="label" :for="`ur-${t.id}`">Uraian masalah <span class="font-normal text-slate-400">(problem)</span></label><textarea :id="`ur-${t.id}`" v-model="isian[t.id].uraian" rows="2" class="input" /></div>
-                <div class="sm:col-span-3"><label class="label" :for="`lok-${t.id}`">Area / lokasi &amp; departemen <span class="font-normal text-slate-400">(location)</span></label><input :id="`lok-${t.id}`" v-model="isian[t.id].lokasi" class="input" placeholder="mis. Pit Utara · Dept. Produksi"></div>
-                <div class="sm:col-span-3"><label class="label">Referensi <span class="font-normal text-slate-400">(elemen / sub-elemen)</span></label><p class="input bg-slate-50 text-slate-600 tabular-nums">{{ t.kode }}</p></div>
-                <div class="sm:col-span-6">
+                <!-- Bukti & Area / Lokasi yang tercetak di formulir: dari Rencana Audit (port DBEST). -->
+                <div class="sm:col-span-3"><span class="label">Area / lokasi &amp; departemen <span class="font-normal text-slate-400">(location)</span></span>
+                  <p class="input h-auto min-h-[38px] bg-slate-50 text-slate-700 whitespace-pre-line">{{ t.formulir.lokasi || '—' }}</p>
+                  <p class="mt-1 text-[11.5px] text-slate-500 leading-snug">{{ t.formulir.rencana.lokasi ? 'Dari Susunan Kegiatan / Metode & Sampel Rencana Audit · tercetak di formulir' : 'Rencana Audit belum menjadwalkan kriteria ini — formulir memakai lokasi pada deskripsi' }}</p></div>
+                <div class="sm:col-span-3"><span class="label">Referensi <span class="font-normal text-slate-400">(elemen / sub-elemen)</span></span><p class="input bg-slate-50 text-slate-600 tabular-nums">{{ t.kode }}</p></div>
+                <div class="sm:col-span-6"><span class="label">Bukti <span class="font-normal text-slate-400">(objective evidence)</span></span>
+                  <p class="input h-auto min-h-[38px] bg-slate-50 text-slate-700 whitespace-pre-line">{{ t.formulir.bukti || '—' }}</p>
+                  <p class="mt-1 text-[11.5px] text-slate-500 leading-snug">{{ t.formulir.rencana.bukti ? 'Dokumen & rekaman yang diminta Rencana Audit · tercetak di formulir' : 'Rencana Audit tidak meminta tinjauan dokumen/rekaman untuk kriteria ini — formulir memakai metode auditnya' }}</p></div>
+                <!-- Bahan kalimat Deskripsi (opsional): tidak tercetak di baris Bukti / Area formulir. -->
+                <div class="sm:col-span-3"><label class="label" :for="`lok-${t.id}`">Lokasi pada deskripsi <span class="font-normal text-slate-400">(opsional)</span></label><input :id="`lok-${t.id}`" v-model="isian[t.id].lokasi" class="input" maxlength="190" :placeholder="t.lokasiRencana ? 'Kosong = ' + t.lokasiRencana : 'mis. Pit Utara · Dept. Produksi'" :title="t.lokasiRencana ? 'Kosongkan untuk memakai area Rencana Audit pada deskripsi: ' + t.lokasiRencana : ''"></div>
+                <div class="sm:col-span-3">
                   <label class="label" :for="`dep-${t.id}`">Departemen (kop cetak)</label>
                   <input :id="`dep-${t.id}`" v-model="isian[t.id].departemen" class="input" placeholder="Kosongkan untuk memakai departemen perusahaan">
                 </div>
-                <div class="sm:col-span-6"><label class="label" :for="`bk-${t.id}`">Bukti <span class="font-normal text-slate-400">(objective evidence)</span></label><textarea :id="`bk-${t.id}`" v-model="isian[t.id].bukti" rows="2" class="input" placeholder="Dokumen, rekaman, hasil wawancara, atau pengamatan yang menjadi dasar temuan" /></div>
+                <div class="sm:col-span-6"><label class="label" :for="`bk-${t.id}`">Bukti pada deskripsi <span class="font-normal text-slate-400">(opsional)</span></label><textarea :id="`bk-${t.id}`" v-model="isian[t.id].bukti" rows="2" class="input" :placeholder="t.buktiBawaan ? 'Kosong = ' + t.buktiBawaan : 'Dokumen, rekaman, hasil wawancara, atau pengamatan yang menjadi dasar temuan'" /></div>
                 <div class="sm:col-span-4">
                   <div class="flex items-baseline justify-between gap-2">
                     <label class="label" :for="`ds-${t.id}`">Deskripsi <span class="font-normal text-slate-400">{{ dsOtomatis[t.id] ? '(otomatis dari uraian, bukti, lokasi & referensi)' : '(diubah manual)' }}</span></label>

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\{SmkpAudit, SmkpFinding};
+
 /**
  * Bahan temuan yang diambil dari Rencana Audit (port App\Services\Smkp\RencanaTemuan
  * DBEST, Desember 2026).
@@ -9,8 +11,8 @@ namespace App\Support;
  *  - Area / Lokasi & Departemen: area dan fungsi/departemen auditi pada baris
  *    Susunan Kegiatan yang mengaudit kriteria itu (kriteria sama, induknya,
  *    atau rinciannya); bila tidak terjadwal, area dari metode Observasi.
- *  - Dokumen & rekaman yang diminta per kriteria: menyusul bersama bukti per
- *    dokumen (indeks 'dokumen' masih kosong).
+ *  - Bukti (Objective Evidence): dokumen & rekaman yang diminta Metode & Sampel
+ *    untuk kriteria temuan, bernomor per kelompok (SmkpMetode::dokumenDiminta).
  *
  * Dipakai kalimat PLOR (SmkpPlor): L = lokasi, O = metode Rencana Audit.
  */
@@ -48,7 +50,7 @@ final class SmkpRencanaTemuan
             }
         }
 
-        return ['dokumen' => [], 'susunan' => $susunan, 'observasi' => $observasi];
+        return ['dokumen' => SmkpMetode::dokumenDiminta($r), 'susunan' => $susunan, 'observasi' => $observasi];
     }
 
     /** Kode yang sama, induk, atau rinciannya ("II.2" ~ "II.2.1", "I" ~ "I.4"). */
@@ -117,6 +119,15 @@ final class SmkpRencanaTemuan
     }
 
     /**
+     * Isi sel Bukti (Objective Evidence) Formulir Ketidaksesuaian: dokumen & rekaman
+     * yang diminta untuk kode temuan, bernomor per kelompok ('' bila tidak ada).
+     */
+    public static function teksBukti(array $indeks, string $kode): string
+    {
+        return SmkpMetode::teksDokumen(self::dokumen($indeks, $kode));
+    }
+
+    /**
      * Isi sel Area / Lokasi & Departemen, bernomor per kelompok ('' bila kosong):
      * "Area:\n1. Kantor\nDepartemen:\n1. OHSEC".
      */
@@ -132,6 +143,33 @@ final class SmkpRencanaTemuan
         }
 
         return implode("\n", $baris);
+    }
+
+    /**
+     * Isian Formulir Ketidaksesuaian satu temuan dari Rencana Audit:
+     *  'bukti'   - baris Bukti (dokumen & rekaman diminta; bila Rencana Audit tidak
+     *              memintanya: bukti bawaan dari metodenya, lalu isian temuan),
+     *  'lokasi'  - sel Area / Lokasi & Departemen (area kosong di Rencana Audit
+     *              memakai lokasi temuan),
+     *  'rencana' - ['bukti' => bool, 'lokasi' => bool] isian berasal dari Rencana Audit.
+     */
+    public static function isianFormulir(array $indeks, SmkpFinding $t, SmkpAudit $a): array
+    {
+        $kode = (string) $t->kode_kriteria;
+        $bukti = self::teksBukti($indeks, $kode);
+        $buktiR = $bukti !== '';
+        if (!$buktiR) $bukti = $t->buktiBawaan($a) ?: (string) $t->bukti;
+        $lok = self::lokasi($indeks, $kode);
+        $lokR = $lok['area'] || $lok['departemen'];
+        $manual = trim((string) $t->lokasi);
+        if (!$lok['area'] && $manual !== '') $lok['area'] = [$manual];
+        $teks = self::teksLokasi($lok);
+
+        return [
+            'bukti'   => $bukti,
+            'lokasi'  => $teks !== '' ? $teks : $manual,
+            'rencana' => ['bukti' => $buktiR, 'lokasi' => $lokR],
+        ];
     }
 
     /** Sel berisi beberapa nilai dipisah titik koma / baris baru. */

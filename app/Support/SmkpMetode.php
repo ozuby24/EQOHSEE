@@ -142,6 +142,12 @@ final class SmkpMetode
         if ($m === '') return '';
         $kecil = mb_strtolower((string) preg_replace('/^peninjauan(?![\p{L}\p{N}])/iu', 'tinjauan', $m));
         if (in_array($kecil, ['n/a', 'na', 'n.a', 'n.a.', 'tidak berlaku'], true)) return 'N/A';
+        // "Tinjauan dokumen & rekaman" satu metode gabungan; "Rekaman" saja (dipisah koma
+        // dari "Tinjauan dokumen, rekaman") adalah tinjauan rekaman.
+        if (preg_match('/^(?:tinjauan\s+)?(dokumen|rekaman)\s*(?:&|\/|dan|serta)\s*(?:tinjauan\s+)?(dokumen|rekaman)$/u', $kecil, $g) && $g[1] !== $g[2]) {
+            return 'Tinjauan Dokumen dan Rekaman';
+        }
+        if ($kecil === 'dokumen' || $kecil === 'rekaman') return 'Tinjauan '.ucfirst($kecil);
         foreach (self::METODE_AUDIT as $baku) {
             $b = mb_strtolower($baku);
             if ($kecil === $b || (mb_strlen($b) >= 6 && abs(mb_strlen($kecil) - mb_strlen($b)) <= 2 && levenshtein($kecil, $b) <= 2)) {
@@ -345,5 +351,191 @@ final class SmkpMetode
         }
 
         return array_values(array_unique($out));
+    }
+
+    /* ============ dokumen & rekaman diminta (bukti per dokumen, port DBEST #38–#40) ============ */
+
+    /** Metode yang sampelnya menjadi dokumen/rekaman diminta → label kelompoknya. */
+    public const METODE_BUKTI = [
+        'Tinjauan Dokumen'             => 'Dokumen',
+        'Tinjauan Rekaman'             => 'Rekaman',
+        'Tinjauan Dokumen dan Rekaman' => 'Dokumen & Rekaman',
+    ];
+
+    /** Panjang kunci kaitan berkas bukti ke dokumen (kolom smkp_bukti.dokumen). */
+    public const MAKS_KUNCI_DOKUMEN = 500;
+
+    /** Panjang isian bukti objektif per butir penilaian. */
+    public const MAKS_BUKTI = 3000;
+
+    /**
+     * Dokumen & rekaman yang diminta Rencana Audit per butir — satu slot unggah
+     * bukti per item: kode => [['jenis', 'nama', 'kunci' => 'Dokumen: …', 'pic' => [..]], ..],
+     * Dokumen lebih dulu. Sub-sub elemen tanpa isian sendiri memakai isian sub-elemennya.
+     */
+    public static function dokumenDiminta(mixed $rencana): array
+    {
+        $out = [];
+        foreach (self::daftar($rencana) as $kode => $rows) {
+            $d = self::dokumenDariBaris($rows);
+            if ($d) $out[$kode] = $d;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Baris metode-sampel satu butir → item dokumen & rekaman, tanpa teknik
+     * sampling, jumlah sampel, kode bukti lama, dan PIC (PIC disimpan di 'pic').
+     * Kelompok sampel yang dibentangkan ke beberapa metode (isian tanpa ";")
+     * dibaca tanpa butir wawancara dan kelompok Key Area/Key Informan; bila
+     * dibentangkan ke tinjauan dokumen sekaligus rekaman, labelnya gabungan.
+     */
+    public static function dokumenDariBaris(array $rows): array
+    {
+        $label = fn (array $r) => self::METODE_BUKTI[self::normalMetode((string) ($r['metode'] ?? ''))] ?? null;
+        $milik = [];
+        $lain = [];
+        foreach ($rows as $r) {
+            $s = trim((string) ($r['sampel'] ?? ''));
+            if ($s === '') continue;
+            if (($l = $label($r)) === null) $lain[$s] = true; else $milik[$s][$l] = true;
+        }
+
+        $grup = [];
+        $pic = [];
+        $sudah = [];
+        foreach ($rows as $r) {
+            $s = trim((string) ($r['sampel'] ?? ''));
+            if (($l = $label($r)) === null || $s === '' || isset($sudah[$s])) continue;
+            $sudah[$s] = true;
+            if (count($milik[$s]) > 1) $l = 'Dokumen & Rekaman';
+            foreach (self::butirDokumen($s, isset($lain[$s])) as [$nama, $p]) {
+                if (!in_array($nama, $grup[$l] ?? [], true)) {
+                    $grup[$l][] = $nama;
+                    $pic[$l."\0".$nama] = $p;
+                }
+            }
+        }
+
+        $out = [];
+        foreach (array_unique(array_values(self::METODE_BUKTI)) as $l) {
+            foreach ($grup[$l] ?? [] as $nama) {
+                $out[] = ['jenis' => $l, 'nama' => $nama, 'kunci' => mb_substr($l.': '.$nama, 0, self::MAKS_KUNCI_DOKUMEN), 'pic' => $pic[$l."\0".$nama] ?? []];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Butir dokumen satu kelompok sampel: [[nama, pic[]], ..]. Rincian bertanda
+     * di bawah judul ("IBPR:" lalu "- Dept. Produksi") ikut dalam kurung.
+     */
+    private static function butirDokumen(string $sampel, bool $bersama): array
+    {
+        $penanda = '/^(?:[-•*·–]|\d{1,2}[.)]|[a-z][.)])\s+/u';
+        $out = [];
+        $teknik = null;
+        $judul = null;
+        $lewati = false;
+        foreach (preg_split('/\r\n|\r|\n/', $sampel) ?: [] as $baris) {
+            $l = trim((string) preg_replace('/[ \t\x{00A0}]+/u', ' ', $baris));
+            if ($l === '') continue;
+            if (SmkpSampel::bacaJumlah($l) !== null || preg_match('/^jumlah\s+sampel\b/iu', $l)) {
+                $judul = null;
+                $lewati = false;
+                continue;
+            }
+            $bertanda = (bool) preg_match($penanda, $l);
+            $isi = trim((string) preg_replace($penanda, '', $l));
+            if ($bertanda && ($judul !== null || $lewati)) {
+                if (!$lewati && ($nama = self::namaBukti($isi)) !== '') $out[$judul]['rinci'][] = $nama;
+                continue;
+            }
+            $judul = null;
+            $lewati = false;
+            if (preg_match('/^([^:]{1,40}):\s*(.*)$/u', $isi, $m) && ($t = self::teknikBaku($m[1])) !== null) {
+                $teknik = $t;
+                $isi = trim($m[2]);
+                if ($isi === '') continue;
+            } elseif (($t = self::teknikBaku($isi)) !== null) {
+                $teknik = $t;
+                continue;
+            }
+            if ($bersama && in_array($teknik, ['Key Area', 'Key Informan'], true)) continue;
+            // Kelompok bersama: judul wawancara ("Wawancara 3 orang:") dan rinciannya bukan dokumen.
+            if ($bersama && (preg_match('/^(?:wawancara|interview|responden)\b/iu', $isi) || preg_match('/^\d{1,3}\s*orang\b/iu', $isi))) {
+                $lewati = true;
+                continue;
+            }
+            $nama = self::namaBukti($isi);
+            if ($nama === '') continue;
+            $out[] = ['nama' => $nama, 'pic' => self::picBukti($isi), 'rinci' => []];
+            if (str_ends_with(rtrim($isi), ':')) $judul = array_key_last($out);
+        }
+
+        return array_map(fn ($b) => [
+            $b['rinci'] ? $b['nama'].' ('.implode(', ', array_unique($b['rinci'])).')' : $b['nama'],
+            $b['pic'],
+        ], $out);
+    }
+
+    /** Nama dokumen satu butir sampel: tanpa kode bukti lama (I.1-D01), PIC, dan tanda baca penutup. */
+    public static function namaBukti(string $teks): string
+    {
+        $t = trim((string) preg_replace('/\s+/u', ' ', $teks));
+        if (preg_match('/^jumlah\s+sampel\b/iu', $t)) return '';
+        $t = (string) preg_replace('/^[IVX]+\.\d{1,2}(?:\.\d{1,2})?\s*-\s*[DR]\s*\d{1,3}\s+/u', '', $t);
+        $t = (string) preg_replace('/\s*\(\s*PIC\s*:(?:[^()]|\([^()]*\))*\)\s*$/iu', '', $t);
+        $t = trim($t, " \t:;,.");
+
+        return $t !== '' ? mb_strtoupper(mb_substr($t, 0, 1)).mb_substr($t, 1) : '';
+    }
+
+    /** PIC satu butir sampel "… (PIC: OHSEC, HRGA)" → ['OHSEC', 'HRGA']. */
+    private static function picBukti(string $teks): array
+    {
+        if (!preg_match('/\(\s*PIC\s*:((?:[^()]|\([^()]*\))*)\)\s*:?\s*$/iu', trim($teks), $m)) return [];
+        $out = [];
+        foreach (preg_split('/\s*[,;\/]\s*(?![^()]*\))/u', trim($m[1])) ?: [] as $p) {
+            $p = trim((string) $p);
+            if ($p !== '' && mb_strtoupper($p) !== 'N/A' && !in_array($p, $out, true)) $out[] = $p;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Item dokumen & rekaman → teks bukti objektif bernomor per kelompok,
+     * urutannya sama dengan slot unggah bukti:
+     *   Dokumen:
+     *   1. SOP Komunikasi KP
+     *   Rekaman:
+     *   1. Daftar hadir sosialisasi
+     */
+    public static function teksDokumen(array $dokumen): string
+    {
+        $grup = [];
+        foreach ($dokumen as $d) $grup[(string) $d['jenis']][] = (string) $d['nama'];
+        $baris = [];
+        foreach ($grup as $l => $nama) {
+            $baris[] = $l.':';
+            foreach ($nama as $i => $x) $baris[] = ($i + 1).'. '.$x;
+        }
+
+        return implode("\n", $baris);
+    }
+
+    /** Bukti objektif bawaan per butir (kode => teks) dari dokumen & rekaman Rencana Audit. */
+    public static function buktiObjektif(mixed $rencana): array
+    {
+        $out = [];
+        foreach (self::dokumenDiminta($rencana) as $kode => $d) {
+            $t = self::teksDokumen($d);
+            if ($t !== '') $out[$kode] = $t;
+        }
+
+        return $out;
     }
 }

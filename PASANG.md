@@ -1,3 +1,21 @@
+# Update 91: Audit SMKP mengikuti DBEST — bukti per dokumen Rencana Audit, tautan Google Drive, bukti bersama, pratinjau (tahap 2 dari 3)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi 2026_12_24_100001_smkp_bukti_dokumen
+php artisan route:cache        # hanya bila server memakai cache rute (rute baru smkp.bukti.kaitkan, smkp.bukti.pakai)
+```
+Migrasi menambah kolom `smkp_bukti.dokumen`, `tautan`, `pakai`, dan `sidik`. Bukti yang sudah ada tidak diubah: tampil sebagai "Berkas lain" sampai auditor mengaitkannya ke dokumen. Tanpa setelan `.env`. Pasang sesudah Update 90.
+
+- **Bukti per dokumen.** Audit pemegang IUP mengunggah bukti per dokumen/rekaman yang diminta Metode & Sampel Rencana Audit (metode Tinjauan Dokumen, Tinjauan Rekaman, atau keduanya), lengkap dengan PIC dan status per dokumen (Belum diunggah, Menunggu, Diterima, Perlu perbaikan). Auditi mengirim satu bukti per dokumen; perbaikan dikirim sesudah auditor mengembalikannya. Audit perusahaan jasa (IUJP) dan butir tanpa tinjauan dokumen tetap unggah bebas per butir.
+- **Tautan Google Drive** dapat dikirim sebagai pengganti berkas. Hanya tautan `https://drive.google.com` atau `https://docs.google.com` yang diterima, dan tautan itu tidak dibaca Asisten AI.
+- **Bukti bersama.** Dokumen bernama sama di butir lain otomatis terpenuhi oleh satu unggahan. "Pakai juga untuk" menambah dokumen lain yang mirip (disarankan dari kemiripan nama). Berkas yang sama persis isinya tidak diunggah ulang dan salinannya cukup tampil sekali.
+- **Kaitkan.** Auditor dapat mengaitkan berkas lama atau yang salah tempat ke dokumen Rencana Audit, atau melepasnya ke "Berkas lain".
+- **Pratinjau tanpa mengunduh** untuk PDF, gambar, dan tautan Google Drive. Halaman SMKP kini boleh membingkai PDF dari situs sendiri serta pratinjau Drive/Docs.
+- **Penilaian.** Dokumen & sampel yang diminta Rencana Audit tampil di atas penilaian tiap butir. Bukti objektif yang masih kosong terisi dokumen & rekaman Rencana Audit; isian yang sama dengan bawaan itu tidak disimpan sehingga tetap mengikuti Rencana Audit. Batas bukti objektif 3.000 karakter. Formulir Kesesuaian memakai bawaan yang sama.
+- **Formulir Ketidaksesuaian.** Kolom Bukti dan Area / Lokasi & Departemen diambil dari Rencana Audit (dokumen diminta, area Susunan Kegiatan atau Observasi, departemen dari PIC). Halaman Temuan menampilkan isian formulir itu; kolom yang dapat disunting kini khusus untuk kalimat deskripsi.
+- Menyusul: tahap 3 (PIC & surel pengingat, format Laporan 2025, gambar laporan dan berkas sah).
+
 # Update 90: Audit SMKP mengikuti DBEST — temuan otomatis, deskripsi PLOR, temuan tahun lalu (tahap 1 dari 3)
 
 ```bash
@@ -14,6 +32,7 @@ Migrasi menambah kolom `smkp_findings.sidik_otomatis`. Temuan yang sudah ada tid
 - **Kop dokumen** SMKP: baris Divisi dihapus, tinggal Departemen.
 - Sebutan dan urutan penanda tangan (Lead Auditor, PJO, KTT/PTL) memakai aturan Update 89.
 - Menyusul: tahap 2 (bukti per dokumen Rencana Audit, tautan Google Drive, bukti bersama, pratinjau) dan tahap 3 (PIC & surel pengingat, format Laporan 2025, gambar laporan dan berkas sah).
+
 # Update 89: Audit SMKP, penanda tangan dan format pengesahan mengikuti DBEST, Formulir menjadi pusat berkas
 
 ```bash
