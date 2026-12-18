@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, SmkpAudit, SmkpFinding};
 use App\Rules\LampiranBukti;
-use App\Support\{BerkasUnggah, KopDokumen, Smkp, SmkpAutosimpan, SmkpKesesuaian, SmkpTtd, Waktu};
+use App\Support\{BerkasUnggah, KopDokumen, Smkp, SmkpAutosimpan, SmkpKesesuaian, SmkpPlor, SmkpRencanaTemuan, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB, Storage};
 use Illuminate\Support\Str;
@@ -426,12 +426,16 @@ class SmkpFormulirController extends SmkpController
     private function dataTemuan(SmkpAudit $smkp, ?int $hanya): array
     {
         $urut = 0;
+        // Bukti & Area / Lokasi formulir dari Rencana Audit (port DBEST); isian manual
+        // bukti & lokasi temuan hanya bahan kalimat Deskripsi.
+        $ks = SmkpPlor::konteks($smkp);
 
         return $smkp->findings()->with('tindakLanjut:id,finding_id,lampiran')->get()->sort([SmkpFinding::class, 'banding'])->values()
-            ->map(function (SmkpFinding $t) use (&$urut, $smkp) {
+            ->map(function (SmkpFinding $t) use (&$urut, $smkp, $ks) {
                 $urut++;
                 $ref = Smkp::referensi((string) $t->kode_kriteria);
                 $nomor = $t->nomorTampil($urut);
+                $isiR = SmkpRencanaTemuan::isianFormulir($ks['indeks'], $t, $smkp);
 
                 return [
                     'id'          => $t->id,
@@ -445,13 +449,13 @@ class SmkpFormulirController extends SmkpController
                     'kategori'    => $t->jenis,
                     'labelKategori' => $t->labelKategori(),
                     'uraian'      => $t->uraian,
-                    'lokasi'      => (string) $t->lokasi,
+                    'lokasi'      => $isiR['lokasi'],
                     'divisi'      => (string) $t->divisi,
                     'departemen'  => (string) $t->departemen,
-                    'bukti'       => (string) $t->bukti,
+                    'bukti'       => $isiR['bukti'],
                     'deskripsi'   => (string) $t->deskripsi,
-                    // Formulir Ketidaksesuaian: dipakai bila Deskripsi belum disimpan.
-                    'deskripsiOtomatis' => Smkp::deskripsiTemuan((string) $t->kode_kriteria, $t->uraian, $t->bukti, $t->lokasi),
+                    // Formulir Ketidaksesuaian: dipakai bila Deskripsi belum disimpan (kalimat PLOR).
+                    'deskripsiOtomatis' => $t->deskripsiOtomatis(SmkpPlor::frasaLokasi($ks, (string) $t->kode_kriteria), SmkpPlor::frasaMetode($ks, (string) $t->kode_kriteria)),
                     'akar'        => (string) $t->akar_masalah,
                     'tindakan'    => (string) $t->tindakan,
                     'buktiPerbaikan' => (string) $t->bukti_perbaikan,

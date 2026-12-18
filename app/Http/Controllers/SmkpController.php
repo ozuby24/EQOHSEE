@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, SmkpAttendee, SmkpAudit, SmkpBukti, SmkpFinding, SmkpTindakLanjut, User};
-use App\Support\{SmkpPlor, SmkpTemuanLalu, SmkpTemuanOtomatis, KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
+use App\Support\{SmkpMetode, SmkpPlor, SmkpRencanaTemuan, SmkpTemuanLalu, SmkpTemuanOtomatis, KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Storage};
@@ -923,10 +923,15 @@ class SmkpController extends Controller
 
         $hasil = $smkp->hasil ?? [];
         $ulang = Smkp::perluDinilaiUlang($hasil);
-        // Dokumen & sampel yang diminta Rencana Audit, dan berkas bukti yang sudah diunggah.
+        // Dokumen & sampel yang diminta Rencana Audit, dan berkas bukti yang sudah diunggah:
+        // audit IUP per dokumen/rekaman Rencana Audit, termasuk bukti bersama antar butir.
         $diminta = BuktiAuditController::diminta($smkp);
-        $kodeElemen = array_column(array_merge(...array_map(fn ($s) => Smkp::butirSub($s), $ref['sub'])), 'kode');
-        $berkas = BuktiAuditController::perButir($smkp, $request->user(), $kodeElemen);
+        $kts = BuktiAuditController::konteks($smkp);
+        $berkas = BuktiAuditController::perButirDari($kts, $smkp, $request->user());
+        // Bukti objektif yang belum diisi auditor mengikuti dokumen & rekaman Rencana Audit.
+        $buktiRencana = SmkpMetode::buktiObjektif($smkp->rencana ?? []);
+        // Metode & sampel Rencana Audit per nomor butir: tampil di atas penilaian butirnya (port DBEST).
+        $metodeButir = SmkpMetode::daftar($smkp->rencana ?? []);
         // Keterkaitan antar elemen (port DBEST #23) dibaca terhadap rekap seluruh audit.
         $rekapPenuh = Smkp::rekap($hasil);
         // Rekomendasi catatan auditor berpola PLOR per nilai (port DBEST) — hanya untuk penilai.
@@ -953,7 +958,11 @@ class SmkpController extends Controller
                     // Dinilai pada skala lama / di atas maksimum Kepdirjen: perlu dinilai ulang.
                     'ulang'  => $ulang[$b['kode']] ?? null,
                     'rubrik' => Smkp::rubrik($b['kode']),
+                    'buktiRencana' => $buktiRencana[$b['kode']] ?? '',
+                    'metode' => array_values(array_map(fn ($row) => ['metode' => (string) ($row['metode'] ?? ''), 'sampel' => (string) ($row['sampel'] ?? '')],
+                        $metodeButir[$b['kode']] ?? [])),
                     'berkas' => $berkas[$b['kode']] ?? [],
+                    'dokumen' => BuktiAuditController::dokumenButir($smkp, $request->user(), $kts, $b['kode']),
                     'plor'   => $plorKs ? SmkpPlor::semuaNilai($plorKs, $b) : null,
                 ];
             }
@@ -1011,7 +1020,7 @@ class SmkpController extends Controller
         $request->validate([
             'k'         => ['array'],
             'k.*.ket'   => ['nullable', 'string', 'max:'.SmkpPlor::MAKS_CATATAN],
-            'k.*.bukti' => ['nullable', 'string', 'max:500'],
+            'k.*.bukti' => ['nullable', 'string', 'max:'.SmkpMetode::MAKS_BUKTI],
         ]);
 
         $masuk = (array) $request->input('k', []);
@@ -1023,6 +1032,9 @@ class SmkpController extends Controller
         $oto = DB::transaction(function () use ($smkp, $ref, $masuk) {
             $segar = SmkpAudit::withoutGlobalScopes()->with('company')->whereKey($smkp->id)->lockForUpdate()->firstOrFail();
             $hasil = $lama = (array) ($segar->hasil ?? []);
+            // Bukti objektif yang sama dengan bawaan Rencana Audit tidak disimpan: tetap
+            // mengikuti dokumen & rekaman yang diminta Rencana Audit (port DBEST).
+            $buktiRencana = SmkpMetode::buktiObjektif($segar->rencana ?? []);
 
             foreach ($ref['sub'] as $sub) {
                 foreach (Smkp::butirSub($sub) as $b) {
@@ -1037,9 +1049,10 @@ class SmkpController extends Controller
                         continue;
                     }
 
+                    $bukti = mb_substr(trim(str_replace(["\r\n", "\r"], "\n", (string) ($baris['bukti'] ?? ''))), 0, SmkpMetode::MAKS_BUKTI);
                     $isi = [
-                        'ket'   => mb_substr(trim((string) ($baris['ket'] ?? '')), 0, 2000),
-                        'bukti' => mb_substr(trim((string) ($baris['bukti'] ?? '')), 0, 500),
+                        'ket'   => mb_substr(trim((string) ($baris['ket'] ?? '')), 0, SmkpPlor::MAKS_CATATAN),
+                        'bukti' => $bukti === ($buktiRencana[$kode] ?? null) ? '' : $bukti,
                     ];
 
                     // Nilai yang perlu dinilai ulang (skala lama / di atas maksimum /
@@ -1113,6 +1126,8 @@ class SmkpController extends Controller
             'audit'  => $this->ringkasAudit($smkp),
             'temuan' => $daftar->map(fn (SmkpFinding $t, int $i) => [
                 'id'               => $t->id,
+                // Bukti & Area / Lokasi yang tercetak di Formulir Ketidaksesuaian (dari Rencana Audit).
+                'formulir'         => SmkpRencanaTemuan::isianFormulir($ks['indeks'], $t, $smkp),
                 'nomor'            => (string) $t->nomor,
                 'nomorTampil'      => $t->nomorTampil($i + 1),
                 'kode'             => $t->kode_kriteria,

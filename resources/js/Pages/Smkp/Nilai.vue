@@ -11,7 +11,7 @@ import KriteriaNilai from '../../Components/Smkp/KriteriaNilai.vue';
 import BerkasBukti from '../../Components/Smkp/Bukti/BerkasBukti.vue';
 import { angka } from '../../smkp/lib/format';
 import { KELAS_NADA, nadaNilai } from '../../smkp/lib/nilai';
-import type { BatasBerkas, BerkasBukti as Berkas, DokumenDiminta, RingkasAudit, Rubrik } from '../../smkp/types';
+import type { BatasBerkas, BerkasBukti as Berkas, DokumenDiminta, RingkasAudit, Rubrik, SlotDokumen } from '../../smkp/types';
 
 /**
  * Nilai tersimpan yang perlu dinilai ulang: skala lama (maks_lama), di atas maksimum, atau diberikan
@@ -19,7 +19,15 @@ import type { BatasBerkas, BerkasBukti as Berkas, DokumenDiminta, RingkasAudit, 
  */
 interface Ulang { v: number; maks: number; maks_lama: number | null; koreksi: number | null; setara: number }
 /** plor: rekomendasi catatan auditor berpola PLOR per nilai 0..maks (hanya untuk penilai). */
-interface Butir { kode: string; nama: string; maks: number; v: string; ket: string; bukti: string; ulang: Ulang | null; rubrik: Rubrik | null; berkas: Berkas[]; plor: string[] | null }
+interface Butir {
+  kode: string; nama: string; maks: number; v: string; ket: string; bukti: string; ulang: Ulang | null; rubrik: Rubrik | null; berkas: Berkas[]; plor: string[] | null;
+  /** Bukti objektif bawaan: dokumen & rekaman yang diminta Rencana Audit (port DBEST). */
+  buktiRencana: string;
+  /** Dokumen & rekaman Rencana Audit sebagai slot unggah bukti (audit IUP). */
+  dokumen: SlotDokumen[];
+  /** Metode & sampel Rencana Audit untuk nomor butir ini (tampil di atas penilaiannya). */
+  metode: Array<{ metode: string; sampel: string }>;
+}
 /** Status penilaian satu sisi terkait (elemen, sub elemen, atau butir). */
 interface StatusKait { kode: string; nama: string; jenis: string | null; label: string; warna: string; url: string }
 /** Keterkaitan antar elemen (port DBEST #23); `periksa` = sisi terkait yang hasilnya tidak sejalan. */
@@ -54,7 +62,8 @@ const props = defineProps<{
 // `ulang` = auditor telah memilih nilai baru untuk butir yang perlu dinilai ulang.
 function isianAwal() {
   const k: Record<string, { v: string; ket: string; bukti: string; ulang: boolean }> = {};
-  for (const s of props.sub) for (const b of s.butir) k[b.kode] = { v: b.v, ket: b.ket, bukti: b.bukti, ulang: false };
+  // Bukti objektif kosong mengikuti dokumen & rekaman Rencana Audit (tidak disimpan selama sama).
+  for (const s of props.sub) for (const b of s.butir) k[b.kode] = { v: b.v, ket: b.ket, bukti: b.bukti || b.buktiRencana, ulang: false };
   return k;
 }
 
@@ -423,8 +432,8 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
               </div>
             </div>
 
-            <!-- Acuan dokumen dari Rencana Audit -->
-            <div v-if="subAktif.diminta" class="mt-4 rounded-xl border border-teal-100 bg-teal-50/50 px-4 py-3">
+            <!-- Acuan dokumen dari Rencana Audit: per nomor butir di atas penilaiannya; panel sub-elemen hanya cadangan. -->
+            <div v-if="subAktif.diminta && !subAktif.butir.some((b) => b.metode.length)" class="mt-4 rounded-xl border border-teal-100 bg-teal-50/50 px-4 py-3">
               <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-800">
                 <Ikon nama="clipboard-list" class="w-3.5 h-3.5" /> Dokumen &amp; sampel diminta · Rencana Audit
               </p>
@@ -439,7 +448,7 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
                 </div>
               </dl>
             </div>
-            <p v-else class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-dashed border-slate-200 px-4 py-2.5 text-[12.5px] text-slate-500">
+            <p v-else-if="!subAktif.diminta && !subAktif.butir.some((b) => b.metode.length)" class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-dashed border-slate-200 px-4 py-2.5 text-[12.5px] text-slate-500">
               <Ikon nama="clipboard-list" class="w-4 h-4 text-slate-400" /> Belum ditetapkan di Rencana Audit.
               <Link v-if="bisaSunting" :href="`/smkp/${audit.id}/rencana`" class="tautan">Tetapkan dokumen &amp; sampel</Link>
             </p>
@@ -498,6 +507,24 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
               </div>
 
               <div class="mt-3 space-y-3 sm:pl-9">
+                <!-- Dokumen & sampel diminta Rencana Audit untuk nomor butir ini (port DBEST) -->
+                <details v-if="b.metode.length" class="group rounded-xl border border-teal-100 bg-teal-50/50 px-3.5 py-2.5">
+                  <summary class="flex cursor-pointer list-none items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-800">
+                    <Ikon nama="clipboard-list" class="w-3.5 h-3.5 shrink-0" />
+                    <span class="shrink-0">Dokumen &amp; sampel diminta · Rencana Audit</span>
+                    <span class="min-w-0 truncate normal-case tracking-normal font-medium text-slate-500">— {{ b.metode.length }} metode: {{ b.metode.map((m) => m.metode).filter(Boolean).join(' · ') }}</span>
+                    <Ikon nama="chevron-down" class="ml-auto w-3.5 h-3.5 shrink-0 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <ol class="mt-2 grid gap-2 sm:grid-cols-2">
+                    <li v-for="(m, i) in b.metode" :key="i" class="rounded-lg border border-teal-100 bg-white px-3 py-2">
+                      <p class="flex items-center gap-1.5 text-[12.5px] font-semibold text-navy-900">
+                        <span class="grid place-items-center w-5 h-5 shrink-0 rounded-full bg-teal-50 text-[10.5px] text-teal-800 tabular-nums">{{ i + 1 }}</span>{{ m.metode || 'Metode belum ditulis' }}
+                      </p>
+                      <p class="mt-1 text-[12.5px] leading-relaxed text-slate-600 whitespace-pre-line">{{ m.sampel || 'Sampel belum ditulis.' }}</p>
+                    </li>
+                  </ol>
+                </details>
+
                 <p v-if="perluUlang(b)" class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] leading-snug text-amber-800">
                   <Ikon nama="peringatan" class="w-4 h-4 shrink-0 mt-px" />
                   <span v-if="b.ulang!.maks_lama">Dinilai <b class="tabular-nums">{{ angkaRingkas(b.ulang!.v) }}</b> pada skala lama 0–{{ b.ulang!.maks_lama }}, sebelum nilai maksimal butir ini dikoreksi ke Kepdirjen (<b class="tabular-nums">{{ b.maks }}</b>). Sementara dihitung setara <b class="tabular-nums">{{ angkaRingkas(b.ulang!.setara) }}/{{ b.maks }}</b> agar kategori temuannya tidak berubah; pilih nilai sesuai kriteria lalu simpan.</span>
@@ -543,9 +570,14 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
 
                 <!-- Bukti objektif & catatan auditor -->
                 <div v-if="bisaSunting" class="grid sm:grid-cols-2 gap-3">
-                  <div>
-                    <label :for="`bo-${b.kode}`" class="block text-[11.5px] font-semibold text-slate-500 mb-1">Bukti objektif / dokumen rujukan</label>
-                    <input :id="`bo-${b.kode}`" v-model="form.k[b.kode].bukti" class="input" maxlength="500" placeholder="mis. SOP-K3-012 rev. 2; 3 sampel izin kerja">
+                  <div class="sm:col-span-2">
+                    <div class="flex flex-wrap items-center justify-between gap-x-2 mb-1">
+                      <label :for="`bo-${b.kode}`" class="block text-[11.5px] font-semibold text-slate-500">Bukti objektif / dokumen rujukan
+                        <span v-if="b.buktiRencana && form.k[b.kode].bukti === b.buktiRencana" class="font-normal text-teal-700" title="Dokumen & rekaman yang diminta Rencana Audit. Ikut berubah bila Rencana Audit diubah, sampai isian ini disunting.">· otomatis dari Rencana Audit</span>
+                      </label>
+                      <button v-if="b.buktiRencana && form.k[b.kode].bukti !== b.buktiRencana" type="button" class="text-[11px] font-semibold text-brand-700 hover:underline" @click="form.k[b.kode].bukti = b.buktiRencana">Pakai dokumen Rencana Audit</button>
+                    </div>
+                    <textarea :id="`bo-${b.kode}`" v-model="form.k[b.kode].bukti" class="input min-h-[2.5rem]" :rows="Math.min(8, Math.max(1, form.k[b.kode].bukti.split('\n').length))" maxlength="3000" placeholder="mis. SOP-K3-012 rev. 2; 3 sampel izin kerja" />
                   </div>
                   <div class="sm:col-span-2">
                     <div class="flex flex-wrap items-center justify-between gap-x-2 mb-1">
@@ -563,11 +595,11 @@ const ulangSub = (s: Sub) => s.butir.filter(perluUlang).length;
 
                 <!-- Bukti berkas (unggah auditi, verifikasi auditor) -->
                 <BerkasBukti :audit-id="audit.id" :kode="b.kode" :berkas="b.berkas" :bisa-unggah="bukti.bisaUnggah"
-                             :bisa-verifikasi="bisaSunting" :batas="bukti.batas">
-                  <!-- Telaah berkas oleh asisten AI: saran nilai & catatan diterapkan ke isian butir -->
-                  <template v-if="bisaSunting && b.berkas.length" #aksi>
+                             :bisa-verifikasi="bisaSunting" :batas="bukti.batas" :dokumen="b.dokumen">
+                  <!-- Telaah berkas oleh asisten AI: saran nilai & catatan diterapkan ke isian butir (tautan Drive tidak dibaca AI) -->
+                  <template v-if="bisaSunting && b.berkas.some((x) => !x.drive)" #aksi>
                     <AsistenBukti :audit-id="audit.id" :butir="{ kode: b.kode, nama: b.nama, maks: b.maks }" :isian="isianAsisten(b)"
-                                  :jumlah-berkas="b.berkas.filter((x) => x.status !== 'ditolak').length" @terapkan="(kolom: 'v' | 'ket', nilai: string) => terapkanAsisten(b, kolom, nilai)" />
+                                  :jumlah-berkas="b.berkas.filter((x) => x.status !== 'ditolak' && !x.drive).length" @terapkan="(kolom: 'v' | 'ket', nilai: string) => terapkanAsisten(b, kolom, nilai)" />
                   </template>
                 </BerkasBukti>
               </div>

@@ -127,6 +127,8 @@ class BalikMigrasiPortingTest extends TestCase
         '2026_12_22_100001_air_limbah',
         // Update 89: audit SMKP selaras DBEST — sidik temuan otomatis dari penilaian.
         '2026_12_23_100001_smkp_temuan_otomatis',
+        // Update 90: bukti SMKP per dokumen Rencana Audit, tautan Drive, bukti bersama, sidik berkas.
+        '2026_12_24_100001_smkp_bukti_dokumen',
     ];
 
     public function test_migrasi_porting_dapat_dibalik_lalu_dijalankan_ulang(): void

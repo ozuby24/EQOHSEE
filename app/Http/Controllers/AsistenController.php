@@ -78,11 +78,12 @@ class AsistenController extends Controller
 
         // Berkas selalu dicocokkan dengan audit & butirnya. Tanpa pilihan:
         // semua berkas butir yang tidak ditolak verifikator, terbaru dulu.
-        $q = SmkpBukti::where('audit_id', $smkp->id)->where('kode', $kode)->with('pengunggah')->orderByDesc('id');
+        // Bukti berupa tautan Google Drive (path kosong) tidak dapat dibaca AI.
+        $q = SmkpBukti::where('audit_id', $smkp->id)->where('kode', $kode)->where('path', '!=', '')->with('pengunggah')->orderByDesc('id');
         if (!empty($d['berkas'])) {
             $pilih = $q->whereIn('id', $d['berkas'])->get();
             if ($pilih->count() !== count($d['berkas'])) {
-                throw ValidationException::withMessages(['berkas' => 'Berkas bukti yang dipilih tidak ditemukan pada butir ini.']);
+                throw ValidationException::withMessages(['berkas' => 'Berkas bukti yang dipilih tidak ditemukan pada butir ini (tautan Google Drive tidak dapat dianalisis AI).']);
             }
         } else {
             $pilih = (clone $q)->where('status', '!=', SmkpBukti::DITOLAK)->limit(self::MAKS_BERKAS_BUKTI)->get();
@@ -114,7 +115,7 @@ class AsistenController extends Controller
         if (!$ambil) {
             throw GagalAsisten::kosong($dilewati && !$tidakTerbaca
                 ? 'Berkas bukti butir ini terlalu besar untuk dianalisis AI sekaligus (batas '.intdiv(Lampiran::MAKS_BINER_TOTAL, 1024 * 1024).' MB per analisis; gambar yang tidak dapat diperkecil di bawah '.round(Lampiran::MAKS_GAMBAR / 1_000_000, 1).' MB dilewati). Pilih berkas yang lebih kecil, atau pisahkan PDF-nya.'
-                : 'Belum ada berkas bukti yang dapat dibaca AI untuk butir ini — unggah PDF, gambar, atau dokumen Office (DOCX/XLSX/PPTX).');
+                : 'Belum ada berkas bukti yang dapat dibaca AI untuk butir ini — unggah PDF, gambar, atau dokumen Office (DOCX/XLSX/PPTX); tautan Google Drive tidak dibaca AI.');
         }
 
         $smkp->load('company');

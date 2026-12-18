@@ -18,6 +18,9 @@ final class BerkasUnggah
     /** Gambar boleh ditampilkan langsung (pratinjau); lainnya selalu diunduh. */
     public const PRATINJAU = ['image/jpeg', 'image/png', 'image/webp'];
 
+    /** PDF hanya tampil langsung bila pemanggil mengizinkan (bukti audit SMKP — port DBEST #43). */
+    public const PDF = 'application/pdf';
+
     /** Sisa disk minimum yang dijaga untuk basis data & log. */
     public const SISA_DISK_MIN = 1024 * 1024 * 1024;
 
@@ -65,15 +68,26 @@ final class BerkasUnggah
         return $sisa === false || $sisa - $baru >= self::SISA_DISK_MIN;
     }
 
-    /** Kirim berkas: gambar boleh tampil langsung bila diminta (?lihat), selain itu selalu diunduh. */
-    public static function kirim(?string $path, ?string $nama, ?string $mime, bool $lihat): Response
+    /**
+     * Kirim berkas: gambar boleh tampil langsung bila diminta (?lihat), selain itu selalu diunduh.
+     * $pdf: PDF juga boleh tampil langsung (pratinjau bukti audit tanpa mengunduh).
+     */
+    public static function kirim(?string $path, ?string $nama, ?string $mime, bool $lihat, bool $pdf = false): Response
     {
         $disk = Storage::disk('local');
         abort_unless($path && $disk->exists($path), 404);
 
+        // BinaryFileResponse bawaannya "public": kembalikan ke private agar proksi bersama tidak menyimpannya.
         if ($lihat && in_array($mime, self::PRATINJAU, true)) {
-            // BinaryFileResponse bawaannya "public": kembalikan ke private agar proksi bersama tidak menyimpannya.
             return response()->file($disk->path($path), self::AMAN + ['Content-Type' => $mime])->setPrivate();
+        }
+        if ($lihat && $pdf && $mime === self::PDF) {
+            // Penampil PDF peramban tidak berjalan di bawah CSP sandbox maupun object-src 'none'
+            // (CSP halaman yang dipasang TajukKeamanan bila kosong): cukup batasi pembingkaian.
+            // nosniff tetap menahan isi yang bukan PDF; isinya sudah diperiksa saat diunggah.
+            $tajuk = ['Content-Security-Policy' => "frame-ancestors 'self'"] + self::AMAN;
+
+            return response()->file($disk->path($path), $tajuk + ['Content-Type' => self::PDF, 'Content-Disposition' => 'inline'])->setPrivate();
         }
 
         return $disk->download($path, $nama ?: basename($path), self::AMAN);

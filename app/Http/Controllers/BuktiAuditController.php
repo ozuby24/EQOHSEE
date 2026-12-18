@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, SmkpAudit, SmkpBukti, User};
 use App\Rules\LampiranBukti;
-use App\Support\{BerkasUnggah, Smkp, Waktu};
+use App\Support\{BerkasUnggah, Smkp, SmkpBuktiBersama, SmkpMetode, SmkpTtd, Waktu};
 use Illuminate\Http\{Request, UploadedFile};
 use Illuminate\Support\Facades\{DB, Storage};
 use Illuminate\Support\Str;
@@ -20,6 +20,14 @@ use Throwable;
  * sub-elemen di Rencana Audit → auditi mengunggah berkasnya pada butir yang
  * bersangkutan → auditor/administrator memverifikasi tiap berkas (diterima
  * atau perlu perbaikan) lalu menetapkan nilai butirnya di halaman Penilaian.
+ *
+ * Audit pemegang IUP (port DBEST #39–#45): bukti diunggah per dokumen/rekaman
+ * yang diminta Rencana Audit (slot, SmkpMetode::dokumenDiminta), berupa berkas
+ * atau tautan Google Drive. Satu unggahan memenuhi dokumen bernama sama di
+ * butir lain dan dokumen yang dipilih "Pakai juga untuk" (SmkpBuktiBersama).
+ * Auditi mengisi satu kiriman per dokumen; berkas yang sama persis (sidik
+ * isi) tidak disimpan dua kali. Audit perusahaan jasa (IUJP) tetap unggah
+ * bebas per butir.
  *
  * Batas perusahaan datang dari pengikatan rute: SmkpAudit bercakupan
  * jangkauan pengguna, jadi audit di luar jangkauan menjadi 404; berkas
@@ -39,6 +47,9 @@ class BuktiAuditController extends SmkpController
 
     /** Antrean verifikasi menampilkan berkas terlama lebih dulu, sebanyak ini. */
     public const BATAS_ANTREAN = 30;
+
+    /** Panjang satu pilihan "Pakai juga untuk" ("kode|kunci dokumen"). */
+    public const MAKS_PAKAI = SmkpMetode::MAKS_KUNCI_DOKUMEN + 40;
 
     /* ---------- Ringkasan: dokumen diminta Rencana Audit & status bukti ---------- */
     public function halaman(Request $request, SmkpAudit $smkp)
@@ -91,7 +102,7 @@ class BuktiAuditController extends SmkpController
         ]);
     }
 
-    /* ---------- Unggah berkas untuk satu butir ---------- */
+    /* ---------- Unggah berkas atau tautan Google Drive untuk satu butir ---------- */
     public function unggah(Request $request, SmkpAudit $smkp)
     {
         $u = $request->user();
@@ -99,14 +110,20 @@ class BuktiAuditController extends SmkpController
             throw ValidationException::withMessages(['berkas' => 'Audit sudah selesai — bukti tidak dapat ditambahkan lagi.']);
         }
 
+        $tautan = trim((string) $request->input('tautan'));
         $d = $request->validate([
-            'kode'       => ['required', 'string', Rule::in(array_column(Smkp::butir(), 'kode'))],
-            'keterangan' => ['nullable', 'string', 'max:500'],
-            'berkas'     => ['required', 'array', 'min:1', 'max:'.self::MAKS_BERKAS],
-            'berkas.*'   => ['file', 'max:'.self::MAKS_KB, 'extensions:'.implode(',', self::EKSTENSI), new LampiranBukti()],
+            'kode'        => ['required', 'string', Rule::in(array_column(Smkp::butir(), 'kode'))],
+            'keterangan'  => ['nullable', 'string', 'max:500'],
+            'dokumen'     => ['nullable', 'string', 'max:'.SmkpMetode::MAKS_KUNCI_DOKUMEN],
+            'tautan'      => ['nullable', 'string', 'max:1000'],
+            'nama_tautan' => ['nullable', 'string', 'max:190'],
+            'pakai'       => ['nullable', 'array', 'max:50'],
+            'pakai.*'     => ['string', 'max:'.self::MAKS_PAKAI],
+            'berkas'      => [$tautan === '' ? 'required' : 'nullable', 'array', 'min:1', 'max:'.self::MAKS_BERKAS],
+            'berkas.*'    => ['file', 'max:'.self::MAKS_KB, 'extensions:'.implode(',', self::EKSTENSI), new LampiranBukti()],
         ], [
             'kode.in'            => 'Butir kriteria tidak dikenal.',
-            'berkas.required'    => 'Pilih berkas bukti yang akan diunggah.',
+            'berkas.required'    => 'Pilih berkas bukti yang akan diunggah, atau tempel tautan Google Drive.',
             'berkas.max'         => 'Paling banyak '.self::MAKS_BERKAS.' berkas sekali unggah.',
             'berkas.*.uploaded'  => ':attribute gagal terunggah — periksa koneksi, lalu unggah ulang.',
             'berkas.*.file'      => ':attribute gagal terunggah — periksa koneksi, lalu unggah ulang.',
@@ -114,31 +131,100 @@ class BuktiAuditController extends SmkpController
             'berkas.*.extensions'=> ':attribute bukan PDF, gambar (JPG/PNG/WEBP), atau dokumen Office.',
         ], BerkasUnggah::namaAtribut($request, 'berkas'));
 
-        $this->pastikanKuota($request, $smkp, $d['kode']);
+        $kode = $d['kode'];
+        if ($tautan !== '' && !SmkpBukti::tautanSah($tautan)) {
+            throw ValidationException::withMessages(['tautan' => 'Tautan harus berupa tautan Google Drive (https://drive.google.com/… atau https://docs.google.com/…) yang sudah dibagikan kepada auditor.']);
+        }
 
         // Berkas dari auditor/administrator langsung terverifikasi olehnya sendiri.
         $verifikator = $u->bisaAudit();
+
+        // Audit IUP: bukti dituju ke dokumen/rekaman Rencana Audit. Auditi mengisi satu
+        // kiriman per dokumen — termasuk kiriman butir lain untuk dokumen yang sama — dan
+        // kiriman baru sesudah dikembalikan "perlu perbaikan".
+        $kts = self::konteks($smkp);
+        $slot = $kts['peta']['slot'][$kode] ?? [];
+        $dokumen = null;
+        $pakai = [];
+        if ($slot) {
+            $dokumen = (string) ($d['dokumen'] ?? '');
+            if (!in_array($dokumen, array_column($slot, 'kunci'), true)) {
+                throw ValidationException::withMessages(['dokumen' => 'Pilih dokumen atau rekaman Rencana Audit yang diunggah buktinya (Rencana Audit mungkin baru diubah — muat ulang halaman).']);
+            }
+            $aktif = array_values(array_filter(
+                array_map(fn ($x) => $x['b']->status, SmkpBuktiBersama::isi($kts['peta'], $kode, $dokumen)),
+                fn ($st) => in_array($st, [SmkpBukti::MENUNGGU, SmkpBukti::DITERIMA], true),
+            ));
+            if ($aktif && !$verifikator) {
+                throw ValidationException::withMessages(['berkas' => in_array(SmkpBukti::DITERIMA, $aktif, true)
+                    ? 'Bukti dokumen ini sudah diterima auditor.'
+                    : 'Bukti dokumen ini sudah diunggah dan menunggu verifikasi. Untuk menggantinya, hapus berkas itu lalu unggah lagi.']);
+            }
+            $pakai = self::pakaiSah($kts['peta'], $kode, $dokumen, (array) ($d['pakai'] ?? []));
+        }
+
+        $dasar = [
+            'audit_id'   => $smkp->id,
+            'kode'       => $kode,
+            'user_id'    => $u->id,
+            'keterangan' => trim((string) ($d['keterangan'] ?? '')) ?: null,
+            'dokumen'    => $dokumen,
+            'pakai'      => $pakai ?: null,
+            'status'     => $verifikator ? SmkpBukti::DITERIMA : SmkpBukti::MENUNGGU,
+            'diverifikasi_oleh' => $verifikator ? $u->id : null,
+            'diverifikasi_pada' => $verifikator ? now() : null,
+        ];
+        $label = $kode.($dokumen !== null ? ' ('.Str::limit($dokumen, 80).')' : '');
+
+        if ($tautan !== '') {
+            SmkpBukti::create($dasar + [
+                'path'   => '',
+                'nama'   => self::namaTautan((string) ($d['nama_tautan'] ?? '')),
+                'mime'   => null,
+                'ukuran' => 0,
+                'tautan' => $tautan,
+            ]);
+            ActivityLog::write('Unggah bukti audit', $label.' · tautan Google Drive · '.$smkp->namaTampil(), 'smkp');
+
+            return back()->with('ok', 'Tautan Google Drive bukti '.$kode.' tersimpan'.($verifikator ? '.' : ' — menunggu verifikasi auditor.'));
+        }
+
+        $this->pastikanKuota($request, $smkp, $kode);
+
+        // Berkas yang sama persis (sidik isi) dengan bukti yang sudah memenuhi dokumen ini —
+        // atau, tanpa slot dokumen, yang sudah ada di butir ini — tidak disimpan ulang.
+        $pembanding = $dokumen !== null
+            ? array_map(fn ($x) => $x['b'], SmkpBuktiBersama::isi($kts['peta'], $kode, $dokumen))
+            : ($kts['perKode'][$kode] ?? []);
+        $sudahAda = [];
+        foreach ($pembanding as $x) {
+            if (trim((string) $x->sidik) !== '') $sudahAda[(string) $x->sidik] = (string) $x->kode;
+        }
+
         $tersimpan = [];
+        $galat = [];
         try {
             foreach ($request->file('berkas', []) as $f) {
                 /** @var UploadedFile $f */
                 $ext = strtolower($f->getClientOriginalExtension());
+                $nama = BerkasUnggah::namaAman($f->getClientOriginalName(), $ext, 'bukti');
+                $sidik = @hash_file('sha256', $f->getRealPath()) ?: null;
+                if ($sidik !== null && isset($sudahAda[$sidik])) {
+                    $galat[] = '"'.Str::limit($nama, 60).'" sama persis dengan berkas yang sudah ada'
+                        .($sudahAda[$sidik] !== $kode ? ' (diunggah di butir '.$sudahAda[$sidik].')' : '').' — tidak diunggah ulang.';
+                    continue;
+                }
                 $path = $f->storeAs(SmkpBukti::folder($smkp->id), Str::random(40).'.'.$ext, 'local');
                 if ($path === false) throw new \RuntimeException('Berkas gagal disimpan.');
-                $tersimpan[] = [
-                    'audit_id'   => $smkp->id,
-                    'kode'       => $d['kode'],
-                    'user_id'    => $u->id,
-                    'path'       => $path,
-                    'nama'       => BerkasUnggah::namaAman($f->getClientOriginalName(), $ext, 'bukti'),
+                $tersimpan[] = $dasar + [
+                    'path'   => $path,
+                    'nama'   => $nama,
                     // Jenis isi hasil deteksi server; null bila tidak terdeteksi (berkas tetap diunduh, tak dipratinjau).
-                    'mime'       => $f->getMimeType() ?: null,
-                    'ukuran'     => (int) $f->getSize(),
-                    'keterangan' => trim((string) ($d['keterangan'] ?? '')) ?: null,
-                    'status'     => $verifikator ? SmkpBukti::DITERIMA : SmkpBukti::MENUNGGU,
-                    'diverifikasi_oleh' => $verifikator ? $u->id : null,
-                    'diverifikasi_pada' => $verifikator ? now() : null,
+                    'mime'   => $f->getMimeType() ?: null,
+                    'ukuran' => (int) $f->getSize(),
+                    'sidik'  => $sidik,
                 ];
+                if ($sidik !== null) $sudahAda[$sidik] = $kode;   // dua berkas sama dalam satu kiriman
             }
             DB::transaction(function () use ($tersimpan) {
                 foreach ($tersimpan as $b) SmkpBukti::create($b);
@@ -147,10 +233,13 @@ class BuktiAuditController extends SmkpController
             if ($tersimpan) Storage::disk('local')->delete(array_column($tersimpan, 'path'));
             throw $e;
         }
+        if (!$tersimpan) throw ValidationException::withMessages(['berkas' => implode(' ', $galat)]);
 
-        ActivityLog::write('Unggah bukti audit', $d['kode'].' · '.count($tersimpan).' berkas · '.$smkp->namaTampil(), 'smkp');
+        ActivityLog::write('Unggah bukti audit', $label.' · '.count($tersimpan).' berkas · '.$smkp->namaTampil(), 'smkp');
 
-        return back()->with('ok', count($tersimpan).' berkas bukti '.$d['kode'].' terunggah'.($verifikator ? '.' : ' — menunggu verifikasi auditor.'));
+        $pesan = count($tersimpan).' berkas bukti '.$kode.' terunggah'.($verifikator ? '.' : ' — menunggu verifikasi auditor.');
+
+        return back()->with('ok', $galat ? $pesan.' '.implode(' ', $galat) : $pesan);
     }
 
     /* ---------- Verifikasi oleh auditor / administrator ---------- */
@@ -181,10 +270,11 @@ class BuktiAuditController extends SmkpController
         abort_if($bukti->audit_id !== $smkp->id, 404);
         abort_unless(self::bisaHapus($request->user(), $bukti, $smkp), 403);
 
-        $path = $bukti->path;
+        $path = (string) $bukti->path;
         $bukti->delete();
         // Berkas dihapus setelah barisnya: kegagalan basis data tidak meninggalkan rekaman tanpa berkas.
-        Storage::disk('local')->delete($path);
+        // Bukti berupa tautan Google Drive tidak punya berkas.
+        if ($path !== '') Storage::disk('local')->delete($path);
         ActivityLog::write('Hapus bukti audit', $bukti->kode.' · '.$bukti->nama.' · '.$smkp->namaTampil(), 'smkp');
 
         return back()->with('ok', 'Berkas bukti dihapus.');
@@ -193,8 +283,67 @@ class BuktiAuditController extends SmkpController
     public function unduh(Request $request, SmkpAudit $smkp, SmkpBukti $bukti)
     {
         abort_if($bukti->audit_id !== $smkp->id, 404);
+        if ($bukti->adalahTautan()) {
+            // Tautan Google Drive diperiksa lagi sebelum dialihkan.
+            abort_unless(SmkpBukti::tautanSah($bukti->tautan), 404);
 
-        return BerkasUnggah::kirim($bukti->path, $bukti->nama, $bukti->mime, $request->boolean('lihat'));
+            return redirect()->away((string) $bukti->tautan);
+        }
+
+        return BerkasUnggah::kirim($bukti->path, $bukti->nama, $bukti->mime, $request->boolean('lihat'), pdf: true);
+    }
+
+    /**
+     * Auditor mengaitkan berkas ke dokumen/rekaman Rencana Audit butirnya — mis.
+     * berkas yang diunggah sebelum unggah per dokumen berlaku, atau yang salah
+     * tempat. Kosong = lepas kaitan ("Berkas lain").
+     */
+    public function kaitkan(Request $request, SmkpAudit $smkp, SmkpBukti $bukti)
+    {
+        abort_if($bukti->audit_id !== $smkp->id, 404);
+        $d = $request->validate(['dokumen' => ['nullable', 'string', 'max:'.SmkpMetode::MAKS_KUNCI_DOKUMEN]]);
+
+        $slot = self::slot($smkp)[$bukti->kode] ?? [];
+        $dokumen = trim((string) ($d['dokumen'] ?? ''));
+        if (!$slot || ($dokumen !== '' && !in_array($dokumen, array_column($slot, 'kunci'), true))) {
+            throw ValidationException::withMessages(['dokumen' => 'Dokumen atau rekaman tidak ada di Rencana Audit butir '.$bukti->kode.' (Rencana Audit mungkin baru diubah — muat ulang halaman).']);
+        }
+        // Lepas kaitan juga melepas "Pakai juga untuk".
+        $bukti->update($dokumen !== '' ? ['dokumen' => $dokumen] : ['dokumen' => null, 'pakai' => null]);
+
+        $ke = $dokumen !== '' ? Str::limit($dokumen, 80) : 'berkas lain';
+        ActivityLog::write('Kaitkan bukti audit', $bukti->kode.' · '.$bukti->nama.' → '.$ke.' · '.$smkp->namaTampil(), 'smkp');
+
+        return back()->with('ok', '"'.Str::limit($bukti->nama, 60).'" dikaitkan ke '.$ke.'.');
+    }
+
+    /**
+     * "Pakai juga untuk": dokumen/rekaman lain (butir mana pun) yang dipenuhi bukti
+     * ini, selain dokumen asalnya dan dokumen bernama sama (otomatis). Diatur
+     * auditor, atau pengunggahnya selama bukti belum diterima dan audit belum selesai.
+     */
+    public function pakai(Request $request, SmkpAudit $smkp, SmkpBukti $bukti)
+    {
+        abort_if($bukti->audit_id !== $smkp->id, 404);
+        abort_unless(self::bisaPakai($request->user(), $bukti, $smkp), 403);
+        $d = $request->validate([
+            'pakai'   => ['nullable', 'array', 'max:50'],
+            'pakai.*' => ['string', 'max:'.self::MAKS_PAKAI],
+        ]);
+
+        $kts = self::konteks($smkp);
+        if (trim((string) $bukti->dokumen) === '' || empty($kts['peta']['slot'][$bukti->kode])) {
+            throw ValidationException::withMessages(['pakai' => 'Berkas ini belum dikaitkan dengan dokumen/rekaman Rencana Audit.']);
+        }
+        $pakai = self::pakaiSah($kts['peta'], $bukti->kode, (string) $bukti->dokumen, (array) ($d['pakai'] ?? []));
+        $bukti->update(['pakai' => $pakai ?: null]);
+
+        $n = count($pakai);
+        ActivityLog::write('Pakai bukti audit', $bukti->kode.' · '.$bukti->nama.' dipakai untuk '.$n.' dokumen lain · '.$smkp->namaTampil(), 'smkp');
+
+        return back()->with('ok', '"'.Str::limit($bukti->nama, 60).'" '.($n
+            ? 'dipakai juga untuk '.$n.' dokumen/rekaman lain.'
+            : 'hanya untuk dokumen asalnya (dan dokumen bernama sama).'));
     }
 
     /* ================= dipakai halaman Penilaian ================= */
@@ -212,14 +361,98 @@ class BuktiAuditController extends SmkpController
         return $out;
     }
 
-    /** Berkas bukti audit dikelompokkan per kode butir, terbaru di atas. @return array<string,list<array>> */
-    public static function perButir(SmkpAudit $smkp, User $u, ?array $kode = null): array
+    /** Berkas bukti dari konteks(), per kode butir (terbaru di atas), dalam bentuk tampilan. @return array<string,list<array>> */
+    public static function perButirDari(array $kts, SmkpAudit $smkp, User $u): array
     {
-        return SmkpBukti::where('audit_id', $smkp->id)
-            ->when($kode !== null, fn ($q) => $q->whereIn('kode', $kode))
-            ->with(['pengunggah:id,name', 'verifikator:id,name'])->orderByDesc('id')->get()
-            ->groupBy('kode')->map(fn ($g) => $g->map(fn (SmkpBukti $b) => self::bentuk($b, $smkp, $u))->values()->all())
-            ->all();
+        return array_map(fn (array $daftar) => array_map(fn (SmkpBukti $b) => self::bentuk($b, $smkp, $u), $daftar), $kts['perKode']);
+    }
+
+    /**
+     * Slot unggah bukti: audit pemegang IUP mengunggah satu per dokumen/rekaman yang
+     * diminta Rencana Audit, kode butir => item (SmkpMetode::dokumenDiminta). Audit
+     * perusahaan jasa (IUJP) dan butir yang tidak meminta tinjauan dokumen/rekaman
+     * tetap unggah bebas per butir.
+     *
+     * @return array<string,list<array{jenis:string,nama:string,kunci:string,pic:list<string>}>>
+     */
+    public static function slot(SmkpAudit $smkp): array
+    {
+        return SmkpTtd::jasa($smkp) ? [] : SmkpMetode::dokumenDiminta($smkp->rencana ?? []);
+    }
+
+    /**
+     * Seluruh bukti audit (terbaru dulu), per kode butir, dan peta slot bersama
+     * (SmkpBuktiBersama::peta) — peta tanpa slot untuk audit IUJP.
+     *
+     * @return array{perKode:array<string,list<SmkpBukti>>, peta:array}
+     */
+    public static function konteks(SmkpAudit $smkp): array
+    {
+        $semua = SmkpBukti::where('audit_id', $smkp->id)->with(['pengunggah:id,name', 'verifikator:id,name'])->orderByDesc('id')->get();
+        $perKode = [];
+        foreach ($semua as $b) $perKode[$b->kode][] = $b;
+
+        return ['perKode' => $perKode, 'peta' => SmkpBuktiBersama::peta(self::slot($smkp), $semua)];
+    }
+
+    /**
+     * Dokumen/rekaman Rencana Audit satu butir beserta bukti yang memenuhinya
+     * (termasuk unggahan butir lain untuk dokumen yang sama dan "Pakai juga
+     * untuk"), untuk halaman Penilaian. Kosong bila butir tanpa slot.
+     */
+    public static function dokumenButir(SmkpAudit $smkp, User $u, array $kts, string $kode): array
+    {
+        $slot = $kts['peta']['slot'][$kode] ?? [];
+        if (!$slot) return [];
+
+        $bisa = self::bisaUnggah($u, $smkp);
+        $auditor = $u->bisaAudit();
+        $out = [];
+        foreach ($slot as $s) {
+            $isi = SmkpBuktiBersama::isi($kts['peta'], $kode, $s['kunci']);
+            $status = SmkpBuktiBersama::status($isi);
+            $out[] = [
+                'kunci'  => $s['kunci'],
+                'jenis'  => $s['jenis'],
+                'nama'   => $s['nama'],
+                'pic'    => array_values((array) ($s['pic'] ?? [])),
+                'juga'   => SmkpBuktiBersama::kembarLain($kts['peta'], $kode, $s['kunci']),
+                'status' => $status,
+                'boleh'  => $bisa && ($auditor || in_array($status, ['kosong', SmkpBukti::DITOLAK], true)),
+                'isi'    => array_map(fn ($e) => self::bentuk($e['b'], $smkp, $u) + ['asal' => $e['jenis'], 'salinan' => $e['salinan']],
+                    SmkpBuktiBersama::tampil($isi)),
+                'saran'  => $bisa ? array_map(fn ($x) => ['kode' => $x['kode'], 'kunci' => $x['kunci'], 'nama' => $x['nama'], 'jenis' => $x['jenis']],
+                    SmkpBuktiBersama::sesuai($kts['peta'], $kode, $s['kunci'])) : [],
+            ];
+        }
+
+        return $out;
+    }
+
+    /** Pilihan "Pakai juga untuk" yang sah: slot lain ("kode|kunci") di Rencana Audit, bukan slot asal/kembarnya. */
+    private static function pakaiSah(array $peta, string $kode, string $dokumen, array $masuk): array
+    {
+        $out = [];
+        $ada = [];
+        $asal = SmkpBuktiBersama::normal($dokumen);
+        foreach (array_slice(array_filter($masuk, 'is_string'), 0, 50) as $v) {
+            $p = explode('|', $v, 2);
+            if (count($p) !== 2 || !in_array($p[1], array_column($peta['slot'][$p[0]] ?? [], 'kunci'), true)) continue;
+            if (($p[0] === $kode && $p[1] === $dokumen) || ($asal !== '' && SmkpBuktiBersama::normal($p[1]) === $asal)) continue;
+            if (isset($ada[$v])) continue;
+            $ada[$v] = true;
+            $out[] = ['kode' => $p[0], 'dokumen' => $p[1]];
+        }
+
+        return $out;
+    }
+
+    /** Nama tampilan bukti tautan: isian pengunggah tanpa karakter kendali/pengarah teks. */
+    private static function namaTautan(string $nama): string
+    {
+        $nama = trim((string) preg_replace('/[\x{0000}-\x{001F}\x{007F}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]+/u', ' ', $nama));
+
+        return mb_substr($nama, 0, 190) ?: 'Tautan Google Drive';
     }
 
     public static function batas(): array
@@ -239,8 +472,17 @@ class BuktiAuditController extends SmkpController
             || ($b->user_id === $u->id && $b->status !== SmkpBukti::DITERIMA && $smkp->status !== 'selesai');
     }
 
+    /** "Pakai juga untuk" diatur auditor, atau pengunggahnya selama bukti belum diterima dan audit belum selesai. */
+    private static function bisaPakai(User $u, SmkpBukti $b, SmkpAudit $smkp): bool
+    {
+        return $u->bisaAudit()
+            || ($b->user_id === $u->id && $b->status !== SmkpBukti::DITERIMA && $smkp->status !== 'selesai');
+    }
+
     private static function bentuk(SmkpBukti $b, SmkpAudit $smkp, User $u): array
     {
+        $url = route('smkp.bukti.unduh', [$smkp, $b]);
+
         return [
             'id'         => $b->id,
             'kode'       => $b->kode,
@@ -254,8 +496,13 @@ class BuktiAuditController extends SmkpController
             'waktu'      => Waktu::lokal($b->created_at)?->translatedFormat('d M Y H:i'),
             'verifikator'=> $b->verifikator?->name,
             'diverifikasi' => Waktu::lokal($b->diverifikasi_pada)?->translatedFormat('d M Y H:i'),
-            'url'        => route('smkp.bukti.unduh', [$smkp, $b]),
+            'url'        => $url,
             'bisaHapus'  => self::bisaHapus($u, $b, $smkp),
+            'dokumen'    => $b->dokumen,
+            'drive'      => $b->adalahTautan(),
+            'pratinjau'  => $b->pratinjau($url),
+            'pakai'      => array_values((array) $b->pakai),
+            'bisaPakai'  => self::bisaPakai($u, $b, $smkp),
         ];
     }
 

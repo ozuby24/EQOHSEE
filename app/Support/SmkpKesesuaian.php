@@ -142,6 +142,8 @@ class SmkpKesesuaian
         // Keterangan bawaan berpola PLOR (port DBEST): parameter nilai penuh, bukti &
         // area Rencana Audit, lalu acuan sub-elemen.
         $plorKs = SmkpPlor::konteks($a);
+        // Bukti objektif yang tidak diisi auditor = dokumen & rekaman yang diminta Rencana Audit.
+        $buktiRencana = SmkpMetode::buktiObjektif($a->rencana ?? []);
         $out = [];
         foreach (self::butir($hasil) as $b) {
             $o = $ubah[$b['kode']] ?? [];
@@ -158,7 +160,7 @@ class SmkpKesesuaian
                 'ofi'         => !empty($o['ofi']),
                 'justifikasi' => trim((string) ($o['justifikasi'] ?? '')),
                 'catatan'     => trim((string) ($hasil[$b['kode']]['ket'] ?? '')),
-                'bukti'       => trim((string) ($hasil[$b['kode']]['bukti'] ?? '')),
+                'bukti'       => trim((string) ($hasil[$b['kode']]['bukti'] ?? '')) ?: ($buktiRencana[$b['kode']] ?? ''),
                 'manual'      => isset($manual[$b['kode']]),
             ];
         }
