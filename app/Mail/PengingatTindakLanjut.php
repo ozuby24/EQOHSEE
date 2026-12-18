@@ -30,7 +30,9 @@ class PengingatTindakLanjut extends Mailable
             from: new Address($dari['address'], $dari['name']),
             subject: $this->manual
                 ? "Pengingat tindak lanjut: {$n} temuan audit SMKP {$this->perusahaan->name} belum ditutup"
-                : "Pengingat tindak lanjut: {$n} temuan audit SMKP {$this->perusahaan->name} mendekati batas waktu",
+                : ($this->lewat()
+                    ? "Pengingat tindak lanjut: {$n} temuan audit SMKP {$this->perusahaan->name} melewati batas waktu"
+                    : "Pengingat tindak lanjut: {$n} temuan audit SMKP {$this->perusahaan->name} mendekati batas waktu"),
         );
     }
 
@@ -38,7 +40,14 @@ class PengingatTindakLanjut extends Mailable
     {
         return new Content(markdown: 'mail.pengingat-tindak-lanjut', with: [
             'daftar' => route('smkp.tindak-lanjut'),
-            'jadwal' => implode(' & ', array_map(fn (string $k) => PengingatTindakLanjutLayanan::JADWAL[$k], PengingatTindakLanjutLayanan::jadwal())),
+            'jadwal' => PengingatTindakLanjutLayanan::labelAturan(),
+            'lewat'  => $this->lewat(),
         ]);
+    }
+
+    /** Ada temuan yang sudah lewat batas waktu (pengingat L1..Ln). */
+    private function lewat(): bool
+    {
+        return collect($this->temuan)->contains(fn (array $t) => $t['sisa'] !== null && $t['sisa'] < 0);
     }
 }

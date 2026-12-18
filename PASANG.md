@@ -1,3 +1,16 @@
+# Update 99: Audit SMKP, pengingat setelah batas waktu tindak lanjut lewat
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 98.
+
+- **Pengingat setelah lewat batas waktu** (DBEST #24): di Admin, Pengingat Tindak Lanjut, admin dapat menyalakan "Lanjutkan pengingat setelah batas waktu lewat": temuan yang belum ditutup setelah target penyelesaian diingatkan tiap 3, 7, 14, atau 30 hari, paling banyak 1 sampai 12 kali. Bawaannya mati, jadi perilaku lama tidak berubah sampai admin menyalakannya.
+- **Penerima** sama dengan pengingat sebelum target: akun auditi perusahaan atau email pilihan pada temuan (Update 98). Temuan yang pengingatnya dimatikan tetap dilewati.
+- **Email** pengingat setelah batas waktu bersubjek "melewati batas waktu", kolom Sisa waktu menulis "lewat N hari", dan pratinjau 90 hari ke depan memuat jadwal "Lewat N hari".
+- Jadwal sebelum target yang belum terkirim saat target sudah lewat tidak dikirim menyusul. Kontak PJO dan kepala departemen per perusahaan dari DBEST tidak dipindah; EQOHSEE memakai email pilihan per temuan.
+
 # Update 98: Audit SMKP, rekap penanggung jawab dan email pengingat per temuan
 
 ```bash

@@ -5,6 +5,8 @@ Yth. Auditi **{{ $perusahaan->name }}**,
 
 @if ($manual)
 tim auditor mengingatkan {{ count($temuan) }} temuan audit SMKP berikut yang belum ditutup. Mohon sampaikan tindakan perbaikan beserta buktinya sebelum target penyelesaian.
+@elseif ($lewat)
+{{ count($temuan) }} temuan audit SMKP berikut belum ditutup, dan sebagian sudah melewati target penyelesaian. Mohon segera sampaikan tindakan perbaikan beserta buktinya.
 @else
 batas waktu tindak lanjut {{ count($temuan) }} temuan audit SMKP berikut sudah dekat. Mohon sampaikan tindakan perbaikan beserta buktinya sebelum target penyelesaian.
 @endif
@@ -35,7 +37,7 @@ Tim Audit SMKP — {{ config('app.name') }}
 @if ($manual)
 Email ini dikirim dari {{ config('app.name') }} atas permintaan tim auditor. Jangan membalas email ini.
 @else
-Email ini dikirim otomatis dari {{ config('app.name') }} {{ $jadwal }} sebelum batas waktu tindak lanjut setiap temuan. Jangan membalas email ini.
+Email ini dikirim otomatis dari {{ config('app.name') }} {{ $jadwal }} untuk setiap temuan yang belum ditutup. Jangan membalas email ini.
 @endif
 </x-mail::subcopy>
 </x-mail::message>

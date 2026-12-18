@@ -141,6 +141,54 @@ class PengingatPerTemuanTest extends TestCase
         $this->actingAs($auditi)->post("/smkp/{$this->audit->id}/temuan/pengingat-pic", ['pic' => '-'])->assertForbidden();
     }
 
+    public function test_pengingat_setelah_lewat_batas_waktu_tiap_n_hari_paling_banyak_m_kali(): void
+    {
+        $this->auditi($this->induk);
+        $t = $this->temuan('KTS-01', ['target_selesai' => '2026-11-01']);
+
+        // Bawaan mati: target lewat tidak diingatkan.
+        $this->jalankan('2026-11-08');
+        Mail::assertNothingSent();
+
+        Pengaturan::simpan([PengingatTindakLanjut::KUNCI_LEWAT => json_encode(['aktif' => true, 'tiap' => 7, 'maks' => 2])]);
+        $this->jalankan('2026-11-07');
+        Mail::assertNothingSent();
+        $this->jalankan('2026-11-08');
+        Mail::assertSent(SuratPengingat::class, 1);
+        Mail::assertSent(SuratPengingat::class, function (SuratPengingat $m) {
+            $m->assertSeeInHtml('lewat 7 hari');
+
+            return $m->temuan[0]['jadwal'] === 'Lewat 7 hari' && str_contains($m->envelope()->subject, 'melewati batas waktu');
+        });
+        // Jadwal sebelum target yang tidak terkirim tidak menyusul setelah target lewat.
+        $this->assertSame(['L1'], $t->pengingat()->pluck('jadwal')->all());
+
+        $this->jalankan('2026-11-08');
+        Mail::assertSent(SuratPengingat::class, 1);
+        $this->jalankan('2026-11-15');
+        Mail::assertSent(SuratPengingat::class, 2);
+        $this->jalankan('2026-11-22');
+        Mail::assertSent(SuratPengingat::class, 2, 'Paling banyak 2 kali.');
+
+        // Temuan ditutup tidak diingatkan lagi.
+        $t2 = $this->temuan('KTS-02', ['target_selesai' => '2026-11-20', 'status' => 'Closed']);
+        $this->jalankan('2026-11-27');
+        Mail::assertSent(SuratPengingat::class, 2);
+        $this->assertSame(0, $t2->pengingat()->count());
+    }
+
+    public function test_pratinjau_memuat_pengingat_lewat_batas_waktu(): void
+    {
+        $this->auditi($this->induk);
+        $this->temuan('KTS-01', ['target_selesai' => '2026-11-01']);
+        Pengaturan::simpan([PengingatTindakLanjut::KUNCI_LEWAT => json_encode(['aktif' => true, 'tiap' => 14, 'maks' => 3])]);
+        $this->travelTo(CarbonImmutable::parse('2026-11-10 09:00'));
+
+        $m = app(PengingatTindakLanjut::class)->mendatang();
+        $this->assertSame([['2026-11-15', 'Lewat 14 hari'], ['2026-11-29', 'Lewat 28 hari'], ['2026-12-13', 'Lewat 42 hari']],
+            array_map(fn ($x) => [$x['tanggal'], $x['jadwal']], $m));
+    }
+
     public function test_admin_menyimpan_mode_email_pilihan(): void
     {
         $this->actingAs($this->admin())->post('/admin/pengingat', ['aktif' => true, 'jadwal' => '2b,1b', 'mode' => 'tambah'])
@@ -149,5 +197,13 @@ class PengingatPerTemuanTest extends TestCase
 
         $this->actingAs($this->admin())->post('/admin/pengingat', ['aktif' => true, 'jadwal' => '2b', 'mode' => 'lain'])
             ->assertSessionHasErrors('mode');
+
+        $this->actingAs($this->admin())->post('/admin/pengingat', ['aktif' => true, 'jadwal' => '2b', 'lewat_aktif' => true, 'lewat_tiap' => 14, 'lewat_maks' => 6])
+            ->assertSessionHasNoErrors()->assertSessionHas('ok', fn ($p) => str_contains($p, 'tiap 14 hari setelah lewat batas waktu (paling banyak 6 kali)'));
+        $this->assertSame(['aktif' => true, 'tiap' => 14, 'maks' => 6], PengingatTindakLanjut::lewat());
+        $this->actingAs($this->admin())->post('/admin/pengingat', ['aktif' => true, 'jadwal' => '2b', 'lewat_tiap' => 5])
+            ->assertSessionHasErrors('lewat_tiap');
+        $this->actingAs($this->admin())->post('/admin/pengingat', ['aktif' => true, 'jadwal' => '2b', 'lewat_maks' => 13])
+            ->assertSessionHasErrors('lewat_maks');
     }
 }

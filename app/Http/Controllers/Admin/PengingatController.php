@@ -45,6 +45,10 @@ class PengingatController extends Controller
                 // Email pengingat yang dipilih auditor pada temuan (Update 98).
                 'mode'        => PengingatTindakLanjut::modePilihan(),
                 'pilihanMode' => PengingatTindakLanjut::PILIHAN,
+                // Pengingat setelah lewat batas waktu (DBEST #24).
+                'lewat'       => PengingatTindakLanjut::lewat(),
+                'lewatTiap'   => PengingatTindakLanjut::LEWAT_TIAP,
+                'lewatMaks'   => PengingatTindakLanjut::LEWAT_MAKS,
             ],
 
             // Server email dari .env — dilaporkan, tidak diubah dari sini.
@@ -82,6 +86,19 @@ class PengingatController extends Controller
             'aktif'  => ['required', 'boolean'],
             'jadwal' => ['nullable', 'string', 'max:40'],
             'mode'   => ['sometimes', 'string', 'in:'.implode(',', array_keys(PengingatTindakLanjut::PILIHAN))],
+            'lewat_aktif' => ['sometimes', 'boolean'],
+            'lewat_tiap'  => ['sometimes', 'integer', 'in:'.implode(',', PengingatTindakLanjut::LEWAT_TIAP)],
+            'lewat_maks'  => ['sometimes', 'integer', 'min:1', 'max:'.PengingatTindakLanjut::LEWAT_MAKS],
+        ], [
+            'lewat_tiap.in'  => 'Pilih selang pengingat setelah lewat batas waktu: '.implode(', ', PengingatTindakLanjut::LEWAT_TIAP).' hari.',
+            'lewat_maks.min' => 'Pengingat setelah lewat batas waktu paling sedikit 1 kali.',
+            'lewat_maks.max' => 'Pengingat setelah lewat batas waktu paling banyak '.PengingatTindakLanjut::LEWAT_MAKS.' kali.',
+        ]);
+        $lama = PengingatTindakLanjut::lewat();
+        $lewat = PengingatTindakLanjut::aturanLewat([
+            'aktif' => array_key_exists('lewat_aktif', $d) ? filter_var($d['lewat_aktif'], FILTER_VALIDATE_BOOL) : $lama['aktif'],
+            'tiap'  => $d['lewat_tiap'] ?? $lama['tiap'],
+            'maks'  => $d['lewat_maks'] ?? $lama['maks'],
         ]);
         $aktif = filter_var($d['aktif'], FILTER_VALIDATE_BOOL);
         $jadwal = array_values(array_intersect(array_keys(PengingatTindakLanjut::JADWAL), explode(',', (string) ($d['jadwal'] ?? ''))));
@@ -92,12 +109,13 @@ class PengingatController extends Controller
             PengingatTindakLanjut::AKTIF        => $aktif ? '1' : '0',
             PengingatTindakLanjut::KUNCI_JADWAL => json_encode($jadwal),
             PengingatTindakLanjut::KUNCI_PILIHAN => $d['mode'] ?? PengingatTindakLanjut::modePilihan(),
+            PengingatTindakLanjut::KUNCI_LEWAT   => json_encode($lewat),
         ]);
-        $label = implode(' & ', array_map(fn (string $k) => PengingatTindakLanjut::JADWAL[$k], $jadwal));
-        ActivityLog::write('Pengaturan pengingat', ($aktif ? 'nyala' : 'mati').($label !== '' ? " · {$label} sebelum batas waktu" : '')
+        $label = PengingatTindakLanjut::labelAturan($jadwal, $lewat);
+        ActivityLog::write('Pengaturan pengingat', ($aktif ? 'nyala' : 'mati').($label !== '' ? " · {$label}" : '')
             .($modeBaru ? ' · email temuan '.mb_strtolower(PengingatTindakLanjut::PILIHAN[$modeBaru]) : ''), 'pengingat');
 
-        return back()->with('ok', $aktif ? "Pengingat aktif: {$label} sebelum batas waktu tindak lanjut." : 'Pengingat tindak lanjut dimatikan.');
+        return back()->with('ok', $aktif ? "Pengingat aktif: {$label}." : 'Pengingat tindak lanjut dimatikan.');
     }
 
     /** Jalankan pengiriman harian sekarang — sama dengan penjadwal, aman diulang. */

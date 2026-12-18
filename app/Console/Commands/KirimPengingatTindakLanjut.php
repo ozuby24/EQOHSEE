@@ -25,7 +25,7 @@ class KirimPengingatTindakLanjut extends Command
             foreach ($pengingat->jatuhTempo() as $g) {
                 foreach ($g['butir'] as $b) {
                     $baris[] = [$g['perusahaan']->name, $b['temuan']->nomor ?: $b['temuan']->kode_kriteria, $b['temuan']->target_selesai->toDateString(),
-                        PengingatTindakLanjut::JADWAL[$b['kode']], implode(', ', $g['penerima']) ?: '— belum ada akun auditi —'];
+                        PengingatTindakLanjut::labelKode($b['kode']), implode(', ', $g['penerima']) ?: '— belum ada akun auditi —'];
                 }
             }
             $baris ? $this->table(['Perusahaan', 'Temuan', 'Target', 'Jadwal', 'Penerima'], $baris) : $this->info('Tidak ada pengingat yang jatuh tempo hari ini.');

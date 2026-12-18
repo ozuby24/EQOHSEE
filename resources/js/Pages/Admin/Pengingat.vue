@@ -20,8 +20,13 @@ const props = defineProps<HalamanPengingat>();
 const halaman = usePage<any>();
 const galat = computed<Record<string, string>>(() => halaman.props.errors ?? {});
 
-const atur = reactive({ aktif: props.pengingat.aktif, jadwal: [...props.pengingat.jadwal], mode: props.pengingat.mode });
-const berubah = computed(() => atur.aktif !== props.pengingat.aktif || atur.mode !== props.pengingat.mode
+const atur = reactive({
+  aktif: props.pengingat.aktif, jadwal: [...props.pengingat.jadwal], mode: props.pengingat.mode,
+  lewat: { ...props.pengingat.lewat },
+});
+const lewatBerubah = computed(() => atur.lewat.aktif !== props.pengingat.lewat.aktif
+  || atur.lewat.tiap !== props.pengingat.lewat.tiap || atur.lewat.maks !== props.pengingat.lewat.maks);
+const berubah = computed(() => atur.aktif !== props.pengingat.aktif || atur.mode !== props.pengingat.mode || lewatBerubah.value
   || [...atur.jadwal].sort().join() !== [...props.pengingat.jadwal].sort().join());
 const urutJadwal = (j: string[]) => Object.keys(props.pengingat.pilihan).filter((k) => j.includes(k));
 const labelJadwal = (j: string[]) => urutJadwal(j).map((k) => props.pengingat.pilihan[k]).join(' & ');
@@ -34,7 +39,7 @@ async function simpan() {
   const ya = await tanya({
     judul: atur.aktif ? 'Aktifkan pengingat tindak lanjut?' : 'Matikan pengingat tindak lanjut?',
     pesan: atur.aktif
-      ? `Setiap hari pukul ${props.pengingat.jam} WIB, akun auditi menerima email ${labelJadwal(atur.jadwal)} sebelum batas waktu tindak lanjut temuannya.`
+      ? `Setiap hari pukul ${props.pengingat.jam} WIB, akun auditi menerima email ${labelJadwal(atur.jadwal)} sebelum batas waktu tindak lanjut temuannya${atur.lewat.aktif ? `, lalu tiap ${atur.lewat.tiap} hari setelah batas waktu lewat (paling banyak ${atur.lewat.maks} kali)` : ''}.`
       : 'Email pengingat berhenti dikirim sampai diaktifkan lagi.',
     labelAksi: atur.aktif ? 'Simpan & aktifkan' : 'Matikan',
     nada: atur.aktif ? 'utama' : 'bahaya',
@@ -42,7 +47,10 @@ async function simpan() {
   if (!ya) return;
 
   router.post(props.tautan.simpan,
-    { aktif: atur.aktif, jadwal: urutJadwal(atur.jadwal).join(','), mode: atur.mode },
+    {
+      aktif: atur.aktif, jadwal: urutJadwal(atur.jadwal).join(','), mode: atur.mode,
+      lewat_aktif: atur.lewat.aktif, lewat_tiap: atur.lewat.tiap, lewat_maks: atur.lewat.maks,
+    },
     { preserveScroll: true });
 }
 
@@ -163,6 +171,28 @@ const tanpaAuditi = computed(() => new Set(props.mendatang.filter((m) => !m.pene
         <p class="text-[11px] text-stone-500 mt-2 leading-relaxed">
           Bila beberapa jadwal terlewat sekaligus (mis. temuan baru dengan target 3 minggu lagi), hanya satu email yang dikirim.
         </p>
+      </div>
+
+      <div class="mt-4 rounded-xl border border-stone-200 p-4">
+        <label class="flex items-start gap-3 cursor-pointer">
+          <input v-model="atur.lewat.aktif" type="checkbox" :disabled="!atur.aktif" class="mt-0.5 rounded border-stone-300 accent-[color:var(--eq-aksen,#13806B)]">
+          <span>
+            <span class="block text-[13px] font-bold text-cam-ink">Lanjutkan pengingat setelah batas waktu lewat</span>
+            <span class="block text-[11.5px] text-stone-600 mt-0.5 leading-relaxed">
+              Temuan yang belum ditutup setelah target penyelesaian tetap diingatkan secara berkala sampai batas jumlah kiriman.
+            </span>
+          </span>
+        </label>
+        <div v-if="atur.lewat.aktif" class="flex flex-wrap items-center gap-2 mt-3 pl-7 text-[12px] text-stone-600">
+          <span>Tiap</span>
+          <select v-model.number="atur.lewat.tiap" class="rounded-lg border border-stone-200 px-2 py-1 text-[12px]" aria-label="Selang hari">
+            <option v-for="h in pengingat.lewatTiap" :key="h" :value="h">{{ h }} hari</option>
+          </select>
+          <span>paling banyak</span>
+          <input v-model.number="atur.lewat.maks" type="number" min="1" :max="pengingat.lewatMaks" class="w-16 rounded-lg border border-stone-200 px-2 py-1 text-[12px]" aria-label="Jumlah kiriman paling banyak">
+          <span>kali</span>
+        </div>
+        <p v-if="galat.lewat_tiap || galat.lewat_maks" class="mt-2 pl-7 text-[11.5px] text-rose-600">{{ galat.lewat_tiap || galat.lewat_maks }}</p>
       </div>
 
       <fieldset class="mt-4">
