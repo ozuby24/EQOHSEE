@@ -33,9 +33,9 @@ const temuanDari = (gi: number) => daftar.value[Math.floor(gi / 2)];
 // Lembar pertama tiap grup tidak diberi keterangan lanjutan.
 const lanjutan = (n: number) => !!halaman.value && n > 0 && halaman.value[n - 1].grup === halaman.value[n].grup;
 
-// Setiap temuan boleh menimpa Divisi/Departemen kop bila berasal dari
-// divisi/departemen lain dari yang tercatat di data perusahaan; kosong
-// berarti tetap memakai nilai perusahaan.
+// Setiap temuan boleh menimpa Departemen kop bila berasal dari departemen
+// lain dari yang tercatat di data perusahaan; kosong berarti tetap memakai
+// nilai perusahaan. Kop tanpa baris Divisi (port DBEST #36).
 const dokUntuk = (t: TemuanKts | null): KopDok => ({
   ...props.dok,
   divisi: t?.divisi || props.dok.divisi,

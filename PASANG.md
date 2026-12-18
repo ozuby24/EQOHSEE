@@ -1,4 +1,4 @@
-# Update 91: Audit SMKP, pakai audit lain sebagai acuan Tahap I
+# Update 91: Audit SMKP, pakai audit lain sebagai acuan Tahap I, kop tanpa Divisi
 
 ```bash
 # Di VPS, dari /var/www/EQOHSEE
@@ -12,6 +12,7 @@ Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 90.
 - **Audit baru dari audit terakhir**: di formulir Audit SMKP Baru muncul pilihan "Mulai dari audit (tahun) perusahaan ini" bila perusahaan itu punya audit sebelumnya dengan Tahap I berisi. Pilihan ini menyalin bagian A, C, D, dan F, lalu membuka Tahap I audit baru. Tercatat di log aktivitas sebagai "Salin isian audit SMKP".
 - **Pakai ulang Rencana Audit** kini memilih audit tahun sebelumnya dari perusahaan yang sama sebagai bawaan, bukan audit tahun berikutnya yang kebetulan ada di urutan teratas.
 - Dialog SMKP (Pakai ulang Rencana Audit, Impor, dan Pakai audit lain) kini memakai gaya formulir SMKP walau dipindah ke luar halaman.
+- **Kop setiap formulir SMKP tanpa baris Divisi** (DBEST #36), di cetak dan Word: cukup baris Departemen. Isi "-" pada Departemen untuk menghilangkan barisnya. Isian Divisi di formulir temuan dihapus; nilai Divisi yang sudah tersimpan dibiarkan dan tidak dicetak. Kop modul lain tidak berubah.
 
 # Update 90: Audit SMKP, Respon Manajemen format surat
 

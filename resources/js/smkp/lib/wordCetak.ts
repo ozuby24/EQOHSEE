@@ -16,6 +16,7 @@ import {
 import type { BlokCetak, Isi } from './blokCetak';
 import type { KopDok } from '../types';
 import { kanvasLogo } from './logoRapi';
+import { adaBarisKop } from './kop';
 
 /**
  * Penanda tangan satu blok `ttd`: Fungsi · Nama · gambar tanda tangan (URL);
@@ -444,10 +445,11 @@ function kop(dok: KopDok, logo: Gambar | null, sampul = false) {
             new Table({
                 rows: [
                     new TableRow({ children: [sel1, sel2, sel3] }),
-                    new TableRow({ children: [new TableCell({
+                    // Kop setiap formulir tanpa baris Divisi (port DBEST #36).
+                    ...(adaBarisKop(dok.departemen) ? [new TableRow({ children: [new TableCell({
                         columnSpan: 3, width: { size: LEBAR_ISI, type: WidthType.DXA }, margins: { top: 90, bottom: 90, left: 120, right: 120 },
-                        children: [unit('Divisi', dok.divisi), unit('Departemen', dok.departemen)],
-                    })] }),
+                        children: [unit('Departemen', dok.departemen)],
+                    })] })] : []),
                 ],
                 width: { size: LEBAR_ISI, type: WidthType.DXA }, columnWidths: kolom, layout: TableLayoutType.FIXED,
                 borders: garis(GARIS_KOP), margins: { top: 120, bottom: 120, left: 120, right: 120 },

@@ -4,13 +4,16 @@
  * karena nomor halaman harus ikut berubah — peramban tidak dapat
  * menghitungnya sendiri saat mencetak.
  */
+import { computed } from 'vue';
 import type { KopDok } from '../../smkp/types';
 import { useLogoRapi } from '../../smkp/lib/logoRapi';
+import { adaBarisKop } from '../../smkp/lib/kop';
 
 /** `polos`: tanpa kop — halaman judul laporan. */
 const props = defineProps<{ dok: KopDok; halaman: number; dari: number; lanskap?: boolean; polos?: boolean }>();
 /** Logo dipangkas dari tepi kosong agar tampil di tengah kolom kop. */
 const logo = useLogoRapi(() => (props.polos ? null : props.dok.logo));
+const adaDepartemen = computed(() => adaBarisKop(props.dok.departemen));
 </script>
 
 <template>
@@ -38,9 +41,9 @@ const logo = useLogoRapi(() => (props.polos ? null : props.dok.logo));
             </table>
           </td>
         </tr>
-        <tr>
+        <!-- Kop setiap formulir tanpa baris Divisi (port DBEST #36); isi "-" pada Departemen menghilangkan barisnya. -->
+        <tr v-if="adaDepartemen">
           <td colspan="3" class="px-2 py-1.5">
-            <p><span class="inline-block w-24 text-slate-500">Divisi</span>: {{ dok.divisi }}</p>
             <p><span class="inline-block w-24 text-slate-500">Departemen</span>: {{ dok.departemen }}</p>
           </td>
         </tr>

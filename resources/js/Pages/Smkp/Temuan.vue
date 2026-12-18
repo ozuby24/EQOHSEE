@@ -275,11 +275,7 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
                 <div class="sm:col-span-6"><label class="label" :for="`ur-${t.id}`">Uraian masalah <span class="font-normal text-slate-400">(problem)</span></label><textarea :id="`ur-${t.id}`" v-model="isian[t.id].uraian" rows="2" class="input" /></div>
                 <div class="sm:col-span-3"><label class="label" :for="`lok-${t.id}`">Area / lokasi &amp; departemen <span class="font-normal text-slate-400">(location)</span></label><input :id="`lok-${t.id}`" v-model="isian[t.id].lokasi" class="input" placeholder="mis. Pit Utara · Dept. Produksi"></div>
                 <div class="sm:col-span-3"><label class="label">Referensi <span class="font-normal text-slate-400">(elemen / sub-elemen)</span></label><p class="input bg-slate-50 text-slate-600 tabular-nums">{{ t.kode }}</p></div>
-                <div class="sm:col-span-3">
-                  <label class="label" :for="`div-${t.id}`">Divisi (kop cetak)</label>
-                  <input :id="`div-${t.id}`" v-model="isian[t.id].divisi" class="input" placeholder="Kosongkan untuk memakai divisi perusahaan">
-                </div>
-                <div class="sm:col-span-3">
+                <div class="sm:col-span-6">
                   <label class="label" :for="`dep-${t.id}`">Departemen (kop cetak)</label>
                   <input :id="`dep-${t.id}`" v-model="isian[t.id].departemen" class="input" placeholder="Kosongkan untuk memakai departemen perusahaan">
                 </div>
