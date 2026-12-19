@@ -2550,11 +2550,20 @@ export interface HalamanPerangkat {
 /** Admin → Pengingat Tindak Lanjut (audit SMKP, porting Aurorasys). */
 export interface HalamanPengingat {
   judul: string; subjudul: string;
-  pengingat: { aktif: boolean; jadwal: string[]; pilihan: Record<string, string>; jam: string };
+  pengingat: {
+    aktif: boolean; jadwal: string[]; pilihan: Record<string, string>; jam: string;
+    /** Penerima yang dipilih auditor pada temuan: 'ganti' (menggantikan) atau 'tambah' akun auditi. */
+    mode: string; modePilihan: Record<string, string>;
+  };
   surel: { siap: boolean; mailer: string; dari: string };
   mendatang: Array<{
     tanggal: string; jadwal: string; temuan: string; perusahaan: string;
     target: string; penerima: string[]; url: string;
+  }>;
+  /** Temuan terbuka yang pengingatnya diatur auditor per temuan (penerima pilihan / dimatikan). */
+  perTemuan: Array<{
+    temuan: string; kode: string; perusahaan: string; pic: string; target: string;
+    aktif: boolean; penerima: string[]; url: string;
   }>;
   riwayat: Array<{ id: number; oleh: string | null; aksi: string; detail: string | null; waktu: string | null }>;
   tautan: { simpan: string; kirim: string; pengguna: string; sistem: string };

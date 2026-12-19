@@ -20,8 +20,8 @@ const props = defineProps<HalamanPengingat>();
 const halaman = usePage<any>();
 const galat = computed<Record<string, string>>(() => halaman.props.errors ?? {});
 
-const atur = reactive({ aktif: props.pengingat.aktif, jadwal: [...props.pengingat.jadwal] });
-const berubah = computed(() => atur.aktif !== props.pengingat.aktif
+const atur = reactive({ aktif: props.pengingat.aktif, jadwal: [...props.pengingat.jadwal], mode: props.pengingat.mode });
+const berubah = computed(() => atur.aktif !== props.pengingat.aktif || atur.mode !== props.pengingat.mode
   || [...atur.jadwal].sort().join() !== [...props.pengingat.jadwal].sort().join());
 const urutJadwal = (j: string[]) => Object.keys(props.pengingat.pilihan).filter((k) => j.includes(k));
 const labelJadwal = (j: string[]) => urutJadwal(j).map((k) => props.pengingat.pilihan[k]).join(' & ');
@@ -34,7 +34,7 @@ async function simpan() {
   const ya = await tanya({
     judul: atur.aktif ? 'Aktifkan pengingat tindak lanjut?' : 'Matikan pengingat tindak lanjut?',
     pesan: atur.aktif
-      ? `Setiap hari pukul ${props.pengingat.jam} WIB, akun auditi menerima email ${labelJadwal(atur.jadwal)} sebelum batas waktu tindak lanjut temuannya.`
+      ? `Setiap hari pukul ${props.pengingat.jam} WIB, akun auditi menerima email ${labelJadwal(atur.jadwal)} sebelum batas waktu tindak lanjut temuannya. Penerima yang dipilih auditor pada temuan: ${(props.pengingat.modePilihan[atur.mode] ?? '').toLowerCase()}.`
       : 'Email pengingat berhenti dikirim sampai diaktifkan lagi.',
     labelAksi: atur.aktif ? 'Simpan & aktifkan' : 'Matikan',
     nada: atur.aktif ? 'utama' : 'bahaya',
@@ -42,7 +42,7 @@ async function simpan() {
   if (!ya) return;
 
   router.post(props.tautan.simpan,
-    { aktif: atur.aktif, jadwal: urutJadwal(atur.jadwal).join(',') },
+    { aktif: atur.aktif, jadwal: urutJadwal(atur.jadwal).join(','), mode: atur.mode },
     { preserveScroll: true });
 }
 
@@ -96,9 +96,9 @@ const tanpaAuditi = computed(() => new Set(props.mendatang.filter((m) => !m.pene
       </div>
     </section>
 
-    <div v-if="galat.pengingat || galat.jadwal"
+    <div v-if="galat.pengingat || galat.jadwal || galat.mode"
          class="rounded-2xl border border-red-100 bg-red-50 px-5 py-4 text-[12.5px] text-red-700 leading-relaxed">
-      {{ galat.pengingat || galat.jadwal }}
+      {{ galat.pengingat || galat.jadwal || galat.mode }}
     </div>
 
     <!-- Server email: dari .env, dilaporkan saja -->
@@ -165,6 +165,23 @@ const tanpaAuditi = computed(() => new Set(props.mendatang.filter((m) => !m.pene
         </p>
       </div>
 
+      <!-- Penerima pilihan auditor per temuan (port DBEST #54) -->
+      <div class="mt-4">
+        <p class="block text-[12px] font-semibold text-cam-ink mb-1">Penerima yang dipilih auditor pada temuan</p>
+        <p class="text-[11px] text-stone-500 mb-2 leading-relaxed">
+          Auditor dapat mengisi email pengingat per temuan atau per PIC di halaman Temuan audit, dan mematikan pengingat temuan tertentu.
+          Temuan tanpa pilihan tetap dikirim ke akun auditi.
+        </p>
+        <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Penerima pilihan pada temuan">
+          <label v-for="(l, k) in pengingat.modePilihan" :key="k"
+                 class="flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition"
+                 :class="atur.mode === k ? 'border-cam-lime bg-cam-lime-soft' : 'border-stone-200 hover:border-cam-lime/50'">
+            <input v-model="atur.mode" type="radio" :value="k" class="mt-0.5 accent-[color:var(--eq-aksen,#13806B)]">
+            <span class="text-[12px] leading-snug text-cam-ink">{{ l }}</span>
+          </label>
+        </div>
+      </div>
+
       <div class="flex flex-wrap items-center gap-2 pt-4 mt-4 border-t border-stone-100">
         <button type="button" :disabled="!berubah || (atur.aktif && !atur.jadwal.length)" @click="simpan"
                 class="rounded-xl bg-cam-lime-deep px-4 py-2 text-[11.5px] font-bold text-white
@@ -221,6 +238,38 @@ const tanpaAuditi = computed(() => new Set(props.mendatang.filter((m) => !m.pene
       <p v-else class="text-[12px] text-stone-600">
         Tidak ada temuan terbuka dengan target penyelesaian dalam jangkauan jadwal.
       </p>
+    </section>
+
+    <!-- Pengingat yang diatur per temuan -->
+    <section class="bg-white rounded-2xl shadow-card border border-stone-100 p-5">
+      <h3 class="text-[14px] font-bold text-cam-ink mb-1">Pengingat yang diatur per temuan</h3>
+      <p class="text-[11.5px] text-stone-600 leading-relaxed mb-3.5">
+        Temuan terbuka dengan penerima pilihan auditor atau pengingat yang dimatikan. Ubah di halaman Temuan audit masing-masing.
+      </p>
+      <div v-if="perTemuan.length" class="overflow-x-auto">
+        <table class="w-full min-w-[720px] text-[12px]">
+          <thead>
+            <tr class="text-left text-[10.5px] font-bold uppercase tracking-wide text-stone-500 border-b border-stone-100">
+              <th class="py-2 pr-3">Temuan</th><th class="py-2 pr-3">Perusahaan</th><th class="py-2 pr-3">PIC</th>
+              <th class="py-2 pr-3">Target</th><th class="py-2">Pengingat</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(t, i) in perTemuan" :key="i" class="border-b border-stone-100 last:border-0 align-top">
+              <td class="py-2 pr-3"><Link :href="t.url" class="font-semibold text-cam-lime-deep hover:underline">{{ t.temuan }}</Link>
+                <span class="block text-[11px] text-stone-500 tabular-nums">{{ t.kode }}</span></td>
+              <td class="py-2 pr-3 text-cam-ink">{{ t.perusahaan }}</td>
+              <td class="py-2 pr-3 text-stone-600">{{ t.pic || '—' }}</td>
+              <td class="py-2 pr-3 whitespace-nowrap tabular-nums">{{ t.target ? tanggal(t.target) : '—' }}</td>
+              <td class="py-2 text-[11.5px]">
+                <span v-if="!t.aktif" class="font-bold text-stone-500">Dimatikan</span>
+                <span v-else class="text-stone-600 break-all">{{ t.penerima.join(', ') }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p v-else class="text-[12px] text-stone-600">Semua temuan terbuka mengikuti aturan di atas.</p>
     </section>
 
     <!-- Riwayat -->

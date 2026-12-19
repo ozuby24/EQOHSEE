@@ -34,6 +34,9 @@ class SmkpFinding extends Model
         return [
             'target_selesai'  => 'date:Y-m-d',
             'tanggal_selesai' => 'date:Y-m-d',
+            // Email pengingat per temuan (port DBEST #54) — diisi auditor, tidak lewat fill().
+            'penerima_pengingat' => 'array',
+            'pengingat_aktif'    => 'boolean',
         ];
     }
 
@@ -130,5 +133,53 @@ class SmkpFinding extends Model
         return $this->status !== 'Closed'
             && $this->target_selesai
             && $this->target_selesai->toDateString() < \App\Support\Waktu::kini()->toDateString();
+    }
+
+    /* ---------- email pengingat per temuan (port DBEST #54) ---------- */
+
+    /** Paling banyak penerima pengingat pilihan per temuan (dan per PIC). */
+    public const MAKS_PENERIMA = 10;
+
+    /**
+     * Penerima email pengingat yang dipilih auditor untuk temuan ini (akun auditi atau
+     * email yang diketik): [['email', 'nama', 'users_id']]. Kosong = mengikuti aturan.
+     *
+     * @return list<array{email:string, nama:string, users_id:int|null}>
+     */
+    public function penerimaPengingat(): array
+    {
+        $j = $this->penerima_pengingat;
+
+        return self::rapikanPenerima(is_array($j) ? $j : []);
+    }
+
+    /** Email pengingat temuan ini dikirim (sakelar per temuan; bawaan aktif). */
+    public function pengingatAktif(): bool
+    {
+        return $this->pengingat_aktif !== false;
+    }
+
+    /**
+     * Daftar penerima → bentuk sah: email huruf kecil yang sah, tanpa ganda, paling banyak
+     * MAKS_PENERIMA. Butir boleh berupa alamat email saja atau ['email', 'nama', 'users_id'].
+     *
+     * @return list<array{email:string, nama:string, users_id:int|null}>
+     */
+    public static function rapikanPenerima(array $daftar): array
+    {
+        $out = [];
+        foreach ($daftar as $p) {
+            $p = is_array($p) ? $p : ['email' => $p];
+            $email = mb_strtolower(trim((string) ($p['email'] ?? '')));
+            if ($email === '' || isset($out[$email]) || filter_var($email, FILTER_VALIDATE_EMAIL) === false) continue;
+            $out[$email] = [
+                'email'    => $email,
+                'nama'     => mb_substr(trim((string) ($p['nama'] ?? '')), 0, 120),
+                'users_id' => !empty($p['users_id']) ? (int) $p['users_id'] : null,
+            ];
+            if (count($out) >= self::MAKS_PENERIMA) break;
+        }
+
+        return array_values($out);
     }
 }

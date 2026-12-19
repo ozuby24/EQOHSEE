@@ -1,3 +1,21 @@
+# Update 92: Audit SMKP mengikuti DBEST — email pengingat per temuan, rekap & kirim pengingat per PIC (tahap 3a dari 3)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # menjalankan migrasi 2026_12_25_100001_smkp_pengingat_per_temuan
+php artisan route:cache        # hanya bila server memakai cache rute (rute baru smkp.temuan.penerimaPic, smkp.temuan.pengingatPic)
+```
+Migrasi menambah kolom `smkp_findings.penerima_pengingat` dan `pengingat_aktif` (bawaan aktif). Temuan yang sudah ada tetap dikirimi pengingat ke akun auditi perusahaan seperti sebelumnya. Tanpa setelan `.env`. Pasang sesudah Update 91.
+
+- **Email pengingat per temuan.** Di halaman Temuan, auditor dapat mengisi sampai 10 alamat email pengingat batas waktu untuk tiap temuan (saran dari akun auditi perusahaan dan induknya serta email yang sudah dipakai di audit ini; perusahaan lain tidak pernah disarankan), atau mematikan pengingat temuan itu. Kosong berarti mengikuti akun auditi perusahaan. Akun auditi tidak melihat isian ini.
+- **Aturan penerima pilihan** di Admin → Pengingat: *menggantikan* akun auditi untuk temuan itu (bawaan) atau *ditambahkan* ke akun auditi. Bagian baru "Pengingat yang diatur per temuan" mendaftar temuan terbuka yang emailnya dipilih atau pengingatnya dimatikan.
+- **Pengingat terjadwal** mengirim satu email per kelompok penerima: penerima yang mendapat temuan yang sama digabung dalam satu email, dan riwayat mencatat alamat yang dikirimi. Temuan yang pengingatnya dimatikan dilewati.
+- **Rekap per PIC** di atas daftar temuan: jumlah temuan terbuka, lewat batas, dan closed per PIC, lengkap dengan email pengingatnya. Klik PIC untuk menyaring daftar; daftar juga dapat diurutkan menurut nomor, PIC, atau target.
+- **Email per PIC.** "Ubah" pada rekap menetapkan email pengingat untuk semua temuan PIC itu sekaligus; tanda "Beda antar temuan" muncul bila temuan satu PIC memakai email berbeda.
+- **Kirim pengingat sekarang** per PIC mengirim satu email berisi semua temuan terbuka PIC itu (subjek menyebut PIC). Kiriman manual ini tidak dihitung sebagai jadwal, jadi pengingat terjadwal tetap jalan. Tidak dikirim untuk perusahaan demo atau bila server surat belum disetel; dibatasi 10 kali per menit.
+- Belum ikut dari DBEST: kontak PJO/departemen sebagai penerima tetap dan pengingat sesudah batas waktu lewat.
+- Menyusul: tahap 3b (format Laporan 2025 dan berkas sah) dan 3c (gambar laporan: struktur organisasi, KKP).
+
 # Update 91: Audit SMKP mengikuti DBEST — bukti per dokumen Rencana Audit, tautan Google Drive, bukti bersama, pratinjau (tahap 2 dari 3)
 
 ```bash
@@ -49,7 +67,7 @@ Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 88.
 - **Formulir menjadi pusat berkas.** Semua berkas audit tampil di satu daftar urut alur (Tahap I, Tahap II, Pelaporan) dengan tombol Isi, Cetak, dan Word (bila ada), status isian, dan siapa yang menandatangani.
 - **Kesesuaian & OFI** pindah ke halaman sendiri: tab baru di kepala audit, rute `smkp.kesesuaian-ofi`. Isian dan simpan otomatisnya tidak berubah.
 - **Kop dokumen Word SMKP.** Kolom info diperlebar sehingga No. Dokumen dan tanggal muat satu baris dan sejajar. Nomor yang lebih panjang dipatah sesudah garis miring, bukan di tengah angka. "Halaman x dari y" pada dokumen tanpa sampul memakai jumlah halaman dokumen, yang juga terbaca di LibreOffice dan WPS. Dokumen bersampul (Laporan Audit) tetap menghitung halaman isi saja; jumlah itu tampil di Microsoft Word.
-- Rekap per PIC dengan email pengingat (DBEST) belum ikut. Fitur itu butuh PIC dan email pengingat per temuan, yang belum ada di EQOHSEE.
+- Rekap per PIC dengan email pengingat (DBEST) menyusul di Update 92.
 
 # Update 88: Perisai Akun — karantina akun tidak dikenal dan analisa asalnya (khusus superadmin)
 
