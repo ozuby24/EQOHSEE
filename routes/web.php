@@ -2747,6 +2747,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('{smkp}/rapat/{hadir}',    [SmkpController::class, 'hapusHadir'])->name('rapat.hapus');
             Route::post('{smkp}/temuan/angkat',      [SmkpController::class, 'angkatTemuan'])->name('temuan.angkat');
             Route::post('{smkp}/temuan/nomor-ulang', [SmkpController::class, 'nomorUlangTemuan'])->name('temuan.nomorUlang');
+            // Rekap per PIC (port DBEST #53/#56): email pengingat satu PIC & kirim pengingat sekarang.
+            Route::post('{smkp}/temuan/penerima-pic',  [\App\Http\Controllers\SmkpPengingatController::class, 'simpanPic'])->name('temuan.penerimaPic');
+            Route::post('{smkp}/temuan/pengingat-pic', [\App\Http\Controllers\SmkpPengingatController::class, 'kirimPic'])
+                ->middleware('throttle:10,1,pengingat-pic')->name('temuan.pengingatPic');
             Route::put('{smkp}/temuan/{temuan}',     [SmkpController::class, 'simpanTemuan'])->name('temuan.simpan');
             Route::delete('{smkp}/temuan/{temuan}',  [SmkpController::class, 'hapusTemuan'])->name('temuan.hapus');
             Route::post('{smkp}/elemen/{elemen}',    [SmkpController::class, 'simpanNilai'])->name('nilai.simpan');

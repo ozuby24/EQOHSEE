@@ -25,7 +25,7 @@ class KirimPengingatTindakLanjut extends Command
             foreach ($pengingat->jatuhTempo() as $g) {
                 foreach ($g['butir'] as $b) {
                     $baris[] = [$g['perusahaan']->name, $b['temuan']->nomor ?: $b['temuan']->kode_kriteria, $b['temuan']->target_selesai->toDateString(),
-                        PengingatTindakLanjut::JADWAL[$b['kode']], $g['penerima']->pluck('email')->implode(', ') ?: '— belum ada akun auditi —'];
+                        PengingatTindakLanjut::JADWAL[$b['kode']], implode(', ', array_column($b['penerima'], 'email')) ?: '— belum ada akun auditi —'];
                 }
             }
             $baris ? $this->table(['Perusahaan', 'Temuan', 'Target', 'Jadwal', 'Penerima'], $baris) : $this->info('Tidak ada pengingat yang jatuh tempo hari ini.');
@@ -56,7 +56,7 @@ class KirimPengingatTindakLanjut extends Command
     public static function ringkasan(array $h): string
     {
         $teks = "{$h['email']} email terkirim untuk {$h['temuan']} temuan";
-        if ($h['tanpaPenerima']) $teks .= ' · belum ada akun auditi: '.implode(', ', $h['tanpaPenerima']);
+        if ($h['tanpaPenerima']) $teks .= ' · belum ada akun auditi: '.implode(', ', array_unique($h['tanpaPenerima']));
         if ($h['gagal']) $teks .= ' · gagal: '.implode('; ', $h['gagal']);
 
         return mb_substr($teks, 0, 500);
