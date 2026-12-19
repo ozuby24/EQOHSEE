@@ -501,7 +501,7 @@ class ModeLapanganTest extends TestCase
         $kebijakan = (string) $this->get(route('lapangan.lapor'))->headers->get('Permissions-Policy');
         $this->assertStringContainsString('geolocation=(self)', $kebijakan);
         $this->assertStringContainsString('camera=()', $kebijakan);
-        $this->assertStringContainsString('microphone=()', $kebijakan);
+        $this->assertStringContainsString('microphone=(self)', $kebijakan);
     }
 
     public function test_pekerja_latar_hanya_menyimpan_cakupan_lapangan(): void

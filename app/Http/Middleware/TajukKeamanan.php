@@ -71,8 +71,13 @@ class TajukKeamanan
            Kamera TIDAK perlu dibuka: foto diambil lewat <input
            type="file" capture>, yang diserahkan ke aplikasi kamera
            perangkat, bukan lewat getUserMedia. Menutup pintu yang tidak
-           dipakai lebih murah daripada mengawasinya. */
-        'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()',
+           dipakai lebih murah daripada mengawasinya.
+
+           Mikrofon dibuka untuk situs ini sendiri sejak Update 93: kotak
+           Bantuan menerima pertanyaan yang didiktekan (Web Speech API).
+           Alasannya sama dengan lokasi — `(self)`, jadi bingkai dari asal
+           lain tetap tertutup, dan peramban tetap meminta izin dulu. */
+        'Permissions-Policy' => 'camera=(), microphone=(self), geolocation=(self), payment=(), usb=(), interest-cohort=()',
     ];
 
     public function handle(Request $request, Closure $next): Response
