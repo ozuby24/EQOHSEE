@@ -449,11 +449,11 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
               :class="saring === s ? 'bg-navy-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'">
         {{ s || 'Semua' }} <span class="opacity-60 tabular-nums">({{ hitung[(s || 'semua') as keyof typeof hitung] }})</span>
       </button>
-      <select v-if="pic.length > 1" v-model="saringPic" class="input w-auto max-w-[220px] h-[38px] py-0 text-[13px]" aria-label="Saring menurut PIC">
+      <select aria-label="Saring menurut PIC" v-if="pic.length > 1" v-model="saringPic" class="input w-auto max-w-[220px] h-[38px] py-0 text-[13px]">
         <option :value="null">Semua PIC</option>
         <option v-for="r in pic" :key="r.kunci" :value="r.kunci">{{ r.label }} ({{ r.total }})</option>
       </select>
-      <select v-if="temuan.length > 1" v-model="urut" class="input w-auto h-[38px] py-0 text-[13px]" aria-label="Urutkan temuan">
+      <select aria-label="Urutkan temuan" v-if="temuan.length > 1" v-model="urut" class="input w-auto h-[38px] py-0 text-[13px]">
         <option value="nomor">Urut nomor</option><option value="pic">Urut PIC</option><option value="target">Urut batas waktu</option>
       </select>
       <span v-if="nomorOtomatis && temuan.length" class="ml-auto text-[12px] text-slate-500">Nomor otomatis: Mayor lalu Minor, urut elemen dan sub-elemen.</span>
