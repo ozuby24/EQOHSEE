@@ -5,6 +5,7 @@ import KepalaAudit from '../../Components/Smkp/KepalaAudit.vue';
 import Ikon from '../../Components/Smkp/Ikon.vue';
 import Kosong from '../../Components/Smkp/Kosong.vue';
 import AsistenTemuan from '../../Components/Smkp/Asisten/AsistenTemuan.vue';
+import IsianEmail from '../../Components/Smkp/IsianEmail.vue';
 import Dialog from '../../Components/Dialog.vue';
 import { useDialog } from '../../dialog';
 import type { IsianTemuanAi, RingkasAudit } from '../../smkp/types';
@@ -26,9 +27,20 @@ interface Temuan {
   akar_masalah: string; tindakan: string; bukti_perbaikan: string; penanggung_jawab: string;
   target_selesai: string; tanggal_selesai: string; status: string; verifikasi: string; terlambat: boolean;
   kiriman: Kiriman[];
+  /* Email pengingat per temuan (port DBEST #54) — null bila bukan auditor. */
+  pengingat: { penerima: Array<{ email: string; nama: string }>; aktif: boolean } | null;
 }
 type Kunci = 'id' | 'kode' | 'terlambat' | 'nomorTampil' | 'kiriman' | 'deskripsiOtomatis' | 'acuan' | 'namaKriteria'
-  | 'lokasiRencana' | 'buktiBawaan' | 'rinci' | 'acuanReferensi' | 'otomatis' | 'tinjau' | 'catatanAuditor' | 'formulir';
+  | 'lokasiRencana' | 'buktiBawaan' | 'rinci' | 'acuanReferensi' | 'otomatis' | 'tinjau' | 'catatanAuditor' | 'formulir' | 'pengingat';
+/* Rekap per PIC (port DBEST #53/#56): penerima & email hanya terisi untuk auditor. */
+interface RekapPic {
+  kunci: string; label: string; total: number; terbuka: number; lewat: number; closed: number; mati: number;
+  penerima: string[]; email: Array<{ email: string; nama: string; users_id: number | null }>; emailBeda: boolean;
+}
+interface InfoPengingat {
+  aktif: boolean; jadwal: string; mode: string; modeLabel: string; maks: number; suratSiap: boolean; demo: boolean;
+  calon: Array<{ email: string; nama: string; users_id: number | null; ket: string }>;
+}
 type Isian = Omit<Temuan, Kunci> & { proses: boolean };
 interface ButirLalu { nomor: string; kode: string; jenis: string; label: string; status: string; deskripsi: string }
 
@@ -44,6 +56,8 @@ const props = defineProps<{
   kategoriPilihan: Record<string, string>;
   bisaSunting: boolean;
   bisaTindakLanjut: boolean;
+  pic: RekapPic[];
+  pengingatInfo: InfoPengingat | null;
   buka: number | null;
   batasBerkas: { jumlah: number; kb: number; ekstensi: string[] };
 }>();
@@ -52,16 +66,19 @@ const saring = ref<string>('');
 const buka = ref<number | null>(props.buka);
 
 const isian = reactive<Record<number, Isian>>({});
+// Email pengingat per temuan (auditor): alamat pilihan & sakelar kirim.
+const pengingat = reactive<Record<number, { ke: string[]; aktif: boolean }>>({});
 // Deskripsi yang masih otomatis mengikuti uraian, bukti, dan lokasi; berhenti begitu diubah manual.
 const dsOtomatis = reactive<Record<number, boolean>>({});
 function muat(hanyaBaru = false) {
   for (const t of props.temuan) {
     if (hanyaBaru && isian[t.id]) continue; // isian yang belum disimpan tidak tertimpa
     const { id, kode, terlambat, nomorTampil, kiriman, deskripsiOtomatis, acuan, namaKriteria,
-      lokasiRencana, buktiBawaan, rinci, acuanReferensi, otomatis, tinjau, catatanAuditor, formulir, ...data } = t;
+      lokasiRencana, buktiBawaan, rinci, acuanReferensi, otomatis, tinjau, catatanAuditor, formulir, pengingat: pg, ...data } = t;
     void id; void kode; void terlambat; void nomorTampil; void kiriman; void acuan; void namaKriteria;
     void lokasiRencana; void buktiBawaan; void rinci; void acuanReferensi; void otomatis; void tinjau; void catatanAuditor; void formulir;
     isian[t.id] = { ...data, proses: false };
+    if (pg) pengingat[t.id] = { ke: pg.penerima.map((p) => p.email), aktif: pg.aktif };
     dsOtomatis[t.id] = !t.deskripsi.trim() || t.deskripsi.trim() === deskripsiOtomatis;
   }
 }
@@ -194,7 +211,76 @@ const hitung = computed(() => ({
   'In Progress': props.temuan.filter((t) => t.status === 'In Progress').length,
   Closed: props.temuan.filter((t) => t.status === 'Closed').length,
 }));
-const tampil = computed(() => props.temuan.filter((t) => !saring.value || t.status === saring.value));
+/* Saring & urut per PIC (port DBEST #53): kunci PIC = nama huruf kecil, spasi tunggal — sama dengan server. */
+const kunciPic = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+const saringPic = ref<string | null>(null);
+const urut = ref<'nomor' | 'pic' | 'target'>('nomor');
+const tampil = computed(() => {
+  const d = props.temuan.map((t, i) => ({ t, i, k: kunciPic(t.penanggung_jawab) }))
+    .filter(({ t, k }) => (!saring.value || t.status === saring.value) && (saringPic.value === null || k === saringPic.value));
+  if (urut.value === 'pic') d.sort((a, b) => Number(a.k === '') - Number(b.k === '') || a.k.localeCompare(b.k, 'id') || a.i - b.i);
+  if (urut.value === 'target') d.sort((a, b) => (a.t.target_selesai || '9999').localeCompare(b.t.target_selesai || '9999') || a.i - b.i);
+  return d.map((x) => x.t);
+});
+const labelPic = computed(() => props.pic.find((r) => r.kunci === saringPic.value)?.label ?? '');
+function pilihPic(k: string) {
+  saringPic.value = saringPic.value === k ? null : k;
+  document.getElementById('daftar-temuan')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+const rekap = computed(() => ({
+  terbuka: props.pic.reduce((n, r) => n + r.terbuka, 0),
+  lewat: props.pic.reduce((n, r) => n + r.lewat, 0),
+}));
+
+/* Email pengingat satu PIC: berlaku untuk seluruh temuannya pada audit ini. */
+const ubahPic = ref<string | null>(null);
+const emailPic = ref<string[]>([]);
+const prosesPic = ref(false);
+function mulaiUbahPic(r: RekapPic) {
+  ubahPic.value = r.kunci;
+  emailPic.value = r.email.map((e) => e.email);
+}
+function simpanPic(r: RekapPic) {
+  router.post(`/smkp/${props.audit.id}/temuan/penerima-pic`, { pic: r.label, pengingat_ke: emailPic.value }, {
+    preserveScroll: true,
+    onStart: () => (prosesPic.value = true),
+    onFinish: () => (prosesPic.value = false),
+    onSuccess: () => {
+      ubahPic.value = null;
+      for (const t of props.temuan) if (t.pengingat) pengingat[t.id] = { ke: t.pengingat.penerima.map((p) => p.email), aktif: t.pengingat.aktif };
+    },
+  });
+}
+async function kirimPic(r: RekapPic) {
+  const aktif = r.terbuka - r.mati;
+  const pesan = !aktif
+    ? `Email pengingat ${r.mati} temuan PIC ini dimatikan pada formulir temuannya — tidak ada email yang dikirim.`
+    : (r.penerima.length
+      ? `${aktif} temuan belum ditutup dikirim sekarang ke: ${r.penerima.join(', ')}.`
+      : 'Belum ada penerima — isi email pengingat PIC ini atau tetapkan akun auditi perusahaan lebih dulu.')
+      + (r.mati ? ` ${r.mati} temuan dengan pengingat dimatikan tidak ikut.` : '') + ' Pengingat terjadwal tetap berjalan.';
+  if (await tanya({ judul: `Kirim pengingat PIC ${r.label}?`, pesan, labelAksi: 'Kirim sekarang' })) {
+    router.post(`/smkp/${props.audit.id}/temuan/pengingat-pic`, { pic: r.kunci }, {
+      preserveScroll: true,
+      onStart: () => (prosesPic.value = true),
+      onFinish: () => (prosesPic.value = false),
+    });
+  }
+}
+const alasanTakKirim = computed(() => !props.pengingatInfo ? ''
+  : props.pengingatInfo.demo ? 'Perusahaan demo tidak dikirimi email pengingat.'
+  : !props.pengingatInfo.suratSiap ? 'Server email belum dikonfigurasi (MAIL_MAILER di .env).' : '');
+function ketPengingat(id: number): string {
+  const info = props.pengingatInfo;
+  const p = pengingat[id];
+  if (!info || !p) return '';
+  if (!p.aktif) return 'Dimatikan — temuan ini tidak ikut pengingat terjadwal maupun kiriman per PIC.';
+  const siapa = !p.ke.length ? 'Kosong = dikirim ke akun auditi perusahaan.'
+    : info.mode === 'ganti' ? 'Hanya alamat ini yang menerima pengingat temuan ini (akun auditi perusahaan tidak).'
+    : 'Alamat ini ditambahkan ke akun auditi perusahaan.';
+  return `${siapa} ${info.aktif ? `Dikirim ${info.jadwal} sebelum batas waktu.` : 'Pengingat terjadwal sedang dimatikan administrator.'}`
+    + (info.suratSiap ? '' : ' Server email belum dikonfigurasi.');
+}
 
 // Tanggal penutupan tidak boleh melewati hari ini — menurut WIT, sama dengan server.
 const hariIni = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -204,7 +290,8 @@ function simpan(t: Temuan) {
   f.proses = true;
   const { proses, ...data } = f;
   void proses;
-  router.put(`/smkp/${props.audit.id}/temuan/${t.id}`, data, {
+  const pg = pengingat[t.id];
+  router.put(`/smkp/${props.audit.id}/temuan/${t.id}`, pg ? { ...data, _pengingat: 1, pengingat_ke: pg.ke, pengingat_aktif: pg.aktif } : data, {
     preserveScroll: true,
     onSuccess: () => { muat(); },
     onFinish: () => { f.proses = false; },
@@ -299,18 +386,86 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
       </ul>
     </details>
 
-    <div class="flex flex-wrap items-center gap-2 mb-4">
+    <!-- Rekap per PIC (port DBEST #53/#56) -->
+    <details v-if="pic.length" id="rekapPic" class="mb-5 kartu px-5 py-4 scroll-mt-24">
+      <summary class="cursor-pointer text-[13.5px] font-bold text-navy-900">
+        Rekap per PIC
+        <span class="font-normal text-slate-500">· {{ pic.length }} penanggung jawab · {{ rekap.terbuka }} temuan belum ditutup<template v-if="rekap.lewat"> · {{ rekap.lewat }} lewat target</template></span>
+      </summary>
+      <p v-if="pengingatInfo" class="mt-2 text-[12px] text-slate-500 leading-relaxed">
+        Email satu PIC berlaku untuk seluruh temuannya pada audit ini (terbuka maupun closed); kosong = akun auditi perusahaan.
+        {{ pengingatInfo.modeLabel }}. Kirim pengingat mengirim sekarang seluruh temuan terbuka PIC itu tanpa menunggu jadwal
+        {{ pengingatInfo.aktif ? `(${pengingatInfo.jadwal} sebelum batas waktu)` : '(pengingat terjadwal sedang dimatikan administrator)' }}.
+        <b v-if="alasanTakKirim" class="text-amber-700">{{ alasanTakKirim }}</b>
+      </p>
+      <div class="mt-3 overflow-x-auto">
+        <table class="w-full text-[12.5px]" :class="pengingatInfo ? 'min-w-[760px]' : ''">
+          <thead>
+            <tr class="text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              <th class="py-2 pr-3">PIC</th><th class="py-2 px-2 text-right">Belum ditutup</th><th class="py-2 px-2 text-right">Lewat target</th><th class="py-2 px-2 text-right">Closed</th>
+              <th v-if="pengingatInfo" class="py-2 px-3">Email pengingat</th><th v-if="pengingatInfo" class="py-2 pl-2" />
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in pic" :key="r.kunci" class="border-t border-slate-100 align-top">
+              <td class="py-2 pr-3">
+                <button type="button" class="text-left font-semibold hover:underline" :class="r.kunci === '' ? 'text-slate-500 italic' : 'text-navy-900'"
+                        :title="saringPic === r.kunci ? 'Tampilkan semua PIC' : 'Tampilkan temuan PIC ini saja'" @click="pilihPic(r.kunci)">{{ r.label }}</button>
+                <span v-if="r.mati" class="lencana bg-slate-100 text-slate-500 ml-1.5" title="Temuan belum ditutup yang email pengingatnya dimatikan">{{ r.mati }} pengingat mati</span>
+              </td>
+              <td class="py-2 px-2 text-right tabular-nums">{{ r.terbuka }}</td>
+              <td class="py-2 px-2 text-right tabular-nums" :class="r.lewat ? 'font-semibold text-rose-700' : 'text-slate-500'">{{ r.lewat }}</td>
+              <td class="py-2 px-2 text-right tabular-nums text-slate-500">{{ r.closed }}</td>
+              <td v-if="pengingatInfo" class="py-2 px-3 min-w-[280px]">
+                <div v-if="ubahPic === r.kunci" class="space-y-2">
+                  <IsianEmail v-model="emailPic" :maks="pengingatInfo.maks" :calon="pengingatInfo.calon" placeholder="Kosong = akun auditi · ketik email lalu Enter" />
+                  <div class="flex gap-2">
+                    <button type="button" class="btn-utama btn-kecil" :disabled="prosesPic" @click="simpanPic(r)"><Ikon nama="simpan" class="w-4 h-4" /> Simpan</button>
+                    <button type="button" class="btn-garis btn-kecil" @click="ubahPic = null">Batal</button>
+                  </div>
+                </div>
+                <div v-else class="flex flex-wrap items-center gap-1.5">
+                  <span v-for="e in r.email" :key="e.email" class="rounded-full border border-brand-100 bg-brand-50 px-2 py-0.5 text-[11.5px] text-brand-800" :title="e.nama ? `${e.nama} <${e.email}>` : e.email">{{ e.email }}</span>
+                  <span v-if="!r.email.length" class="text-[12px] text-slate-500">Akun auditi perusahaan</span>
+                  <span v-if="r.emailBeda" class="lencana bg-amber-100 text-amber-800" title="Email pilihan antar temuan PIC ini belum seragam — menyimpan di sini menyeragamkannya">Beda antar temuan</span>
+                  <button v-if="r.kunci !== ''" type="button" class="text-[12px] font-semibold text-brand-700 hover:underline" @click="mulaiUbahPic(r)">Ubah</button>
+                </div>
+              </td>
+              <td v-if="pengingatInfo" class="py-2 pl-2 text-right">
+                <button type="button" class="btn-garis btn-kecil whitespace-nowrap" :disabled="!r.terbuka || prosesPic || !!alasanTakKirim"
+                        :title="alasanTakKirim || (r.penerima.length ? `Penerima: ${r.penerima.join(', ')}` : 'Belum ada penerima')" @click="kirimPic(r)">
+                  <Ikon nama="surel" class="w-4 h-4" /> Kirim pengingat
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <div id="daftar-temuan" class="flex flex-wrap items-center gap-2 mb-4 scroll-mt-24">
       <button v-for="s in ['', 'Open', 'In Progress', 'Closed']" :key="s" type="button" @click="saring = s"
               class="rounded-xl px-4 py-2 text-[13px] font-semibold transition"
               :class="saring === s ? 'bg-navy-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'">
         {{ s || 'Semua' }} <span class="opacity-60 tabular-nums">({{ hitung[(s || 'semua') as keyof typeof hitung] }})</span>
       </button>
+      <select aria-label="Saring menurut PIC" v-if="pic.length > 1" v-model="saringPic" class="input w-auto max-w-[220px] h-[38px] py-0 text-[13px]">
+        <option :value="null">Semua PIC</option>
+        <option v-for="r in pic" :key="r.kunci" :value="r.kunci">{{ r.label }} ({{ r.total }})</option>
+      </select>
+      <select aria-label="Urutkan temuan" v-if="temuan.length > 1" v-model="urut" class="input w-auto h-[38px] py-0 text-[13px]">
+        <option value="nomor">Urut nomor</option><option value="pic">Urut PIC</option><option value="target">Urut batas waktu</option>
+      </select>
       <span v-if="nomorOtomatis && temuan.length" class="ml-auto text-[12px] text-slate-500">Nomor otomatis: Mayor lalu Minor, urut elemen dan sub-elemen.</span>
       <button v-if="bisaSunting && temuan.length && !nomorOtomatis" type="button" class="ml-auto btn-garis btn-kecil" :disabled="menomori" @click="nomorUlang">
         <Ikon nama="muat" class="w-4 h-4" /> {{ menomori ? 'Menyusun…' : 'Susun ulang nomor' }}
       </button>
     </div>
 
+    <p v-if="saringPic !== null" class="mb-3 flex flex-wrap items-center gap-2 text-[12.5px] text-slate-600">
+      Menampilkan temuan PIC <b class="text-navy-900">{{ labelPic }}</b>
+      <button type="button" class="font-semibold text-brand-700 hover:underline" @click="saringPic = null">Tampilkan semua</button>
+    </p>
     <div v-if="tampil.length" class="space-y-3">
       <article v-for="t in tampil" :id="`temuan-${t.id}`" :key="t.id" class="kartu overflow-hidden scroll-mt-24">
         <button type="button" class="w-full text-left flex flex-wrap items-center gap-3 px-5 py-4 hover:bg-slate-50/60 transition" @click="buka = buka === t.id ? null : t.id">
@@ -322,6 +477,8 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
           <span v-else-if="t.otomatis" class="lencana bg-slate-100 text-slate-600" title="Dibuat dari nilai penilaian; mengikuti nilai selama belum disunting.">Otomatis</span>
           <span v-if="temuanLalu.kode[t.kode]?.length" class="lencana bg-violet-50 text-violet-700" :title="`Kriteria yang sama juga menjadi temuan pada audit ${temuanLalu.tahun}`">Temuan {{ temuanLalu.tahun }}</span>
           <span v-if="t.terlambat" class="lencana bg-rose-100 text-rose-700">Lewat target</span>
+          <span v-if="t.pengingat && !t.pengingat.aktif" class="lencana bg-slate-100 text-slate-500" title="Email pengingat temuan ini dimatikan">Pengingat mati</span>
+          <span v-else-if="t.pengingat?.penerima.length" class="lencana bg-sky-50 text-sky-700" :title="`Email pengingat ke: ${t.pengingat.penerima.map((p) => p.email).join(', ')}`"><Ikon nama="lonceng" class="w-3 h-3" /> {{ t.pengingat.penerima.length }}</span>
           <span v-if="t.kiriman.length" class="lencana bg-brand-50 text-brand-700" :title="`${t.kiriman.length} kiriman tindak lanjut`"><Ikon nama="unggah" class="w-3 h-3" /> {{ t.kiriman.length }}</span>
           <span class="lencana" :class="STATUS[t.status]">{{ t.status }}</span>
           <span class="text-[12px] text-slate-400 whitespace-nowrap">{{ t.penanggung_jawab || 'PJ belum ditetapkan' }}</span>
@@ -394,6 +551,19 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
                 <div class="sm:col-span-6"><label class="label" :for="`bp-${t.id}`">Bukti perbaikan</label><textarea :id="`bp-${t.id}`" v-model="isian[t.id].bukti_perbaikan" rows="2" class="input" /></div>
                 <div class="sm:col-span-3"><label class="label" :for="`pj-${t.id}`">Penanggung jawab</label><input :id="`pj-${t.id}`" v-model="isian[t.id].penanggung_jawab" class="input" placeholder="Jabatan / departemen"></div>
                 <div class="sm:col-span-3"><label class="label" :for="`tg-${t.id}`">Tanggal perbaikan</label><input :id="`tg-${t.id}`" v-model="isian[t.id].tanggal_selesai" type="date" class="input" :max="hariIni" :disabled="!bisaSunting || isian[t.id].status !== 'Closed'"></div>
+
+                <!-- Email pengingat batas waktu per temuan (auditor, port DBEST #54) -->
+                <div v-if="bisaSunting && pengingatInfo && pengingat[t.id]" class="sm:col-span-6 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-3">
+                  <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <label class="label mb-0 inline-flex items-center gap-1.5" :for="`pg-${t.id}`"><Ikon nama="lonceng" class="w-3.5 h-3.5" /> Email pengingat batas waktu</label>
+                    <label class="flex items-center gap-2 text-[12.5px] font-semibold text-slate-700 cursor-pointer">
+                      <input v-model="pengingat[t.id].aktif" type="checkbox" class="rounded border-slate-300"> Kirim pengingat untuk temuan ini
+                    </label>
+                  </div>
+                  <IsianEmail :id="`pg-${t.id}`" v-model="pengingat[t.id].ke" :maks="pengingatInfo.maks" :calon="pengingatInfo.calon"
+                              :class="pengingat[t.id].aktif ? '' : 'opacity-60'" placeholder="Kosong = akun auditi perusahaan · ketik email lalu Enter" />
+                  <p class="mt-1 text-[11.5px] text-slate-500 leading-snug">{{ ketPengingat(t.id) }}</p>
+                </div>
 
                 <!-- Lampiran bukti (auditi) -->
                 <div v-if="!bisaSunting && bisaKirim(t)" class="sm:col-span-6">

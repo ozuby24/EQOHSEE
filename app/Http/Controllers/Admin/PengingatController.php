@@ -8,7 +8,7 @@ use App\Models\{ActivityLog, Pengaturan};
 use App\Services\PengingatTindakLanjut;
 use App\Support\Waktu;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\{Rule, ValidationException};
 use Inertia\Inertia;
 
 /**
@@ -42,6 +42,9 @@ class PengingatController extends Controller
                 'jadwal'  => PengingatTindakLanjut::jadwal(),
                 'pilihan' => PengingatTindakLanjut::JADWAL,
                 'jam'     => str_replace(':', '.', PengingatTindakLanjut::JAM),
+                // Penerima yang dipilih auditor pada temuan: menggantikan / menambah akun auditi.
+                'mode'    => PengingatTindakLanjut::modePilihan(),
+                'modePilihan' => PengingatTindakLanjut::PILIHAN,
             ],
 
             // Server email dari .env — dilaporkan, tidak diubah dari sini.
@@ -52,6 +55,9 @@ class PengingatController extends Controller
             ],
 
             'mendatang' => fn () => $pengingat->mendatang(),
+
+            // Temuan terbuka yang pengingatnya diatur auditor per temuan (penerima pilihan / dimatikan).
+            'perTemuan' => fn () => $pengingat->perTemuan(),
 
             'riwayat' => fn () => ActivityLog::query()->where('module', 'pengingat')
                 ->latest('id')->limit(10)->get(['id', 'username', 'action', 'detail', 'created_at'])
@@ -78,6 +84,7 @@ class PengingatController extends Controller
         $d = $request->validate([
             'aktif'  => ['required', 'boolean'],
             'jadwal' => ['nullable', 'string', 'max:40'],
+            'mode'   => ['sometimes', 'required', Rule::in(array_keys(PengingatTindakLanjut::PILIHAN))],
         ]);
         $aktif = filter_var($d['aktif'], FILTER_VALIDATE_BOOL);
         $jadwal = array_values(array_intersect(array_keys(PengingatTindakLanjut::JADWAL), explode(',', (string) ($d['jadwal'] ?? ''))));
@@ -86,9 +93,10 @@ class PengingatController extends Controller
         Pengaturan::simpan([
             PengingatTindakLanjut::AKTIF        => $aktif ? '1' : '0',
             PengingatTindakLanjut::KUNCI_JADWAL => json_encode($jadwal),
-        ]);
+        ] + (isset($d['mode']) ? [PengingatTindakLanjut::KUNCI_PILIHAN => $d['mode']] : []));
         $label = implode(' & ', array_map(fn (string $k) => PengingatTindakLanjut::JADWAL[$k], $jadwal));
-        ActivityLog::write('Pengaturan pengingat', ($aktif ? 'nyala' : 'mati').($label !== '' ? " · {$label} sebelum batas waktu" : ''), 'pengingat');
+        ActivityLog::write('Pengaturan pengingat', ($aktif ? 'nyala' : 'mati').($label !== '' ? " · {$label} sebelum batas waktu" : '')
+            .(isset($d['mode']) ? ' · penerima pilihan pada temuan '.($d['mode'] === 'tambah' ? 'menambah' : 'menggantikan').' akun auditi' : ''), 'pengingat');
 
         return back()->with('ok', $aktif ? "Pengingat aktif: {$label} sebelum batas waktu tindak lanjut." : 'Pengingat tindak lanjut dimatikan.');
     }

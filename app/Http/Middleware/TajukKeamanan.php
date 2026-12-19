@@ -73,7 +73,7 @@ class TajukKeamanan
            perangkat, bukan lewat getUserMedia. Menutup pintu yang tidak
            dipakai lebih murah daripada mengawasinya.
 
-           Mikrofon dibuka untuk situs ini sendiri sejak Update 92: kotak
+           Mikrofon dibuka untuk situs ini sendiri sejak Update 93: kotak
            Bantuan menerima pertanyaan yang didiktekan (Web Speech API).
            Alasannya sama dengan lokasi — `(self)`, jadi bingkai dari asal
            lain tetap tertutup, dan peramban tetap meminta izin dulu. */

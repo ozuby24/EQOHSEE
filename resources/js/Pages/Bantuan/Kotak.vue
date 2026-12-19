@@ -11,7 +11,7 @@
  * dengan tebakan lebih berbahaya daripada kotak bantuan yang mengaku belum
  * aktif, sebab yang ditanyakan di sini menyangkut keselamatan kerja.
  *
- * Suara (Update 92): pertanyaan dapat didiktekan lewat mikrofon dan jawaban
+ * Suara (Update 93): pertanyaan dapat didiktekan lewat mikrofon dan jawaban
  * asisten dapat dibacakan. Dikte hanya mengisi kotak; tidak ada yang terkirim
  * sebelum pemakai menekan tombol, supaya salah dengar bisa diperbaiki dulu.
  */
