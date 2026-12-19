@@ -1078,6 +1078,14 @@ input,select,textarea{ outline:none; }
 .smkp-cetak .smkp-lap .bc.bc-j2{ padding-left:44px; }
 .smkp-cetak .smkp-lap .bc.bc-tk.bc-i1 p, .smkp-cetak .smkp-lap .bc.bc-tk.bc-i2 p{ text-indent:12.7mm; }
 .smkp-cetak .smkp-lap .bc.bc-tk.bc-lb p{ text-indent:0; }
+/* Pembagian 'pecah' (lib/pecahLembar): lanjutan paragraf di lembar berikutnya
+   tanpa inden baris pertama; baris terakhir potongan atas rata kiri-kanan
+   seperti di tengah paragraf. */
+.smkp-cetak .smkp-lap .bc.bc-tk.bc-lanjut p{ text-indent:0; }
+.smkp-cetak .bc-rata{ text-align-last:justify; }
+.smkp-cetak .bc-rata-akhir{ display:block; text-indent:0; text-align-last:justify; }
+/* Gambar laporan (struktur organisasi, KKP): selebar isi, bingkai abu tipis. */
+.smkp-cetak .bc-img{ display:block; width:100%; height:auto; margin:0 auto; border:1px solid #a6a6a6; box-sizing:border-box; background:#fff; }
 /* Isi tabel sama dengan laporan 2025: 12 pt spasi 1,5 baris, garis hitam. */
 .smkp-cetak .smkp-lap .tabel-form{ font-size:16px; line-height:1.725; color:#000; }
 .smkp-cetak .smkp-lap .tabel-form :is(th, td){ border-color:#000; }

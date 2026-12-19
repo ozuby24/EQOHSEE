@@ -67,7 +67,7 @@ const ABU = '64748B';
 const GARIS = '64748B';
 const GARIS_KOP = '94A3B8';
 
-interface Gambar { data: Uint8Array; lebar: number; tinggi: number }
+interface Gambar { data: Uint8Array; lebar: number; tinggi: number; jenis: 'png' | 'jpg' }
 
 /**
  * Unduh gambar lalu ubah ke PNG; null bila gagal dimuat. URL berkas publik
@@ -75,7 +75,7 @@ interface Gambar { data: Uint8Array; lebar: number; tinggi: number }
  * (IP vs domain, www), jalur yang sama di asal halaman ini dicoba lebih dulu
  * karena permintaan lintas asal ditolak peramban.
  */
-async function muatGambar(url: string): Promise<Gambar | null> {
+async function muatGambar(url: string, maks = 1200): Promise<Gambar | null> {
     let calon: string[];
     try {
         const u = new URL(url, window.location.href);
@@ -84,30 +84,37 @@ async function muatGambar(url: string): Promise<Gambar | null> {
         return null;
     }
     for (const alamat of calon) {
-        const g = await bacaGambar(alamat);
+        const g = await bacaGambar(alamat, maks);
         if (g) return g;
     }
     return null;
 }
 
-/** PNG/JPG/WebP/SVG → PNG lewat kanvas (docx hanya menerima PNG/JPG/GIF/BMP), sisi terpanjang ≤ `maks` px. */
+/**
+ * PNG/WebP/SVG → PNG lewat kanvas (docx hanya menerima PNG/JPG/GIF/BMP), sisi
+ * terpanjang ≤ `maks` px. JPEG tetap JPEG (foto KKP jauh lebih kecil):
+ * berkas aslinya dipakai bila tidak perlu diperkecil.
+ */
 async function bacaGambar(url: string, maks = 1200): Promise<Gambar | null> {
     try {
         const res = await fetch(url, { credentials: 'same-origin' });
         if (!res.ok) return null;
-        const src = URL.createObjectURL(await res.blob());
+        const berkas = await res.blob();
+        const jpg = berkas.type === 'image/jpeg';
+        const src = URL.createObjectURL(berkas);
         try {
             const img = new Image();
             img.src = src;
             await img.decode();
             if (!img.naturalWidth || !img.naturalHeight) return null;
             const s = Math.min(1, maks / Math.max(img.naturalWidth, img.naturalHeight));
+            if (jpg && s === 1) return { data: new Uint8Array(await berkas.arrayBuffer()), lebar: img.naturalWidth, tinggi: img.naturalHeight, jenis: 'jpg' };
             const kanvas = document.createElement('canvas');
             kanvas.width = Math.max(1, Math.round(img.naturalWidth * s));
             kanvas.height = Math.max(1, Math.round(img.naturalHeight * s));
             kanvas.getContext('2d')?.drawImage(img, 0, 0, kanvas.width, kanvas.height);
-            const png = await new Promise<Blob | null>((ok) => kanvas.toBlob(ok, 'image/png'));
-            return png ? { data: new Uint8Array(await png.arrayBuffer()), lebar: kanvas.width, tinggi: kanvas.height } : null;
+            const hasil = await new Promise<Blob | null>((ok) => kanvas.toBlob(ok, jpg ? 'image/jpeg' : 'image/png', 0.92));
+            return hasil ? { data: new Uint8Array(await hasil.arrayBuffer()), lebar: kanvas.width, tinggi: kanvas.height, jenis: jpg ? 'jpg' : 'png' } : null;
         } finally {
             URL.revokeObjectURL(src);
         }
@@ -116,14 +123,21 @@ async function bacaGambar(url: string, maks = 1200): Promise<Gambar | null> {
     }
 }
 
-/** Gambar dalam kotak maksL × maksT px; `besarkan` = tinggi tetap seperti `h-*` lembar cetak. */
-function gambarRun(g: Gambar, maksL: number, maksT: number, besarkan = false, nama = 'Gambar') {
+/**
+ * Gambar dalam kotak maksL × maksT px; `besarkan` = tinggi tetap seperti
+ * `h-*` lembar cetak; `bingkai` = garis abu tipis (gambar laporan, .bc-img).
+ */
+function gambarRun(g: Gambar, maksL: number, maksT: number, besarkan = false, nama = 'Gambar', bingkai = false) {
     const s = Math.min(maksL / g.lebar, maksT / g.tinggi, besarkan ? Infinity : 1);
     return new ImageRun({
-        type: 'png', data: g.data, altText: { name: nama, title: nama, description: nama },
+        type: g.jenis, data: g.data, altText: { name: nama, title: nama, description: nama },
         transformation: { width: Math.max(1, Math.round(g.lebar * s)), height: Math.max(1, Math.round(g.tinggi * s)) },
+        ...(bingkai ? { outline: { type: 'solidFill' as const, solidFillType: 'rgb' as const, value: 'A6A6A6', width: 9525 } } : {}),
     });
 }
+
+/** Tinggi gambar laporan paling besar 175 mm (px 96 dpi), seperti lembar cetak. */
+const TINGGI_GAMBAR = Math.round((175 / 25.4) * 96);
 
 interface Gaya { tebal?: boolean; ukuran?: number; warna?: string }
 
@@ -208,12 +222,26 @@ class Penyusun {
             case 'daftar': return this.daftarBlok(b);
             case 'rincian': return this.rincian(b);
             case 'tabel': return this.tabelBlok(b);
+            case 'gambar': return this.gambarBlok(b);
             case 'ttd': return b.tata === 'blok'
                 ? this.tandaTanganBlok(this.ttd[b.id ?? ''] ?? [], !!b.garis)
                 : b.tata === 'baris'
                     ? this.tandaTanganBaris(this.ttd[b.id ?? ''] ?? [], !!b.nomor)
                     : this.tandaTangan(this.ttd[b.id ?? ''] ?? []);
         }
+    }
+
+    /** Gambar laporan: di tengah selebar isi (sesudah inden paragraf), paling tinggi 175 mm, bingkai abu. */
+    private gambarBlok(b: Extract<BlokCetak, { k: 'gambar' }>) {
+        const g = this.gambar.get(b.src);
+        if (!g) {
+            this.p({ indent: { left: INDEN[2] }, children: runs([{ t: `(${b.alt} tidak dapat dimuat)`, i: true }]) });
+            return;
+        }
+        this.p({
+            alignment: AlignmentType.CENTER, indent: { left: INDEN[2] }, spacing: { after: 240, line: 240, lineRule: LineRuleType.AUTO },
+            children: [gambarRun(g, Math.floor((LEBAR_ISI - INDEN[2]) / 15), TINGGI_GAMBAR, true, b.alt, true)],
+        });
     }
 
     private judul(b: Extract<BlokCetak, { k: 'judul' }>) {
@@ -507,6 +535,12 @@ export async function unduhWord(o: OpsiWord): Promise<void> {
     const gambar = new Map<string, Gambar>();
     await Promise.all([...new Set(url)].map(async (u) => {
         const g = await muatGambar(u);
+        if (g) gambar.set(u, g);
+    }));
+    // Gambar laporan (struktur organisasi, KKP) dimuat lebih tajam: sisi terpanjang ≤ 2000 px.
+    const laporan = o.blok.flatMap((b) => (b.k === 'gambar' ? [b.src] : []));
+    await Promise.all([...new Set(laporan)].map(async (u) => {
+        const g = await muatGambar(u, 2000);
         if (g) gambar.set(u, g);
     }));
     const logo = (o.dok.logo && gambar.get(o.dok.logo)) || null;

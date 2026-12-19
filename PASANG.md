@@ -1,3 +1,25 @@
+# Update 94: Audit SMKP mengikuti DBEST — gambar laporan (struktur organisasi, KKP) & pemenggalan antarlembar (tahap 3c dari 3)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build aset baru; tanpa migrasi
+php artisan route:cache        # hanya bila server memakai cache rute (rute baru smkp.gambar.lihat, .unggah, .ubah, .geser, .hapus)
+```
+Tanpa migrasi dan tanpa setelan `.env`. Daftar gambar dicatat di kolom `smkp_audits.ttd_formulir` (kunci `gambar_laporan`), dan berkasnya disimpan di disk `local` (folder `smkp-gambar/{id audit}`), jadi ikutkan folder itu dalam cadangan. Ekstensi PHP `gd` (dan `exif`) dianjurkan: dengan `gd`, foto ponsel diputar tegak dan gambar yang lebih besar dari 2400 px diperkecil. Tanpa `gd`, gambar disimpan apa adanya. Pasang sesudah Update 93.
+
+- **Gambar Laporan** (bagian baru di halaman Isian Laporan) memuat gambar seperti struktur organisasi perusahaan dan struktur Komite Keselamatan Pertambangan (KKP).
+  - Jenis berkas JPG atau PNG, paling besar 10 MB, sampai 12 gambar per audit. Isi berkas diperiksa, bukan hanya namanya.
+  - Tiap gambar punya judul, kalimat pengantar, dan letak: 2.1 Domisili dan Legalitas, 2.2 Kegiatan (sesudah tabel pekerja; bawaan), 3. Lingkup Audit, atau 4. Pelaksanaan Audit.
+  - Tombol contoh mengisi judul dan pengantar yang lazim (struktur organisasi, KKP, proses bisnis) dengan nama perusahaan.
+  - Urutan dapat digeser naik atau turun. Gambar yang lebarnya di bawah 800 px diberi tanda "buram".
+  - Hanya auditor yang dapat mengunggah, mengubah, atau menghapus. Gambar ikut terhapus bila periode auditnya dihapus.
+- **Laporan Audit** menampilkan gambar bernomor ("Gambar 1. …") pada letaknya, dengan bingkai tipis, di cetak maupun di Word (.docx).
+- **Pemenggalan antarlembar** (khusus Laporan Audit): paragraf, daftar butir, dan baris tabel yang panjang kini dipenggal di batas lembar dan dilanjutkan di lembar berikutnya. Lembar tidak lagi menyisakan ruang kosong besar.
+  - Paling sedikit dua baris tertinggal di lembar sebelumnya dan dua baris pindah ke lembar berikutnya.
+  - Judul tetap menempel pada isi di bawahnya.
+  - Gambar diperkecil sampai 70% bila itu cukup untuk muat di sisa lembar.
+  - Berita Acara tetap memakai cara lama.
+
 # Update 93: Audit SMKP mengikuti DBEST — format Laporan Audit 2025 & berkas sah bertanda tangan (tahap 3b dari 3)
 
 ```bash
@@ -22,7 +44,7 @@ Tanpa migrasi dan tanpa setelan `.env`: berkas sah dicatat di kolom `smkp_audits
   - Jenis berkas PDF, JPG, atau PNG, paling besar 20 MB. Isi berkas diperiksa, bukan hanya namanya.
   - Hanya auditor yang dapat mengunggah, mengganti, atau menghapus. Semua yang berhak membuka audit dapat melihatnya tanpa mengunduh.
   - Berkas yang diganti dan berkas milik periode audit yang dihapus ikut dibersihkan dari disk.
-- Belum ikut: pemenggalan paragraf dan daftar panjang di batas lembar cetak, sehingga sebagian lembar masih menyisakan ruang kosong. Fitur ini menyusul di tahap 3c bersama gambar laporan (struktur organisasi, KKP).
+- Belum ikut: pemenggalan paragraf dan daftar panjang di batas lembar cetak, sehingga sebagian lembar masih menyisakan ruang kosong. Fitur ini menyusul di tahap 3c (Update 94) bersama gambar laporan (struktur organisasi, KKP).
 
 # Update 92: Audit SMKP mengikuti DBEST — email pengingat per temuan, rekap & kirim pengingat per PIC (tahap 3a dari 3)
 

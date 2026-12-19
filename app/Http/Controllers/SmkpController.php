@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, SmkpAttendee, SmkpAudit, SmkpBukti, SmkpFinding, SmkpTindakLanjut, User};
 use App\Services\PengingatTindakLanjut;
-use App\Support\{SmkpBerkasSah, SmkpLaporan, SmkpMetode, SmkpPlor, SmkpRencanaTemuan, SmkpTemuanLalu, SmkpTemuanOtomatis, KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
+use App\Support\{SmkpBerkasSah, SmkpGambarLaporan, SmkpLaporan, SmkpMetode, SmkpPlor, SmkpRencanaTemuan, SmkpTemuanLalu, SmkpTemuanOtomatis, KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Storage};
@@ -154,6 +154,7 @@ class SmkpController extends Controller
         Storage::disk('local')->deleteDirectory(SmkpBukti::folder($smkp->id));
         Storage::disk('local')->deleteDirectory(SmkpAudit::folderTtd($smkp->id));
         Storage::disk('local')->deleteDirectory(SmkpBerkasSah::folder($smkp->id));
+        Storage::disk('local')->deleteDirectory(SmkpGambarLaporan::folder($smkp->id));
         ActivityLog::write('Hapus audit SMKP', $nama, 'smkp');
 
         return redirect()->route('smkp.index')->with('ok', 'Periode audit dihapus.');
@@ -1409,6 +1410,15 @@ class SmkpController extends Controller
             // Berkas sah: pindaian Laporan & lampiran yang sudah ditandatangani dan dicap.
             'sah'    => SmkpBerkasSah::untukHalaman($smkp),
             'sahMaksMb' => (int) (SmkpBerkasSah::MAKS_KB / 1024),
+            // Gambar laporan (bisnis proses, struktur organisasi, struktur KKP) dengan letaknya di laporan.
+            'gambar' => [
+                'daftar' => SmkpGambarLaporan::untukHalaman($smkp),
+                'letak'  => SmkpGambarLaporan::LETAK,
+                'contoh' => SmkpGambarLaporan::contoh($audit['perusahaan']['nama']),
+                'maks'   => SmkpGambarLaporan::MAKS,
+                'maksMb' => (int) (SmkpGambarLaporan::MAKS_KB / 1024),
+                'bawaan' => SmkpGambarLaporan::LETAK_BAWAAN,
+            ],
             // Bagian laporan yang terisi otomatis dari data audit.
             'otomatis' => [
                 'periode'    => trim((string) ($smkp->permulaan['periode'] ?? '')),
@@ -1495,6 +1505,8 @@ class SmkpController extends Controller
             'pimpinan'  => SmkpTtd::nama($smkp)[$jasa ? 'pjo' : 'ktt'] ?? '',
             'jumlahPekerjaTeks' => SmkpLaporan::jumlahPekerja($isian['jumlah_pekerja'], (string) ($p['jumlah_pekerja'] ?? '')),
             'lingkup'   => SmkpLaporan::lingkup((string) ($smkp->rencana['ruang_lingkup'] ?? '')),
+            // Gambar laporan per letak (pengantar, "Gambar n. Judul", gambar selebar isi).
+            'gambar'    => SmkpGambarLaporan::untukLaporan($smkp),
             // Periode yang dinilai (Tahap I), bukan tanggal pelaksanaan audit.
             'periode'   => trim((string) ($p['periode'] ?? '')) ?: $audit['periode'],
             'alamatSite'=> trim((string) ($p['alamat_site'] ?? '')) ?: $this->alamatSiteBawaan($smkp),

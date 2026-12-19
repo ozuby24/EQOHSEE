@@ -5,7 +5,7 @@
  * gambaran penerapan per elemen, praktik terbaik, temuan, dan tingkat
  * pencapaian — tersusun otomatis di halaman cetak.
  */
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import KepalaAudit from '../../Components/Smkp/KepalaAudit.vue';
 import Ikon from '../../Components/Smkp/Ikon.vue';
@@ -33,12 +33,27 @@ interface BerkasSah {
   berkas: { nama: string; ukuran: number; waktu: string; oleh: string; pdf: boolean; url: string } | null;
 }
 
+/** Gambar laporan (port DBEST): bisnis proses, struktur organisasi, struktur KKP — bernomor urut laporan. */
+interface GambarLaporan {
+  kunci: string; nomor: number; nama: string; judul: string; pengantar: string; letak: string;
+  lebar: number; tinggi: number; ukuran: number; waktu: string; oleh: string; buram: boolean; url: string;
+}
+interface KetGambar { judul: string; pengantar: string; letak: string }
+
 const props = defineProps<{
   audit: RingkasAudit;
   isian: Isian;
   bawaan: { penerapan: string; distribusi: string; singkatan: string; pimpinan: string; jumlahPekerja: string };
   sah: BerkasSah[];
   sahMaksMb: number;
+  gambar: {
+    daftar: GambarLaporan[];
+    letak: Record<string, string>;
+    contoh: Record<string, { label: string; judul: string; pengantar: string }>;
+    maks: number;
+    maksMb: number;
+    bawaan: string;
+  };
   otomatis: { periode: string; alamatSite: string; jumlahPekerja: string; tim: number; praktik: number; temuan: number; dinilai: number; berlaku: number };
   versiSimpan: string;
   bisaSunting: boolean;
@@ -106,6 +121,80 @@ async function hapusSah(d: BerkasSah) {
   sahProses.value = d.kunci;
   router.delete(`/smkp/${props.audit.id}/berkas-sah/${d.kunci}`, { preserveScroll: true, onFinish: () => { sahProses.value = null; } });
 }
+/*
+ * Gambar laporan. Tindakan memakai preserveState: isian laporan yang sedang
+ * diketik (belum tersimpan otomatis) tidak ikut hilang saat halaman dimuat ulang.
+ */
+const gambarProses = ref<string | null>(null);
+const gambarGalat = ref('');
+const gambarBaru = useForm<{ berkas: File | null } & KetGambar>({ berkas: null, judul: '', pengantar: '', letak: props.gambar.bawaan });
+const gambarBerkas = ref<HTMLInputElement | null>(null);
+function pilihGambar(e: Event) {
+  const f = (e.target as HTMLInputElement).files?.[0] ?? null;
+  gambarBaru.clearErrors('berkas');
+  if (f && f.size > props.gambar.maksMb * 1024 * 1024) {
+    gambarBaru.setError('berkas', `Gambar paling besar ${props.gambar.maksMb} MB.`);
+    (e.target as HTMLInputElement).value = '';
+    gambarBaru.berkas = null;
+    return;
+  }
+  gambarBaru.berkas = f;
+}
+// Contoh hanya menimpa kolom yang kosong atau yang masih berisi contoh lain.
+const dariContoh = (v: string, k: 'judul' | 'pengantar') => !v.trim() || Object.values(props.gambar.contoh).some((c) => c[k] === v);
+function pakaiContoh(c: { judul: string; pengantar: string }) {
+  if (dariContoh(gambarBaru.judul, 'judul')) gambarBaru.judul = c.judul;
+  if (dariContoh(gambarBaru.pengantar, 'pengantar')) gambarBaru.pengantar = c.pengantar;
+}
+function unggahGambar() {
+  if (!gambarBaru.berkas) { gambarBaru.setError('berkas', 'Pilih berkas gambar (JPG atau PNG).'); return; }
+  gambarGalat.value = '';
+  gambarBaru.post(`/smkp/${props.audit.id}/gambar-laporan`, {
+    forceFormData: true, preserveScroll: true, preserveState: true,
+    onSuccess: () => {
+      gambarBaru.reset();
+      if (gambarBerkas.value) gambarBerkas.value.value = '';
+    },
+  });
+}
+
+// Keterangan tiap gambar yang sedang disunting; disegarkan dari server kecuali sedang diubah pengguna.
+const ketGambar = reactive<Record<string, KetGambar>>({});
+const ketServer: Record<string, KetGambar> = {};
+const sama = (a: KetGambar, b: KetGambar) => a.judul === b.judul && a.pengantar === b.pengantar && a.letak === b.letak;
+watch(() => props.gambar.daftar, (daftar) => {
+  for (const g of daftar) {
+    const server = { judul: g.judul, pengantar: g.pengantar, letak: g.letak };
+    const kini = ketGambar[g.kunci];
+    if (!kini || !ketServer[g.kunci] || sama(kini, ketServer[g.kunci])) ketGambar[g.kunci] = { ...server };
+    ketServer[g.kunci] = server;
+  }
+}, { immediate: true });
+const ketBerubah = (g: GambarLaporan) => !!ketGambar[g.kunci] && !sama(ketGambar[g.kunci], { judul: g.judul, pengantar: g.pengantar, letak: g.letak });
+const galatGambar = (er: Record<string, string>) => { gambarGalat.value = Object.values(er)[0] ?? 'Gambar gagal diproses.'; };
+function simpanKetGambar(g: GambarLaporan) {
+  gambarGalat.value = '';
+  gambarProses.value = g.kunci;
+  router.patch(`/smkp/${props.audit.id}/gambar-laporan/${g.kunci}`, { ...ketGambar[g.kunci] }, {
+    preserveScroll: true, preserveState: true, onError: galatGambar, onFinish: () => { gambarProses.value = null; },
+  });
+}
+// Naik/turun hanya di antara gambar pada letak yang sama (nomor gambar ikut berubah).
+const tetangga = (i: number, arah: -1 | 1) => props.gambar.daftar[i + arah]?.letak === props.gambar.daftar[i].letak;
+function geserGambar(g: GambarLaporan, arah: 'naik' | 'turun') {
+  gambarProses.value = g.kunci;
+  router.post(`/smkp/${props.audit.id}/gambar-laporan/${g.kunci}/geser`, { arah }, {
+    preserveScroll: true, preserveState: true, onError: galatGambar, onFinish: () => { gambarProses.value = null; },
+  });
+}
+async function hapusGambar(g: GambarLaporan) {
+  if (!await tanya({ judul: `Hapus Gambar ${g.nomor}?`, pesan: `${g.judul || g.nama} dihapus dari Laporan Audit; nomor gambar sesudahnya bergeser.`, labelAksi: 'Hapus', nada: 'bahaya' })) return;
+  gambarProses.value = g.kunci;
+  router.delete(`/smkp/${props.audit.id}/gambar-laporan/${g.kunci}`, {
+    preserveScroll: true, preserveState: true, onFinish: () => { gambarProses.value = null; },
+  });
+}
+
 function ukuran(b: number) {
   return b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
 }
@@ -287,6 +376,98 @@ const kepala = 'text-left text-[10.5px] font-semibold uppercase tracking-[0.08em
         </div>
       </aside>
     </form>
+
+    <!-- Gambar laporan (port DBEST): bisnis proses, struktur organisasi, struktur KKP, peta, dokumentasi. -->
+    <section id="l-gambar" class="mt-5 kartu p-5 sm:p-6">
+      <h2 class="kartu-judul">Gambar Laporan</h2>
+      <p class="kartu-sub">Bisnis proses, struktur organisasi, struktur Komite Keselamatan Pertambangan (KKP), peta area, atau dokumentasi.
+        Dicetak selebar isi didahului kalimat pengantar dan label “Gambar n. Judul” di letak pilihannya; nomor gambar urut sepanjang laporan.
+        JPG atau PNG, paling besar {{ gambar.maksMb }} MB, paling banyak {{ gambar.maks }} gambar.</p>
+      <p v-if="gambarGalat" class="galat mt-3" role="alert">{{ gambarGalat }}</p>
+
+      <ul v-if="gambar.daftar.length" class="mt-4 space-y-3">
+        <li v-for="(g, i) in gambar.daftar" :key="g.kunci" class="rounded-xl border border-slate-200 p-3 sm:p-4">
+          <div class="flex flex-col sm:flex-row gap-4">
+            <a :href="g.url" target="_blank" rel="noopener" class="block shrink-0 w-full sm:w-44" :aria-label="`Buka Gambar ${g.nomor} ukuran penuh`">
+              <img :src="g.url" alt="" loading="lazy" class="w-full h-36 sm:h-32 object-contain rounded-lg border border-slate-200 bg-slate-50">
+            </a>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <b class="text-[13px] text-navy-900">Gambar {{ g.nomor }}.</b>
+                <span class="text-[12px] text-slate-500">{{ gambar.letak[g.letak] ?? g.letak }}</span>
+                <span v-if="g.buram" class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Resolusi rendah ({{ g.lebar }} px) — bisa tampak buram saat dicetak</span>
+              </div>
+              <div v-if="bisaSunting && ketGambar[g.kunci]" class="mt-3 grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="label" :for="`g-judul-${g.kunci}`">Judul</label>
+                  <input :id="`g-judul-${g.kunci}`" v-model="ketGambar[g.kunci].judul" class="input-kecil" maxlength="200">
+                </div>
+                <div>
+                  <label class="label" :for="`g-letak-${g.kunci}`">Letak di laporan</label>
+                  <select :id="`g-letak-${g.kunci}`" v-model="ketGambar[g.kunci].letak" class="input-kecil">
+                    <option v-for="(l, k) in gambar.letak" :key="k" :value="k">{{ l }}</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="label" :for="`g-pengantar-${g.kunci}`">Kalimat pengantar</label>
+                  <textarea :id="`g-pengantar-${g.kunci}`" v-model="ketGambar[g.kunci].pengantar" rows="2" class="input-kecil" maxlength="600" />
+                </div>
+              </div>
+              <template v-else>
+                <p v-if="g.judul" class="mt-2 text-[12.5px] text-navy-900">{{ g.judul }}</p>
+                <p v-if="g.pengantar" class="mt-1 text-[12.5px] text-slate-600">{{ g.pengantar }}</p>
+              </template>
+              <p class="bantu">{{ g.nama }} · {{ g.lebar }}×{{ g.tinggi }} px · {{ ukuran(g.ukuran) }} · {{ g.waktu }}{{ g.oleh ? ` · ${g.oleh}` : '' }}</p>
+              <div v-if="bisaSunting" class="mt-2 flex flex-wrap items-center gap-2">
+                <button type="button" class="btn-garis btn-kecil" :disabled="!ketBerubah(g) || !!gambarProses" @click="simpanKetGambar(g)">
+                  <Ikon nama="simpan" class="w-4 h-4" /> {{ gambarProses === g.kunci ? 'Menyimpan…' : 'Simpan' }}
+                </button>
+                <button type="button" class="btn-garis btn-kecil" :disabled="!tetangga(i, -1) || !!gambarProses" :aria-label="`Naikkan urutan Gambar ${g.nomor}`" @click="geserGambar(g, 'naik')">▲</button>
+                <button type="button" class="btn-garis btn-kecil" :disabled="!tetangga(i, 1) || !!gambarProses" :aria-label="`Turunkan urutan Gambar ${g.nomor}`" @click="geserGambar(g, 'turun')">▼</button>
+                <button type="button" :class="hapus" :disabled="!!gambarProses" :aria-label="`Hapus Gambar ${g.nomor}`" @click="hapusGambar(g)"><Ikon nama="hapus" class="w-4 h-4" /></button>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+      <p v-else class="mt-4 text-[12.5px] text-slate-400">Belum ada gambar di laporan.</p>
+
+      <form v-if="bisaSunting && gambar.daftar.length < gambar.maks" class="mt-5 rounded-xl border border-dashed border-slate-300 p-4" @submit.prevent="unggahGambar">
+        <div class="flex flex-wrap items-center gap-2">
+          <p class="mr-auto text-[13px] font-semibold text-navy-900">Tambah gambar</p>
+          <span class="text-[11.5px] text-slate-400">Isi contoh:</span>
+          <button v-for="(c, k) in gambar.contoh" :key="k" type="button" class="btn-garis btn-kecil" @click="pakaiContoh(c)">{{ c.label }}</button>
+        </div>
+        <div class="mt-3 grid sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label class="label" for="g-berkas">Berkas gambar (JPG/PNG)</label>
+            <input id="g-berkas" ref="gambarBerkas" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="input" @change="pilihGambar">
+            <p v-if="gambarBaru.errors.berkas" class="galat mt-1">{{ gambarBaru.errors.berkas }}</p>
+            <p class="bantu">Bagan bertulisan kecil sebaiknya selebar 1.600 px atau lebih agar tetap tajam saat dicetak.</p>
+          </div>
+          <div>
+            <label class="label" for="g-judul">Judul</label>
+            <input id="g-judul" v-model="gambarBaru.judul" class="input" maxlength="200" placeholder="mis. Struktur Organisasi PT ABC">
+            <p v-if="gambarBaru.errors.judul" class="galat mt-1">{{ gambarBaru.errors.judul }}</p>
+          </div>
+          <div>
+            <label class="label" for="g-letak">Letak di laporan</label>
+            <select id="g-letak" v-model="gambarBaru.letak" class="input">
+              <option v-for="(l, k) in gambar.letak" :key="k" :value="k">{{ l }}</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="label" for="g-pengantar">Kalimat pengantar <span class="font-normal text-slate-400">(opsional)</span></label>
+            <textarea id="g-pengantar" v-model="gambarBaru.pengantar" rows="2" class="input" maxlength="600" />
+            <p v-if="gambarBaru.errors.pengantar" class="galat mt-1">{{ gambarBaru.errors.pengantar }}</p>
+          </div>
+        </div>
+        <button class="mt-3 btn-utama btn-kecil" :disabled="gambarBaru.processing">
+          <Ikon nama="unggah" class="w-4 h-4" /> {{ gambarBaru.processing ? 'Mengunggah…' : 'Unggah gambar' }}
+        </button>
+      </form>
+      <p v-else-if="bisaSunting" class="mt-4 text-[12.5px] text-slate-500">Sudah {{ gambar.maks }} gambar — hapus gambar yang tidak dipakai untuk menambah yang baru.</p>
+    </section>
 
     <!-- Berkas sah: pindaian laporan & lampiran yang sudah ditandatangani dan dicap (port DBEST). -->
     <section id="l-sah" class="mt-5 kartu p-5 sm:p-6">

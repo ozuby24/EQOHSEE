@@ -2690,6 +2690,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Berkas sah (port DBEST): pindaian Laporan & lampiran yang sudah ditandatangani dan dicap.
         Route::get('{smkp}/berkas-sah/{dok}',      [\App\Http\Controllers\SmkpBerkasSahController::class, 'lihat'])
             ->whereIn('dok', array_keys(\App\Support\SmkpBerkasSah::DOKUMEN))->name('sah.lihat');
+        // Gambar Laporan Audit (port DBEST): bisnis proses, struktur organisasi, struktur KKP.
+        Route::get('{smkp}/gambar-laporan/{kunci}', [\App\Http\Controllers\SmkpGambarLaporanController::class, 'lihat'])
+            ->where('kunci', '[a-f0-9]{16}')->name('gambar.lihat');
         Route::get('{smkp}/formulir',              [SmkpFormulirController::class, 'halaman'])->name('formulir');
         Route::get('{smkp}/kesesuaian-ofi',        [SmkpFormulirController::class, 'kesesuaianOfi'])->name('kesesuaian-ofi');
         Route::get('{smkp}/formulir/{jenis}/cetak', [SmkpFormulirController::class, 'cetak'])
@@ -2740,6 +2743,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 ->whereIn('dok', array_keys(\App\Support\SmkpBerkasSah::DOKUMEN))->middleware('throttle:20,1,berkas-sah')->name('sah.unggah');
             Route::delete('{smkp}/berkas-sah/{dok}', [\App\Http\Controllers\SmkpBerkasSahController::class, 'hapus'])
                 ->whereIn('dok', array_keys(\App\Support\SmkpBerkasSah::DOKUMEN))->name('sah.hapus');
+            Route::post('{smkp}/gambar-laporan',           [\App\Http\Controllers\SmkpGambarLaporanController::class, 'unggah'])
+                ->middleware('throttle:20,1,gambar-laporan')->name('gambar.unggah');
+            Route::patch('{smkp}/gambar-laporan/{kunci}',   [\App\Http\Controllers\SmkpGambarLaporanController::class, 'ubah'])
+                ->where('kunci', '[a-f0-9]{16}')->name('gambar.ubah');
+            Route::post('{smkp}/gambar-laporan/{kunci}/geser', [\App\Http\Controllers\SmkpGambarLaporanController::class, 'geser'])
+                ->where('kunci', '[a-f0-9]{16}')->name('gambar.geser');
+            Route::delete('{smkp}/gambar-laporan/{kunci}',  [\App\Http\Controllers\SmkpGambarLaporanController::class, 'hapus'])
+                ->where('kunci', '[a-f0-9]{16}')->name('gambar.hapus');
             // Pakai ulang Rencana Audit: salin dari audit lain, templat & impor CSV/XLSX.
             Route::get('{smkp}/rencana/sumber',          [RencanaImporController::class, 'sumber'])->name('rencana.sumber');
             Route::get('{smkp}/rencana/sumber/{sumber}', [RencanaImporController::class, 'salin'])->name('rencana.salin');

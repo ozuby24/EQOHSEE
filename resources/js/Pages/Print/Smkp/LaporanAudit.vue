@@ -7,7 +7,10 @@
  * 3 lingkup, 4 pelaksanaan & tim auditor, 5 ringkasan & penilaian,
  * 6 lampiran, penutup bertanda tangan tim auditor lalu PJO (perusahaan jasa)
  * dan KTT. Seluruh isi Arial 12 pt spasi 1,5 (kelas .smkp-lap di app.css).
- * Isi dibagi ke lembar A4 berkop dari tinggi yang diukur (lib/susunLembar).
+ * Isi dibagi ke lembar A4 berkop dari tinggi yang diukur (lib/susunLembar,
+ * mode 'pecah': paragraf, butir, dan baris tabel dibelah per baris teks
+ * antarlembar). Gambar laporan (struktur organisasi, KKP, …) disisipkan
+ * di letak pilihannya, bernomor urut sepanjang laporan.
  * Blok yang sama dapat diunduh sebagai dokumen Word untuk disunting
  * (lib/wordCetak; `?unduh=word` langsung mengunduhnya).
  */
@@ -37,6 +40,7 @@ interface Isian {
 }
 interface Sub { kode: string; nama: string; teks: string | null; rinci: Array<{ kode: string; nama: string; teks: string }> }
 interface Pihak { peran: string; kunci: PihakTtd | null; nama: string }
+interface GambarLaporan { src: string; lebar: number; tinggi: number; judul: string; pengantar: string }
 
 const props = defineProps<{
   audit: RingkasAudit;
@@ -65,6 +69,8 @@ const props = defineProps<{
   tim: Array<{ fungsi: string; nama: string; registrasi: string; tandaTangan: boolean; kunci: PihakTtd | null }>;
   /** "Diketahui Oleh": perusahaan jasa PJO lalu KTT pemegang IUP; pemegang IUP KTT (atau PTL). */
   pihakDiketahui: Array<{ peran: string; kunci: PihakTtd; nama: string }>;
+  /** Gambar laporan per letak (domisili, kegiatan, lingkup, pelaksanaan), urut unggahan. */
+  gambar: Record<string, GambarLaporan[]> | [];
   jasa: boolean;
   ttd: TtdForm;
   dok: KopDok;
@@ -154,6 +160,16 @@ const blok = computed<Blok[]>(() => {
   const jasa = props.jasa;
   const totalPekerja = x.pekerja.reduce((n, r) => n + (Number(r.jumlah.replace(/\D/g, '')) || 0), 0);
   const isi: Blok[] = [];
+  // Gambar laporan di letaknya: pengantar, label "Gambar n. Judul", lalu gambarnya (nomor urut sepanjang laporan).
+  let nomorGambar = 0;
+  const sisipGambar = (letak: string) => {
+    const daftarGambar = (props.gambar as Record<string, GambarLaporan[]>)[letak] ?? [];
+    for (const g of daftarGambar) {
+      const label = `Gambar ${++nomorGambar}.${g.judul ? ` ${g.judul}` : ''}`;
+      if (g.pengantar) isi.push(teks([g.pengantar], 2, true));
+      isi.push(teks([label], 2, true, true), { k: 'gambar', src: g.src, lebar: g.lebar, tinggi: g.tinggi, alt: label });
+    }
+  };
 
   /* ===== 1 ===== */
   isi.push(
@@ -182,6 +198,7 @@ const blok = computed<Blok[]>(() => {
     ] },
   );
   if (x.legalitas) isi.push(...x.legalitas.split(/\n{2,}/).map((t) => teks([t.trim()])));
+  sisipGambar('domisili');
 
   isi.push(judul(2, '2.2.', jasa ? 'Kegiatan Perusahaan' : 'Kegiatan Operasional Tambang'));
   if (x.kegiatan) isi.push(...x.kegiatan.split(/\n{2,}/).map((t) => teks([t.trim()])));
@@ -202,6 +219,7 @@ const blok = computed<Blok[]>(() => {
         [...pekerja.map((r) => [[r.jabatan], [`${r.jumlah} Orang`]]), [[B('Total')], [B(`${totalPekerja} Orang`)]]]),
     );
   }
+  sisipGambar('kegiatan');
   if (x.peralatan.length) {
     const produktivitas = x.peralatan.some((r) => r.produktivitas !== '');
     isi.push(
@@ -250,6 +268,7 @@ const blok = computed<Blok[]>(() => {
   } else {
     isi.push(daftar('1.', [KOSONG, KOSONG, KOSONG], 2, '3.'));
   }
+  sisipGambar('lingkup');
 
   /* ===== 4 ===== */
   const tim = props.tim.length ? props.tim : [{ fungsi: 'Lead Auditor', nama: '', registrasi: '' }, { fungsi: 'Auditor', nama: '', registrasi: '' }];
@@ -260,6 +279,7 @@ const blok = computed<Blok[]>(() => {
     teks([`Audit Internal SMKP Minerba di ${p} dilakukan oleh ${oleh} yang dilaksanakan ${tanggalKalimat.value}, dengan tim auditor terdiri atas :`], 2, true),
     { k: 'rincian', tanpaTitik: true, baris: barisTim(tim) },
   );
+  sisipGambar('pelaksanaan');
 
   /* ===== 5 ===== */
   isi.push(
@@ -345,7 +365,7 @@ const pihakKtt = computed<Pihak[]>(() => props.pihakDiketahui.filter((x) => x.ku
 const pihakTtd = (id?: string): Pihak[] => (id === 'pjo' ? pihakPjo.value : id === 'ktt' ? pihakKtt.value : pihakTim.value);
 const ttdBlok = (b: Blok) => (b.k === 'ttd' ? b : null);
 
-const { ukurEl, lembar } = useSusunLembar(blok);
+const { ukurEl, lembar } = useSusunLembar(blok, { pecah: true });
 
 const menyusunWord = ref(false);
 async function unduhWord() {
@@ -433,7 +453,7 @@ onMounted(() => {
     <p v-if="!lembar" class="text-center text-[12.5px] text-slate-500 py-10">Menyusun halaman…</p>
     <template v-else>
       <Lembar v-for="(isi, n) in lembar" :key="n" class="smkp-lap" :dok="dok" :halaman="n + 1" :dari="lembar.length">
-        <BlokCetak v-for="c in isi" :key="`${c.i}-${c.dari ?? 0}`" :blok="blok[c.i]" :dari="c.dari" :sampai="c.sampai">
+        <BlokCetak v-for="c in isi" :key="`${c.i}-${c.dari ?? 0}-${c.mulai ?? 0}`" :blok="blok[c.i]" :bagian="c">
           <FormTtd v-if="ttdBlok(blok[c.i])" baris :nomor="!!ttdBlok(blok[c.i])?.nomor" :pihak="pihakTtd(ttdBlok(blok[c.i])?.id)" :ttd="ttd" />
         </BlokCetak>
       </Lembar>
