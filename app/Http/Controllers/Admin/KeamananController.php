@@ -89,8 +89,8 @@ class KeamananController extends Controller
             ['nama' => 'Referrer-Policy', 'ada' => true, 'nilai' => 'strict-origin-when-cross-origin',
              'guna' => 'Alamat halaman — yang memuat nomor dokumen dan izin kerja — tidak ikut keluar ke situs yang ditautkan.'],
 
-            ['nama' => 'Permissions-Policy', 'ada' => true, 'nilai' => 'kamera, mikrofon, lokasi: mati',
-             'guna' => 'Perangkat keras yang tidak pernah dipakai aplikasi ini ditutup seluruhnya.'],
+            ['nama' => 'Permissions-Policy', 'ada' => true, 'nilai' => 'kamera mati; mikrofon dan lokasi: situs sendiri',
+             'guna' => 'Kamera ditutup seluruhnya. Mikrofon (dikte di kotak Bantuan) dan lokasi (laporan lapangan) hanya untuk situs ini, tidak untuk bingkai dari situs lain.'],
 
             ['nama' => 'Strict-Transport-Security', 'ada' => (bool) config('keamanan.hsts') && $https,
              'nilai' => config('keamanan.hsts')

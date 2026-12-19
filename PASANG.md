@@ -1,3 +1,17 @@
+# Update 92: Suara di kotak Bantuan — tanya asisten AI dengan mikrofon, jawaban dapat dibacakan
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi; membangun ulang aset peramban
+```
+Tanpa migrasi dan tanpa setelan `.env`. Tidak ada biaya: dikte dan suara memakai kemampuan peramban (Web Speech API), bukan layanan berbayar. Pasang sesudah Update 91.
+
+- **Dikte.** Tombol mikrofon di kotak pertanyaan Bantuan mengubah ucapan bahasa Indonesia menjadi teks. Teksnya hanya mengisi kotak; pertanyaan tetap dikirim dengan tombol "Tanya Asisten AI" atau "Kirim ke Admin", jadi salah dengar dapat diperbaiki dulu.
+- **Bacakan.** Setiap jawaban Asisten AI punya tombol "Bacakan". Centang "Bacakan jawaban" untuk membacakan jawaban baru secara otomatis (setelan disimpan di peramban masing-masing).
+- **Peramban.** Dikte berjalan di Chrome, Edge, dan Safari, termasuk Chrome Android dan Safari iPhone. Di Firefox tombol mikrofon tidak tampil. Chrome dan Edge mengirim rekaman suara ke layanan pengenal suara penyedia perambannya untuk diubah menjadi teks.
+- **Izin mikrofon.** Tajuk `Permissions-Policy` kini `microphone=(self)`: mikrofon boleh dipakai halaman EQOHSEE sendiri, tetap tertutup untuk bingkai situs lain, dan peramban tetap meminta izin pemakai lebih dulu. Mikrofon hanya bisa dipakai lewat https.
+- **Uji cepat.** Buka Bantuan di Chrome ponsel, tekan ikon mikrofon, izinkan, ucapkan "apa itu SMKP", lalu tekan Tanya Asisten AI.
+
 # Update 91: Audit SMKP mengikuti DBEST — bukti per dokumen Rencana Audit, tautan Google Drive, bukti bersama, pratinjau (tahap 2 dari 3)
 
 ```bash
