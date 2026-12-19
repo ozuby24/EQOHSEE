@@ -28,17 +28,24 @@ const jarak = computed(() => {
   if (b.k === 'judul') return ['pb-6', 'pt-2 pb-2.5', 'pb-2', 'pb-1.5'][b.tingkat];
   return 'pb-2.5';
 });
+// Penanda kelas untuk tata Laporan KaIT 2025 (.smkp-lap di app.css): huruf, inden baris pertama, sub bab.
+const kelas = computed(() => {
+  const b = props.blok;
+  if (b.k === 'judul') return `bc bc-j${b.tingkat}`;
+  if (b.k === 'teks') return `bc bc-tk bc-i${b.inden ?? 2}${b.label ? ' bc-lb' : ''}`;
+  return `bc bc-${b.k}`;
+});
 const tanda = (gaya: string, i: number, awalan = '') => (gaya === '•' ? '•' : gaya === '1)' ? `${i + 1})` : `${awalan}${i + 1}.`);
 </script>
 
 <template>
-  <div class="flow-root" :class="[inden, jarak]">
+  <div class="flow-root" :class="[kelas, inden, jarak]">
     <template v-if="blok.k === 'judul'">
       <div v-if="blok.tingkat === 0" class="text-center text-[12.5px] font-bold uppercase leading-snug text-slate-900">
         <p v-for="(r, i) in blok.isi" :key="i">{{ typeof r === 'string' ? r : r.t }}</p>
       </div>
       <p v-else class="flex font-bold text-slate-900" :class="blok.tingkat === 1 ? 'text-[12px] uppercase' : 'text-[11.5px]'">
-        <span v-if="blok.nomor" class="shrink-0 pr-1.5" :class="blok.tingkat === 1 ? 'min-w-[26px]' : 'min-w-[18px]'">{{ blok.nomor }}</span>
+        <span v-if="blok.nomor" class="bc-no shrink-0 pr-1.5" :class="blok.tingkat === 1 ? 'min-w-[26px]' : 'min-w-[18px]'">{{ blok.nomor }}</span>
         <span class="text-justify"><Teks :isi="blok.isi" /></span>
       </p>
     </template>

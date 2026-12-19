@@ -28,8 +28,13 @@ export interface OpsiWord {
     judul: string;
     dok: KopDok;
     blok: BlokCetak[];
-    /** Halaman judul tanpa kop; baris rincian dicetak di dasar halaman. */
-    sampul?: { judul: Isi[]; perusahaan: string; rincian: Array<[string, string]> };
+    /**
+     * Halaman judul tanpa kop; baris rincian dicetak di dasar halaman.
+     * `tumpuk` (Laporan KaIT 2025): semua di tengah — judul, logo, nama
+     * perusahaan, baris `bawah` apa adanya (mis. "site" lalu pemberi kerja),
+     * lalu tiap rincian sebagai label "… :" dan isinya di bawahnya.
+     */
+    sampul?: { judul: Isi[]; perusahaan: string; rincian: Array<[string | Isi, string]>; tumpuk?: boolean; bawah?: Isi[] };
     /** Isi blok `ttd` menurut `id`-nya. */
     ttd: Record<string, PenandaWord[]>;
     /**
@@ -38,6 +43,12 @@ export interface OpsiWord {
      * kecil, judul bab satu poin lebih besar.
      */
     huruf?: 20 | 22 | 24;
+    /**
+     * Tata Laporan KaIT 2025 (port DBEST): spasi 1,5 baris, isi tabel dan
+     * judul bab sebesar isi, paragraf isi berinden baris pertama 1,27 cm,
+     * sub bab sejajar paragraf isi.
+     */
+    polos?: boolean;
 }
 
 /* Ukuran dalam twip (1/20 pt; 1 px lembar cetak = 15 twip). */
@@ -49,6 +60,7 @@ const ATAS_ISI = 2560;
 const LEBAR_ISI = A4.lebar - 2 * TEPI;
 const INDEN = [0, 390, 660]; // = pl-[26px], pl-[44px] lembar cetak
 const JARAK_TABEL = 200;
+const INDEN_AWAL = 720; // 1,27 cm — inden baris pertama paragraf Laporan KaIT 2025
 
 const NAVY = '0B2D4D';
 const ABU = '64748B';
@@ -169,7 +181,7 @@ class Penyusun {
     private jarak = 0;
     private daftar = 0;
 
-    constructor(private ttd: Record<string, PenandaWord[]>, private gambar: Map<string, Gambar>) {}
+    constructor(private ttd: Record<string, PenandaWord[]>, private gambar: Map<string, Gambar>, private polos = false) {}
 
     private p(o: IParagraphOptions) {
         const atas = Math.max(this.jarak, o.spacing?.before ?? 0);
@@ -187,15 +199,20 @@ class Penyusun {
     tambah(b: BlokCetak) {
         switch (b.k) {
             case 'judul': return this.judul(b);
-            case 'teks': return this.p({
-                alignment: AlignmentType.JUSTIFIED, indent: { left: INDEN[b.inden ?? 2] }, keepNext: b.lekat || undefined, children: runs(b.isi),
-            });
+            case 'teks': {
+                const inden = b.inden ?? 2;
+                // Tata Laporan KaIT 2025: paragraf isi berinden baris pertama (bukan baris label).
+                const indent = this.polos && inden > 0 && !b.label ? { left: INDEN[inden], firstLine: INDEN_AWAL } : { left: INDEN[inden] };
+                return this.p({ alignment: AlignmentType.JUSTIFIED, indent, keepNext: b.lekat || undefined, children: runs(b.isi) });
+            }
             case 'daftar': return this.daftarBlok(b);
             case 'rincian': return this.rincian(b);
             case 'tabel': return this.tabelBlok(b);
             case 'ttd': return b.tata === 'blok'
                 ? this.tandaTanganBlok(this.ttd[b.id ?? ''] ?? [], !!b.garis)
-                : this.tandaTangan(this.ttd[b.id ?? ''] ?? []);
+                : b.tata === 'baris'
+                    ? this.tandaTanganBaris(this.ttd[b.id ?? ''] ?? [], !!b.nomor)
+                    : this.tandaTangan(this.ttd[b.id ?? ''] ?? []);
         }
     }
 
@@ -208,7 +225,8 @@ class Penyusun {
             return;
         }
         const heading = [HeadingLevel.HEADING_1, HeadingLevel.HEADING_2, HeadingLevel.HEADING_3][b.tingkat - 1];
-        const awal = [0, INDEN[1], INDEN[2]][b.tingkat - 1];
+        // Tata Laporan KaIT 2025: sub bab (2.1., 5.1.) sejajar paragraf isi.
+        const awal = [0, INDEN[this.polos ? 2 : 1], INDEN[2]][b.tingkat - 1];
         if (!b.nomor) return this.p({ heading, indent: { left: awal }, children: runs(b.isi) });
         const lebar = [INDEN[1], 570, 700][b.tingkat - 1];
         this.p({
@@ -297,6 +315,33 @@ class Penyusun {
         this.tabel(new Table({
             rows: baris, width: { size: LEBAR_ISI, type: WidthType.DXA }, columnWidths: kolom, layout: TableLayoutType.FIXED,
             borders: garis(GARIS), margins: { top: 60, bottom: 60, left: 90, right: 90 },
+        }));
+    }
+
+    /**
+     * Tanda tangan Laporan KaIT 2025 tanpa garis (FormTtd `baris`):
+     * "1. Lead Auditor : Nama   Tanda Tangan : (gambar)".
+     */
+    private tandaTanganBaris(pihak: PenandaWord[], nomor: boolean) {
+        // Arial 12 pt: "Kepala Teknik Tambang" ±46 mm dan "Tanda Tangan :" ±30 mm muat satu baris (lebar isi 170 mm).
+        const kolom = [0.04, 0.29, 0.02, 0.29, 0.19, 0.17].map((x) => Math.round(x * LEBAR_ISI));
+        const baris = pihak.map((x, i) => {
+            const g = x.gambar ? this.gambar.get(x.gambar) : undefined;
+            return new TableRow({
+                cantSplit: true, keepNext: i < pihak.length - 1 || undefined, height: { value: 900, rule: HeightRule.ATLEAST },
+                children: [
+                    selIsi([nomor ? `${i + 1}.` : ''], { lebar: kolom[0], tengahV: true }),
+                    selIsi([x.peran], { lebar: kolom[1], tengahV: true }),
+                    selIsi([':'], { lebar: kolom[2], tengahV: true }),
+                    selIsi([x.nama || '……………………'], { lebar: kolom[3], tengahV: true }),
+                    selIsi(['Tanda Tangan :'], { lebar: kolom[4], tengahV: true }),
+                    sel(g ? [gambarRun(g, 100, 48, false, `Tanda tangan ${x.nama || x.peran}`)] : [], { lebar: kolom[5], tengahV: true }),
+                ],
+            });
+        });
+        this.tabel(new Table({
+            rows: baris, width: { size: LEBAR_ISI, type: WidthType.DXA }, columnWidths: kolom, layout: TableLayoutType.FIXED,
+            borders: TANPA_GARIS, margins: { top: 20, bottom: 20, left: 0, right: 60 },
         }));
     }
 
@@ -402,7 +447,28 @@ function kop(dok: KopDok, logo: Gambar | null, sampul = false) {
     });
 }
 
+/**
+ * Halaman judul Laporan KaIT 2025: semua di tengah, kapital tebal — judul &
+ * nama perusahaan 14 pt, baris `bawah`, alamat & pelaksanaan 12 pt.
+ */
+function halamanJudulTumpuk(s: NonNullable<OpsiWord['sampul']>, logo: Gambar | null) {
+    const besar = (isi: Isi) => isi.map((r) => (typeof r === 'string' ? r.toUpperCase() : { ...r, t: r.t.toUpperCase() }));
+    const tengah = (anak: ParagraphChild[], sebelum: number) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: sebelum, after: 0 }, children: anak });
+    const isi: Paragraph[] = [
+        tengah(s.judul.flatMap((baris, i) => [...(i ? [new TextRun({ break: 1 })] : []), ...runs(besar(baris), { tebal: true, ukuran: 28 })]), 240),
+    ];
+    if (logo) isi.push(tengah([gambarRun(logo, Math.floor((0.5 * LEBAR_ISI) / 15), 140, true, 'Logo')], 660));
+    isi.push(tengah([new TextRun({ text: s.perusahaan.toUpperCase(), bold: true, size: 28 })], 660));
+    for (const b of s.bawah ?? []) isi.push(tengah(runs(b, { tebal: true, ukuran: 24 }), 40));
+    for (const [label, nilai] of s.rincian) {
+        isi.push(tengah(runs(besar(typeof label === 'string' ? [`${label} :`] : label), { tebal: true, ukuran: 24 }), 440));
+        isi.push(tengah(runs([(nilai || '……').toUpperCase()], { tebal: true, ukuran: 24 }), 40));
+    }
+    return isi;
+}
+
 function halamanJudul(s: NonNullable<OpsiWord['sampul']>, logo: Gambar | null) {
+    if (s.tumpuk) return halamanJudulTumpuk(s, logo);
     const kolom = [Math.round(0.34 * LEBAR_ISI), 240];
     kolom.push(LEBAR_ISI - kolom[0] - kolom[1]);
     const besar = (isi: Isi) => isi.map((r) => (typeof r === 'string' ? r.toUpperCase() : { ...r, t: r.t.toUpperCase() }));
@@ -417,7 +483,7 @@ function halamanJudul(s: NonNullable<OpsiWord['sampul']>, logo: Gambar | null) {
     // Rincian alamat & pelaksanaan menempel di dasar halaman (tabel mengambang pada tepi bawah).
     isi.push(new Table({
         rows: s.rincian.map(([label, nilai]) => new TableRow({ children: [
-            selIsi([label.toUpperCase()], { lebar: kolom[0], tebal: true }),
+            selIsi(besar(typeof label === 'string' ? [label] : label), { lebar: kolom[0], tebal: true }),
             selIsi([':'], { lebar: kolom[1], tebal: true }),
             selIsi([nilai || '……'], { lebar: kolom[2], tebal: true }),
         ] })),
@@ -447,7 +513,9 @@ export async function unduhWord(o: OpsiWord): Promise<void> {
 
     // Arial 11 pt bawaan, Laporan Audit 12 pt — seperti dokumen Word DBEST.
     const huruf = o.huruf ?? 22;
-    const penyusun = new Penyusun(o.ttd, gambar);
+    const penyusun = new Penyusun(o.ttd, gambar, !!o.polos);
+    // Tata Laporan KaIT 2025: spasi 1,5, isi tabel & judul bab sebesar isi.
+    const spasi = o.polos ? 360 : 276;
     o.blok.forEach((b) => penyusun.tambah(b));
 
     const halaman = {
@@ -468,13 +536,13 @@ export async function unduhWord(o: OpsiWord): Promise<void> {
         compatibility: { doNotExpandShiftReturn: true },
         styles: {
             default: {
-                document: { run: { font: 'Arial', size: huruf, language: { value: 'id-ID' } }, paragraph: { spacing: { after: 120, line: 276, lineRule: LineRuleType.AUTO } } },
-                heading1: { run: { bold: true, allCaps: true, size: huruf + 2 }, paragraph: { keepNext: true, keepLines: true, spacing: { before: 240, after: 120 } } },
-                heading2: { run: { bold: true, size: huruf + 1 }, paragraph: { keepNext: true, keepLines: true, spacing: { before: 120, after: 100 } } },
+                document: { run: { font: 'Arial', size: huruf, language: { value: 'id-ID' } }, paragraph: { spacing: { after: 120, line: spasi, lineRule: LineRuleType.AUTO } } },
+                heading1: { run: { bold: true, allCaps: true, size: o.polos ? huruf : huruf + 2 }, paragraph: { keepNext: true, keepLines: true, spacing: { before: 240, after: 120 } } },
+                heading2: { run: { bold: true, size: o.polos ? huruf : huruf + 1 }, paragraph: { keepNext: true, keepLines: true, spacing: { before: 120, after: 100 } } },
                 heading3: { run: { bold: true, size: huruf }, paragraph: { keepNext: true, keepLines: true, spacing: { before: 60, after: 80 } } },
             },
             paragraphStyles: [
-                { id: 'IsiTabel', name: 'Isi Tabel', basedOn: 'Normal', quickFormat: true, run: { size: huruf - 2 }, paragraph: { spacing: { after: 0, line: 252, lineRule: LineRuleType.AUTO } } },
+                { id: 'IsiTabel', name: 'Isi Tabel', basedOn: 'Normal', quickFormat: true, run: { size: o.polos ? huruf : huruf - 2 }, paragraph: { spacing: { after: 0, line: o.polos ? 360 : 252, lineRule: LineRuleType.AUTO } } },
                 { id: 'Kop', name: 'Kop Dokumen', basedOn: 'Normal', run: { size: 16 }, paragraph: { spacing: { after: 0, line: 240, lineRule: LineRuleType.AUTO } } },
             ],
         },

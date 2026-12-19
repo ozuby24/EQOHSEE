@@ -1062,6 +1062,44 @@ input,select,textarea{ outline:none; }
 .smkp-cetak .smkp-ukur{ position:absolute; left:-10000px; top:0; visibility:hidden; pointer-events:none; }
 .smkp-cetak .smkp-ukur .smkp-lembar{ width:210mm !important; min-height:297mm; padding:14mm 14mm 16mm !important; }
 .smkp-cetak .smkp-ukur .smkp-lembar.smkp-lembar-lanskap{ width:297mm !important; min-height:210mm; }
+/* Laporan Audit KaIT 2025 (port DBEST): satu ukuran huruf untuk seluruh isi —
+   Arial 12 pt (16 px pada lembar A4 96 dpi) untuk judul bab, isi, tabel, dan
+   tanda tangan; spasi setara 1,5 baris Word (1,725 × ukuran huruf Arial);
+   paragraf berinden baris pertama 1,27 cm; marjin kiri-kanan 20 mm sama
+   dengan dokumen Word. Wadah ukur membawa kelas yang sama. */
+.smkp-cetak .smkp-lembar.smkp-lap, .smkp-cetak .smkp-ukur .smkp-lembar.smkp-lap{
+  padding:14mm 20mm 16mm 20mm !important; font-family:Arial, Helvetica, sans-serif; font-size:16px; line-height:1.725; color:#000;
+}
+.smkp-cetak .smkp-lap .bc :is(p, li, span, td, th){ color:#000; }
+.smkp-cetak .smkp-lap .bc.bc-j1 p, .smkp-cetak .smkp-lap .bc.bc-j2 p, .smkp-cetak .smkp-lap .bc.bc-j3 p{ font-size:16px; }
+.smkp-cetak .smkp-lap .bc.bc-j1 .bc-no{ min-width:44px; }
+.smkp-cetak .smkp-lap .bc.bc-j2 .bc-no, .smkp-cetak .smkp-lap .bc.bc-j3 .bc-no{ min-width:48px; }
+/* Sub bab (2.1., 3.1., 5.1.) sejajar isi paragraf, seperti laporan 2025. */
+.smkp-cetak .smkp-lap .bc.bc-j2{ padding-left:44px; }
+.smkp-cetak .smkp-lap .bc.bc-tk.bc-i1 p, .smkp-cetak .smkp-lap .bc.bc-tk.bc-i2 p{ text-indent:12.7mm; }
+.smkp-cetak .smkp-lap .bc.bc-tk.bc-lb p{ text-indent:0; }
+/* Isi tabel sama dengan laporan 2025: 12 pt spasi 1,5 baris, garis hitam. */
+.smkp-cetak .smkp-lap .tabel-form{ font-size:16px; line-height:1.725; color:#000; }
+.smkp-cetak .smkp-lap .tabel-form :is(th, td){ border-color:#000; }
+/* Tanda tangan tata baris: "1. Lead Auditor : Nama   Tanda Tangan :" tanpa garis. */
+.smkp-cetak .ttd-baris{ color:#000; }
+.smkp-cetak .ttd-baris td{ border:0; padding:2px 4px; vertical-align:middle; line-height:1.4; }
+.smkp-cetak .ttd-baris td.no{ width:5%; padding-left:0; }
+.smkp-cetak .ttd-baris td.p{ width:31%; }
+.smkp-cetak .ttd-baris td.t{ width:2%; }
+.smkp-cetak .ttd-baris td.n{ width:28%; }
+.smkp-cetak .ttd-baris td.k{ width:15%; white-space:nowrap; }
+.smkp-cetak .ttd-baris td.r{ height:58px; }
+/* Halaman judul bertumpuk di tengah, huruf kapital tebal: judul & nama perusahaan 14 pt,
+   alamat & pelaksanaan 12 pt. */
+.smkp-cetak .smkp-sampul{ padding-top:14mm; font-weight:700; text-transform:uppercase; color:#000; font-size:16px; line-height:1.8; text-align:center; }
+.smkp-cetak .smkp-sampul h1{ font-size:18.67px; line-height:1.8; }
+.smkp-cetak .smkp-sampul img{ display:block; margin:56px auto 0; max-height:100px; max-width:60%; object-fit:contain; }
+.smkp-cetak .smkp-sampul .pt{ margin-top:50px; font-size:18.67px; }
+.smkp-cetak .smkp-sampul .pt + .pt{ margin-top:2px; }
+.smkp-cetak .smkp-sampul .kecil{ text-transform:none; }
+.smkp-cetak .smkp-sampul .blok{ margin-top:32px; }
+.smkp-cetak .smkp-sampul .blok p{ white-space:pre-line; }
 .smkp-cetak .centang{ display:inline-grid; place-items:center; width:13px; height:13px; border:1px solid #475569; font-size:10px; line-height:1; font-weight:700; }
 
 /* Kontrol isian di panel tanda tangan tetap terang pada mode gelap:

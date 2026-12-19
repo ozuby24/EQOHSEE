@@ -14,7 +14,8 @@ export interface Kolom { judul?: Isi; lebar: string; tengah?: boolean; rata?: bo
 
 export type BlokCetak =
   | { k: 'judul'; tingkat: 0 | 1 | 2 | 3; nomor?: string; isi: Isi }
-  | { k: 'teks'; isi: Isi; inden?: 0 | 1 | 2; lekat?: boolean }
+  /** `label`: baris judul kecil ("Elemen I", "Kategori Mayor") tanpa inden baris pertama (Laporan KaIT 2025). */
+  | { k: 'teks'; isi: Isi; inden?: 0 | 1 | 2; lekat?: boolean; label?: boolean }
   /** `awalan` menomori butir sebagai "3.1.", "3.2.", … (gaya '1.'). */
   | { k: 'daftar'; gaya: '1)' | '1.' | '•'; butir: Array<{ isi: Isi; anak?: Isi[] }>; inden?: 0 | 1 | 2; lekat?: boolean; awalan?: string }
   | { k: 'rincian'; baris: Array<[string, Isi]>; tanpaTitik?: boolean }
@@ -23,10 +24,12 @@ export type BlokCetak =
   /**
    * Tempat tanda tangan; isinya diberikan halaman lewat slot, dibedakan `id`.
    * `tata` untuk Word: 'daftar' (No · Fungsi · Nama · Tanda Tangan, bawaan)
-   * atau 'blok' (sebutan pihak, lalu (Nama) · (Tanda Tangan) · (Tanggal));
+   * atau 'blok' (sebutan pihak, lalu (Nama) · (Tanda Tangan) · (Tanggal)),
+   * atau 'baris' (Laporan KaIT 2025, tanpa garis: "1. Lead Auditor : Nama
+   * Tanda Tangan : …"; `nomor` = nomor urut di depan);
    * `garis` = sebutan pihak bergaris bawah.
    */
-  | { k: 'ttd'; id?: string; tata?: 'daftar' | 'blok'; garis?: boolean };
+  | { k: 'ttd'; id?: string; tata?: 'daftar' | 'blok' | 'baris'; garis?: boolean; nomor?: boolean };
 
 /** Istilah asing pada teks baku formulir resmi yang dicetak miring. */
 const ASING = /(Absence Severity Rate|Morbidity Frequency Rate|Frequency Rate|Severity Rate|absence severity rate|morbidity frequency rate|frequency rate|severity rate|Mandays|Near Miss|Property Damage|Trend|Risk of Present|Risk of Future|Key Leading Indicator|Physical Availability|Mechanical Availability|Sampling|critical point|lesson learned)/;

@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{ActivityLog, Company, SmkpAttendee, SmkpAudit, SmkpBukti, SmkpFinding, SmkpTindakLanjut, User};
 use App\Services\PengingatTindakLanjut;
-use App\Support\{SmkpMetode, SmkpPlor, SmkpRencanaTemuan, SmkpTemuanLalu, SmkpTemuanOtomatis, KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
+use App\Support\{SmkpBerkasSah, SmkpLaporan, SmkpMetode, SmkpPlor, SmkpRencanaTemuan, SmkpTemuanLalu, SmkpTemuanOtomatis, KopDokumen, Smkp, SmkpAutosimpan, SmkpEvaluasi, SmkpKesesuaian, SmkpKeterkaitan, SmkpSampel, SmkpSusunan, SmkpTahap, SmkpTtd, Waktu};
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\{DB, Storage};
@@ -153,6 +153,7 @@ class SmkpController extends Controller
         Storage::disk('local')->deleteDirectory(SmkpTindakLanjut::folder($smkp->id));
         Storage::disk('local')->deleteDirectory(SmkpBukti::folder($smkp->id));
         Storage::disk('local')->deleteDirectory(SmkpAudit::folderTtd($smkp->id));
+        Storage::disk('local')->deleteDirectory(SmkpBerkasSah::folder($smkp->id));
         ActivityLog::write('Hapus audit SMKP', $nama, 'smkp');
 
         return redirect()->route('smkp.index')->with('ok', 'Periode audit dihapus.');
@@ -901,6 +902,13 @@ class SmkpController extends Controller
             )]);
         }
 
+        // Audit baru dinyatakan selesai setelah Laporan Audit yang sudah
+        // ditandatangani dan dicap diunggah (berkas sah, port DBEST).
+        if ($tahap === SmkpTahap::PELAPORAN && (int) $smkp->tahap !== SmkpTahap::PELAPORAN
+            && ($pesan = SmkpBerkasSah::pesanSelesai($smkp))) {
+            return back()->withErrors(['tahap' => $pesan]);
+        }
+
         // Status Selesai melekat pada tahap Pelaporan: masuk menutup audit,
         // keluar membukanya kembali.
         $status = $tahap === SmkpTahap::PELAPORAN ? 'selesai' : ($smkp->status === 'selesai' ? 'berjalan' : $smkp->status);
@@ -1393,7 +1401,14 @@ class SmkpController extends Controller
             'bawaan' => [
                 'penerapan'  => $this->pengantarPenerapan($audit['perusahaan']['nama']),
                 'distribusi' => implode("\n", SmkpTahap::DISTRIBUSI_LAPORAN),
+                // Bawaan isian identitas Laporan KaIT 2025 — kosongkan isian untuk memakainya.
+                'singkatan'  => SmkpLaporan::singkatan($audit['perusahaan']['nama']),
+                'pimpinan'   => SmkpTtd::nama($smkp)[$smkp->company?->kategori === 'pjp' ? 'pjo' : 'ktt'] ?? '',
+                'jumlahPekerja' => SmkpLaporan::jumlahPekerja(null, (string) ($smkp->permulaan['jumlah_pekerja'] ?? '')),
             ],
+            // Berkas sah: pindaian Laporan & lampiran yang sudah ditandatangani dan dicap.
+            'sah'    => SmkpBerkasSah::untukHalaman($smkp),
+            'sahMaksMb' => (int) (SmkpBerkasSah::MAKS_KB / 1024),
             // Bagian laporan yang terisi otomatis dari data audit.
             'otomatis' => [
                 'periode'    => trim((string) ($smkp->permulaan['periode'] ?? '')),
@@ -1413,6 +1428,10 @@ class SmkpController extends Controller
     {
         if ($b = SmkpAutosimpan::bentrok($request, $smkp, 'laporan')) return $b;
         $d = $request->validate([
+            'singkatan'                => ['nullable', 'string', 'max:60'],
+            'direktur'                 => ['nullable', 'string', 'max:150'],
+            'pimpinan_ohse'            => ['nullable', 'string', 'max:150'],
+            'jumlah_pekerja'           => ['nullable', 'string', 'max:150'],
             'status_perusahaan'        => ['nullable', 'string', 'max:150'],
             'sk_izin'                  => ['nullable', 'string', 'max:200'],
             'wiup'                     => ['nullable', 'string', 'max:100'],
@@ -1462,9 +1481,20 @@ class SmkpController extends Controller
             $elemen[] = ['kode' => $e['kode'], 'nama' => $e['nama'], 'maks' => $r['maks'], 'nilai' => $r['nilai'], 'skor' => $r['skor']];
         }
 
+        $isian = $this->isiLaporan((array) ($smkp->laporan ?? []));
+        // Perusahaan jasa: pemberi kerja = induk (pemegang IUP) bila tercatat.
+        $pemberiKerja = $jasa ? trim((string) ($smkp->company?->induk?->name ?? '')) : '';
+
         return Inertia::render('Print/Smkp/LaporanAudit', [
             'audit'     => $audit,
-            'isian'     => $this->isiLaporan((array) ($smkp->laporan ?? [])),
+            'isian'     => $isian,
+            // Laporan KaIT 2025 (port DBEST): singkatan nama perusahaan, pemberi kerja,
+            // pimpinan (PJO/KTT), jumlah pekerja, dan ruang lingkup dari Rencana Audit.
+            'singkat'   => $isian['singkatan'] !== '' ? $isian['singkatan'] : SmkpLaporan::singkatan($pt),
+            'pemberiKerja' => $pemberiKerja,
+            'pimpinan'  => SmkpTtd::nama($smkp)[$jasa ? 'pjo' : 'ktt'] ?? '',
+            'jumlahPekerjaTeks' => SmkpLaporan::jumlahPekerja($isian['jumlah_pekerja'], (string) ($p['jumlah_pekerja'] ?? '')),
+            'lingkup'   => SmkpLaporan::lingkup((string) ($smkp->rencana['ruang_lingkup'] ?? '')),
             // Periode yang dinilai (Tahap I), bukan tanggal pelaksanaan audit.
             'periode'   => trim((string) ($p['periode'] ?? '')) ?: $audit['periode'],
             'alamatSite'=> trim((string) ($p['alamat_site'] ?? '')) ?: $this->alamatSiteBawaan($smkp),
@@ -1652,6 +1682,10 @@ class SmkpController extends Controller
         $tanggal = $teks('tanggal');
 
         return [
+            'singkatan'         => $teks('singkatan'),
+            'direktur'          => $teks('direktur'),
+            'pimpinan_ohse'     => $teks('pimpinan_ohse'),
+            'jumlah_pekerja'    => $teks('jumlah_pekerja'),
             'status_perusahaan' => $teks('status_perusahaan'),
             'sk_izin'           => $teks('sk_izin'),
             'wiup'              => $teks('wiup'),
@@ -1763,11 +1797,18 @@ class SmkpController extends Controller
             $ket = trim((string) ($r['keterangan'] ?? ''));
             $el = (string) ($r['elemen'] ?? '');
             if ($ket === '' || !isset($nama[$el])) continue;
-            $kode = ($r['subsub'] ?? '') ?: (($r['sub'] ?? '') ?: '');
+            $subsub = (string) ($r['subsub'] ?? '');
+            $sub = (string) ($r['sub'] ?? '');
+            if ($sub === '' && $subsub !== '') $sub = (string) preg_replace('/\.[^.]+$/', '', $subsub);
+            $kode = $subsub !== '' ? $subsub : $sub;
+            $sebut = fn (string $k) => $k === '' ? '' : trim($k.' '.($nama[$k] ?? ''));
             $out[] = [
                 'elemen'   => $el,
                 'namaElemen' => $nama[$el],
-                'kriteria' => $kode === '' ? '' : (($r['subsub'] ?? '') ? 'Sub Sub Elemen ' : 'Sub Elemen ').$kode.' – '.($nama[$kode] ?? ''),
+                'kriteria' => $kode === '' ? '' : ($subsub !== '' ? 'Sub Sub Elemen ' : 'Sub Elemen ').$kode.' – '.($nama[$kode] ?? ''),
+                // Baris tabel praktik terbaik Laporan KaIT 2025: "I.1 Penyusunan Kebijakan".
+                'sub'      => $sebut($sub),
+                'subsub'   => $sebut($subsub),
                 'uraian'   => $ket,
             ];
         }

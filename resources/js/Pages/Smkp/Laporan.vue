@@ -5,8 +5,8 @@
  * gambaran penerapan per elemen, praktik terbaik, temuan, dan tingkat
  * pencapaian — tersusun otomatis di halaman cetak.
  */
-import { computed, watch } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import KepalaAudit from '../../Components/Smkp/KepalaAudit.vue';
 import Ikon from '../../Components/Smkp/Ikon.vue';
 import StatusSimpan from '../../Components/Smkp/StatusSimpan.vue';
@@ -20,16 +20,25 @@ import type { RingkasAudit } from '../../smkp/types';
 const { dialog, tanya, batal, lanjut } = useDialog();
 
 interface Isian {
+  singkatan: string; direktur: string; pimpinan_ohse: string; jumlah_pekerja: string;
   status_perusahaan: string; sk_izin: string; wiup: string; legalitas: string; kegiatan: string; penerapan: string;
   satuan_produksi: string; produksi: Array<{ periode: string; jumlah: string }>; pekerja: Array<{ jabatan: string; jumlah: string }>;
   peralatan: Array<{ jenis: string; tipe: string; produktivitas: string; jumlah: string }>;
   area: string[]; distribusi: string; tempat: string; tanggal: string;
 }
 
+/** Berkas sah (port DBEST): pindaian Laporan & lampiran yang sudah ditandatangani dan dicap. */
+interface BerkasSah {
+  kunci: string; label: string; wajib: boolean;
+  berkas: { nama: string; ukuran: number; waktu: string; oleh: string; pdf: boolean; url: string } | null;
+}
+
 const props = defineProps<{
   audit: RingkasAudit;
   isian: Isian;
-  bawaan: { penerapan: string; distribusi: string };
+  bawaan: { penerapan: string; distribusi: string; singkatan: string; pimpinan: string; jumlahPekerja: string };
+  sah: BerkasSah[];
+  sahMaksMb: number;
   otomatis: { periode: string; alamatSite: string; jumlahPekerja: string; tim: number; praktik: number; temuan: number; dinilai: number; berlaku: number };
   versiSimpan: string;
   bisaSunting: boolean;
@@ -72,6 +81,35 @@ async function bukaHasil(e: MouseEvent) {
   })) window.location.href = tujuan;
 }
 
+const jasa = computed(() => props.audit.perusahaan.kodeKategori === 'pjp');
+
+/* Berkas sah — unggah langsung saat berkas dipilih; ganti menimpa berkas lama. */
+const sahKurang = computed(() => props.sah.filter((d) => d.wajib && !d.berkas));
+const sahProses = ref<string | null>(null);
+const sahGalat = ref('');
+function unggahSah(d: BerkasSah, e: Event) {
+  const input = e.target as HTMLInputElement;
+  const f = input.files?.[0];
+  input.value = '';
+  if (!f) return;
+  sahGalat.value = '';
+  if (f.size > props.sahMaksMb * 1024 * 1024) { sahGalat.value = `Pindaian paling besar ${props.sahMaksMb} MB.`; return; }
+  sahProses.value = d.kunci;
+  router.post(`/smkp/${props.audit.id}/berkas-sah/${d.kunci}`, { berkas: f }, {
+    forceFormData: true, preserveScroll: true,
+    onError: (er) => { sahGalat.value = Object.values(er)[0] ?? 'Berkas gagal diunggah.'; },
+    onFinish: () => { sahProses.value = null; },
+  });
+}
+async function hapusSah(d: BerkasSah) {
+  if (!await tanya({ judul: 'Hapus berkas bertanda tangan?', pesan: `${d.label} yang sudah diunggah akan dihapus.`, labelAksi: 'Hapus', nada: 'bahaya' })) return;
+  sahProses.value = d.kunci;
+  router.delete(`/smkp/${props.audit.id}/berkas-sah/${d.kunci}`, { preserveScroll: true, onFinish: () => { sahProses.value = null; } });
+}
+function ukuran(b: number) {
+  return b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+}
+
 const bagian = 'kartu p-5 sm:p-6';
 const hapus = 'p-1.5 rounded-md text-slate-300 hover:text-rose-600 hover:bg-rose-50';
 const kepala = 'text-left text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-400';
@@ -89,6 +127,23 @@ const kepala = 'text-left text-[10.5px] font-semibold uppercase tracking-[0.08em
           <h2 class="kartu-judul">Domisili dan Legalitas</h2>
           <p class="kartu-sub">Laporan bagian 2.1. Alamat kantor pusat & site serta jenis perizinan diambil dari Tahap I.</p>
           <div class="mt-5 grid sm:grid-cols-3 gap-4">
+            <div>
+              <label class="label" for="l-singkat">Sebutan singkat</label>
+              <input id="l-singkat" v-model="form.singkatan" class="input" maxlength="60" :placeholder="bawaan.singkatan">
+              <p class="bantu">Dipakai sejak bab 1, mis. “PT ABC”. Kosong = {{ bawaan.singkatan }}.</p>
+            </div>
+            <div><label class="label" for="l-direktur">Direktur</label><input id="l-direktur" v-model="form.direktur" class="input" maxlength="150"></div>
+            <div><label class="label" for="l-ohse">Pimpinan OHSE</label><input id="l-ohse" v-model="form.pimpinan_ohse" class="input" maxlength="150"></div>
+            <div>
+              <label class="label" for="l-pekerja">Jumlah pekerja</label>
+              <input id="l-pekerja" v-model="form.jumlah_pekerja" class="input" maxlength="150" :placeholder="bawaan.jumlahPekerja || 'mis. 65 (perusahaan) dan 2.326 (mitra kerja)'">
+              <p class="bantu">Kosong = jumlah pekerja Tahap I{{ bawaan.jumlahPekerja ? ` (${bawaan.jumlahPekerja})` : '' }}.</p>
+            </div>
+            <div>
+              <p class="label">{{ jasa ? 'PJO' : 'KTT' }}</p>
+              <p class="py-2 text-[13px] text-navy-900">{{ bawaan.pimpinan || '—' }}</p>
+              <p class="bantu">Dari pengesahan Rencana Audit.</p>
+            </div>
             <div><label class="label" for="l-status">Status perusahaan</label><input id="l-status" v-model="form.status_perusahaan" class="input" maxlength="150" placeholder="mis. Penanaman Modal Dalam Negeri (PMDN)"></div>
             <div><label class="label" for="l-sk">Nomor SK perizinan</label><input id="l-sk" v-model="form.sk_izin" class="input" maxlength="200"></div>
             <div><label class="label" for="l-wiup">WIUP</label><input id="l-wiup" v-model="form.wiup" class="input tabular-nums" maxlength="100"></div>
@@ -103,8 +158,8 @@ const kepala = 'text-left text-[10.5px] font-semibold uppercase tracking-[0.08em
 
         <!-- 2.2 -->
         <section :class="bagian">
-          <h2 class="kartu-judul">Kegiatan Pertambangan</h2>
-          <p class="kartu-sub">Laporan bagian 2.2: kegiatan, jumlah produksi, pekerja, dan peralatan.</p>
+          <h2 class="kartu-judul">{{ jasa ? 'Kegiatan Perusahaan' : 'Kegiatan Operasional Tambang' }}</h2>
+          <p class="kartu-sub">Laporan bagian 2.2: kegiatan, jumlah produksi, pekerja, dan peralatan (tabel “Data Sarana, Prasarana, Instalasi dan Peralatan Pertambangan”).</p>
           <div class="mt-5 space-y-5">
             <div>
               <label class="label" for="l-kegiatan">Uraian kegiatan pertambangan</label>
@@ -173,7 +228,7 @@ const kepala = 'text-left text-[10.5px] font-semibold uppercase tracking-[0.08em
         <!-- 2.3 -->
         <section :class="bagian">
           <h2 class="kartu-judul">Gambaran Umum Penerapan SMKP Minerba</h2>
-          <p class="kartu-sub">Laporan bagian 2.3. Ringkasan per elemen disusun otomatis dari uraian tingkat nilai Kepdirjen 185 sesuai hasil Penilaian.</p>
+          <p class="kartu-sub">Laporan bagian 2.3 — dicetak untuk perusahaan jasa, atau pemegang IUP bila pengantar diisi. Ringkasan per elemen disusun otomatis dari uraian tingkat nilai Kepdirjen 185 sesuai hasil Penilaian.</p>
           <div class="mt-5">
             <label class="label" for="l-penerapan">Pengantar <span class="font-normal text-slate-400">(opsional)</span></label>
             <textarea id="l-penerapan" v-model="form.penerapan" rows="4" class="input" maxlength="5000" :placeholder="bawaan.penerapan" />
@@ -184,7 +239,7 @@ const kepala = 'text-left text-[10.5px] font-semibold uppercase tracking-[0.08em
         <!-- 3 -->
         <section :class="bagian">
           <h2 class="kartu-judul">Lingkup Audit</h2>
-          <p class="kartu-sub">Laporan bagian 3: area kegiatan yang menjadi objek audit.
+          <p class="kartu-sub">Laporan bagian 3: area kegiatan yang menjadi objek audit. Kosong: memakai ruang lingkup Rencana Audit.
             Periode penilaian: <b>{{ otomatis.periode || audit.periode }}</b> (<Link :href="`/smkp/${audit.id}/tahap-1`" class="font-semibold text-navy-700 hover:underline">ubah di Tahap I</Link>).</p>
           <div class="mt-4 space-y-2">
             <div v-for="(_, i) in form.area" :key="i" class="flex items-center gap-1.5">
@@ -206,7 +261,7 @@ const kepala = 'text-left text-[10.5px] font-semibold uppercase tracking-[0.08em
             <div class="sm:col-span-2">
               <label class="label" for="l-distribusi">Distribusi laporan</label>
               <textarea id="l-distribusi" v-model="form.distribusi" rows="4" class="input" maxlength="3000" :placeholder="bawaan.distribusi" />
-              <p class="bantu">Satu penerima per baris. Kosong: memakai daftar distribusi Kepdirjen 185 di atas.</p>
+              <p class="bantu">Satu penerima per baris. Dicetak hanya bila diisi (contoh penerima di atas).</p>
             </div>
           </div>
         </section>
@@ -232,6 +287,46 @@ const kepala = 'text-left text-[10.5px] font-semibold uppercase tracking-[0.08em
         </div>
       </aside>
     </form>
+
+    <!-- Berkas sah: pindaian laporan & lampiran yang sudah ditandatangani dan dicap (port DBEST). -->
+    <section id="l-sah" class="mt-5 kartu p-5 sm:p-6">
+      <h2 class="kartu-judul">Berkas Sah (laporan bertanda tangan)</h2>
+      <p class="kartu-sub">Setelah Laporan Audit dan lampirannya ditandatangani (digital atau basah) dan dicap, unggah pindaiannya di sini sebagai arsip pengesahan.
+        <b>Laporan Audit wajib diunggah</b> sebelum audit dinyatakan selesai. PDF, JPG, atau PNG, paling besar {{ sahMaksMb }} MB per berkas.</p>
+      <div v-if="sahKurang.length" class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12.5px] text-amber-800" role="status">
+        <b>Belum disahkan.</b> Laporan Audit bertanda tangan &amp; cap belum diunggah; audit belum dapat dinyatakan selesai.
+      </div>
+      <p v-if="sahGalat" class="galat mt-3" role="alert">{{ sahGalat }}</p>
+      <div class="mt-4 gulir-x scrollbar-tipis">
+        <table class="w-full min-w-[640px] text-[12.5px]">
+          <thead><tr :class="kepala"><th class="py-2 pr-2">Dokumen</th><th class="py-2 px-2 w-[42%]">Berkas bertanda tangan</th><th class="w-48" /></tr></thead>
+          <tbody>
+            <tr v-for="d in sah" :key="d.kunci" class="border-t border-slate-100 align-top">
+              <td class="py-2.5 pr-2 text-navy-900">{{ d.label }}<b v-if="d.wajib" class="ml-1 text-[11px] text-rose-700">· wajib</b></td>
+              <td class="py-2.5 px-2">
+                <template v-if="d.berkas">
+                  <a :href="d.berkas.url" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 font-semibold text-navy-700 hover:underline break-all">
+                    <Ikon nama="file-check" class="w-4 h-4 shrink-0" /> {{ d.berkas.nama }}</a>
+                  <p class="bantu">{{ d.berkas.waktu }}{{ d.berkas.oleh ? ` · ${d.berkas.oleh}` : '' }} · {{ ukuran(d.berkas.ukuran) }}</p>
+                </template>
+                <span v-else class="text-slate-400">Belum diunggah</span>
+              </td>
+              <td class="py-2 text-right whitespace-nowrap">
+                <template v-if="bisaSunting">
+                  <label class="btn-garis btn-kecil cursor-pointer" :class="sahProses ? 'opacity-60 pointer-events-none' : ''">
+                    <Ikon nama="unggah" class="w-4 h-4" /> {{ sahProses === d.kunci ? 'Memproses…' : (d.berkas ? 'Ganti' : 'Unggah') }}
+                    <input type="file" class="sr-only" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                           :aria-label="`Unggah ${d.label} bertanda tangan`" @change="unggahSah(d, $event)">
+                  </label>
+                  <button v-if="d.berkas" type="button" :class="hapus" class="ml-1 align-middle" :disabled="!!sahProses"
+                          :aria-label="`Hapus ${d.label} bertanda tangan`" @click="hapusSah(d)"><Ikon nama="hapus" class="w-4 h-4" /></button>
+                </template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
     <Dialog v-bind="dialog" @batal="batal" @lanjut="lanjut" />
   </div>
 </template>

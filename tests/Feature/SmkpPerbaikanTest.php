@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\{ActivityLog, SmkpAudit, SmkpFinding};
 use App\Support\{Smkp, SmkpTahap};
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Inertia;
 use Tests\Concerns\DataGrup;
@@ -479,6 +481,9 @@ class SmkpPerbaikanTest extends TestCase
         foreach (Smkp::elemen() as $e) $kecukupan[$e['kode']] = ['status' => SmkpTahap::LENGKAP, 'ket' => ''];
         $this->post("/smkp/{$a->id}/tahap-1", ['kecukupan' => $kecukupan, 'permulaan' => ['mandays_dasar' => '20', 'jumlah_auditor' => '2', 'faktor' => ['jarak' => true]]])->assertSessionHasNoErrors();
         $this->post("/smkp/{$a->id}/rencana", $this->rencana(['ktt' => ['nama' => 'KTT Uji'], 'ketua' => ['nama' => 'Ketua Uji']]))->assertSessionHasNoErrors();
+        // Laporan Audit bertanda tangan (berkas sah) wajib sebelum masuk Pelaporan.
+        Storage::fake('local');
+        $this->post("/smkp/{$a->id}/berkas-sah/laporan", ['berkas' => UploadedFile::fake()->createWithContent('laporan.pdf', "%PDF-1.4\n%%EOF\n")])->assertSessionHasNoErrors();
         $this->post("/smkp/{$a->id}/tahap", ['tahap' => SmkpTahap::PELAPORAN])->assertSessionHasNoErrors();
         $this->assertEquals(11.0, $a->fresh()->mandays_tetap['total']);
 

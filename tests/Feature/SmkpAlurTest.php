@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\{SmkpAudit, SmkpFinding};
 use App\Support\{Smkp, SmkpTahap};
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Inertia;
 use Tests\Concerns\DataGrup;
 use Tests\TestCase;
@@ -70,6 +72,10 @@ class SmkpAlurTest extends TestCase
         $this->post("/smkp/{$a->id}/tahap", ['tahap' => SmkpTahap::LAPANGAN])->assertSessionHasNoErrors();
         $this->assertSame(SmkpTahap::LAPANGAN, (int) $a->fresh()->tahap);
 
+        // Audit baru selesai sesudah Laporan Audit bertanda tangan & bercap diunggah (berkas sah).
+        $this->post("/smkp/{$a->id}/tahap", ['tahap' => SmkpTahap::PELAPORAN])->assertSessionHasErrors('tahap');
+        Storage::fake('local');
+        $this->post("/smkp/{$a->id}/berkas-sah/laporan", ['berkas' => UploadedFile::fake()->createWithContent('laporan.pdf', "%PDF-1.4\n%%EOF\n")])->assertSessionHasNoErrors();
         $this->post("/smkp/{$a->id}/tahap", ['tahap' => SmkpTahap::PELAPORAN])->assertSessionHasNoErrors();
         $this->assertSame('selesai', $a->fresh()->status);
     }
