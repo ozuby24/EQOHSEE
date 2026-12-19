@@ -1,3 +1,15 @@
+# Update 103: Audit SMKP, tampilan lembar audit biru dan simpan temuan panjang
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # tanpa migrasi
+```
+Tanpa migrasi dan tanpa setelan `.env`. Pasang sesudah Update 102.
+
+- **Tampilan lembar audit** (DBEST #28, #29): kepala setiap halaman audit kini pita gradasi biru (navy, biru, biru langit) dengan identitas audit sebagai sel berlabel (Perusahaan, Periode, Lead Auditor, Tahap) dan jalur Tahap I · Tahap II · Pelaporan di tepi bawah; tahap berjalan disorot putih, tahap yang sudah lewat bertanda centang. Menu halaman bergaya map berkas dengan tab aktif bergradasi biru. Kartu bergaris gradasi tipis di tepi atas, kepala kartu berpita biru muda, dan tombol utama bergradasi biru. Hijau, amber, dan merah tetap hanya untuk makna. Mode gelap ikut disesuaikan. Huruf tetap memakai huruf EQOHSEE.
+- **Penilaian formal** (DBEST #53): tiap sub-sub elemen di penilaian elemen berada dalam kotak sendiri berpita kepala (kode · Sub-sub elemen n dari N · nama · maks).
+- **Simpan temuan panjang** (DBEST #60): uraian, bukti, dan deskripsi temuan kini boleh sampai 16.000 karakter (sebelumnya 3.000), karena uraian bawaan sub-elemen bersub-sub seperti IV.2 dan IV.3 bisa melewati 10.000 karakter. Bila Simpan auditor ditolak, alasannya kini tampil di bawah tombol Simpan; sebelumnya halaman diam saja.
+
 # Update 102: Audit SMKP, penilaian ringkas dan unggahan ulang berkas yang sama
 
 ```bash

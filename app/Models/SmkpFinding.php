@@ -43,6 +43,14 @@ class SmkpFinding extends Model
     public const MAKS_PENERIMA = 10;
 
     /**
+     * Panjang maksimum uraian, bukti, dan deskripsi (karakter). Uraian bawaan
+     * sub-elemen bersub-sub (mis. IV.2, IV.3) merangkai kalimat rubrik setiap
+     * butirnya dan bisa melewati 10.000 karakter (port DBEST #60). 16.000
+     * karakter tetap muat di kolom TEXT walau berhuruf multibait.
+     */
+    public const MAKS_TEKS = 16000;
+
+    /**
      * Email pengingat yang dipilih auditor untuk temuan ini, huruf kecil,
      * sah, tanpa ganda (port DBEST #54). Kosong = mengikuti aturan pengingat.
      *

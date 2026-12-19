@@ -953,6 +953,46 @@ input,select,textarea{ outline:none; }
   :where(.smkp-ui, .smkp-cetak) .kartu-judul{ @apply text-[15px] font-semibold text-navy-900 leading-snug; }
   :where(.smkp-ui, .smkp-cetak) .kartu-sub{ @apply text-[12.5px] text-slate-500 mt-0.5 leading-snug; }
 
+  /* ---------- lembar audit (port DBEST #28, #29) ----------
+     Kepala audit berpita gradasi biru navy, biru, biru langit; tab
+     bergaya map berkas; garis gradasi tipis di tepi atas kartu dan pita
+     biru muda di kepala kartu. Hijau, amber, merah tetap hanya untuk makna. */
+  .sk-kepala{ @apply rounded-2xl text-white overflow-hidden shadow-kartu;
+    background:linear-gradient(120deg,#0b2f63 0%,#1557b0 58%,#2b7fe0 100%); }
+  .sk-kepala h1{ color:#fff; }
+  .sk-kepala-label{ @apply text-[11px] font-semibold uppercase tracking-[0.12em]; color:#bcd6f6; }
+  .sk-kepala-status{ @apply inline-flex items-center rounded-md px-2 py-[3px] text-[11.5px] font-semibold leading-4 whitespace-nowrap;
+    background:rgba(255,255,255,.16); color:#fff; box-shadow:inset 0 0 0 1px rgba(255,255,255,.28); }
+  .sk-kepala-sel{ border-top:1px solid rgba(255,255,255,.18); }
+  .sk-kepala-sel > div{ @apply py-2.5 pr-3 min-w-0; }
+  .sk-kepala-sel dt{ @apply text-[10.5px] font-semibold uppercase tracking-[0.1em]; color:#bcd6f6; }
+  .sk-kepala-sel dd{ @apply mt-0.5 text-[13px] font-semibold leading-snug truncate; color:#fff; }
+  .sk-kepala-jalur{ background:rgba(4,22,52,.28); border-top:1px solid rgba(255,255,255,.14); }
+  .sk-kepala-jalur :is(.sk-jalur-aktif, .sk-jalur-lewat, .sk-jalur-nanti){ @apply inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-semibold leading-4 whitespace-nowrap; }
+  .sk-jalur-aktif{ background:#fff; color:#0b2f63; }
+  .sk-jalur-lewat{ color:#fff; background:rgba(255,255,255,.12); }
+  .sk-jalur-nanti{ color:#a9c6ec; }
+  .sk-jalur-sela{ @apply block w-4 h-px; background:rgba(255,255,255,.4); }
+  .sk-tab{ border-bottom:2px solid #1557b0; }
+  .sk-tab-item{ @apply relative block rounded-t-lg px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap transition-colors;
+    color:#475569; background:#eef3fa; }
+  .sk-tab-item:hover{ color:#0b2f63; background:#e1eaf7; }
+  .sk-tab-aktif, .sk-tab-aktif:hover{ color:#fff; background:linear-gradient(120deg,#0b2f63,#1557b0 60%,#2b7fe0); }
+  :root[data-tema="gelap"] .sk-tab{ border-bottom-color:#2b7fe0; }
+  :root[data-tema="gelap"] .sk-tab-item{ color:#cbd5e1; background:rgba(148,163,184,.12); }
+  :root[data-tema="gelap"] .sk-tab-item:hover{ color:#fff; background:rgba(148,163,184,.2); }
+  :root[data-tema="gelap"] :is(.sk-tab-aktif, .sk-tab-aktif:hover){ color:#fff; background:linear-gradient(120deg,#0b2f63,#1557b0 60%,#2b7fe0); }
+
+  :where(.smkp-ui) :is(.kartu, .kartu-pad){ position:relative; }
+  :where(.smkp-ui) :is(.kartu, .kartu-pad)::before{ content:""; position:absolute; left:0; right:0; top:-1px; height:3px; pointer-events:none;
+    border-radius:inherit; border-bottom-left-radius:0; border-bottom-right-radius:0;
+    background:linear-gradient(90deg,#0b2f63,#1557b0 55%,#2b7fe0); opacity:.9; }
+  :where(.smkp-ui) .kartu-kepala{ background:linear-gradient(90deg,#eaf2fd 0%,#f6f9fe 70%,rgba(255,255,255,0) 100%); }
+  .sk-butir-pita{ background:linear-gradient(90deg,#eaf2fd 0%,#f6f9fe 70%,#fff 100%); }
+  :root[data-tema="gelap"] .sk-butir-pita{ background:linear-gradient(90deg,rgba(43,127,224,.16) 0%,rgba(43,127,224,.04) 70%,transparent 100%); }
+  :where(.smkp-ui) .kartu > .kartu-kepala:first-child{ border-top-left-radius:13px; border-top-right-radius:13px; }
+  :root[data-tema="gelap"] :where(.smkp-ui) .kartu-kepala{ background:linear-gradient(90deg,rgba(43,127,224,.16) 0%,rgba(43,127,224,.04) 70%,transparent 100%); }
+
   /* ---------- tombol: tinggi 38 px (kecil 32 px) ---------- */
   :where(.smkp-ui, .smkp-cetak) :is(.btn, .btn-utama, .btn-aksen, .btn-hijau, .btn-garis, .btn-hantu, .btn-bahaya, .btn-garis-bahaya){
     @apply inline-flex items-center justify-center gap-2 h-[38px] rounded-lg px-4 text-[13px] font-semibold leading-none
@@ -961,6 +1001,9 @@ input,select,textarea{ outline:none; }
            disabled:opacity-50 disabled:cursor-not-allowed;
   }
   :where(.smkp-ui, .smkp-cetak) .btn-utama{ @apply text-white bg-navy-900 hover:bg-navy-800 active:bg-navy-950 shadow-cahaya; }
+  /* Tombol utama halaman audit bergradasi biru (lembar audit, DBEST #29); lembar cetak tetap polos. */
+  :where(.smkp-ui) .btn-utama:not(:disabled){ background-image:linear-gradient(120deg,#0b2f63,#1557b0 60%,#2b7fe0); }
+  :where(.smkp-ui) .btn-utama:not(:disabled):hover{ background-image:linear-gradient(120deg,#0a2858,#124c9b 60%,#2370cc); }
   :where(.smkp-ui, .smkp-cetak) :is(.btn-aksen, .btn-hijau){ @apply text-white bg-teal-700 hover:bg-teal-800 shadow-cahaya; }
   :where(.smkp-ui, .smkp-cetak) .btn-garis{ @apply text-navy-900 bg-white border border-slate-300/80 hover:bg-slate-50 hover:border-slate-400/70; }
   :where(.smkp-ui, .smkp-cetak) .btn-hantu{ @apply text-slate-600 hover:text-navy-900 hover:bg-slate-100; }

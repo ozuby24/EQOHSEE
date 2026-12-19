@@ -240,9 +240,12 @@ function simpan(t: Temuan) {
   f.proses = true;
   const { proses, ...data } = f;
   void proses;
+  galatKirim[t.id] = [];
   router.put(`/smkp/${props.audit.id}/temuan/${t.id}`, data, {
     preserveScroll: true,
     onSuccess: () => { muat(); },
+    // Simpan ditolak validasi: tampilkan alasannya (port DBEST #60; sebelumnya diam saja).
+    onError: (e) => { galatKirim[t.id] = Object.values(e).filter(Boolean) as string[]; },
     onFinish: () => { f.proses = false; },
   });
 }
@@ -574,6 +577,7 @@ const STATUS: Record<string, string> = { Open: 'bg-rose-50 text-rose-700', 'In P
             </div>
             <button v-else-if="bisaKirim(t)" type="submit" class="btn-utama btn-kecil" :disabled="isian[t.id].proses || !!masalahBerkas(t.id)"><Ikon nama="unggah" class="w-4 h-4" /> {{ isian[t.id].proses ? 'Mengirim…' : 'Kirim tindak lanjut' }}</button>
             <p v-else-if="bisaTindakLanjut" class="text-[12.5px] text-slate-500">Temuan sudah ditutup auditor.</p>
+            <ul v-if="bisaSunting && galatKirim[t.id]?.length" class="w-full space-y-0.5" role="alert"><li v-for="g in galatKirim[t.id]" :key="g" class="galat">{{ g }}</li></ul>
           </div>
         </form>
       </article>
