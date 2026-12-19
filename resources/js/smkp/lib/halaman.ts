@@ -84,8 +84,28 @@ export interface UkuranBlok {
     lekat?: boolean;
 }
 
-/** Blok ke-`i` (atau baris `dari`..`sampai` tabelnya) pada satu lembar. */
-export interface PotonganBlok { i: number; dari?: number; sampai?: number }
+/**
+ * Blok ke-`i` (atau baris `dari`..`sampai` tabelnya) pada satu lembar.
+ * Pembagian 'pecah' (lib/pecahLembar, Laporan Audit) juga membelah per baris
+ * teks: `dari`..`sampai` = butir daftar/rincian atau baris tabel, `mulai` =
+ * huruf awal paragraf / butir `dari` / tiap sel baris `dari`, `akhir` = huruf
+ * akhir paragraf / butir `sampai − 1` / tiap sel baris `sampai − 1`.
+ */
+export interface PotonganBlok {
+    i: number;
+    dari?: number;
+    sampai?: number;
+    mulai?: number | number[];
+    akhir?: number | number[];
+    /** Berlanjut ke lembar berikutnya: tanpa jarak bawah. */
+    putus?: boolean;
+    /** Baris terakhir rata kiri-kanan (terbelah di tengah paragraf, bukan di pindah baris); per sel untuk tabel. */
+    rata?: boolean | boolean[];
+    /** Melanjutkan potongan lembar sebelumnya: paragraf tanpa inden, butir tanpa nomor/label. */
+    lanjut?: boolean;
+    /** Gambar dikecilkan supaya muat: lebar paling besar (px). */
+    lebarGambar?: number;
+}
 
 /** Bagi blok yang sudah diukur ke lembar-lembar dengan ruang isi `ruang` px. */
 export function bagiBlok(ukuran: UkuranBlok[], ruang: number): PotonganBlok[][] {

@@ -6,6 +6,7 @@
  */
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type ComputedRef } from 'vue';
 import { bagiBlok, bagiLembar, type PotonganBlok, type UkuranBlok } from './halaman';
+import { isiLembar } from './pecahLembar';
 import type { BlokCetak } from './blokCetak';
 
 /**
@@ -30,7 +31,12 @@ function ukurSetelahHuruf(ukurEl: { value: HTMLElement | null }, susun: () => Pr
 // Judul, kalimat pengantar bertanda lekat, dan tanda tangan tidak dipisah dari blok sesudahnya.
 const lekat = (b: BlokCetak | undefined) => !!b && (b.k === 'judul' || b.k === 'ttd' || ((b.k === 'teks' || b.k === 'daftar') && !!b.lekat));
 
-export function useSusunLembar(blok: ComputedRef<BlokCetak[]>) {
+/**
+ * `pecah` (Laporan Audit): paragraf, butir daftar, dan baris tabel dibelah
+ * per baris teks antarlembar (lib/pecahLembar); tanpa itu hanya tabel
+ * panjang yang dibelah per baris tabel (Berita Acara Tahap I).
+ */
+export function useSusunLembar(blok: ComputedRef<BlokCetak[]>, opsi: { pecah?: boolean } = {}) {
     const ukurEl = shallowRef<HTMLElement | null>(null);
     const lembar = ref<PotonganBlok[][] | null>(null);
 
@@ -44,6 +50,10 @@ export function useSusunLembar(blok: ComputedRef<BlokCetak[]>) {
         const mm = kotak.width / 210;
         // Tinggi A4 − bantalan bawah 16 mm − kop & bantalan atas; disisakan sedikit untuk pembulatan cetak.
         const ruang = 297 * mm - 16 * mm - (awal.getBoundingClientRect().top - kotak.top) - 6;
+        if (opsi.pecah) {
+            lembar.value = isiLembar(Array.from(akar.querySelectorAll<HTMLElement>('[data-blok]')), blok.value, ruang);
+            return;
+        }
         const ukuran: UkuranBlok[] = Array.from(akar.querySelectorAll<HTMLElement>('[data-blok]')).map((el, i) => {
             const tinggi = el.getBoundingClientRect().height;
             const tbl = el.querySelector<HTMLElement>('table[data-pecah]');

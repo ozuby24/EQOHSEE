@@ -36,8 +36,15 @@ const props = defineProps<{
   blok?: boolean;
   /** Sebutan pihak bergaris bawah (Pengesahan Rencana Audit). */
   garisPeran?: boolean;
-  /** Tata letak Laporan Audit: No · Fungsi · Nama · Tanda Tangan, tanpa tanggal. */
+  /** Tata letak tabel No · Fungsi · Nama · Tanda Tangan, tanpa tanggal. */
   daftar?: boolean;
+  /**
+   * Tata letak Laporan Audit KaIT 2025 (port DBEST), tanpa garis dan tanggal:
+   * "1. Lead Auditor : Nama   Tanda Tangan : (tanda tangan)".
+   */
+  baris?: boolean;
+  /** Nomor urut di depan tiap baris (tim auditor) pada tata `baris`. */
+  nomor?: boolean;
 }>();
 
 const galat = ref('');
@@ -93,7 +100,30 @@ async function hapus(k: PihakTtd, peran: string) {
 </script>
 
 <template>
-  <table class="tabel-form hindari-putus mt-4">
+  <table v-if="baris" class="ttd-baris hindari-putus mt-2 w-full border-collapse">
+    <tbody>
+      <tr v-for="(p, i) in pihak" :key="`${i}-${p.peran}`">
+        <td class="no">{{ nomor ? `${i + 1}.` : '' }}</td>
+        <td class="p">{{ p.peran }}</td>
+        <td class="t">:</td>
+        <td class="n">{{ p.nama || '……………………' }}</td>
+        <td class="k">Tanda Tangan :</td>
+        <td class="r">
+          <template v-if="p.kunci">
+            <img v-if="tampilGambar(p.kunci)" :src="ttd.gambar[p.kunci]!" alt="Tanda tangan" class="max-h-[52px] max-w-full mix-blend-multiply">
+            <div v-if="ttd.bisaGambar[p.kunci]" class="no-print flex flex-wrap gap-x-2 text-[10.5px] font-semibold leading-snug">
+              <label class="text-navy-700 hover:underline cursor-pointer" :class="{ 'opacity-50 pointer-events-none': proses }">
+                {{ ttd.gambar[p.kunci] ? 'Ganti' : 'Unggah TTD' }}
+                <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" @change="unggah(p.kunci, $event)">
+              </label>
+              <button v-if="ttd.gambar[p.kunci]" type="button" class="text-red-600 hover:underline" :disabled="proses" @click="hapus(p.kunci, p.peran)">Hapus</button>
+            </div>
+          </template>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <table v-else class="tabel-form hindari-putus mt-4">
     <thead v-if="daftar"><tr><th class="w-[7%]">No</th><th class="w-[25%]">Fungsi</th><th class="w-[36%]">Nama</th><th>Tanda Tangan</th></tr></thead>
     <tbody>
       <template v-for="(p, i) in pihak" :key="`${i}-${p.peran}`">

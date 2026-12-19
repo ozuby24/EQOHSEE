@@ -1,3 +1,51 @@
+# Update 94: Audit SMKP mengikuti DBEST — gambar laporan (struktur organisasi, KKP) & pemenggalan antarlembar (tahap 3c dari 3)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build aset baru; tanpa migrasi
+php artisan route:cache        # hanya bila server memakai cache rute (rute baru smkp.gambar.lihat, .unggah, .ubah, .geser, .hapus)
+```
+Tanpa migrasi dan tanpa setelan `.env`. Daftar gambar dicatat di kolom `smkp_audits.ttd_formulir` (kunci `gambar_laporan`), dan berkasnya disimpan di disk `local` (folder `smkp-gambar/{id audit}`), jadi ikutkan folder itu dalam cadangan. Ekstensi PHP `gd` (dan `exif`) dianjurkan: dengan `gd`, foto ponsel diputar tegak dan gambar yang lebih besar dari 2400 px diperkecil. Tanpa `gd`, gambar disimpan apa adanya. Pasang sesudah Update 93.
+
+- **Gambar Laporan** (bagian baru di halaman Isian Laporan) memuat gambar seperti struktur organisasi perusahaan dan struktur Komite Keselamatan Pertambangan (KKP).
+  - Jenis berkas JPG atau PNG, paling besar 10 MB, sampai 12 gambar per audit. Isi berkas diperiksa, bukan hanya namanya.
+  - Tiap gambar punya judul, kalimat pengantar, dan letak: 2.1 Domisili dan Legalitas, 2.2 Kegiatan (sesudah tabel pekerja; bawaan), 3. Lingkup Audit, atau 4. Pelaksanaan Audit.
+  - Tombol contoh mengisi judul dan pengantar yang lazim (struktur organisasi, KKP, proses bisnis) dengan nama perusahaan.
+  - Urutan dapat digeser naik atau turun. Gambar yang lebarnya di bawah 800 px diberi tanda "buram".
+  - Hanya auditor yang dapat mengunggah, mengubah, atau menghapus. Gambar ikut terhapus bila periode auditnya dihapus.
+- **Laporan Audit** menampilkan gambar bernomor ("Gambar 1. …") pada letaknya, dengan bingkai tipis, di cetak maupun di Word (.docx).
+- **Pemenggalan antarlembar** (khusus Laporan Audit): paragraf, daftar butir, dan baris tabel yang panjang kini dipenggal di batas lembar dan dilanjutkan di lembar berikutnya. Lembar tidak lagi menyisakan ruang kosong besar.
+  - Paling sedikit dua baris tertinggal di lembar sebelumnya dan dua baris pindah ke lembar berikutnya.
+  - Judul tetap menempel pada isi di bawahnya.
+  - Gambar diperkecil sampai 70% bila itu cukup untuk muat di sisa lembar.
+  - Berita Acara tetap memakai cara lama.
+
+# Update 93: Audit SMKP mengikuti DBEST — format Laporan Audit 2025 & berkas sah bertanda tangan (tahap 3b dari 3)
+
+```bash
+# Di VPS, dari /var/www/EQOHSEE
+bash deploy/deploy.sh          # build aset baru; tanpa migrasi
+php artisan route:cache        # hanya bila server memakai cache rute (rute baru smkp.sah.lihat, smkp.sah.unggah, smkp.sah.hapus)
+```
+Tanpa migrasi dan tanpa setelan `.env`: berkas sah dicatat di kolom `smkp_audits.ttd_formulir` dan berkasnya disimpan di disk `local` (folder `smkp-sah/{id audit}`), jadi ikutkan folder itu dalam cadangan. Pasang sesudah Update 92.
+
+- **Perhatian — audit yang sedang berjalan:** audit baru dapat dipindah ke tahap Pelaporan (selesai) sesudah pindaian Laporan Audit yang sudah ditandatangani dan dicap diunggah. Audit yang sudah selesai tidak terpengaruh.
+- **Laporan Audit tata KaIT 2025.** Satu ukuran huruf Arial 12 pt dengan spasi 1,5 baris, paragraf rata kiri-kanan dengan inden baris pertama 1,27 cm. Halaman judul bertumpuk di tengah: judul, logo, nama auditi, "site" dan nama pemegang IUP untuk perusahaan jasa, alamat kantor pusat, alamat kantor site, dan pelaksanaan audit.
+- **Isi mengikuti sistematika laporan 2025.**
+  - 2.1 berupa daftar butir: nama, status, alamat kantor pusat dan site, perizinan, komoditas, Direktur, PJO atau KTT, Pimpinan OHSE, dan jumlah pekerja.
+  - Bab 3 memakai Ruang Lingkup Rencana Audit per area. Baris yang diakhiri titik dua menjadi judul area.
+  - Bab 5 memuat praktik baik per elemen dalam tabel, temuan per kategori (jumlah lalu tabel rinciannya), dan capaian tiap elemen.
+  - Penutup berisi "Dibuat oleh" dengan tim auditor bernomor, lalu "Diketahui Oleh" PJO (perusahaan jasa) dan KTT, masing-masing dengan baris tanda tangan.
+- **Isian Laporan** mendapat kolom baru: Sebutan singkat, Direktur, Pimpinan OHSE, dan Jumlah pekerja.
+  - Sebutan singkat dipakai sejak bab 1. Bila kosong, dipakai inisial nama perusahaan ("PT Cemerlang Asa Mandiri" menjadi "PT CAM").
+  - Jumlah pekerja diambil dari Tahap I bila kosong.
+- **Word (.docx)** mengikuti tata yang sama: huruf 12 pt, spasi 1,5, halaman judul bertumpuk, dan tanda tangan berbaris.
+- **Berkas Sah** (bagian baru di halaman Isian Laporan) menyimpan pindaian Laporan Audit dan Lampiran 1–7 yang sudah ditandatangani (digital atau basah) dan dicap.
+  - Jenis berkas PDF, JPG, atau PNG, paling besar 20 MB. Isi berkas diperiksa, bukan hanya namanya.
+  - Hanya auditor yang dapat mengunggah, mengganti, atau menghapus. Semua yang berhak membuka audit dapat melihatnya tanpa mengunduh.
+  - Berkas yang diganti dan berkas milik periode audit yang dihapus ikut dibersihkan dari disk.
+- Belum ikut: pemenggalan paragraf dan daftar panjang di batas lembar cetak, sehingga sebagian lembar masih menyisakan ruang kosong. Fitur ini menyusul di tahap 3c (Update 94) bersama gambar laporan (struktur organisasi, KKP).
+
 # Update 92: Audit SMKP mengikuti DBEST — email pengingat per temuan, rekap & kirim pengingat per PIC (tahap 3a dari 3)
 
 ```bash
@@ -14,7 +62,7 @@ Migrasi menambah kolom `smkp_findings.penerima_pengingat` dan `pengingat_aktif` 
 - **Email per PIC.** "Ubah" pada rekap menetapkan email pengingat untuk semua temuan PIC itu sekaligus; tanda "Beda antar temuan" muncul bila temuan satu PIC memakai email berbeda.
 - **Kirim pengingat sekarang** per PIC mengirim satu email berisi semua temuan terbuka PIC itu (subjek menyebut PIC). Kiriman manual ini tidak dihitung sebagai jadwal, jadi pengingat terjadwal tetap jalan. Tidak dikirim untuk perusahaan demo atau bila server surat belum disetel; dibatasi 10 kali per menit.
 - Belum ikut dari DBEST: kontak PJO/departemen sebagai penerima tetap dan pengingat sesudah batas waktu lewat.
-- Menyusul: tahap 3b (format Laporan 2025 dan berkas sah) dan 3c (gambar laporan: struktur organisasi, KKP).
+- Menyusul: tahap 3b (format Laporan 2025 dan berkas sah, Update 93) dan 3c (gambar laporan: struktur organisasi, KKP).
 
 # Update 91: Audit SMKP mengikuti DBEST — bukti per dokumen Rencana Audit, tautan Google Drive, bukti bersama, pratinjau (tahap 2 dari 3)
 
